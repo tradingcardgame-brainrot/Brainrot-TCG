@@ -6,6 +6,7 @@ Kartensatz
 - Sieben Kartentypen: children_force, adhs, black_power, brainpower, psychosis, mass_destruction, baddie.
 - Alle 162 Karten-IDs sind eindeutig; alle Bildpfade sind vorhanden.
 - Alle Angriffskosten stimmen mit dem jeweiligen Kartentyp überein.
+- Arenen und Items (Karten 31–40) bleiben typneutral; der Renderer zeigt dafür ein neutrales Symbol statt abzustürzen.
 
 Artwork
 - Verbindliche Dateizuordnung: data/artwork_sources.csv.
@@ -13,8 +14,12 @@ Artwork
 - ARTWORK_SOURCE_MAP.csv ist nur noch ein Verweis auf die verbindliche Zuordnung.
 - Art und Hintergrundbilder zeigen das vollständige Originalmotiv im Vordergrund; ein weichgezeichneter, abgedunkelter Füllhintergrund verhindert freie Balken.
 - Transparente Cutouts bleiben unverändert und werden nicht beschnitten.
+- Die zwei bereitgestellten Pack-Cover sind in data/pack.json als Vorder- und Rückseite eingebunden.
 
 Wichtig
 - Diese Notiz bestätigt Dateiprüfungen, nicht die visuelle Einzelabnahme aller 162 Motive.
 - Die sechs Karten-PDFs liegen im Repository-Hauptordner. Die visuelle Zuordnung daraus muss anhand der Originalseiten geprüft werden.
+- .nojekyll liegt im Repository-Hauptordner für die statische Veröffentlichung.
+- JavaScript-Syntax aller fünf Spielskripte und JSON-Syntax der Daten wurden geprüft.
 - Die Spielmechanik wurde bei der Artwork-Darstellung nicht verändert.
+- Ein echter Browser-/iPhone-Lauf und die GitHub-Pages-Veröffentlichung wurden noch nicht extern bestätigt.
