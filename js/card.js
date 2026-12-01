@@ -1,20 +1,22 @@
 /* Karten-Engine: Rendern, Texturen, Kippen. Global: window.TCG */
 (function () {
   const TYPES = {
-    feuer:   { n: 'Feuer',   a: '#ff7a2e', b: '#8f1d12' },
-    wasser:  { n: 'Wasser',  a: '#3aa0ff', b: '#0a2e6e' },
-    pflanze: { n: 'Pflanze', a: '#59cf6c', b: '#0f4a24' },
-    elektro: { n: 'Elektro', a: '#ffd23f', b: '#8a5a00' },
-    psycho:  { n: 'Psycho',  a: '#c27bff', b: '#3d1170' },
-    normal:  { n: 'Normal',  a: '#d4cdbd', b: '#4e4a42' }
+    children_force:  { n: 'Children Force',  a: '#f4f7ff', b: '#315b9d' },
+    adhs:            { n: 'ADHS',            a: '#ffe14a', b: '#a66a00' },
+    black_power:     { n: 'Black Power',     a: '#353535', b: '#050505' },
+    brainpower:      { n: 'Brainpower',      a: '#54cf73', b: '#14552a' },
+    psychosis:       { n: 'Psychosis',       a: '#bd78ff', b: '#451078' },
+    mass_destruction:{ n: 'Mass Destruction',a: '#ff5547', b: '#780d16' },
+    baddie:          { n: 'Baddie',          a: '#ff8acb', b: '#9b286b' }
   };
   const GLYPH = {
-    feuer: '<path d="M12 2.2c.9 3.4 4.8 5.6 4.8 10.3a4.8 4.8 0 0 1-9.6 0c0-2.2 1-3.7 2.2-4.8 0 1.9.8 3.2 2.1 3.7C10.9 8.4 11.4 5.3 12 2.2z"/>',
-    wasser: '<path d="M12 2.4C9 7 5.8 10.4 5.8 14.3a6.2 6.2 0 0 0 12.4 0C18.2 10.4 15 7 12 2.4z"/>',
-    pflanze: '<path d="M4.2 19.8C4.2 10 10.2 4.2 19.8 4.2c0 9.6-5.8 15.6-15.6 15.6zm2.2-2.2 8.2-8.2-.9-.9-8.2 8.2z"/>',
-    elektro: '<path d="M13.4 2 4.6 13.6h6l-1.2 8.4 9-11.8h-6.1z"/>',
-    psycho: '<path d="M12 5.4c-5.8 0-9.8 6.6-9.8 6.6s4 6.6 9.8 6.6 9.8-6.6 9.8-6.6-4-6.6-9.8-6.6zm0 10.2a3.6 3.6 0 1 1 0-7.2 3.6 3.6 0 0 1 0 7.2z"/>',
-    normal: '<path d="M12 2.2l2.7 7.1 7.1 2.7-7.1 2.7L12 21.8l-2.7-7.1L2.2 12l7.1-2.7z"/>'
+    children_force: '<path d="M12 2.5 14.8 8l6.1.9-4.4 4.3 1 6.1-5.5-2.9-5.5 2.9 1-6.1-4.4-4.3L9.2 8z"/>',
+    adhs: '<path d="M13.4 2 4.6 13.6h6l-1.2 8.4 9-11.8h-6.1z"/>',
+    black_power: '<path d="M7.2 11.2c-.8-1.2-2.6-.7-2.6.7 0 1.8 1.6 3.4 3.1 4.8l2.5 2.4c1 .9 2.5.9 3.5 0l2.5-2.4c1.5-1.4 3.1-3 3.1-4.8 0-1.4-1.8-1.9-2.6-.7l-.8 1.1V6.2a1.2 1.2 0 0 0-2.4 0v4.1-5.1a1.2 1.2 0 0 0-2.4 0v5.1-3.8a1.2 1.2 0 0 0-2.4 0v5.8z"/>',
+    brainpower: '<path d="M9.2 3.2a3.1 3.1 0 0 0-5.1 2.4 3.2 3.2 0 0 0-1 5.7 3.5 3.5 0 0 0 2.7 5.2 3.2 3.2 0 0 0 4.4 3V4.5a2.8 2.8 0 0 0-1-1.3zm5.6 0a3.1 3.1 0 0 1 5.1 2.4 3.2 3.2 0 0 1 1 5.7 3.5 3.5 0 0 1-2.7 5.2 3.2 3.2 0 0 1-4.4 3V4.5a2.8 2.8 0 0 1 1-1.3z"/>',
+    psychosis: '<path d="M12 5.4c-5.8 0-9.8 6.6-9.8 6.6s4 6.6 9.8 6.6 9.8-6.6 9.8-6.6-4-6.6-9.8-6.6zm0 10.2a3.6 3.6 0 1 1 0-7.2 3.6 3.6 0 0 1 0 7.2z"/>',
+    mass_destruction: '<path d="M12 2 2 20h20L12 2zm0 5.2 5.1 10H6.9L12 7.2zm-1 3.2v3.7h2v-3.7zm0 4.8v1.5h2v-1.5z"/>',
+    baddie: '<path d="M12 3.2c-2.4 2.7-6.5 6.2-6.5 10.1a6.5 6.5 0 0 0 13 0c0-3.9-4.1-7.4-6.5-10.1z"/>'
   };
   const RAR = {
     p1: { lad: 'p', n: 1, label: '1 Punkt' }, p2: { lad: 'p', n: 2, label: '2 Punkte' },
