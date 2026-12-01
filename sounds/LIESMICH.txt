@@ -1,0 +1,16 @@
+Hier kannst du eigene Sounds ablegen. Jede Datei ersetzt automatisch den erzeugten Sound.
+Dateiformat: MP3. Dateinamen (genau so):
+tap.mp3      – Antippen in Menüs
+tick.mp3     – Knistern beim Aufreißen (wird oft hintereinander abgespielt, sehr kurz halten)
+tear.mp3     – Pack reißt auf
+whoosh.mp3   – Pack fliegt rein/raus
+swipe.mp3    – Karte wird weggewischt
+flip.mp3     – Karte dreht sich um
+reveal1.mp3  – normale Karte aufgedeckt
+reveal2.mp3  – Holo/EX aufgedeckt
+reveal3.mp3  – Stern-/Shiny-Karte aufgedeckt
+reveal4.mp3  – Gold / 3 Shiny-Sterne aufgedeckt
+riser.mp3    – Spannungsaufbau vor seltenen Karten
+impact.mp3   – Einschlag bei sehr seltenen Karten
+fanfare.mp3  – Fanfare
+god.mp3      – God Pack

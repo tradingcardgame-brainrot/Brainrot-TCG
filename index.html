@@ -1,0 +1,108 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, user-scalable=no">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Gen 1">
+<meta name="theme-color" content="#07061a">
+<title>Gen 1</title>
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
+<link rel="icon" href="icons/icon-192.png">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Saira+Condensed:wght@600;700;800;900&family=Saira:wght@400;500;600;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="css/card.css">
+<link rel="stylesheet" href="css/app.css">
+</head>
+<body>
+<div class="sky" aria-hidden="true"></div>
+
+<header class="appbar">
+  <div class="brand"><span class="logo" aria-hidden="true"></span><span>Gen 1</span></div>
+  <button class="icon" id="setBtn" type="button" aria-label="Einstellungen">
+    <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 8.6a3.4 3.4 0 1 0 0 6.8 3.4 3.4 0 0 0 0-6.8zm8.3 4.6-1.9-.3a6.7 6.7 0 0 1-.6 1.5l1.1 1.6-1.6 1.6-1.6-1.1c-.5.3-1 .5-1.5.6l-.3 1.9h-2.2l-.3-1.9a6.7 6.7 0 0 1-1.5-.6l-1.6 1.1-1.6-1.6 1.1-1.6a6.7 6.7 0 0 1-.6-1.5l-1.9-.3v-2.2l1.9-.3c.1-.5.3-1 .6-1.5L5.1 6.8l1.6-1.6 1.6 1.1c.5-.3 1-.5 1.5-.6l.3-1.9h2.2l.3 1.9c.5.1 1 .3 1.5.6l1.6-1.1 1.6 1.6-1.1 1.6c.3.5.5 1 .6 1.5l1.9.3z"/></svg>
+  </button>
+</header>
+
+<main>
+  <section class="view" id="v-home">
+    <div class="pack-spot"><div id="homePack"></div></div>
+    <div class="charges" id="charges" aria-hidden="true"></div>
+    <p class="timer" id="timer"></p>
+    <button class="cta" id="openBtn" type="button">Pack öffnen</button>
+    <p class="stats" id="stats"></p>
+  </section>
+
+  <section class="view" id="v-album" hidden>
+    <div class="alb-head">
+      <div class="pwrap"><div class="pring" id="albRing"></div><span id="albPct">0 %</span></div>
+      <div><h2>Album</h2><p id="albSum"></p></div>
+    </div>
+    <div class="ladders" id="albLad"></div>
+    <div class="chips" id="albChips"></div>
+    <div class="alb-grid" id="albGrid"></div>
+  </section>
+</main>
+
+<nav class="tabs" aria-label="Bereiche">
+  <button type="button" data-v="home" aria-current="page">
+    <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 2.5h10l1.2 2-1.2 2v13l1.2 2-1.2 2H7l-1.2-2 1.2-2v-13l-1.2-2z"/></svg>Packs</button>
+  <button type="button" data-v="album">
+    <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 3h7v8H4zM13 3h7v8h-7zM4 13h7v8H4zM13 13h7v8h-7z"/></svg>Album</button>
+</nav>
+
+<!-- Pack Opening -->
+<div class="op" id="op" hidden>
+  <div class="op-bg"></div>
+  <div class="op-rays"></div>
+  <div class="op-dim"></div>
+  <div class="op-stage" id="opStage"></div>
+  <div class="op-top"><span class="op-count" id="opCount"></span><button class="op-skip" id="opSkip" type="button">Überspringen</button></div>
+  <div class="op-info" id="opInfo" aria-live="polite"></div>
+  <div class="op-flash"></div>
+</div>
+
+<!-- Karte groß -->
+<div class="sheet" id="viewer" hidden>
+  <div class="scrim" data-close></div>
+  <div class="panel vpanel" role="dialog" aria-modal="true" aria-labelledby="vName">
+    <button class="x" type="button" data-close aria-label="Schließen">×</button>
+    <div class="vstage" id="vStage"></div>
+    <h3 id="vName"></h3>
+    <p class="vmeta" id="vMeta"></p>
+  </div>
+</div>
+
+<!-- Einstellungen -->
+<div class="sheet" id="settings" hidden>
+  <div class="scrim" data-close></div>
+  <div class="panel" role="dialog" aria-modal="true" aria-labelledby="sTitle">
+    <button class="x" type="button" data-close aria-label="Schließen">×</button>
+    <h3 id="sTitle">Einstellungen</h3>
+    <label class="row"><span>Sound</span><input type="checkbox" id="optSfx" class="tgl"></label>
+    <label class="row"><span>Demo-Motive auf Karten ohne Artwork</span><input type="checkbox" id="optDemo" class="tgl"></label>
+    <label class="row"><span>Testmodus<small>Unbegrenzte Packs, Timer aus</small></span><input type="checkbox" id="optTest" class="tgl"></label>
+    <button class="row btnrow" id="optGyro" type="button">Bewegungssensor aktivieren</button>
+    <h4>Spielstand</h4>
+    <div class="acts">
+      <button class="btn" id="expBtn" type="button">Exportieren</button>
+      <button class="btn" id="impBtn" type="button">Importieren</button>
+      <button class="btn danger" id="resBtn" type="button">Zurücksetzen</button>
+    </div>
+    <textarea id="saveTxt" rows="3" placeholder="Hier einen exportierten Spielstand einfügen, dann „Importieren“." aria-label="Spielstand"></textarea>
+    <a class="row btnrow" href="lab.html">Karten-Labor öffnen<small>Alle Karten prüfen, Bilder justieren</small></a>
+  </div>
+</div>
+
+<div class="toast" id="toast" role="status"></div>
+
+<script src="js/card.js"></script>
+<script src="js/sfx.js"></script>
+<script src="js/fx.js"></script>
+<script src="js/game.js"></script>
+</body>
+</html>

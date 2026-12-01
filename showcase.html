@@ -1,0 +1,67 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#05060a">
+<title>Karten-Vorschau</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Saira+Condensed:wght@600;700;800;900&family=Saira:wght@400;500;600;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="css/card.css">
+<style>
+/* VOICE: Ausstellungsvitrine bei Nacht · IDEA: zwei Karten unter Spotlights · PICTURE: die Karten selbst
+   COLOUR/TYPE: Schwarz mit farbigem Lichtkegel, Saira · LAYOUT: Karten nebeneinander, mobil untereinander, Umschalter darunter */
+:root{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;min-height:100vh;background:#05060a;color:#eef0f6;font:16px/1.5 'Saira',system-ui,sans-serif;overflow-x:clip;
+  padding:calc(20px + env(safe-area-inset-top)) max(16px,4vw) calc(30px + env(safe-area-inset-bottom))}
+h1{margin:0;font:800 clamp(30px,6vw,46px)/1.05 'Saira Condensed',sans-serif;text-wrap:balance}
+.lead{margin:6px 0 0;color:#8d93a3;font-size:15px;max-width:60ch}
+.stage{display:flex;flex-wrap:wrap;justify-content:center;gap:clamp(48px,8vw,110px);padding:clamp(50px,8vw,90px) 0 30px}
+figure{margin:0;display:flex;flex-direction:column;align-items:center;gap:22px;position:relative}
+figure::before{content:'';position:absolute;top:-12%;left:50%;width:150%;height:120%;translate:-50% 0;z-index:-2;pointer-events:none;
+  background:radial-gradient(50% 45% at 50% 45%, var(--spot), transparent 70%)}
+.s3{--spot:rgba(140,90,255,.22)} .g{--spot:rgba(255,190,80,.18)}
+figure .card{--cw:min(82vw,360px);touch-action:none;cursor:grab}
+figcaption{text-align:center}
+figcaption b{display:block;font:800 22px/1.1 'Saira Condensed',sans-serif}
+figcaption span{color:#8d93a3;font-size:14px}
+.tg{display:flex;justify-content:center;gap:10px;flex-wrap:wrap}
+.tg button{min-height:44px;padding:0 18px;border-radius:12px;border:0;background:rgba(255,255,255,.08);color:#eef0f6;font:600 15px 'Saira',sans-serif;cursor:pointer;box-shadow:inset 0 0 0 1px rgba(255,255,255,.1)}
+.tg button[aria-pressed="true"]{background:#eef0f6;color:#0b0c10}
+.tg button:focus-visible{outline:2px solid #f2c45a;outline-offset:3px}
+.note{color:#8d93a3;font-size:13px;text-align:center;margin:18px auto 0;max-width:60ch}
+</style>
+</head>
+<body>
+<h1>Ultra Rare Shiny EX und Gold</h1>
+<p class="lead">Mit dem Finger über eine Karte fahren oder ziehen. Ohne Berührung bewegen sich die Karten von selbst, damit du die Effekte siehst.</p>
+<div class="stage" id="stage"></div>
+<div class="tg" role="group" aria-label="Bewegung">
+  <button type="button" id="auto" aria-pressed="true">Automatisch bewegen</button>
+</div>
+<p class="note">Platzhalter-Figur „Lumora“ und Polarlicht-Szene sind frei erfunden und nur zum Testen da.</p>
+<script src="js/card.js"></script>
+<script>
+{
+T = window.TCG; T.textures();
+const base = { stage: 'basis', name: 'Lumora', hp: '220', illustrator: 'Platzhalter',
+  attacks: [{ name: 'Prismenschleier', cost: ['psycho'], dmg: '60' }, { name: 'Polarlicht-Nova', cost: ['psycho', 'psycho', 'normal'], dmg: '210' }] };
+const s3 = { ...base, id: 161, rarity: 'x3', type: 'psycho', img: { bg: 'demo/scene.svg', cut: 'demo/creature.svg' }, fx: { cut: { z: 1.05, x: 0, y: -2 } } };
+const gd = { ...base, id: 144, rarity: 's5', type: 'psycho', img: { cut: 'demo/creature.svg' } };
+const st = document.getElementById('stage');
+st.innerHTML = `<figure class="s3">${T.render(s3, { cls: 'gyro' })}<figcaption><b>Ultra Rare Shiny EX</b><span>3 Shiny-Sterne · 1 von 200 Packs</span></figcaption></figure>
+  <figure class="g">${T.render(gd, { cls: 'gyro' })}<figcaption><b>Gold</b><span>5 Sterne · 1 von 200 Packs</span></figcaption></figure>`;
+const cards = [...st.querySelectorAll('.card')];
+cards.forEach(el => T.tilt(el, { idle: true }));
+document.getElementById('auto').addEventListener('click', e => {
+  const on = e.currentTarget.getAttribute('aria-pressed') !== 'true';
+  e.currentTarget.setAttribute('aria-pressed', on);
+  cards.forEach(el => { el._t.idle = on; if (!on) { el._t.tx = .5; el._t.ty = .5; el._t.tg = 0; } });
+  cards.forEach(el => el.dispatchEvent(new PointerEvent('pointerleave')));
+});
+}
+</script>
+</body>
+</html>

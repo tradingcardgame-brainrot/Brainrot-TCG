@@ -1,0 +1,395 @@
+/* =========================================================
+   KARTEN-ENGINE · Gen 1
+   Ein Layout, 12 Designs. Effekte reagieren auf:
+   --mx/--my (Lichtpunkt 0–100%), --px/--py (-1..1), --hyp (0..1), --g (Glanz an/aus)
+   Pro Karte einstellbar: --foil, --gl (Glitzer), --par (Tiefe)
+   ========================================================= */
+@property --ang { syntax: '<angle>'; inherits: false; initial-value: 0deg; }
+
+.card{
+  --a:#888; --b:#333; --ink:#fff; --bw:4.4cqw;
+  --rx:0deg; --ry:0deg; --mx:50%; --my:50%; --px:0; --py:0; --hyp:0; --g:0;
+  --foil:1; --gl:1; --par:1;
+  --holo: repeating-linear-gradient(115deg,#ff5f9e 0%,#ffb65c 3.5%,#fff36b 7%,#6dffb0 10.5%,#5fdcff 14%,#8b78ff 17.5%,#ff66d9 21%,#ff5f9e 24.5%);
+  position:relative; width:var(--cw,300px); aspect-ratio:63/88;
+  container-type:inline-size; perspective:1400px; isolation:isolate;
+  -webkit-tap-highlight-color:transparent; user-select:none; -webkit-user-select:none;
+}
+.c-rot{
+  position:absolute; inset:0; border-radius:4.6cqw;
+  transform:rotateX(var(--rx)) rotateY(var(--ry));
+  transform-style:preserve-3d; will-change:transform;
+  box-shadow:
+    calc(var(--px) * -2.5cqw) calc(2.5cqw + var(--py) * -2cqw) 5cqw rgba(0,0,0,.38),
+    calc(var(--px) * -5cqw) calc(9cqw + var(--py) * -4cqw) 16cqw -5cqw rgba(0,0,0,.6);
+}
+.c-face{
+  position:absolute; inset:0; border-radius:4.6cqw; overflow:hidden; isolation:isolate;
+  background:#101217; color:var(--ink);
+  font-family:'Saira',system-ui,-apple-system,sans-serif;
+  -webkit-backface-visibility:hidden; backface-visibility:hidden;
+}
+.c-face::after{ /* Kantenlicht */
+  content:''; position:absolute; inset:0; border-radius:inherit; z-index:9; pointer-events:none;
+  box-shadow: inset 0 0 0 .3cqw rgba(255,255,255,.16), inset 0 .5cqw .9cqw rgba(255,255,255,.12), inset 0 -.6cqw 1cqw rgba(0,0,0,.25);
+}
+.c-base,.c-foilframe,.c-glitter,.c-bands,.c-glare,.c-spark,.ring{position:absolute; inset:0; border-radius:inherit; pointer-events:none}
+.c-base{z-index:0}
+.c-foilframe{z-index:1; display:none}
+.c-ui{position:absolute; z-index:3; display:flex; flex-direction:column}
+.c-glitter{z-index:5; display:none}
+.c-bands{z-index:6; display:none}
+.c-spark{z-index:7}
+.c-glare{
+  z-index:8; mix-blend-mode:overlay; opacity:calc(var(--g) * .75);
+  background:radial-gradient(circle at var(--mx) var(--my), rgba(255,255,255,.85) 0%, rgba(255,255,255,.28) 22%, rgba(0,0,0,.28) 85%);
+  transition:opacity .25s;
+}
+
+/* ---------- Kunst-Ebenen ---------- */
+.c-art{overflow:hidden; isolation:isolate; background:#07080b}
+.L{position:absolute; inset:0}
+.L img{width:100%; height:100%; display:block; object-fit:cover;
+  transform:translate(calc(var(--ox) * 1%), calc(var(--oy) * 1%)) scale(var(--z)); transform-origin:center;
+  -webkit-user-drag:none}
+.L-cut img{object-fit:contain}
+.c-artfoil{position:absolute; inset:0; display:none; pointer-events:none}
+.ph{position:absolute; inset:0; display:grid; place-items:center; align-content:center; gap:1.6cqw;
+  background:
+    repeating-linear-gradient(135deg, rgba(255,255,255,.035) 0 1.4cqw, transparent 1.4cqw 2.8cqw),
+    radial-gradient(90% 80% at 50% 40%, color-mix(in srgb,var(--a) 34%, #15171d), #0b0c10);
+  color:rgba(255,255,255,.42); font-size:3.2cqw; letter-spacing:.02em}
+.ph .ti{width:12cqw; height:12cqw; opacity:.5; background:none; box-shadow:inset 0 0 0 .35cqw rgba(255,255,255,.35)}
+
+/* ---------- Typ-Symbol ---------- */
+.ti{display:inline-grid; place-items:center; width:5.2cqw; height:5.2cqw; border-radius:50%; flex:none;
+  background:radial-gradient(circle at 35% 30%, color-mix(in srgb,var(--ia) 70%, #fff), var(--ia) 45%, var(--ib));
+  box-shadow:0 .25cqw .5cqw rgba(0,0,0,.45), inset 0 .2cqw .2cqw rgba(255,255,255,.45)}
+.ti svg{width:66%; height:66%; fill:#fff; filter:drop-shadow(0 .15cqw .1cqw rgba(0,0,0,.35))}
+.ti.big{width:7.6cqw; height:7.6cqw}
+
+/* ---------- Text-Aufbau ---------- */
+.top{position:relative}
+.hd{display:flex; align-items:center; gap:1.6cqw}
+.nm{flex:1; min-width:0; font-family:'Saira Condensed',sans-serif; font-weight:800; font-size:8.4cqw; line-height:1.02;
+  white-space:nowrap; overflow:hidden; text-overflow:ellipsis; text-shadow:0 .35cqw .5cqw rgba(0,0,0,.35)}
+.hp{font-family:'Saira Condensed',sans-serif; font-weight:800; font-size:8.4cqw; line-height:1; white-space:nowrap}
+.hp small{font-size:3.2cqw; font-weight:700; margin-right:.5cqw; opacity:.8; vertical-align:.4em}
+.sub{font-size:3.1cqw; font-weight:500; opacity:.75; margin-top:.5cqw; white-space:nowrap}
+.empty{opacity:.33}
+.exb{flex:none; font-family:'Saira Condensed',sans-serif; font-weight:900; font-size:8.6cqw; line-height:1; transform:skewX(-11deg);
+  padding:0 .6cqw; margin-left:-.6cqw;
+  background:linear-gradient(180deg,#fff 0%,#dfe4ec 42%,#7b8392 52%,#eef1f6 70%,#a9b0bd 100%);
+  -webkit-background-clip:text; background-clip:text; color:transparent;
+  filter:drop-shadow(0 .3cqw 0 rgba(0,0,0,.55)) drop-shadow(0 0 .8cqw rgba(140,200,255,.35))}
+.strip{font-size:2.8cqw; text-align:center; opacity:.7; margin:1.3cqw 0 0; padding:.45cqw 1cqw; border-radius:1cqw; background:rgba(0,0,0,.22); white-space:nowrap; overflow:hidden; text-overflow:ellipsis}
+.bot{position:relative; display:flex; flex-direction:column}
+.atks{display:flex; flex-direction:column; gap:2.2cqw}
+.atk{display:grid; grid-template-columns:auto 1fr auto; align-items:center; gap:2cqw; min-height:7cqw}
+.atk + .atk{border-top:.3cqw solid rgba(255,255,255,.14); padding-top:2.2cqw}
+.cost{display:flex; gap:.6cqw}
+.an{font-weight:700; font-size:5.2cqw; line-height:1.1; min-width:0; overflow:hidden; text-overflow:ellipsis; white-space:nowrap}
+.ad{font-family:'Saira Condensed',sans-serif; font-weight:800; font-size:7cqw; line-height:1}
+.atk.empty{opacity:.4}
+.ft{display:flex; align-items:center; gap:2cqw; font-size:2.8cqw; margin-top:3cqw; opacity:.9}
+.ft .il{flex:1; min-width:0; opacity:.75; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; font-style:italic}
+.ft .no{font-weight:600; letter-spacing:.02em; white-space:nowrap}
+.rsy{display:flex; gap:.5cqw; align-items:center}
+.rs{display:block; width:2.6cqw; height:2.6cqw}
+.rs-p{clip-path:polygon(50% 0,100% 50%,50% 100%,0 50%); background:linear-gradient(135deg,#fff,#b9c0cc)}
+.rs-s{width:3.4cqw; height:3.4cqw; clip-path:polygon(50% 0%,61% 35%,98% 35%,68% 57%,79% 91%,50% 70%,21% 91%,32% 57%,2% 35%,39% 35%);
+  background:linear-gradient(160deg,#fff6c9,#f3c74a 45%,#b47d13)}
+.rs-x{width:3.6cqw; height:3.6cqw; clip-path:polygon(50% 0,62% 38%,100% 50%,62% 62%,50% 100%,38% 62%,0 50%,38% 38%);
+  background:conic-gradient(from 0deg,#ff6bd6,#ffd36b,#6bffa8,#6bd8ff,#a46bff,#ff6bd6)}
+
+/* =========================================================
+   LAYOUT A · Bildfenster (Standard, Holo, Reverse, Shiny)
+   ========================================================= */
+.L-win .c-base{
+  background:
+    linear-gradient(150deg, rgba(255,255,255,.22), transparent 18% 70%, rgba(255,255,255,.12)),
+    linear-gradient(160deg,#4a505c 0%,#1c1f26 32%,#2d323c 64%,#121419 100%);
+}
+.L-win .c-base::after{ /* Innen-Panel */
+  content:''; position:absolute; inset:2.6cqw; border-radius:2.6cqw;
+  background:
+    var(--noise),
+    radial-gradient(120% 70% at 20% 0%, color-mix(in srgb,var(--a) 75%, #fff 10%) 0%, transparent 60%),
+    linear-gradient(172deg, color-mix(in srgb,var(--a) 62%, #17191f) 0%, color-mix(in srgb,var(--b) 80%, #0c0d11) 58%, #0b0c10 100%);
+  background-blend-mode:overlay, normal, normal;
+  box-shadow: inset 0 0 0 .35cqw rgba(255,255,255,.1), inset 0 .6cqw 1.4cqw rgba(255,255,255,.14), 0 0 0 .4cqw rgba(0,0,0,.55);
+}
+.L-win .c-ui{inset:2.6cqw; padding:3.4cqw 3.6cqw 2.8cqw}
+.L-win .c-art{position:relative; height:57cqw; margin-top:2cqw; border-radius:1.4cqw;
+  box-shadow:0 0 0 .55cqw color-mix(in srgb,var(--a) 55%, #fff 35%), 0 0 0 1cqw rgba(0,0,0,.55), 0 1.2cqw 2cqw rgba(0,0,0,.5)}
+.L-win .c-art::after{content:''; position:absolute; inset:0; z-index:4; box-shadow:inset 0 0 2.6cqw rgba(0,0,0,.55); pointer-events:none}
+.L-win .bot{flex:1; justify-content:flex-end}
+.L-win .atks{flex:1; justify-content:center}
+
+/* Holo: Regenbogen nur im Bild */
+.d-holo .c-artfoil{display:block; z-index:3;
+  background: var(--holo), repeating-linear-gradient(90deg, transparent 0 1.1cqw, rgba(255,255,255,.22) 1.1cqw 1.35cqw);
+  background-size:320% 320%, auto; background-position:var(--mx) var(--my), 0 0;
+  mix-blend-mode:color-dodge; filter:brightness(.7) contrast(1.35) saturate(1.3);
+  opacity:calc((.22 + var(--hyp) * .55) * var(--foil))}
+/* Reverse Holo: alles glänzt außer dem Bild */
+.d-reverse .c-foilframe{display:block; z-index:2;
+  background: var(--glitter) 0 0/34cqw 34cqw, var(--holo);
+  background-size:34cqw 34cqw, 300% 300%;
+  background-position:calc(var(--px) * 4cqw) calc(var(--py) * 4cqw), var(--mx) var(--my);
+  mix-blend-mode:color-dodge; filter:brightness(.62) contrast(1.4) saturate(1.2);
+  opacity:calc((.3 + var(--hyp) * .6) * var(--foil))}
+.d-reverse .c-ui{z-index:3}
+/* Shiny ✦: Regenbogenrand + Glitzerfeld im Bild */
+.d-shiny1 .c-base{background:linear-gradient(150deg,#f4f6fb,#b9c2d2 35%,#eef1f6 60%,#a9b3c4)}
+.d-shiny1{--bw:2.6cqw}
+.d-shiny1 .c-foilframe,.d-shiny2 .c-foilframe,.d-shiny3 .c-foilframe{display:block; z-index:1}
+
+/* Randfolie (nur der äußere Rahmen) */
+.d-shiny1 .c-foilframe,.d-alt .c-foilframe,.d-fullex .c-foilframe,.d-shiny2 .c-foilframe,.d-shiny3 .c-foilframe{
+  padding:var(--bw);
+  -webkit-mask:linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0); -webkit-mask-composite:xor;
+  mask:linear-gradient(#000 0 0) content-box exclude, linear-gradient(#000 0 0);
+}
+.d-shiny1 .c-foilframe,.d-shiny2 .c-foilframe,.d-shiny3 .c-foilframe{
+  background: var(--glitter) 0 0/30cqw 30cqw, var(--holo), linear-gradient(135deg,#e8ecf3,#aeb8c9);
+  background-size:30cqw 30cqw, 260% 260%, auto;
+  background-position:calc(var(--px) * 5cqw) 0, var(--mx) var(--my), 0 0;
+  background-blend-mode:color-dodge, hard-light, normal;
+}
+
+/* Glitzerfeld (Shiny) */
+.field{position:absolute; inset:0;
+  background:
+    radial-gradient(circle, rgba(255,255,255,.95) 0 .55cqw, transparent .75cqw) 0 0/7cqw 7cqw,
+    radial-gradient(circle, rgba(255,214,246,.8) 0 1.1cqw, transparent 1.3cqw) 3.5cqw 3.5cqw/7cqw 7cqw,
+    radial-gradient(circle, rgba(190,235,255,.7) 0 .8cqw, transparent 1cqw) 1.7cqw 5.2cqw/7cqw 7cqw,
+    linear-gradient(135deg,#eef2f9,#cbd5e6 38%,#f4ebf8 62%,#d3edf3)}
+.field::after{content:''; position:absolute; inset:0; background:var(--holo); background-size:300% 300%; background-position:var(--mx) var(--my);
+  mix-blend-mode:color-dodge; opacity:calc(.25 + var(--hyp) * .45)}
+
+/* Funkel-Sterne */
+.c-spark i{position:absolute; width:calc(var(--s) * 1cqw); height:calc(var(--s) * 1cqw);
+  translate:-50% -50%; mix-blend-mode:screen;
+  background:radial-gradient(circle, #fff 0 7%, hsla(var(--h),100%,80%,.75) 13%, hsla(var(--h),100%,70%,0) 42%);
+  animation:tw var(--t,2.6s) var(--d) infinite ease-in-out; opacity:.2}
+.c-spark i::before,.c-spark i::after{content:''; position:absolute; left:50%; top:50%; width:100%; height:9%;
+  translate:-50% -50%; border-radius:50%;
+  background:linear-gradient(90deg, transparent, rgba(255,255,255,.95) 50%, transparent)}
+.c-spark i::after{rotate:90deg}
+@keyframes tw{0%,100%{opacity:.12; scale:.45} 50%{opacity:1; scale:calc(1 + var(--hyp) * .45)}}
+.c-art .c-spark{z-index:3}
+
+/* =========================================================
+   LAYOUT B · EX (dunkler Rahmen, Chrom, Bild bis zum Rand)
+   ========================================================= */
+.L-ex .c-base{background:linear-gradient(160deg,#2a2e37,#0c0d11 40%,#1d2028)}
+.L-ex .c-art{position:absolute; inset:2.4cqw; border-radius:2.8cqw; z-index:2}
+.L-ex .c-ui{inset:2.4cqw; border-radius:2.8cqw; overflow:hidden}
+.L-ex .top{padding:3cqw 3.6cqw 2.6cqw;
+  background:linear-gradient(180deg, rgba(8,9,13,.92) 0%, rgba(8,9,13,.62) 70%, rgba(8,9,13,0) 100%)}
+.L-ex .top::before{ /* Chrom-Winkel */
+  content:''; position:absolute; left:0; top:0; width:5.2cqw; height:100%;
+  background:linear-gradient(180deg,#f7f9fc,#8d95a3 40%,#e6eaf0 60%,#6d7480);
+  clip-path:polygon(0 0,100% 0,35% 55%,35% 100%,0 100%); opacity:.9}
+.L-ex .hd{padding-left:2.4cqw}
+.L-ex .sub{padding-left:2.4cqw}
+.L-ex .bot{margin-top:auto; padding:3cqw 3.6cqw 2.6cqw;
+  background:linear-gradient(180deg, rgba(14,16,22,.38), rgba(10,11,16,.72));
+  -webkit-backdrop-filter:blur(2.2cqw) saturate(1.35); backdrop-filter:blur(2.2cqw) saturate(1.35)}
+.chrome{position:absolute; left:0; right:0; height:.55cqw;
+  background:linear-gradient(90deg,#6f7682,#f9fbff calc(var(--mx) - 12%),#ffffff var(--mx),#9aa2ae calc(var(--mx) + 14%),#e7ebf1 85%,#717885)}
+.chrome.t{top:0}
+.chrome::after{content:''; position:absolute; inset:0; background:var(--holo); background-size:400% 100%; background-position:var(--mx) 0; mix-blend-mode:color-dodge; opacity:calc(.25 + var(--hyp)*.5)}
+.L-ex .L-bg{transform:translate(calc(var(--px) * -1.6cqw * var(--par)), calc(var(--py) * -1.2cqw * var(--par))) scale(1.06)}
+.L-ex .L-cut{inset:12% 2% 30%; transform:translate(calc(var(--px) * 1.3cqw * var(--par)), calc(var(--py) * 1cqw * var(--par)))}
+.d-ex .c-glitter{display:block; mix-blend-mode:color-dodge; opacity:calc(var(--hyp) * .25 * var(--gl));
+  background:var(--glitter) 0 0/34cqw 34cqw}
+
+/* =========================================================
+   LAYOUT C · Vollbild (Alt Art, Full Art, Rainbow, Gold, Shiny EX)
+   ========================================================= */
+.L-full .c-art{position:absolute; inset:var(--bw); border-radius:2.4cqw; z-index:2}
+.L-full .c-ui{inset:var(--bw); padding:3.4cqw 3.4cqw 2.8cqw; border-radius:2.4cqw}
+.L-full .bot{margin-top:auto; padding-top:10cqw}
+.L-full .bot::before{content:''; position:absolute; left:-3.4cqw; right:-3.4cqw; bottom:-2.8cqw; top:0; z-index:-1;
+  border-radius:0 0 2.4cqw 2.4cqw; background:linear-gradient(180deg, transparent, var(--scrim,rgba(6,7,12,.72)) 45%)}
+.L-full .top::before{content:''; position:absolute; left:-3.4cqw; right:-3.4cqw; top:-3.4cqw; bottom:-6cqw; z-index:-1;
+  border-radius:2.4cqw 2.4cqw 0 0; background:linear-gradient(180deg, var(--scrim,rgba(6,7,12,.6)), transparent)}
+.L-full .c-ui{text-shadow:0 .25cqw 1cqw rgba(0,0,0,.55)}
+.L-full .L-bg{transform:translate(calc(var(--px) * -1.8cqw * var(--par)), calc(var(--py) * -1.3cqw * var(--par))) scale(1.08)}
+.L-full .L-cut{inset:9% 0 26%; transform:translate(calc(var(--px) * 1.5cqw * var(--par)), calc(var(--py) * 1.1cqw * var(--par)))}
+
+/* ★ Alt Art: Szene, Pastell-Wellenrand */
+.d-alt .c-base{background:linear-gradient(135deg,#eef1f7,#c9d0dd)}
+.d-alt .c-foilframe{display:block;
+  background: var(--holo), var(--swirlP) 0 0/100% 100%;
+  background-size:300% 300%, 100% 100%; background-position:var(--mx) var(--my), 0 0;
+  background-blend-mode:soft-light, normal; filter:saturate(1.1) brightness(calc(1 + var(--hyp) * .12))}
+.d-alt .c-art{box-shadow:0 0 0 .4cqw rgba(255,255,255,.75)}
+.d-alt .L-cut{inset:34% 22% 28%}
+
+/* ★★ Full Art EX: kräftiger Regenbogenrand, goldene Kontur, Funkeln */
+.d-fullex .c-base{background:#140f1c}
+.d-fullex .c-foilframe{display:block;
+  background: var(--holo), var(--swirlV) 0 0/100% 100%;
+  background-size:300% 300%, 100% 100%; background-position:var(--mx) var(--my), 0 0;
+  background-blend-mode:soft-light, normal; filter:saturate(1.15) brightness(calc(.9 + var(--hyp) * .25))}
+.d-fullex .c-art{box-shadow:0 0 0 .45cqw #e9c25a}
+.d-fullex .L-cut img{filter:
+  drop-shadow(.35cqw 0 0 #ffd977) drop-shadow(-.35cqw 0 0 #ffd977) drop-shadow(0 .35cqw 0 #f0b93f) drop-shadow(0 -.35cqw 0 #fff0b8)
+  drop-shadow(0 1.6cqw 2.4cqw rgba(0,0,0,.55))}
+.d-fullex .c-glitter{display:block; mix-blend-mode:color-dodge; background:var(--glitter) 0 0/30cqw 30cqw;
+  background-position:calc(var(--px) * 6cqw) calc(var(--py) * 6cqw); opacity:calc((.15 + var(--hyp) * .45) * var(--gl))}
+
+/* ★★★ Rainbow: Pastell-Regenbogen über alles, Motiv eingefärbt */
+.d-rainbow{--bw:0cqw; --ink:#2a2140; --scrim:rgba(255,255,255,.5)}
+.d-rainbow .c-art{border-radius:4.6cqw; background:none}
+.d-rainbow .c-base,.d-rainbow .rbg{
+  background:linear-gradient(125deg,#ffb3cf,#ffd6a6 14%,#fff3a3 28%,#c7f5b6 42%,#a9e8ff 56%,#c8b6ff 70%,#ffb6e8 84%,#ffb3cf);
+  background-size:280% 280%; background-position:calc(var(--mx) * 1.3) var(--my)}
+.rbg{position:absolute; inset:0}
+.d-rainbow .L{mix-blend-mode:luminosity}
+.d-rainbow .L img{filter:grayscale(1) brightness(1.3) contrast(1.15)}
+.d-rainbow .L-cut img{filter:grayscale(1) brightness(1.3) contrast(1.15) drop-shadow(0 0 .35cqw rgba(255,255,255,.9))}
+.d-rainbow .L-cut{inset:9% 2% 24%}
+.d-rainbow .c-ui{inset:0; padding:6cqw 6.4cqw 5.6cqw; text-shadow:0 0 1.2cqw rgba(255,255,255,.85), 0 .2cqw .2cqw rgba(255,255,255,.7)}
+.d-rainbow .atk + .atk{border-top-color:rgba(40,30,70,.2)}
+.d-rainbow .c-glitter{display:block; mix-blend-mode:color-dodge;
+  background:var(--glitter) 0 0/26cqw 26cqw, repeating-linear-gradient(45deg, rgba(255,255,255,.18) 0 .25cqw, transparent .25cqw 1.1cqw);
+  background-position:calc(var(--px) * 7cqw) calc(var(--py) * 7cqw), 0 0;
+  opacity:calc((.35 + var(--hyp) * .65) * var(--gl))}
+.d-rainbow .c-face::before{content:''; position:absolute; inset:2.4cqw; border-radius:3cqw; z-index:4; pointer-events:none; box-shadow:inset 0 0 0 .4cqw rgba(255,255,255,.7)}
+
+/* ★★★★ Alt Art EX: Szene randlos + geschwungener Metallrahmen */
+.d-altex{--bw:0cqw}
+.d-altex .c-art{border-radius:4.6cqw}
+.d-altex .c-ui{padding:7cqw 7.4cqw 6.6cqw}
+.ring{z-index:4; inset:2.6cqw; border-radius:11cqw 3cqw 11cqw 3cqw / 9cqw 3cqw 9cqw 3cqw; padding:1.5cqw;
+  background:var(--holo), linear-gradient(135deg,#f6f8fb,#8f98a6 22%,#eef1f5 40%,#737b88 58%,#f3f5f8 78%,#9aa2af);
+  background-size:300% 300%, auto; background-position:var(--mx) var(--my), 0 0;
+  background-blend-mode:soft-light, normal;
+  -webkit-mask:linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0); -webkit-mask-composite:xor;
+  mask:linear-gradient(#000 0 0) content-box exclude, linear-gradient(#000 0 0);
+  filter:drop-shadow(0 .4cqw .6cqw rgba(0,0,0,.5))}
+.d-altex .c-bands{display:block; mix-blend-mode:color-dodge;
+  background:repeating-linear-gradient(115deg, transparent 0 7%, rgba(255,120,170,.35) 9%, rgba(255,230,120,.35) 11%, rgba(120,255,190,.35) 13%, rgba(120,200,255,.35) 15%, transparent 17% 24%);
+  background-size:220% 220%; background-position:calc(var(--mx) * 1.4) var(--my);
+  opacity:calc((.12 + var(--hyp) * .5) * var(--foil))}
+
+/* ★★★★★ Gold: massives Gold, Guilloché-Gravur, Ornamentrahmen, Relief, Glanzlichter, Goldstaub */
+.d-gold{--bw:0cqw; --ink:#3d2804; --scrim:transparent}
+.d-gold .c-base{
+  background:
+    repeating-linear-gradient(90deg, rgba(255,255,255,.07) 0 .2cqw, rgba(0,0,0,.07) .2cqw .42cqw),
+    radial-gradient(70% 45% at var(--mx) var(--my), rgba(255,250,225,.85), rgba(255,236,170,0) 70%),
+    linear-gradient(130deg,#8a5e12,#e2b54a 13%,#fff1b8 26%,#eabd55 38%,#b07e1e 51%,#f2cf6c 64%,#fff7d6 77%,#d9a334 89%,#946515);
+  background-size:auto, auto, 260% 260%; background-position:0 0, 0 0, var(--mx) var(--my);
+  background-blend-mode:overlay, soft-light, normal}
+.d-gold .c-base::before{content:''; position:absolute; inset:0; background:var(--guil) center/100% 100%; mix-blend-mode:multiply; opacity:.3}
+.d-gold .c-base::after{content:''; position:absolute; inset:0; background:var(--gframe) center/100% 100%}
+.d-gold .c-art{position:absolute; inset:19cqw 7cqw 47cqw; background:none; border-radius:0; overflow:visible; z-index:2}
+.L-relief{inset:0}
+.rel-emb{position:absolute; inset:0;
+  filter:drop-shadow(-.35cqw -.35cqw 0 rgba(255,248,215,.95)) drop-shadow(.45cqw .55cqw 0 rgba(85,52,5,.8)) drop-shadow(0 1.6cqw 2cqw rgba(70,42,3,.45))}
+.rel-m{position:absolute; inset:0; transform:translate(calc(var(--ox) * 1%), calc(var(--oy) * 1%)) scale(var(--z));
+  -webkit-mask-size:contain; mask-size:contain; -webkit-mask-repeat:no-repeat; mask-repeat:no-repeat; -webkit-mask-position:center; mask-position:center;
+  background:linear-gradient(140deg,#7d500a,#e6b64c 26%,#fff0b0 40%,#d29a2c 56%,#7d500a 84%);
+  background-size:230% 230%; background-position:var(--mx) var(--my)}
+.rel-m img{position:absolute; inset:0; width:100%; height:100%; object-fit:contain; mix-blend-mode:multiply; filter:grayscale(1) contrast(1.7) brightness(1.12); opacity:.8}
+.rel-m::after{content:''; position:absolute; inset:0; background:var(--holo); background-size:300% 300%; background-position:var(--mx) var(--my);
+  mix-blend-mode:color-dodge; opacity:calc(var(--hyp) * .22)}
+.d-gold .c-ui{inset:0; padding:10cqw 9.4cqw 9.6cqw; text-shadow:0 .28cqw 0 rgba(255,246,210,.7), 0 -.12cqw 0 rgba(80,50,5,.4)}
+.d-gold .nm,.d-gold .hp,.d-gold .ad{background:linear-gradient(180deg,#3a2502,#1c1100 60%,#4a3004); -webkit-background-clip:text; background-clip:text; color:transparent;
+  filter:drop-shadow(0 .28cqw 0 rgba(255,246,210,.75)); text-shadow:none}
+.d-gold .empty{opacity:.45}
+.d-gold .ti{background:linear-gradient(160deg,#fff6cf,#d8a63c 50%,#6e4a0a); box-shadow:0 .25cqw .4cqw rgba(70,42,3,.5), inset 0 .25cqw .2cqw rgba(255,255,255,.7)}
+.d-gold .ti svg{fill:#3d2804; filter:drop-shadow(0 .15cqw 0 rgba(255,240,190,.6))}
+.d-gold .rs{background:linear-gradient(160deg,#fffbe6,#c9952e 50%,#6e4a0a)}
+.d-gold .atk + .atk{border-top-color:rgba(80,50,5,.3)}
+.d-gold .bot{padding:2.6cqw 3.2cqw 2.2cqw; border-radius:1.8cqw; background:rgba(90,56,6,.14);
+  box-shadow:inset .35cqw .4cqw .7cqw rgba(70,42,3,.45), inset -.3cqw -.3cqw .5cqw rgba(255,246,205,.55)}
+.d-gold .ft{margin-top:2cqw}
+.d-gold .an,.d-gold .sub,.d-gold .ft{color:#2a1a01}
+.d-gold .exb{display:none}
+.d-gold .c-glare{mix-blend-mode:soft-light; opacity:calc(.4 + var(--g) * .6);
+  background:radial-gradient(circle at var(--mx) var(--my), #fff 0%, rgba(255,250,220,.5) 16%, rgba(50,30,0,.4) 78%)}
+.d-gold .c-glitter{display:block; mix-blend-mode:color-dodge; background:var(--glitter) 0 0/20cqw 20cqw;
+  background-position:calc(var(--px) * 5cqw) calc(var(--py) * 5cqw); filter:sepia(1) saturate(4) hue-rotate(-10deg) brightness(1.2);
+  opacity:calc((.18 + var(--hyp) * .5) * var(--gl))}
+.d-gold .c-bands{display:block; mix-blend-mode:overlay; opacity:.9;
+  background:linear-gradient(115deg, transparent 0 calc(var(--mx) - 22%), rgba(255,255,255,.55) var(--mx), transparent calc(var(--mx) + 22%))}
+.d-gold .c-bands::after{content:''; position:absolute; inset:-30%;
+  background:linear-gradient(115deg, transparent 42%, rgba(255,255,240,.95) 50%, transparent 58%);
+  mix-blend-mode:overlay; animation:sweep 4.6s cubic-bezier(.6,0,.3,1) infinite}
+.d-gold .c-spark i{mix-blend-mode:screen; --h:44 !important;
+  background:radial-gradient(circle, #fff 0 7%, rgba(255,236,170,.85) 13%, rgba(255,200,90,0) 42%)}
+.d-gold::before{content:''; position:absolute; inset:-4%; z-index:-1; border-radius:9cqw;
+  background:radial-gradient(closest-side, rgba(255,214,120,.8), rgba(255,170,40,.28) 62%, transparent);
+  filter:blur(4.5cqw); animation:gpulse 3.4s ease-in-out infinite}
+@keyframes gpulse{50%{opacity:.55; transform:scale(.97)}}
+.d-gold .orb{--h:44 !important; width:1.6cqw; height:1.6cqw}
+
+
+/* Gold · Regenbogen-Prisma: Rand, Relief-Kanten, Glanzlichter */
+.d-gold{--bw:2.2cqw}
+.d-gold .c-foilframe{display:block; z-index:4; padding:var(--bw);
+  background:var(--holo); background-size:260% 260%; background-position:var(--mx) var(--my);
+  mix-blend-mode:color-dodge; opacity:calc((.35 + var(--hyp) * .55) * var(--foil));
+  -webkit-mask:linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0); -webkit-mask-composite:xor;
+  mask:linear-gradient(#000 0 0) content-box exclude, linear-gradient(#000 0 0)}
+.d-gold .rel-m::after{opacity:calc(.12 + var(--hyp) * .42)}
+.d-gold .c-spark i:nth-child(3n){--h:300 !important; background:radial-gradient(circle,#fff 0 7%,rgba(255,170,240,.85) 13%,rgba(255,120,220,0) 42%)}
+.d-gold .c-spark i:nth-child(3n+1){--h:190 !important; background:radial-gradient(circle,#fff 0 7%,rgba(160,235,255,.85) 13%,rgba(110,210,255,0) 42%)}
+.d-gold .c-bands::before{content:''; position:absolute; inset:0; mix-blend-mode:color-dodge;
+  background:repeating-linear-gradient(115deg, transparent 0 9%, rgba(255,120,190,.28) 11%, rgba(255,230,120,.28) 13%, rgba(120,255,200,.28) 15%, rgba(120,200,255,.28) 17%, rgba(190,140,255,.28) 19%, transparent 21% 30%);
+  background-size:220% 220%; background-position:calc(var(--mx) * 1.4) var(--my);
+  opacity:calc(var(--hyp) * .8 * var(--foil))}
+.d-gold .c-bands::after{background:linear-gradient(115deg, transparent 40%, rgba(255,160,220,.6) 46%, rgba(255,255,240,.95) 50%, rgba(140,220,255,.6) 54%, transparent 60%)}
+
+/* ✦✦ Shiny EX: Glitzerfeld, Regenbogen-Kontur, Funkeln überall */
+.d-shiny2{--ink:#171a26; --scrim:rgba(240,244,252,.55)}
+.d-shiny2 .c-base{background:#dfe5ef}
+.d-shiny2 .c-ui{text-shadow:0 0 1.1cqw rgba(255,255,255,.95), 0 .2cqw .2cqw rgba(255,255,255,.8)}
+.d-shiny2 .atk + .atk{border-top-color:rgba(20,25,40,.18)}
+.L-cut.contour img{filter:brightness(0) invert(1)
+  drop-shadow(.55cqw 0 0 #ff5ad6) drop-shadow(-.55cqw 0 0 #52e2ff) drop-shadow(0 .55cqw 0 #ffe45a) drop-shadow(0 -.55cqw 0 #7dff9b) hue-rotate(0deg);
+  animation:huec 5s linear infinite}
+@keyframes huec{to{filter:brightness(0) invert(1)
+  drop-shadow(.55cqw 0 0 #ff5ad6) drop-shadow(-.55cqw 0 0 #52e2ff) drop-shadow(0 .55cqw 0 #ffe45a) drop-shadow(0 -.55cqw 0 #7dff9b) hue-rotate(360deg)}}
+.d-shiny2 .c-glitter{display:block; mix-blend-mode:color-dodge; background:var(--glitter) 0 0/28cqw 28cqw;
+  background-position:calc(var(--px) * 6cqw) calc(var(--py) * 6cqw); opacity:calc((.3 + var(--hyp) * .6) * var(--gl))}
+
+/* ✦✦✦ Ultra Rare Shiny EX: alles auf Maximum */
+.d-shiny3{--bw:3cqw}
+.d-shiny3 .c-ui{padding:4.4cqw 4.4cqw 3.6cqw}
+.d-shiny3 .c-foilframe{animation:flow 6s linear infinite}
+@keyframes flow{to{filter:hue-rotate(360deg)}}
+.d-shiny3 .c-bands{display:block; mix-blend-mode:color-dodge;
+  background:repeating-linear-gradient(115deg, transparent 0 4%, rgba(255,80,150,.6) 6%, rgba(255,210,90,.6) 8%, rgba(110,255,170,.6) 10%, rgba(90,200,255,.6) 12%, rgba(170,120,255,.6) 14%, transparent 16% 22%);
+  background-size:240% 240%; background-position:calc(var(--mx) * 1.6) calc(var(--my) * 1.2);
+  opacity:calc((.32 + var(--hyp) * .6) * var(--foil))}
+.d-shiny3 .c-bands::after{content:''; position:absolute; inset:-30%;
+  background:linear-gradient(115deg, transparent 40%, rgba(255,255,255,.9) 50%, transparent 60%);
+  mix-blend-mode:overlay; animation:sweep 3.8s cubic-bezier(.6,0,.3,1) infinite}
+@keyframes sweep{0%{transform:translateX(-70%)} 55%,100%{transform:translateX(70%)}}
+.d-shiny3 .c-glitter{display:block; mix-blend-mode:color-dodge; background:var(--glitter) 0 0/24cqw 24cqw;
+  background-position:calc(var(--px) * 8cqw) calc(var(--py) * 8cqw); opacity:calc((.35 + var(--hyp) * .65) * var(--gl))}
+.d-shiny3 .L-cut img{filter:drop-shadow(0 0 1.2cqw rgba(255,255,255,.9)) drop-shadow(0 0 3cqw rgba(190,140,255,.75))}
+.d-shiny3::before{content:''; position:absolute; inset:-5%; z-index:-1; border-radius:9cqw;
+  background:conic-gradient(from var(--ang),#ff4fd8,#ffd84f,#4fff9a,#4fc8ff,#a64fff,#ff4fd8);
+  filter:blur(6cqw); opacity:.7; animation:aura 5s linear infinite}
+@keyframes aura{to{--ang:360deg}}
+.orb{position:absolute; z-index:-1; width:2.2cqw; height:2.2cqw; border-radius:50%; pointer-events:none;
+  background:radial-gradient(circle,#fff,hsla(var(--h),100%,75%,.6) 40%,transparent 70%);
+  animation:orb var(--t) var(--d) linear infinite; left:var(--x); bottom:-4%}
+@keyframes orb{0%{transform:translateY(0) scale(.6); opacity:0} 15%{opacity:1} 100%{transform:translateY(-118cqw) scale(1.1); opacity:0}}
+
+/* Mini-Ansicht im Raster: ruhig, schnell */
+.mini .c-spark i{animation:none; opacity:.55; scale:.8}
+.mini .c-bands::after,.mini .c-foilframe,.mini::before,.mini .orb,.mini .L-cut.contour img{animation:none}
+.mini::before{opacity:.35}
+.mini .orb{display:none}
+@media (prefers-reduced-motion:reduce){
+  .d-gold::before,.c-spark i,.c-bands::after,.c-foilframe,.card::before,.orb,.L-cut.contour img{animation:none!important}
+}
