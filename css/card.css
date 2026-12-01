@@ -48,7 +48,7 @@
 /* ---------- Kunst-Ebenen ---------- */
 .c-art{overflow:hidden; isolation:isolate; background:#07080b}
 .L{position:absolute; inset:0}
-.L img{width:100%; height:100%; display:block; object-fit:cover;
+.L img{width:100%; height:100%; display:block; object-fit:contain;
   transform:translate(calc(var(--ox) * 1%), calc(var(--oy) * 1%)) scale(var(--z)); transform-origin:center;
   -webkit-user-drag:none}
 .L-cut img{object-fit:contain}
