@@ -1,0 +1,12 @@
+Gen 1 completed artwork/data package. Only data/ and artworks/ are included; no engine, CSS, or JS files changed.
+
+All 162 cards have the artwork layers required by ANLEITUNG-KIMI.md.
+001-090, 106-120, 146-155: art.
+091-105, 121-130, 139-143, 161-162: bg + transparent cut.
+131-138, 144-145, 156-160: transparent cut.
+
+Face-safe handling: source images are kept fully visible where practical; cutouts use generous margins and preserve multiple foreground subjects where possible.
+
+Safety/copyright substitutions: original generic fantasy art replaces protected fictional characters; archive duo cards use anonymous silhouettes; Painter A.H. is represented through neutral painter/fantasy imagery without extremist symbols; King Vamp cards use non-sexual stage imagery and neutralized title. The Floyd death-moment image is not used.
+
+The six existing technical energy types and engine are unchanged. Brainpower is not used.
