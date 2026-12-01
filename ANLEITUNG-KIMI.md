@@ -105,6 +105,21 @@ Jede Karte ist eine Zeile. Beispiel für Karte 161:
 | Effekt zu stark / zu schwach | – | `fx.foil` bzw. `fx.glitter` zwischen 0.5 und 1.5 ändern |
 | Bild erscheint nicht | Pfad oder Dateiname falsch | Schreibweise in `cards.json` mit Dateiname vergleichen (Groß-/Kleinschreibung) |
 
+
+## Pack-Cover und Kartenrückseite
+
+Beides ist austauschbar, ohne Code:
+
+1. Bild in den Ordner `packs/` legen, z. B. `packs/cover.webp` und `packs/back.webp`.
+2. In `data/pack.json` eintragen: `"cover": "packs/cover.webp"` und `"back": "packs/back.webp"`. Mit `null` gilt wieder das Standard-Design.
+
+| Datei | Format | Regeln |
+| --- | --- | --- |
+| Pack-Cover | 1000 × 1667 (Hochformat 3:5) | Die oberen 13 % reißen beim Öffnen ab – dort nichts Wichtiges. Rundherum ca. 4 % Rand frei lassen (Zacken). Name und Untertitel ins Bild selbst einbauen. |
+| Rückseite | 1260 × 1760 (63:88) | Füllt die ganze Karte. Mittig ein Emblem wirkt am besten, weil seltene Karten die Rückseite vor dem Umdrehen leuchten lassen. |
+
+Ohne eigenes Cover zeigt das Standard-Pack `name` und `subtitle` aus `pack.json`.
+
 ## Fertige Prompts für Kimi
 
 **1. Bild für eine Karte vorbereiten**

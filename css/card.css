@@ -27,7 +27,6 @@
   position:absolute; inset:0; border-radius:4.6cqw; overflow:hidden; isolation:isolate;
   background:#101217; color:var(--ink);
   font-family:'Saira',system-ui,-apple-system,sans-serif;
-  -webkit-backface-visibility:hidden; backface-visibility:hidden;
 }
 .c-face::after{ /* Kantenlicht */
   content:''; position:absolute; inset:0; border-radius:inherit; z-index:9; pointer-events:none;

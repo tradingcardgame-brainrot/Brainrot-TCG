@@ -84,11 +84,34 @@
     }
   };
 
+
+  /* iPhone: Ton bei der ersten Berührung freischalten und den Stummschalter umgehen
+     (Web-Audio wäre sonst bei stummgeschaltetem iPhone komplett still) */
+  let unlocked = false, keepAlive = null;
+  function silentWav() {
+    const n = 4410, b = new ArrayBuffer(44 + n * 2), v = new DataView(b), w = (o, t) => [...t].forEach((ch, i) => v.setUint8(o + i, ch.charCodeAt(0)));
+    w(0, 'RIFF'); v.setUint32(4, 36 + n * 2, true); w(8, 'WAVE'); w(12, 'fmt '); v.setUint32(16, 16, true); v.setUint16(20, 1, true); v.setUint16(22, 1, true);
+    v.setUint32(24, 44100, true); v.setUint32(28, 88200, true); v.setUint16(32, 2, true); v.setUint16(34, 16, true); w(36, 'data'); v.setUint32(40, n * 2, true);
+    return URL.createObjectURL(new Blob([b], { type: 'audio/wav' }));
+  }
+  function unlock() {
+    if (unlocked) { if (ctx && ctx.state !== 'running') ctx.resume(); return; }
+    try { if (navigator.audioSession) navigator.audioSession.type = 'playback'; } catch (e) {}
+    const c = ac(); if (!c) return;
+    try { const b = c.createBuffer(1, 1, 22050), src = c.createBufferSource(); src.buffer = b; src.connect(c.destination); src.start(0); } catch (e) {}
+    if (!navigator.audioSession) {
+      try { keepAlive = new Audio(silentWav()); keepAlive.loop = true; keepAlive.setAttribute('playsinline', ''); keepAlive.play().catch(() => {}); } catch (e) {}
+    }
+    c.resume && c.resume().then(() => { unlocked = c.state === 'running'; }).catch(() => {});
+  }
+  ['touchend', 'pointerdown', 'click', 'keydown'].forEach(ev => document.addEventListener(ev, unlock, { passive: true, capture: true }));
+  document.addEventListener('visibilitychange', () => { if (!document.hidden && ctx && ctx.state !== 'running') ctx.resume().catch(() => {}); });
+
   window.SFX = {
-    unlock() { ac(); },
+    unlock() { unlock(); },
     set on(v) { enabled = v; }, get on() { return enabled; },
     play(name, ...args) {
-      if (!enabled) return; if (!ac()) return;
+      if (!enabled) return; if (!ac()) return; if (ctx.state !== 'running') ctx.resume().catch(() => {});
       if (files[name]) { const s = ctx.createBufferSource(); s.buffer = files[name]; s.connect(out); s.start(); return; }
       try { S[name] && S[name](...args); } catch (e) { /* Ton darf das Spiel nie stoppen */ }
     }

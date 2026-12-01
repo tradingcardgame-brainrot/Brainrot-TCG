@@ -160,7 +160,7 @@ main{padding-bottom:calc(96px + env(safe-area-inset-bottom))}
 .op[hidden]{display:none}
 .op-bg{position:absolute;inset:0;background:radial-gradient(70% 55% at 50% 45%,#2a1d6e,#0c0a26 70%,#05040f);animation:fade .35s}
 .op.god .op-bg{background:radial-gradient(70% 55% at 50% 45%,#7a5512,#2a1a05 70%,#0d0802)}
-.op-rays{position:absolute;left:50%;top:46%;width:180vmax;aspect-ratio:1;translate:-50% -50%;opacity:0;transition:opacity .5s;pointer-events:none;
+.op-rays{position:absolute;left:50%;top:46%;width:130vmax;aspect-ratio:1;translate:-50% -50%;opacity:0;transition:opacity .5s;pointer-events:none;
   background:repeating-conic-gradient(from 0deg,var(--rc,rgba(255,220,140,.22)) 0 5deg,transparent 5deg 15deg);
   -webkit-mask:radial-gradient(closest-side,#000 8%,transparent 70%);mask:radial-gradient(closest-side,#000 8%,transparent 70%);animation:spin 18s linear infinite}
 .op.rays .op-rays{opacity:1}
@@ -186,7 +186,7 @@ main{padding-bottom:calc(96px + env(safe-area-inset-bottom))}
 .op-flash.go{animation:flash .6s ease-out}
 .op.god .op-flash{background:#fff3c4}
 @keyframes flash{0%{opacity:0}12%{opacity:.95}100%{opacity:0}}
-.flip{position:relative;transform-style:preserve-3d;will-change:transform}
+.flip{position:relative}
 .flip .card{--cw:inherit}
 .flip.enter{animation:enter .45s cubic-bezier(.2,.9,.3,1.2)}
 @keyframes enter{from{transform:translateY(40vh) scale(.8) rotate(-4deg);opacity:0}}
@@ -237,3 +237,8 @@ textarea{width:100%;margin-top:10px;border-radius:12px;border:0;background:rgba(
 @keyframes rise{from{transform:translateY(40px);opacity:0}}
 @keyframes fade{from{opacity:0}}
 @media (prefers-reduced-motion:reduce){.sky::after,.pack.idle-bob,.pack-spot::before,.cta::after,.cb-sheen,.op-rays{animation:none}}
+
+/* Eigenes Pack-Cover / eigene Rückseite (data/pack.json) */
+.p-cov{position:absolute;left:0;width:100%;object-fit:cover;object-position:center top;pointer-events:none;-webkit-user-drag:none}
+.pack.has-cover .p-foil{opacity:calc(.1 + var(--hyp) * .35)}
+.cb-img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;border-radius:inherit}

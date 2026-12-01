@@ -5,7 +5,7 @@
     cv = document.createElement('canvas'); cv.className = 'fxc'; cv.setAttribute('aria-hidden', 'true');
     document.body.appendChild(cv); g = cv.getContext('2d'); size(); addEventListener('resize', size);
   }
-  function size() { dpr = Math.min(2, devicePixelRatio || 1); W = innerWidth; H = innerHeight; cv.width = W * dpr; cv.height = H * dpr; }
+  function size() { dpr = Math.min(1.5, devicePixelRatio || 1); W = innerWidth; H = innerHeight; cv.width = W * dpr; cv.height = H * dpr; }
   const rnd = (a, b) => a + Math.random() * (b - a);
   function star(x, y, r, rot) {
     g.save(); g.translate(x, y); g.rotate(rot); g.beginPath();
@@ -28,7 +28,7 @@
   }
   const RAINBOW = ['#ff5fa8', '#ffd25f', '#6dffb0', '#5fd2ff', '#9b7bff', '#ff7ae6'];
   const PAL = { gold: ['#fff3c0', '#ffd66b', '#ffb83d', '#fff'], rainbow: RAINBOW, white: ['#fff', '#e8f1ff', '#ffe9fb'], blue: ['#bfe6ff', '#6fc3ff', '#fff'], silver: ['#ffffff', '#d6dcff', '#b9c4ff'] };
-  function add(o) { if (!cv) init(); parts.push(o); if (!raf) raf = requestAnimationFrame(loop); }
+  function add(o) { if (!cv) init(); if (parts.length > 260) return; parts.push(o); if (!raf) raf = requestAnimationFrame(loop); }
   window.FX = {
     burst(x, y, { n = 60, pal = 'white', speed = 9, grav = .12, size = [1.5, 4], life = [.6, 1.4], shape = 'mix', drag = .965 } = {}) {
       const cols = PAL[pal] || PAL.white;

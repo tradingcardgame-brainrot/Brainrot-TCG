@@ -1,0 +1,15 @@
+Eigenes Pack-Cover und eigene Kartenrückseite
+
+1. Bild hier in den Ordner "packs" legen, z. B. cover.webp und back.webp
+2. In data/pack.json eintragen:
+   "cover": "packs/cover.webp",
+   "back": "packs/back.webp"
+   Zurück zum Standard-Design: null (ohne Anführungszeichen)
+
+Pack-Cover:  1000 × 1667 Pixel (Hochformat 3:5), PNG/WebP/JPG
+  - Die oberen 13 % sind der Streifen, der beim Öffnen abreißt: dort nichts Wichtiges.
+  - Rundherum ca. 4 % Rand freilassen (Zacken oben und unten).
+  - Name und Untertitel gehören bei eigenem Cover ins Bild selbst.
+Rückseite:   1260 × 1760 Pixel (63:88), PNG/WebP/JPG – füllt die ganze Karte.
+
+Ohne eigenes Cover nutzt das Spiel das Standard-Design und zeigt "name" und "subtitle" aus pack.json.
