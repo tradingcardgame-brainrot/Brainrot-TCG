@@ -7,7 +7,8 @@
     brainpower:      { n: 'Brainpower',      a: '#54cf73', b: '#14552a' },
     psychosis:       { n: 'Psychosis',       a: '#bd78ff', b: '#451078' },
     mass_destruction:{ n: 'Mass Destruction',a: '#ff5547', b: '#780d16' },
-    baddie:          { n: 'Baddie',          a: '#ff8acb', b: '#9b286b' }
+    baddie:          { n: 'Baddie',          a: '#ff8acb', b: '#9b286b' },
+    normal:          { n: 'Neutral',         a: '#c4cad5', b: '#4b5568' }
   };
   const GLYPH = {
     children_force: '<path d="M12 2.5 14.8 8l6.1.9-4.4 4.3 1 6.1-5.5-2.9-5.5 2.9 1-6.1-4.4-4.3L9.2 8z"/>',
@@ -16,7 +17,8 @@
     brainpower: '<path d="M9.2 3.2a3.1 3.1 0 0 0-5.1 2.4 3.2 3.2 0 0 0-1 5.7 3.5 3.5 0 0 0 2.7 5.2 3.2 3.2 0 0 0 4.4 3V4.5a2.8 2.8 0 0 0-1-1.3zm5.6 0a3.1 3.1 0 0 1 5.1 2.4 3.2 3.2 0 0 1 1 5.7 3.5 3.5 0 0 1-2.7 5.2 3.2 3.2 0 0 1-4.4 3V4.5a2.8 2.8 0 0 1 1-1.3z"/>',
     psychosis: '<path d="M12 5.4c-5.8 0-9.8 6.6-9.8 6.6s4 6.6 9.8 6.6 9.8-6.6 9.8-6.6-4-6.6-9.8-6.6zm0 10.2a3.6 3.6 0 1 1 0-7.2 3.6 3.6 0 0 1 0 7.2z"/>',
     mass_destruction: '<path d="M12 2 2 20h20L12 2zm0 5.2 5.1 10H6.9L12 7.2zm-1 3.2v3.7h2v-3.7zm0 4.8v1.5h2v-1.5z"/>',
-    baddie: '<path d="M12 3.2c-2.4 2.7-6.5 6.2-6.5 10.1a6.5 6.5 0 0 0 13 0c0-3.9-4.1-7.4-6.5-10.1z"/>'
+    baddie: '<path d="M12 3.2c-2.4 2.7-6.5 6.2-6.5 10.1a6.5 6.5 0 0 0 13 0c0-3.9-4.1-7.4-6.5-10.1z"/>',
+    normal: '<path d="M12 2a10 10 0 1 0 0 20 10 10 0 0 0 0-20zm0 3a7 7 0 1 1 0 14 7 7 0 0 1 0-14z"/>'
   };
   const RAR = {
     p1: { lad: 'p', n: 1, label: '1 Punkt' }, p2: { lad: 'p', n: 2, label: '2 Punkte' },
