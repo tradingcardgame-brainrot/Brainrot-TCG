@@ -1,8 +1,2 @@
-# Veraltete Kopie – bitte nicht mehr verwenden
-
-Die frühere Zuordnung in dieser Datei ist nicht mehr aktuell und enthielt abweichende Kartennamen bzw. Bildzuordnungen.
-
-Verbindliche, mit data/cards.json abgeglichene Quelle:
-data/artwork_sources.csv
-
-Alle Bildpfade in data/artwork_sources.csv stimmen mit den Einträgen in data/cards.json überein.
+status,canonical_file,notes
+"deprecated","data/artwork_sources.csv","The old PDF-page mapping was stale. Use the canonical 162-row mapping in data/artwork_sources.csv; its asset paths were checked against data/cards.json."
