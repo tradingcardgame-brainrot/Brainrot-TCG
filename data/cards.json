@@ -6,7 +6,7 @@
       "id": 1,
       "rarity": "p1",
       "variant": null,
-      "type": "feuer",
+      "type": "mass_destruction",
       "stage": "basis",
       "name": "Netanjahu",
       "hp": "87",
@@ -14,15 +14,15 @@
         {
           "name": "Chaoswelle",
           "cost": [
-            "feuer"
+            "mass_destruction"
           ],
           "dmg": "27"
         },
         {
           "name": "Kometencrash",
           "cost": [
-            "feuer",
-            "feuer"
+            "mass_destruction",
+            "mass_destruction"
           ],
           "dmg": "71"
         }
@@ -59,7 +59,7 @@
       "id": 2,
       "rarity": "p1",
       "variant": null,
-      "type": "feuer",
+      "type": "mass_destruction",
       "stage": "basis",
       "name": "A.H.",
       "hp": "104",
@@ -67,15 +67,15 @@
         {
           "name": "Chaoswelle",
           "cost": [
-            "feuer"
+            "mass_destruction"
           ],
           "dmg": "34"
         },
         {
           "name": "Kometencrash",
           "cost": [
-            "feuer",
-            "feuer"
+            "mass_destruction",
+            "mass_destruction"
           ],
           "dmg": "82"
         }
@@ -112,7 +112,7 @@
       "id": 3,
       "rarity": "p1",
       "variant": null,
-      "type": "elektro",
+      "type": "brainpower",
       "stage": "basis",
       "name": "Tung Tung Tung Sahur",
       "hp": "121",
@@ -120,15 +120,15 @@
         {
           "name": "Blitzgedanke",
           "cost": [
-            "elektro"
+            "brainpower"
           ],
           "dmg": "41"
         },
         {
           "name": "Dopamin-Boost",
           "cost": [
-            "elektro",
-            "elektro"
+            "brainpower",
+            "brainpower"
           ],
           "dmg": "93"
         }
@@ -165,7 +165,7 @@
       "id": 4,
       "rarity": "p1",
       "variant": null,
-      "type": "psycho",
+      "type": "psychosis",
       "stage": "basis",
       "name": "ApoRed",
       "hp": "138",
@@ -173,15 +173,15 @@
         {
           "name": "Mind Glitch",
           "cost": [
-            "psycho"
+            "psychosis"
           ],
           "dmg": "48"
         },
         {
           "name": "Realitätsriss",
           "cost": [
-            "psycho",
-            "psycho"
+            "psychosis",
+            "psychosis"
           ],
           "dmg": "104"
         }
@@ -218,7 +218,7 @@
       "id": 5,
       "rarity": "p1",
       "variant": null,
-      "type": "elektro",
+      "type": "adhs",
       "stage": "basis",
       "name": "IShowSpeed",
       "hp": "155",
@@ -226,15 +226,15 @@
         {
           "name": "Blitzgedanke",
           "cost": [
-            "elektro"
+            "adhs"
           ],
           "dmg": "55"
         },
         {
           "name": "Dopamin-Boost",
           "cost": [
-            "elektro",
-            "elektro"
+            "adhs",
+            "adhs"
           ],
           "dmg": "115"
         }
@@ -271,7 +271,7 @@
       "id": 6,
       "rarity": "p1",
       "variant": null,
-      "type": "elektro",
+      "type": "adhs",
       "stage": "basis",
       "name": "Tim gi Oh",
       "hp": "172",
@@ -279,15 +279,15 @@
         {
           "name": "Blitzgedanke",
           "cost": [
-            "elektro"
+            "adhs"
           ],
           "dmg": "62"
         },
         {
           "name": "Dopamin-Boost",
           "cost": [
-            "elektro",
-            "elektro"
+            "adhs",
+            "adhs"
           ],
           "dmg": "126"
         }
@@ -324,7 +324,7 @@
       "id": 7,
       "rarity": "p1",
       "variant": null,
-      "type": "wasser",
+      "type": "children_force",
       "stage": "basis",
       "name": "Donald Trump",
       "hp": "189",
@@ -332,15 +332,15 @@
         {
           "name": "Aktensturm",
           "cost": [
-            "wasser"
+            "children_force"
           ],
           "dmg": "69"
         },
         {
           "name": "Archiv-Nebel",
           "cost": [
-            "wasser",
-            "wasser"
+            "children_force",
+            "children_force"
           ],
           "dmg": "137"
         }
@@ -377,7 +377,7 @@
       "id": 8,
       "rarity": "p1",
       "variant": null,
-      "type": "wasser",
+      "type": "children_force",
       "stage": "basis",
       "name": "Epstein",
       "hp": "206",
@@ -385,15 +385,15 @@
         {
           "name": "Aktensturm",
           "cost": [
-            "wasser"
+            "children_force"
           ],
           "dmg": "76"
         },
         {
           "name": "Archiv-Nebel",
           "cost": [
-            "wasser",
-            "wasser"
+            "children_force",
+            "children_force"
           ],
           "dmg": "148"
         }
@@ -430,7 +430,7 @@
       "id": 9,
       "rarity": "p1",
       "variant": null,
-      "type": "normal",
+      "type": "black_power",
       "stage": "basis",
       "name": "George Floyd",
       "hp": "72",
@@ -438,15 +438,15 @@
         {
           "name": "Bassdruck",
           "cost": [
-            "normal"
+            "black_power"
           ],
           "dmg": "83"
         },
         {
           "name": "Crowd Control",
           "cost": [
-            "normal",
-            "normal"
+            "black_power",
+            "black_power"
           ],
           "dmg": "159"
         }
@@ -483,7 +483,7 @@
       "id": 10,
       "rarity": "p1",
       "variant": null,
-      "type": "normal",
+      "type": "black_power",
       "stage": "basis",
       "name": "Playboi Carti",
       "hp": "89",
@@ -491,15 +491,15 @@
         {
           "name": "Bassdruck",
           "cost": [
-            "normal"
+            "black_power"
           ],
           "dmg": "90"
         },
         {
           "name": "Crowd Control",
           "cost": [
-            "normal",
-            "normal"
+            "black_power",
+            "black_power"
           ],
           "dmg": "170"
         }
@@ -536,7 +536,7 @@
       "id": 11,
       "rarity": "p1",
       "variant": null,
-      "type": "normal",
+      "type": "black_power",
       "stage": "basis",
       "name": "Kanye West",
       "hp": "106",
@@ -544,15 +544,15 @@
         {
           "name": "Bassdruck",
           "cost": [
-            "normal"
+            "black_power"
           ],
           "dmg": "97"
         },
         {
           "name": "Crowd Control",
           "cost": [
-            "normal",
-            "normal"
+            "black_power",
+            "black_power"
           ],
           "dmg": "181"
         }
@@ -589,7 +589,7 @@
       "id": 12,
       "rarity": "p1",
       "variant": null,
-      "type": "wasser",
+      "type": "children_force",
       "stage": "basis",
       "name": "Diddy",
       "hp": "123",
@@ -597,15 +597,15 @@
         {
           "name": "Aktensturm",
           "cost": [
-            "wasser"
+            "children_force"
           ],
           "dmg": "23"
         },
         {
           "name": "Archiv-Nebel",
           "cost": [
-            "wasser",
-            "wasser"
+            "children_force",
+            "children_force"
           ],
           "dmg": "192"
         }
@@ -642,7 +642,7 @@
       "id": 13,
       "rarity": "p1",
       "variant": null,
-      "type": "psycho",
+      "type": "psychosis",
       "stage": "basis",
       "name": "Michael Schloter",
       "hp": "140",
@@ -650,15 +650,15 @@
         {
           "name": "Mind Glitch",
           "cost": [
-            "psycho"
+            "psychosis"
           ],
           "dmg": "30"
         },
         {
           "name": "Realitätsriss",
           "cost": [
-            "psycho",
-            "psycho"
+            "psychosis",
+            "psychosis"
           ],
           "dmg": "203"
         }
@@ -695,7 +695,7 @@
       "id": 14,
       "rarity": "p1",
       "variant": null,
-      "type": "psycho",
+      "type": "brainpower",
       "stage": "basis",
       "name": "Pumping Monkey",
       "hp": "157",
@@ -703,15 +703,15 @@
         {
           "name": "Mind Glitch",
           "cost": [
-            "psycho"
+            "brainpower"
           ],
           "dmg": "37"
         },
         {
           "name": "Realitätsriss",
           "cost": [
-            "psycho",
-            "psycho"
+            "brainpower",
+            "brainpower"
           ],
           "dmg": "63"
         }
@@ -748,7 +748,7 @@
       "id": 15,
       "rarity": "p1",
       "variant": null,
-      "type": "psycho",
+      "type": "psychosis",
       "stage": "basis",
       "name": "SpongeBob",
       "hp": "174",
@@ -756,15 +756,15 @@
         {
           "name": "Mind Glitch",
           "cost": [
-            "psycho"
+            "psychosis"
           ],
           "dmg": "44"
         },
         {
           "name": "Realitätsriss",
           "cost": [
-            "psycho",
-            "psycho"
+            "psychosis",
+            "psychosis"
           ],
           "dmg": "74"
         }
@@ -801,7 +801,7 @@
       "id": 16,
       "rarity": "p1",
       "variant": null,
-      "type": "psycho",
+      "type": "brainpower",
       "stage": "basis",
       "name": "Beetlejuice",
       "hp": "191",
@@ -809,15 +809,15 @@
         {
           "name": "Mind Glitch",
           "cost": [
-            "psycho"
+            "brainpower"
           ],
           "dmg": "51"
         },
         {
           "name": "Realitätsriss",
           "cost": [
-            "psycho",
-            "psycho"
+            "brainpower",
+            "brainpower"
           ],
           "dmg": "85"
         }
@@ -854,7 +854,7 @@
       "id": 17,
       "rarity": "p1",
       "variant": null,
-      "type": "elektro",
+      "type": "brainpower",
       "stage": "basis",
       "name": "Supa Hot Flame",
       "hp": "208",
@@ -862,15 +862,15 @@
         {
           "name": "Blitzgedanke",
           "cost": [
-            "elektro"
+            "brainpower"
           ],
           "dmg": "58"
         },
         {
           "name": "Dopamin-Boost",
           "cost": [
-            "elektro",
-            "elektro"
+            "brainpower",
+            "brainpower"
           ],
           "dmg": "96"
         }
@@ -907,7 +907,7 @@
       "id": 18,
       "rarity": "p1",
       "variant": null,
-      "type": "pflanze",
+      "type": "baddie",
       "stage": "basis",
       "name": "Angela Merkel",
       "hp": "74",
@@ -915,15 +915,15 @@
         {
           "name": "Glanzpose",
           "cost": [
-            "pflanze"
+            "baddie"
           ],
           "dmg": "65"
         },
         {
           "name": "Charisma-Flash",
           "cost": [
-            "pflanze",
-            "pflanze"
+            "baddie",
+            "baddie"
           ],
           "dmg": "107"
         }
@@ -960,7 +960,7 @@
       "id": 19,
       "rarity": "p1",
       "variant": null,
-      "type": "elektro",
+      "type": "brainpower",
       "stage": "basis",
       "name": "Mike Dean",
       "hp": "91",
@@ -968,15 +968,15 @@
         {
           "name": "Blitzgedanke",
           "cost": [
-            "elektro"
+            "brainpower"
           ],
           "dmg": "72"
         },
         {
           "name": "Dopamin-Boost",
           "cost": [
-            "elektro",
-            "elektro"
+            "brainpower",
+            "brainpower"
           ],
           "dmg": "118"
         }
@@ -1013,7 +1013,7 @@
       "id": 20,
       "rarity": "p1",
       "variant": null,
-      "type": "feuer",
+      "type": "mass_destruction",
       "stage": "basis",
       "name": "Big Mac (Monte)",
       "hp": "108",
@@ -1021,15 +1021,15 @@
         {
           "name": "Chaoswelle",
           "cost": [
-            "feuer"
+            "mass_destruction"
           ],
           "dmg": "79"
         },
         {
           "name": "Kometencrash",
           "cost": [
-            "feuer",
-            "feuer"
+            "mass_destruction",
+            "mass_destruction"
           ],
           "dmg": "129"
         }
@@ -1066,7 +1066,7 @@
       "id": 21,
       "rarity": "p1",
       "variant": null,
-      "type": "normal",
+      "type": "black_power",
       "stage": "basis",
       "name": "Travis Scott",
       "hp": "125",
@@ -1074,15 +1074,15 @@
         {
           "name": "Bassdruck",
           "cost": [
-            "normal"
+            "black_power"
           ],
           "dmg": "86"
         },
         {
           "name": "Crowd Control",
           "cost": [
-            "normal",
-            "normal"
+            "black_power",
+            "black_power"
           ],
           "dmg": "140"
         }
@@ -1119,7 +1119,7 @@
       "id": 22,
       "rarity": "p1",
       "variant": null,
-      "type": "pflanze",
+      "type": "baddie",
       "stage": "basis",
       "name": "Lucia",
       "hp": "142",
@@ -1127,15 +1127,15 @@
         {
           "name": "Glanzpose",
           "cost": [
-            "pflanze"
+            "baddie"
           ],
           "dmg": "93"
         },
         {
           "name": "Charisma-Flash",
           "cost": [
-            "pflanze",
-            "pflanze"
+            "baddie",
+            "baddie"
           ],
           "dmg": "151"
         }
@@ -1172,7 +1172,7 @@
       "id": 23,
       "rarity": "p1",
       "variant": null,
-      "type": "psycho",
+      "type": "psychosis",
       "stage": "basis",
       "name": "John Pork",
       "hp": "159",
@@ -1180,15 +1180,15 @@
         {
           "name": "Mind Glitch",
           "cost": [
-            "psycho"
+            "psychosis"
           ],
           "dmg": "100"
         },
         {
           "name": "Realitätsriss",
           "cost": [
-            "psycho",
-            "psycho"
+            "psychosis",
+            "psychosis"
           ],
           "dmg": "162"
         }
@@ -1225,7 +1225,7 @@
       "id": 24,
       "rarity": "p1",
       "variant": null,
-      "type": "psycho",
+      "type": "psychosis",
       "stage": "basis",
       "name": "Quandale Dingle",
       "hp": "176",
@@ -1233,15 +1233,15 @@
         {
           "name": "Mind Glitch",
           "cost": [
-            "psycho"
+            "psychosis"
           ],
           "dmg": "26"
         },
         {
           "name": "Realitätsriss",
           "cost": [
-            "psycho",
-            "psycho"
+            "psychosis",
+            "psychosis"
           ],
           "dmg": "173"
         }
@@ -1278,7 +1278,7 @@
       "id": 25,
       "rarity": "p1",
       "variant": null,
-      "type": "elektro",
+      "type": "adhs",
       "stage": "basis",
       "name": "John Cena",
       "hp": "193",
@@ -1286,15 +1286,15 @@
         {
           "name": "Blitzgedanke",
           "cost": [
-            "elektro"
+            "adhs"
           ],
           "dmg": "33"
         },
         {
           "name": "Dopamin-Boost",
           "cost": [
-            "elektro",
-            "elektro"
+            "adhs",
+            "adhs"
           ],
           "dmg": "184"
         }
@@ -1331,7 +1331,7 @@
       "id": 26,
       "rarity": "p1",
       "variant": null,
-      "type": "normal",
+      "type": "black_power",
       "stage": "basis",
       "name": "LeBron James",
       "hp": "210",
@@ -1339,15 +1339,15 @@
         {
           "name": "Bassdruck",
           "cost": [
-            "normal"
+            "black_power"
           ],
           "dmg": "40"
         },
         {
           "name": "Crowd Control",
           "cost": [
-            "normal",
-            "normal"
+            "black_power",
+            "black_power"
           ],
           "dmg": "195"
         }
@@ -1384,7 +1384,7 @@
       "id": 27,
       "rarity": "p1",
       "variant": null,
-      "type": "psycho",
+      "type": "psychosis",
       "stage": "basis",
       "name": "Prankbros",
       "hp": "76",
@@ -1392,15 +1392,15 @@
         {
           "name": "Mind Glitch",
           "cost": [
-            "psycho"
+            "psychosis"
           ],
           "dmg": "47"
         },
         {
           "name": "Realitätsriss",
           "cost": [
-            "psycho",
-            "psycho"
+            "psychosis",
+            "psychosis"
           ],
           "dmg": "206"
         }
@@ -1437,7 +1437,7 @@
       "id": 28,
       "rarity": "p1",
       "variant": null,
-      "type": "psycho",
+      "type": "psychosis",
       "stage": "basis",
       "name": "Shrek",
       "hp": "93",
@@ -1445,15 +1445,15 @@
         {
           "name": "Mind Glitch",
           "cost": [
-            "psycho"
+            "psychosis"
           ],
           "dmg": "54"
         },
         {
           "name": "Realitätsriss",
           "cost": [
-            "psycho",
-            "psycho"
+            "psychosis",
+            "psychosis"
           ],
           "dmg": "66"
         }
@@ -1490,7 +1490,7 @@
       "id": 29,
       "rarity": "p1",
       "variant": null,
-      "type": "feuer",
+      "type": "mass_destruction",
       "stage": "basis",
       "name": "Bonnie Blue",
       "hp": "110",
@@ -1498,15 +1498,15 @@
         {
           "name": "Chaoswelle",
           "cost": [
-            "feuer"
+            "mass_destruction"
           ],
           "dmg": "61"
         },
         {
           "name": "Kometencrash",
           "cost": [
-            "feuer",
-            "feuer"
+            "mass_destruction",
+            "mass_destruction"
           ],
           "dmg": "77"
         }
@@ -1543,7 +1543,7 @@
       "id": 30,
       "rarity": "p1",
       "variant": null,
-      "type": "normal",
+      "type": "black_power",
       "stage": "basis",
       "name": "Bob Marley",
       "hp": "127",
@@ -1551,15 +1551,15 @@
         {
           "name": "Bassdruck",
           "cost": [
-            "normal"
+            "black_power"
           ],
           "dmg": "68"
         },
         {
           "name": "Crowd Control",
           "cost": [
-            "normal",
-            "normal"
+            "black_power",
+            "black_power"
           ],
           "dmg": "88"
         }
@@ -1596,24 +1596,19 @@
       "id": 31,
       "rarity": "p1",
       "variant": null,
-      "type": "wasser",
+      "type": null,
       "stage": "basis",
       "name": "Palestine Arena",
       "hp": "144",
       "attacks": [
         {
           "name": "Aktensturm",
-          "cost": [
-            "wasser"
-          ],
+          "cost": [],
           "dmg": "75"
         },
         {
           "name": "Archiv-Nebel",
-          "cost": [
-            "wasser",
-            "wasser"
-          ],
+          "cost": [],
           "dmg": "99"
         }
       ],
@@ -1649,24 +1644,19 @@
       "id": 32,
       "rarity": "p1",
       "variant": null,
-      "type": "wasser",
+      "type": null,
       "stage": "basis",
       "name": "Epstein Island",
       "hp": "161",
       "attacks": [
         {
           "name": "Aktensturm",
-          "cost": [
-            "wasser"
-          ],
+          "cost": [],
           "dmg": "82"
         },
         {
           "name": "Archiv-Nebel",
-          "cost": [
-            "wasser",
-            "wasser"
-          ],
+          "cost": [],
           "dmg": "110"
         }
       ],
@@ -1702,24 +1692,19 @@
       "id": 33,
       "rarity": "p1",
       "variant": null,
-      "type": "elektro",
+      "type": null,
       "stage": "basis",
       "name": "Frankfurt Hauptwache",
       "hp": "178",
       "attacks": [
         {
           "name": "Blitzgedanke",
-          "cost": [
-            "elektro"
-          ],
+          "cost": [],
           "dmg": "89"
         },
         {
           "name": "Dopamin-Boost",
-          "cost": [
-            "elektro",
-            "elektro"
-          ],
+          "cost": [],
           "dmg": "121"
         }
       ],
@@ -1755,24 +1740,19 @@
       "id": 34,
       "rarity": "p1",
       "variant": null,
-      "type": "pflanze",
+      "type": null,
       "stage": "basis",
       "name": "Bonnie Blue Tour Bus",
       "hp": "195",
       "attacks": [
         {
           "name": "Glanzpose",
-          "cost": [
-            "pflanze"
-          ],
+          "cost": [],
           "dmg": "96"
         },
         {
           "name": "Charisma-Flash",
-          "cost": [
-            "pflanze",
-            "pflanze"
-          ],
+          "cost": [],
           "dmg": "132"
         }
       ],
@@ -1808,24 +1788,19 @@
       "id": 35,
       "rarity": "p1",
       "variant": null,
-      "type": "pflanze",
+      "type": null,
       "stage": "basis",
       "name": "Malta",
       "hp": "212",
       "attacks": [
         {
           "name": "Glanzpose",
-          "cost": [
-            "pflanze"
-          ],
+          "cost": [],
           "dmg": "22"
         },
         {
           "name": "Charisma-Flash",
-          "cost": [
-            "pflanze",
-            "pflanze"
-          ],
+          "cost": [],
           "dmg": "143"
         }
       ],
@@ -1861,24 +1836,19 @@
       "id": 36,
       "rarity": "p1",
       "variant": null,
-      "type": "feuer",
+      "type": null,
       "stage": "basis",
       "name": "Atom Relic",
       "hp": "78",
       "attacks": [
         {
           "name": "Chaoswelle",
-          "cost": [
-            "feuer"
-          ],
+          "cost": [],
           "dmg": "29"
         },
         {
           "name": "Kometencrash",
-          "cost": [
-            "feuer",
-            "feuer"
-          ],
+          "cost": [],
           "dmg": "154"
         }
       ],
@@ -1914,24 +1884,19 @@
       "id": 37,
       "rarity": "p1",
       "variant": null,
-      "type": "psycho",
+      "type": null,
       "stage": "basis",
       "name": "Mystery Mist Relic",
       "hp": "95",
       "attacks": [
         {
           "name": "Mind Glitch",
-          "cost": [
-            "psycho"
-          ],
+          "cost": [],
           "dmg": "36"
         },
         {
           "name": "Realitätsriss",
-          "cost": [
-            "psycho",
-            "psycho"
-          ],
+          "cost": [],
           "dmg": "165"
         }
       ],
@@ -1967,24 +1932,19 @@
       "id": 38,
       "rarity": "p1",
       "variant": null,
-      "type": "elektro",
+      "type": null,
       "stage": "basis",
       "name": "5G Static",
       "hp": "112",
       "attacks": [
         {
           "name": "Blitzgedanke",
-          "cost": [
-            "elektro"
-          ],
+          "cost": [],
           "dmg": "43"
         },
         {
           "name": "Dopamin-Boost",
-          "cost": [
-            "elektro",
-            "elektro"
-          ],
+          "cost": [],
           "dmg": "176"
         }
       ],
@@ -2020,24 +1980,19 @@
       "id": 39,
       "rarity": "p1",
       "variant": null,
-      "type": "pflanze",
+      "type": null,
       "stage": "basis",
       "name": "15 Inch Relic",
       "hp": "129",
       "attacks": [
         {
           "name": "Glanzpose",
-          "cost": [
-            "pflanze"
-          ],
+          "cost": [],
           "dmg": "50"
         },
         {
           "name": "Charisma-Flash",
-          "cost": [
-            "pflanze",
-            "pflanze"
-          ],
+          "cost": [],
           "dmg": "187"
         }
       ],
@@ -2073,24 +2028,19 @@
       "id": 40,
       "rarity": "p1",
       "variant": null,
-      "type": "feuer",
+      "type": null,
       "stage": "basis",
       "name": "Painter A.H. Artifact",
       "hp": "146",
       "attacks": [
         {
           "name": "Chaoswelle",
-          "cost": [
-            "feuer"
-          ],
+          "cost": [],
           "dmg": "57"
         },
         {
           "name": "Kometencrash",
-          "cost": [
-            "feuer",
-            "feuer"
-          ],
+          "cost": [],
           "dmg": "198"
         }
       ],
@@ -2126,7 +2076,7 @@
       "id": 41,
       "rarity": "p2",
       "variant": null,
-      "type": "feuer",
+      "type": "mass_destruction",
       "stage": "entw1",
       "name": "Netanjahu Ultra Mode",
       "hp": "163",
@@ -2134,15 +2084,15 @@
         {
           "name": "Chaoswelle",
           "cost": [
-            "feuer"
+            "mass_destruction"
           ],
           "dmg": "64"
         },
         {
           "name": "Kometencrash",
           "cost": [
-            "feuer",
-            "feuer"
+            "mass_destruction",
+            "mass_destruction"
           ],
           "dmg": "209"
         }
@@ -2179,7 +2129,7 @@
       "id": 42,
       "rarity": "p2",
       "variant": null,
-      "type": "feuer",
+      "type": "mass_destruction",
       "stage": "entw1",
       "name": "Painter A.H.",
       "hp": "180",
@@ -2187,15 +2137,15 @@
         {
           "name": "Chaoswelle",
           "cost": [
-            "feuer"
+            "mass_destruction"
           ],
           "dmg": "71"
         },
         {
           "name": "Kometencrash",
           "cost": [
-            "feuer",
-            "feuer"
+            "mass_destruction",
+            "mass_destruction"
           ],
           "dmg": "69"
         }
@@ -2232,7 +2182,7 @@
       "id": 43,
       "rarity": "p2",
       "variant": null,
-      "type": "elektro",
+      "type": "brainpower",
       "stage": "entw1",
       "name": "Drip Drip Drip Sahur",
       "hp": "197",
@@ -2240,15 +2190,15 @@
         {
           "name": "Blitzgedanke",
           "cost": [
-            "elektro"
+            "brainpower"
           ],
           "dmg": "78"
         },
         {
           "name": "Dopamin-Boost",
           "cost": [
-            "elektro",
-            "elektro"
+            "brainpower",
+            "brainpower"
           ],
           "dmg": "80"
         }
@@ -2285,7 +2235,7 @@
       "id": 44,
       "rarity": "p2",
       "variant": null,
-      "type": "psycho",
+      "type": "psychosis",
       "stage": "entw1",
       "name": "Der Aller Echte",
       "hp": "214",
@@ -2293,15 +2243,15 @@
         {
           "name": "Mind Glitch",
           "cost": [
-            "psycho"
+            "psychosis"
           ],
           "dmg": "85"
         },
         {
           "name": "Realitätsriss",
           "cost": [
-            "psycho",
-            "psycho"
+            "psychosis",
+            "psychosis"
           ],
           "dmg": "91"
         }
@@ -2338,7 +2288,7 @@
       "id": 45,
       "rarity": "p2",
       "variant": null,
-      "type": "elektro",
+      "type": "adhs",
       "stage": "entw1",
       "name": "IShowTurbo",
       "hp": "80",
@@ -2346,15 +2296,15 @@
         {
           "name": "Blitzgedanke",
           "cost": [
-            "elektro"
+            "adhs"
           ],
           "dmg": "92"
         },
         {
           "name": "Dopamin-Boost",
           "cost": [
-            "elektro",
-            "elektro"
+            "adhs",
+            "adhs"
           ],
           "dmg": "102"
         }
@@ -2391,7 +2341,7 @@
       "id": 46,
       "rarity": "p2",
       "variant": null,
-      "type": "elektro",
+      "type": "adhs",
       "stage": "entw1",
       "name": "Alpha Male Tim",
       "hp": "97",
@@ -2399,15 +2349,15 @@
         {
           "name": "Blitzgedanke",
           "cost": [
-            "elektro"
+            "adhs"
           ],
           "dmg": "99"
         },
         {
           "name": "Dopamin-Boost",
           "cost": [
-            "elektro",
-            "elektro"
+            "adhs",
+            "adhs"
           ],
           "dmg": "113"
         }
@@ -2444,7 +2394,7 @@
       "id": 47,
       "rarity": "p2",
       "variant": null,
-      "type": "wasser",
+      "type": "children_force",
       "stage": "entw1",
       "name": "Donald Trump in Greenland",
       "hp": "114",
@@ -2452,15 +2402,15 @@
         {
           "name": "Aktensturm",
           "cost": [
-            "wasser"
+            "children_force"
           ],
           "dmg": "25"
         },
         {
           "name": "Archiv-Nebel",
           "cost": [
-            "wasser",
-            "wasser"
+            "children_force",
+            "children_force"
           ],
           "dmg": "124"
         }
@@ -2497,7 +2447,7 @@
       "id": 48,
       "rarity": "p2",
       "variant": null,
-      "type": "wasser",
+      "type": "children_force",
       "stage": "entw1",
       "name": "Epstein in Prison",
       "hp": "131",
@@ -2505,15 +2455,15 @@
         {
           "name": "Aktensturm",
           "cost": [
-            "wasser"
+            "children_force"
           ],
           "dmg": "32"
         },
         {
           "name": "Archiv-Nebel",
           "cost": [
-            "wasser",
-            "wasser"
+            "children_force",
+            "children_force"
           ],
           "dmg": "135"
         }
@@ -2550,7 +2500,7 @@
       "id": 49,
       "rarity": "p2",
       "variant": null,
-      "type": "normal",
+      "type": "black_power",
       "stage": "entw1",
       "name": "George Floyd Portrait",
       "hp": "148",
@@ -2558,15 +2508,15 @@
         {
           "name": "Bassdruck",
           "cost": [
-            "normal"
+            "black_power"
           ],
           "dmg": "39"
         },
         {
           "name": "Crowd Control",
           "cost": [
-            "normal",
-            "normal"
+            "black_power",
+            "black_power"
           ],
           "dmg": "146"
         }
@@ -2603,7 +2553,7 @@
       "id": 50,
       "rarity": "p2",
       "variant": null,
-      "type": "normal",
+      "type": "black_power",
       "stage": "entw1",
       "name": "King Vamp",
       "hp": "165",
@@ -2611,15 +2561,15 @@
         {
           "name": "Bassdruck",
           "cost": [
-            "normal"
+            "black_power"
           ],
           "dmg": "46"
         },
         {
           "name": "Crowd Control",
           "cost": [
-            "normal",
-            "normal"
+            "black_power",
+            "black_power"
           ],
           "dmg": "157"
         }
@@ -2656,7 +2606,7 @@
       "id": 51,
       "rarity": "p2",
       "variant": null,
-      "type": "normal",
+      "type": "black_power",
       "stage": "entw1",
       "name": "Ye",
       "hp": "182",
@@ -2664,15 +2614,15 @@
         {
           "name": "Bassdruck",
           "cost": [
-            "normal"
+            "black_power"
           ],
           "dmg": "53"
         },
         {
           "name": "Crowd Control",
           "cost": [
-            "normal",
-            "normal"
+            "black_power",
+            "black_power"
           ],
           "dmg": "168"
         }
@@ -2709,7 +2659,7 @@
       "id": 52,
       "rarity": "p2",
       "variant": null,
-      "type": "wasser",
+      "type": "children_force",
       "stage": "entw1",
       "name": "Diddy Remix",
       "hp": "199",
@@ -2717,15 +2667,15 @@
         {
           "name": "Aktensturm",
           "cost": [
-            "wasser"
+            "children_force"
           ],
           "dmg": "60"
         },
         {
           "name": "Archiv-Nebel",
           "cost": [
-            "wasser",
-            "wasser"
+            "children_force",
+            "children_force"
           ],
           "dmg": "179"
         }
@@ -2762,7 +2712,7 @@
       "id": 53,
       "rarity": "p2",
       "variant": null,
-      "type": "psycho",
+      "type": "psychosis",
       "stage": "entw1",
       "name": "Michael Schloter on Instagram",
       "hp": "216",
@@ -2770,15 +2720,15 @@
         {
           "name": "Mind Glitch",
           "cost": [
-            "psycho"
+            "psychosis"
           ],
           "dmg": "67"
         },
         {
           "name": "Realitätsriss",
           "cost": [
-            "psycho",
-            "psycho"
+            "psychosis",
+            "psychosis"
           ],
           "dmg": "190"
         }
@@ -2815,7 +2765,7 @@
       "id": 54,
       "rarity": "p2",
       "variant": null,
-      "type": "psycho",
+      "type": "brainpower",
       "stage": "entw1",
       "name": "Frankfurt Tinder",
       "hp": "82",
@@ -2823,15 +2773,15 @@
         {
           "name": "Mind Glitch",
           "cost": [
-            "psycho"
+            "brainpower"
           ],
           "dmg": "74"
         },
         {
           "name": "Realitätsriss",
           "cost": [
-            "psycho",
-            "psycho"
+            "brainpower",
+            "brainpower"
           ],
           "dmg": "201"
         }
@@ -2868,7 +2818,7 @@
       "id": 55,
       "rarity": "p2",
       "variant": null,
-      "type": "psycho",
+      "type": "psychosis",
       "stage": "entw1",
       "name": "Creepybob",
       "hp": "99",
@@ -2876,15 +2826,15 @@
         {
           "name": "Mind Glitch",
           "cost": [
-            "psycho"
+            "psychosis"
           ],
           "dmg": "81"
         },
         {
           "name": "Realitätsriss",
           "cost": [
-            "psycho",
-            "psycho"
+            "psychosis",
+            "psychosis"
           ],
           "dmg": "61"
         }
@@ -2921,7 +2871,7 @@
       "id": 56,
       "rarity": "p2",
       "variant": null,
-      "type": "wasser",
+      "type": "children_force",
       "stage": "entw2",
       "name": "Trump & Epstein: Archive Duo",
       "hp": "116",
@@ -2929,15 +2879,15 @@
         {
           "name": "Aktensturm",
           "cost": [
-            "wasser"
+            "children_force"
           ],
           "dmg": "88"
         },
         {
           "name": "Archiv-Nebel",
           "cost": [
-            "wasser",
-            "wasser"
+            "children_force",
+            "children_force"
           ],
           "dmg": "72"
         }
@@ -2974,7 +2924,7 @@
       "id": 57,
       "rarity": "p2",
       "variant": null,
-      "type": "wasser",
+      "type": "children_force",
       "stage": "entw2",
       "name": "Trump & Epstein: Archive Duo",
       "hp": "133",
@@ -2982,15 +2932,15 @@
         {
           "name": "Aktensturm",
           "cost": [
-            "wasser"
+            "children_force"
           ],
           "dmg": "95"
         },
         {
           "name": "Archiv-Nebel",
           "cost": [
-            "wasser",
-            "wasser"
+            "children_force",
+            "children_force"
           ],
           "dmg": "83"
         }
@@ -3027,7 +2977,7 @@
       "id": 58,
       "rarity": "p2",
       "variant": null,
-      "type": "normal",
+      "type": "black_power",
       "stage": "entw2",
       "name": "George Droid",
       "hp": "150",
@@ -3035,15 +2985,15 @@
         {
           "name": "Bassdruck",
           "cost": [
-            "normal"
+            "black_power"
           ],
           "dmg": "21"
         },
         {
           "name": "Crowd Control",
           "cost": [
-            "normal",
-            "normal"
+            "black_power",
+            "black_power"
           ],
           "dmg": "94"
         }
@@ -3080,7 +3030,7 @@
       "id": 59,
       "rarity": "p2",
       "variant": null,
-      "type": "normal",
+      "type": "black_power",
       "stage": "entw2",
       "name": "King Vamp Stage",
       "hp": "167",
@@ -3088,15 +3038,15 @@
         {
           "name": "Bassdruck",
           "cost": [
-            "normal"
+            "black_power"
           ],
           "dmg": "28"
         },
         {
           "name": "Crowd Control",
           "cost": [
-            "normal",
-            "normal"
+            "black_power",
+            "black_power"
           ],
           "dmg": "105"
         }
@@ -3133,7 +3083,7 @@
       "id": 60,
       "rarity": "p2",
       "variant": null,
-      "type": "psycho",
+      "type": "psychosis",
       "stage": "entw2",
       "name": "Freakybob",
       "hp": "184",
@@ -3141,15 +3091,15 @@
         {
           "name": "Mind Glitch",
           "cost": [
-            "psycho"
+            "psychosis"
           ],
           "dmg": "35"
         },
         {
           "name": "Realitätsriss",
           "cost": [
-            "psycho",
-            "psycho"
+            "psychosis",
+            "psychosis"
           ],
           "dmg": "116"
         }
@@ -3186,7 +3136,7 @@
       "id": 61,
       "rarity": "p3",
       "variant": null,
-      "type": "pflanze",
+      "type": "mass_destruction",
       "stage": "basis",
       "name": "Bonnie Blue",
       "hp": "201",
@@ -3194,15 +3144,15 @@
         {
           "name": "Mind Glitch",
           "cost": [
-            "psycho"
+            "mass_destruction"
           ],
           "dmg": "42"
         },
         {
           "name": "Realitätsriss",
           "cost": [
-            "psycho",
-            "psycho"
+            "mass_destruction",
+            "mass_destruction"
           ],
           "dmg": "127"
         }
@@ -3239,7 +3189,7 @@
       "id": 62,
       "rarity": "p3",
       "variant": null,
-      "type": "normal",
+      "type": "black_power",
       "stage": "basis",
       "name": "Travis Scott",
       "hp": "218",
@@ -3247,15 +3197,15 @@
         {
           "name": "Mind Glitch",
           "cost": [
-            "psycho"
+            "black_power"
           ],
           "dmg": "49"
         },
         {
           "name": "Realitätsriss",
           "cost": [
-            "psycho",
-            "psycho"
+            "black_power",
+            "black_power"
           ],
           "dmg": "138"
         }
@@ -3292,7 +3242,7 @@
       "id": 63,
       "rarity": "p3",
       "variant": null,
-      "type": "psycho",
+      "type": "psychosis",
       "stage": "basis",
       "name": "John Pork",
       "hp": "84",
@@ -3300,15 +3250,15 @@
         {
           "name": "Mind Glitch",
           "cost": [
-            "psycho"
+            "psychosis"
           ],
           "dmg": "56"
         },
         {
           "name": "Realitätsriss",
           "cost": [
-            "psycho",
-            "psycho"
+            "psychosis",
+            "psychosis"
           ],
           "dmg": "149"
         }
@@ -3345,7 +3295,7 @@
       "id": 64,
       "rarity": "p3",
       "variant": null,
-      "type": "psycho",
+      "type": "psychosis",
       "stage": "basis",
       "name": "Quandale Dingle",
       "hp": "101",
@@ -3353,15 +3303,15 @@
         {
           "name": "Mind Glitch",
           "cost": [
-            "psycho"
+            "psychosis"
           ],
           "dmg": "63"
         },
         {
           "name": "Realitätsriss",
           "cost": [
-            "psycho",
-            "psycho"
+            "psychosis",
+            "psychosis"
           ],
           "dmg": "160"
         }
@@ -3398,7 +3348,7 @@
       "id": 65,
       "rarity": "p3",
       "variant": null,
-      "type": "normal",
+      "type": "black_power",
       "stage": "basis",
       "name": "King Vamp",
       "hp": "118",
@@ -3406,15 +3356,15 @@
         {
           "name": "Mind Glitch",
           "cost": [
-            "psycho"
+            "black_power"
           ],
           "dmg": "70"
         },
         {
           "name": "Realitätsriss",
           "cost": [
-            "psycho",
-            "psycho"
+            "black_power",
+            "black_power"
           ],
           "dmg": "171"
         }
@@ -3451,7 +3401,7 @@
       "id": 66,
       "rarity": "p3",
       "variant": null,
-      "type": "psycho",
+      "type": "psychosis",
       "stage": "basis",
       "name": "Freakybob",
       "hp": "135",
@@ -3459,15 +3409,15 @@
         {
           "name": "Mind Glitch",
           "cost": [
-            "psycho"
+            "psychosis"
           ],
           "dmg": "77"
         },
         {
           "name": "Realitätsriss",
           "cost": [
-            "psycho",
-            "psycho"
+            "psychosis",
+            "psychosis"
           ],
           "dmg": "182"
         }
@@ -3504,7 +3454,7 @@
       "id": 67,
       "rarity": "p3",
       "variant": null,
-      "type": "normal",
+      "type": "black_power",
       "stage": "basis",
       "name": "Ye",
       "hp": "152",
@@ -3512,15 +3462,15 @@
         {
           "name": "Mind Glitch",
           "cost": [
-            "psycho"
+            "black_power"
           ],
           "dmg": "84"
         },
         {
           "name": "Realitätsriss",
           "cost": [
-            "psycho",
-            "psycho"
+            "black_power",
+            "black_power"
           ],
           "dmg": "193"
         }
@@ -3557,7 +3507,7 @@
       "id": 68,
       "rarity": "p3",
       "variant": null,
-      "type": "wasser",
+      "type": "children_force",
       "stage": "basis",
       "name": "Diddy Remix",
       "hp": "169",
@@ -3565,15 +3515,15 @@
         {
           "name": "Mind Glitch",
           "cost": [
-            "psycho"
+            "children_force"
           ],
           "dmg": "91"
         },
         {
           "name": "Realitätsriss",
           "cost": [
-            "psycho",
-            "psycho"
+            "children_force",
+            "children_force"
           ],
           "dmg": "204"
         }
@@ -3610,7 +3560,7 @@
       "id": 69,
       "rarity": "p3",
       "variant": null,
-      "type": "feuer",
+      "type": "mass_destruction",
       "stage": "basis",
       "name": "Painter A.H.",
       "hp": "186",
@@ -3618,15 +3568,15 @@
         {
           "name": "Mind Glitch",
           "cost": [
-            "psycho"
+            "mass_destruction"
           ],
           "dmg": "98"
         },
         {
           "name": "Realitätsriss",
           "cost": [
-            "psycho",
-            "psycho"
+            "mass_destruction",
+            "mass_destruction"
           ],
           "dmg": "64"
         }
@@ -3663,7 +3613,7 @@
       "id": 70,
       "rarity": "p3",
       "variant": null,
-      "type": "feuer",
+      "type": "mass_destruction",
       "stage": "basis",
       "name": "Netanjahu",
       "hp": "203",
@@ -3671,15 +3621,15 @@
         {
           "name": "Mind Glitch",
           "cost": [
-            "psycho"
+            "mass_destruction"
           ],
           "dmg": "24"
         },
         {
           "name": "Realitätsriss",
           "cost": [
-            "psycho",
-            "psycho"
+            "mass_destruction",
+            "mass_destruction"
           ],
           "dmg": "75"
         }
@@ -3716,7 +3666,7 @@
       "id": 71,
       "rarity": "p3",
       "variant": null,
-      "type": "normal",
+      "type": "black_power",
       "stage": "basis",
       "name": "Bob Marley",
       "hp": "220",
@@ -3724,15 +3674,15 @@
         {
           "name": "Mind Glitch",
           "cost": [
-            "psycho"
+            "black_power"
           ],
           "dmg": "31"
         },
         {
           "name": "Realitätsriss",
           "cost": [
-            "psycho",
-            "psycho"
+            "black_power",
+            "black_power"
           ],
           "dmg": "86"
         }
@@ -3769,7 +3719,7 @@
       "id": 72,
       "rarity": "p3",
       "variant": null,
-      "type": "normal",
+      "type": "black_power",
       "stage": "basis",
       "name": "LeBron James",
       "hp": "86",
@@ -3777,15 +3727,15 @@
         {
           "name": "Mind Glitch",
           "cost": [
-            "psycho"
+            "black_power"
           ],
           "dmg": "38"
         },
         {
           "name": "Realitätsriss",
           "cost": [
-            "psycho",
-            "psycho"
+            "black_power",
+            "black_power"
           ],
           "dmg": "97"
         }
@@ -3822,7 +3772,7 @@
       "id": 73,
       "rarity": "p3",
       "variant": null,
-      "type": "elektro",
+      "type": "adhs",
       "stage": "basis",
       "name": "John Cena",
       "hp": "103",
@@ -3830,15 +3780,15 @@
         {
           "name": "Mind Glitch",
           "cost": [
-            "psycho"
+            "adhs"
           ],
           "dmg": "45"
         },
         {
           "name": "Realitätsriss",
           "cost": [
-            "psycho",
-            "psycho"
+            "adhs",
+            "adhs"
           ],
           "dmg": "108"
         }
@@ -3875,7 +3825,7 @@
       "id": 74,
       "rarity": "p3",
       "variant": null,
-      "type": "psycho",
+      "type": "psychosis",
       "stage": "basis",
       "name": "ApoRed",
       "hp": "120",
@@ -3883,15 +3833,15 @@
         {
           "name": "Mind Glitch",
           "cost": [
-            "psycho"
+            "psychosis"
           ],
           "dmg": "52"
         },
         {
           "name": "Realitätsriss",
           "cost": [
-            "psycho",
-            "psycho"
+            "psychosis",
+            "psychosis"
           ],
           "dmg": "119"
         }
@@ -3928,7 +3878,7 @@
       "id": 75,
       "rarity": "p3",
       "variant": null,
-      "type": "elektro",
+      "type": "adhs",
       "stage": "basis",
       "name": "Tim gi Oh",
       "hp": "137",
@@ -3936,15 +3886,15 @@
         {
           "name": "Mind Glitch",
           "cost": [
-            "psycho"
+            "adhs"
           ],
           "dmg": "59"
         },
         {
           "name": "Realitätsriss",
           "cost": [
-            "psycho",
-            "psycho"
+            "adhs",
+            "adhs"
           ],
           "dmg": "130"
         }
@@ -3981,7 +3931,7 @@
       "id": 76,
       "rarity": "p3",
       "variant": "reverse",
-      "type": "pflanze",
+      "type": "mass_destruction",
       "stage": "basis",
       "name": "Bonnie Blue",
       "hp": "154",
@@ -3989,15 +3939,15 @@
         {
           "name": "Mind Glitch",
           "cost": [
-            "psycho"
+            "mass_destruction"
           ],
           "dmg": "66"
         },
         {
           "name": "Realitätsriss",
           "cost": [
-            "psycho",
-            "psycho"
+            "mass_destruction",
+            "mass_destruction"
           ],
           "dmg": "141"
         }
@@ -4034,7 +3984,7 @@
       "id": 77,
       "rarity": "p3",
       "variant": "reverse",
-      "type": "normal",
+      "type": "black_power",
       "stage": "basis",
       "name": "Travis Scott",
       "hp": "171",
@@ -4042,15 +3992,15 @@
         {
           "name": "Mind Glitch",
           "cost": [
-            "psycho"
+            "black_power"
           ],
           "dmg": "73"
         },
         {
           "name": "Realitätsriss",
           "cost": [
-            "psycho",
-            "psycho"
+            "black_power",
+            "black_power"
           ],
           "dmg": "152"
         }
@@ -4087,7 +4037,7 @@
       "id": 78,
       "rarity": "p3",
       "variant": "reverse",
-      "type": "psycho",
+      "type": "psychosis",
       "stage": "basis",
       "name": "John Pork",
       "hp": "188",
@@ -4095,15 +4045,15 @@
         {
           "name": "Mind Glitch",
           "cost": [
-            "psycho"
+            "psychosis"
           ],
           "dmg": "80"
         },
         {
           "name": "Realitätsriss",
           "cost": [
-            "psycho",
-            "psycho"
+            "psychosis",
+            "psychosis"
           ],
           "dmg": "163"
         }
@@ -4140,7 +4090,7 @@
       "id": 79,
       "rarity": "p3",
       "variant": "reverse",
-      "type": "psycho",
+      "type": "psychosis",
       "stage": "basis",
       "name": "Quandale Dingle",
       "hp": "205",
@@ -4148,15 +4098,15 @@
         {
           "name": "Mind Glitch",
           "cost": [
-            "psycho"
+            "psychosis"
           ],
           "dmg": "87"
         },
         {
           "name": "Realitätsriss",
           "cost": [
-            "psycho",
-            "psycho"
+            "psychosis",
+            "psychosis"
           ],
           "dmg": "174"
         }
@@ -4193,7 +4143,7 @@
       "id": 80,
       "rarity": "p3",
       "variant": "reverse",
-      "type": "normal",
+      "type": "black_power",
       "stage": "basis",
       "name": "King Vamp",
       "hp": "71",
@@ -4201,15 +4151,15 @@
         {
           "name": "Mind Glitch",
           "cost": [
-            "psycho"
+            "black_power"
           ],
           "dmg": "94"
         },
         {
           "name": "Realitätsriss",
           "cost": [
-            "psycho",
-            "psycho"
+            "black_power",
+            "black_power"
           ],
           "dmg": "185"
         }
@@ -4246,7 +4196,7 @@
       "id": 81,
       "rarity": "p3",
       "variant": "reverse",
-      "type": "psycho",
+      "type": "psychosis",
       "stage": "basis",
       "name": "Freakybob",
       "hp": "88",
@@ -4254,15 +4204,15 @@
         {
           "name": "Mind Glitch",
           "cost": [
-            "psycho"
+            "psychosis"
           ],
           "dmg": "20"
         },
         {
           "name": "Realitätsriss",
           "cost": [
-            "psycho",
-            "psycho"
+            "psychosis",
+            "psychosis"
           ],
           "dmg": "196"
         }
@@ -4299,7 +4249,7 @@
       "id": 82,
       "rarity": "p3",
       "variant": "reverse",
-      "type": "normal",
+      "type": "black_power",
       "stage": "basis",
       "name": "Ye",
       "hp": "105",
@@ -4307,15 +4257,15 @@
         {
           "name": "Mind Glitch",
           "cost": [
-            "psycho"
+            "black_power"
           ],
           "dmg": "27"
         },
         {
           "name": "Realitätsriss",
           "cost": [
-            "psycho",
-            "psycho"
+            "black_power",
+            "black_power"
           ],
           "dmg": "207"
         }
@@ -4352,7 +4302,7 @@
       "id": 83,
       "rarity": "p3",
       "variant": "reverse",
-      "type": "wasser",
+      "type": "children_force",
       "stage": "basis",
       "name": "Diddy Remix",
       "hp": "122",
@@ -4360,15 +4310,15 @@
         {
           "name": "Mind Glitch",
           "cost": [
-            "psycho"
+            "children_force"
           ],
           "dmg": "34"
         },
         {
           "name": "Realitätsriss",
           "cost": [
-            "psycho",
-            "psycho"
+            "children_force",
+            "children_force"
           ],
           "dmg": "67"
         }
@@ -4405,7 +4355,7 @@
       "id": 84,
       "rarity": "p3",
       "variant": "reverse",
-      "type": "feuer",
+      "type": "mass_destruction",
       "stage": "basis",
       "name": "Painter A.H.",
       "hp": "139",
@@ -4413,15 +4363,15 @@
         {
           "name": "Mind Glitch",
           "cost": [
-            "psycho"
+            "mass_destruction"
           ],
           "dmg": "41"
         },
         {
           "name": "Realitätsriss",
           "cost": [
-            "psycho",
-            "psycho"
+            "mass_destruction",
+            "mass_destruction"
           ],
           "dmg": "78"
         }
@@ -4458,7 +4408,7 @@
       "id": 85,
       "rarity": "p3",
       "variant": "reverse",
-      "type": "feuer",
+      "type": "mass_destruction",
       "stage": "basis",
       "name": "Netanjahu",
       "hp": "156",
@@ -4466,15 +4416,15 @@
         {
           "name": "Mind Glitch",
           "cost": [
-            "psycho"
+            "mass_destruction"
           ],
           "dmg": "48"
         },
         {
           "name": "Realitätsriss",
           "cost": [
-            "psycho",
-            "psycho"
+            "mass_destruction",
+            "mass_destruction"
           ],
           "dmg": "89"
         }
@@ -4511,7 +4461,7 @@
       "id": 86,
       "rarity": "p3",
       "variant": "reverse",
-      "type": "normal",
+      "type": "black_power",
       "stage": "basis",
       "name": "Bob Marley",
       "hp": "173",
@@ -4519,15 +4469,15 @@
         {
           "name": "Mind Glitch",
           "cost": [
-            "psycho"
+            "black_power"
           ],
           "dmg": "55"
         },
         {
           "name": "Realitätsriss",
           "cost": [
-            "psycho",
-            "psycho"
+            "black_power",
+            "black_power"
           ],
           "dmg": "100"
         }
@@ -4564,7 +4514,7 @@
       "id": 87,
       "rarity": "p3",
       "variant": "reverse",
-      "type": "normal",
+      "type": "black_power",
       "stage": "basis",
       "name": "LeBron James",
       "hp": "190",
@@ -4572,15 +4522,15 @@
         {
           "name": "Mind Glitch",
           "cost": [
-            "psycho"
+            "black_power"
           ],
           "dmg": "62"
         },
         {
           "name": "Realitätsriss",
           "cost": [
-            "psycho",
-            "psycho"
+            "black_power",
+            "black_power"
           ],
           "dmg": "111"
         }
@@ -4617,7 +4567,7 @@
       "id": 88,
       "rarity": "p3",
       "variant": "reverse",
-      "type": "elektro",
+      "type": "adhs",
       "stage": "basis",
       "name": "John Cena",
       "hp": "207",
@@ -4625,15 +4575,15 @@
         {
           "name": "Mind Glitch",
           "cost": [
-            "psycho"
+            "adhs"
           ],
           "dmg": "69"
         },
         {
           "name": "Realitätsriss",
           "cost": [
-            "psycho",
-            "psycho"
+            "adhs",
+            "adhs"
           ],
           "dmg": "122"
         }
@@ -4670,7 +4620,7 @@
       "id": 89,
       "rarity": "p3",
       "variant": "reverse",
-      "type": "psycho",
+      "type": "psychosis",
       "stage": "basis",
       "name": "ApoRed",
       "hp": "73",
@@ -4678,15 +4628,15 @@
         {
           "name": "Mind Glitch",
           "cost": [
-            "psycho"
+            "psychosis"
           ],
           "dmg": "76"
         },
         {
           "name": "Realitätsriss",
           "cost": [
-            "psycho",
-            "psycho"
+            "psychosis",
+            "psychosis"
           ],
           "dmg": "133"
         }
@@ -4723,7 +4673,7 @@
       "id": 90,
       "rarity": "p3",
       "variant": "reverse",
-      "type": "elektro",
+      "type": "adhs",
       "stage": "basis",
       "name": "Tim gi Oh",
       "hp": "90",
@@ -4731,15 +4681,15 @@
         {
           "name": "Mind Glitch",
           "cost": [
-            "psycho"
+            "adhs"
           ],
           "dmg": "83"
         },
         {
           "name": "Realitätsriss",
           "cost": [
-            "psycho",
-            "psycho"
+            "adhs",
+            "adhs"
           ],
           "dmg": "144"
         }
@@ -4776,7 +4726,7 @@
       "id": 91,
       "rarity": "p4",
       "variant": null,
-      "type": "wasser",
+      "type": "children_force",
       "stage": "entw2",
       "name": "Trump & Epstein: Archive Duo",
       "hp": "107",
@@ -4784,15 +4734,15 @@
         {
           "name": "Mind Glitch",
           "cost": [
-            "psycho"
+            "children_force"
           ],
           "dmg": "90"
         },
         {
           "name": "Realitätsriss",
           "cost": [
-            "psycho",
-            "psycho"
+            "children_force",
+            "children_force"
           ],
           "dmg": "155"
         }
@@ -4829,7 +4779,7 @@
       "id": 92,
       "rarity": "p4",
       "variant": null,
-      "type": "wasser",
+      "type": "children_force",
       "stage": "entw2",
       "name": "Trump & Epstein: Archive Duo",
       "hp": "124",
@@ -4837,15 +4787,15 @@
         {
           "name": "Mind Glitch",
           "cost": [
-            "psycho"
+            "children_force"
           ],
           "dmg": "97"
         },
         {
           "name": "Realitätsriss",
           "cost": [
-            "psycho",
-            "psycho"
+            "children_force",
+            "children_force"
           ],
           "dmg": "166"
         }
@@ -4882,7 +4832,7 @@
       "id": 93,
       "rarity": "p4",
       "variant": null,
-      "type": "normal",
+      "type": "black_power",
       "stage": "entw2",
       "name": "George Droid",
       "hp": "141",
@@ -4890,15 +4840,15 @@
         {
           "name": "Mind Glitch",
           "cost": [
-            "psycho"
+            "black_power"
           ],
           "dmg": "23"
         },
         {
           "name": "Realitätsriss",
           "cost": [
-            "psycho",
-            "psycho"
+            "black_power",
+            "black_power"
           ],
           "dmg": "177"
         }
@@ -4935,7 +4885,7 @@
       "id": 94,
       "rarity": "p4",
       "variant": null,
-      "type": "normal",
+      "type": "black_power",
       "stage": "entw2",
       "name": "King Vamp Stage",
       "hp": "158",
@@ -4943,15 +4893,15 @@
         {
           "name": "Mind Glitch",
           "cost": [
-            "psycho"
+            "black_power"
           ],
           "dmg": "30"
         },
         {
           "name": "Realitätsriss",
           "cost": [
-            "psycho",
-            "psycho"
+            "black_power",
+            "black_power"
           ],
           "dmg": "188"
         }
@@ -4988,7 +4938,7 @@
       "id": 95,
       "rarity": "p4",
       "variant": null,
-      "type": "psycho",
+      "type": "psychosis",
       "stage": "entw2",
       "name": "Freakybob",
       "hp": "175",
@@ -4996,15 +4946,15 @@
         {
           "name": "Mind Glitch",
           "cost": [
-            "psycho"
+            "psychosis"
           ],
           "dmg": "37"
         },
         {
           "name": "Realitätsriss",
           "cost": [
-            "psycho",
-            "psycho"
+            "psychosis",
+            "psychosis"
           ],
           "dmg": "199"
         }
@@ -5041,7 +4991,7 @@
       "id": 96,
       "rarity": "p4",
       "variant": null,
-      "type": "feuer",
+      "type": "mass_destruction",
       "stage": "entw1",
       "name": "Netanjahu Ultra Mode",
       "hp": "192",
@@ -5049,15 +4999,15 @@
         {
           "name": "Mind Glitch",
           "cost": [
-            "psycho"
+            "mass_destruction"
           ],
           "dmg": "44"
         },
         {
           "name": "Realitätsriss",
           "cost": [
-            "psycho",
-            "psycho"
+            "mass_destruction",
+            "mass_destruction"
           ],
           "dmg": "210"
         }
@@ -5094,7 +5044,7 @@
       "id": 97,
       "rarity": "p4",
       "variant": null,
-      "type": "normal",
+      "type": "black_power",
       "stage": "entw1",
       "name": "Ye",
       "hp": "209",
@@ -5102,15 +5052,15 @@
         {
           "name": "Mind Glitch",
           "cost": [
-            "psycho"
+            "black_power"
           ],
           "dmg": "51"
         },
         {
           "name": "Realitätsriss",
           "cost": [
-            "psycho",
-            "psycho"
+            "black_power",
+            "black_power"
           ],
           "dmg": "70"
         }
@@ -5147,7 +5097,7 @@
       "id": 98,
       "rarity": "p4",
       "variant": null,
-      "type": "wasser",
+      "type": "children_force",
       "stage": "entw1",
       "name": "Diddy Remix",
       "hp": "75",
@@ -5155,15 +5105,15 @@
         {
           "name": "Mind Glitch",
           "cost": [
-            "psycho"
+            "children_force"
           ],
           "dmg": "58"
         },
         {
           "name": "Realitätsriss",
           "cost": [
-            "psycho",
-            "psycho"
+            "children_force",
+            "children_force"
           ],
           "dmg": "81"
         }
@@ -5200,7 +5150,7 @@
       "id": 99,
       "rarity": "p4",
       "variant": null,
-      "type": "feuer",
+      "type": "mass_destruction",
       "stage": "entw1",
       "name": "Painter A.H.",
       "hp": "92",
@@ -5208,15 +5158,15 @@
         {
           "name": "Mind Glitch",
           "cost": [
-            "psycho"
+            "mass_destruction"
           ],
           "dmg": "65"
         },
         {
           "name": "Realitätsriss",
           "cost": [
-            "psycho",
-            "psycho"
+            "mass_destruction",
+            "mass_destruction"
           ],
           "dmg": "92"
         }
@@ -5253,7 +5203,7 @@
       "id": 100,
       "rarity": "p4",
       "variant": null,
-      "type": "elektro",
+      "type": "brainpower",
       "stage": "entw1",
       "name": "Drip Drip Drip Sahur",
       "hp": "109",
@@ -5261,15 +5211,15 @@
         {
           "name": "Mind Glitch",
           "cost": [
-            "psycho"
+            "brainpower"
           ],
           "dmg": "72"
         },
         {
           "name": "Realitätsriss",
           "cost": [
-            "psycho",
-            "psycho"
+            "brainpower",
+            "brainpower"
           ],
           "dmg": "103"
         }
@@ -5306,7 +5256,7 @@
       "id": 101,
       "rarity": "p4",
       "variant": null,
-      "type": "normal",
+      "type": "black_power",
       "stage": "basis",
       "name": "Travis Scott",
       "hp": "126",
@@ -5314,15 +5264,15 @@
         {
           "name": "Mind Glitch",
           "cost": [
-            "psycho"
+            "black_power"
           ],
           "dmg": "79"
         },
         {
           "name": "Realitätsriss",
           "cost": [
-            "psycho",
-            "psycho"
+            "black_power",
+            "black_power"
           ],
           "dmg": "114"
         }
@@ -5359,7 +5309,7 @@
       "id": 102,
       "rarity": "p4",
       "variant": null,
-      "type": "psycho",
+      "type": "psychosis",
       "stage": "basis",
       "name": "John Pork",
       "hp": "143",
@@ -5367,15 +5317,15 @@
         {
           "name": "Mind Glitch",
           "cost": [
-            "psycho"
+            "psychosis"
           ],
           "dmg": "86"
         },
         {
           "name": "Realitätsriss",
           "cost": [
-            "psycho",
-            "psycho"
+            "psychosis",
+            "psychosis"
           ],
           "dmg": "125"
         }
@@ -5412,7 +5362,7 @@
       "id": 103,
       "rarity": "p4",
       "variant": null,
-      "type": "psycho",
+      "type": "psychosis",
       "stage": "basis",
       "name": "Quandale Dingle",
       "hp": "160",
@@ -5420,15 +5370,15 @@
         {
           "name": "Mind Glitch",
           "cost": [
-            "psycho"
+            "psychosis"
           ],
           "dmg": "93"
         },
         {
           "name": "Realitätsriss",
           "cost": [
-            "psycho",
-            "psycho"
+            "psychosis",
+            "psychosis"
           ],
           "dmg": "136"
         }
@@ -5465,7 +5415,7 @@
       "id": 104,
       "rarity": "p4",
       "variant": null,
-      "type": "normal",
+      "type": "black_power",
       "stage": "basis",
       "name": "LeBron James",
       "hp": "177",
@@ -5473,15 +5423,15 @@
         {
           "name": "Mind Glitch",
           "cost": [
-            "psycho"
+            "black_power"
           ],
           "dmg": "100"
         },
         {
           "name": "Realitätsriss",
           "cost": [
-            "psycho",
-            "psycho"
+            "black_power",
+            "black_power"
           ],
           "dmg": "147"
         }
@@ -5518,7 +5468,7 @@
       "id": 105,
       "rarity": "p4",
       "variant": null,
-      "type": "pflanze",
+      "type": "mass_destruction",
       "stage": "basis",
       "name": "Bonnie Blue",
       "hp": "194",
@@ -5526,15 +5476,15 @@
         {
           "name": "Mind Glitch",
           "cost": [
-            "psycho"
+            "mass_destruction"
           ],
           "dmg": "26"
         },
         {
           "name": "Realitätsriss",
           "cost": [
-            "psycho",
-            "psycho"
+            "mass_destruction",
+            "mass_destruction"
           ],
           "dmg": "158"
         }
@@ -5571,7 +5521,7 @@
       "id": 106,
       "rarity": "s1",
       "variant": null,
-      "type": "feuer",
+      "type": "mass_destruction",
       "stage": "basis",
       "name": "Netanjahu",
       "hp": "211",
@@ -5579,15 +5529,15 @@
         {
           "name": "Chaoswelle",
           "cost": [
-            "feuer"
+            "mass_destruction"
           ],
           "dmg": "33"
         },
         {
           "name": "Kometencrash",
           "cost": [
-            "feuer",
-            "feuer"
+            "mass_destruction",
+            "mass_destruction"
           ],
           "dmg": "169"
         }
@@ -5624,7 +5574,7 @@
       "id": 107,
       "rarity": "s1",
       "variant": null,
-      "type": "feuer",
+      "type": "mass_destruction",
       "stage": "basis",
       "name": "Painter A.H.",
       "hp": "77",
@@ -5632,15 +5582,15 @@
         {
           "name": "Chaoswelle",
           "cost": [
-            "feuer"
+            "mass_destruction"
           ],
           "dmg": "40"
         },
         {
           "name": "Kometencrash",
           "cost": [
-            "feuer",
-            "feuer"
+            "mass_destruction",
+            "mass_destruction"
           ],
           "dmg": "180"
         }
@@ -5677,7 +5627,7 @@
       "id": 108,
       "rarity": "s1",
       "variant": null,
-      "type": "elektro",
+      "type": "brainpower",
       "stage": "basis",
       "name": "Drip Drip Drip Sahur",
       "hp": "94",
@@ -5685,15 +5635,15 @@
         {
           "name": "Blitzgedanke",
           "cost": [
-            "elektro"
+            "brainpower"
           ],
           "dmg": "47"
         },
         {
           "name": "Dopamin-Boost",
           "cost": [
-            "elektro",
-            "elektro"
+            "brainpower",
+            "brainpower"
           ],
           "dmg": "191"
         }
@@ -5730,7 +5680,7 @@
       "id": 109,
       "rarity": "s1",
       "variant": null,
-      "type": "psycho",
+      "type": "psychosis",
       "stage": "basis",
       "name": "Der Aller Echte",
       "hp": "111",
@@ -5738,15 +5688,15 @@
         {
           "name": "Mind Glitch",
           "cost": [
-            "psycho"
+            "psychosis"
           ],
           "dmg": "54"
         },
         {
           "name": "Realitätsriss",
           "cost": [
-            "psycho",
-            "psycho"
+            "psychosis",
+            "psychosis"
           ],
           "dmg": "202"
         }
@@ -5783,7 +5733,7 @@
       "id": 110,
       "rarity": "s1",
       "variant": null,
-      "type": "elektro",
+      "type": "adhs",
       "stage": "basis",
       "name": "IShowTurbo",
       "hp": "128",
@@ -5791,15 +5741,15 @@
         {
           "name": "Blitzgedanke",
           "cost": [
-            "elektro"
+            "adhs"
           ],
           "dmg": "61"
         },
         {
           "name": "Dopamin-Boost",
           "cost": [
-            "elektro",
-            "elektro"
+            "adhs",
+            "adhs"
           ],
           "dmg": "62"
         }
@@ -5836,7 +5786,7 @@
       "id": 111,
       "rarity": "s1",
       "variant": null,
-      "type": "elektro",
+      "type": "adhs",
       "stage": "basis",
       "name": "Alpha Male Tim",
       "hp": "145",
@@ -5844,15 +5794,15 @@
         {
           "name": "Blitzgedanke",
           "cost": [
-            "elektro"
+            "adhs"
           ],
           "dmg": "68"
         },
         {
           "name": "Dopamin-Boost",
           "cost": [
-            "elektro",
-            "elektro"
+            "adhs",
+            "adhs"
           ],
           "dmg": "73"
         }
@@ -5889,7 +5839,7 @@
       "id": 112,
       "rarity": "s1",
       "variant": null,
-      "type": "wasser",
+      "type": "children_force",
       "stage": "basis",
       "name": "Donald Trump in Greenland",
       "hp": "162",
@@ -5897,15 +5847,15 @@
         {
           "name": "Aktensturm",
           "cost": [
-            "wasser"
+            "children_force"
           ],
           "dmg": "75"
         },
         {
           "name": "Archiv-Nebel",
           "cost": [
-            "wasser",
-            "wasser"
+            "children_force",
+            "children_force"
           ],
           "dmg": "84"
         }
@@ -5942,7 +5892,7 @@
       "id": 113,
       "rarity": "s1",
       "variant": null,
-      "type": "wasser",
+      "type": "children_force",
       "stage": "basis",
       "name": "Epstein in Prison",
       "hp": "179",
@@ -5950,15 +5900,15 @@
         {
           "name": "Aktensturm",
           "cost": [
-            "wasser"
+            "children_force"
           ],
           "dmg": "82"
         },
         {
           "name": "Archiv-Nebel",
           "cost": [
-            "wasser",
-            "wasser"
+            "children_force",
+            "children_force"
           ],
           "dmg": "95"
         }
@@ -5995,7 +5945,7 @@
       "id": 114,
       "rarity": "s1",
       "variant": null,
-      "type": "normal",
+      "type": "black_power",
       "stage": "basis",
       "name": "George Floyd Portrait",
       "hp": "196",
@@ -6003,15 +5953,15 @@
         {
           "name": "Bassdruck",
           "cost": [
-            "normal"
+            "black_power"
           ],
           "dmg": "89"
         },
         {
           "name": "Crowd Control",
           "cost": [
-            "normal",
-            "normal"
+            "black_power",
+            "black_power"
           ],
           "dmg": "106"
         }
@@ -6048,7 +5998,7 @@
       "id": 115,
       "rarity": "s1",
       "variant": null,
-      "type": "normal",
+      "type": "black_power",
       "stage": "basis",
       "name": "King Vamp",
       "hp": "213",
@@ -6056,15 +6006,15 @@
         {
           "name": "Bassdruck",
           "cost": [
-            "normal"
+            "black_power"
           ],
           "dmg": "96"
         },
         {
           "name": "Crowd Control",
           "cost": [
-            "normal",
-            "normal"
+            "black_power",
+            "black_power"
           ],
           "dmg": "117"
         }
@@ -6101,7 +6051,7 @@
       "id": 116,
       "rarity": "s1",
       "variant": null,
-      "type": "normal",
+      "type": "black_power",
       "stage": "basis",
       "name": "Ye",
       "hp": "79",
@@ -6109,15 +6059,15 @@
         {
           "name": "Bassdruck",
           "cost": [
-            "normal"
+            "black_power"
           ],
           "dmg": "22"
         },
         {
           "name": "Crowd Control",
           "cost": [
-            "normal",
-            "normal"
+            "black_power",
+            "black_power"
           ],
           "dmg": "128"
         }
@@ -6154,7 +6104,7 @@
       "id": 117,
       "rarity": "s1",
       "variant": null,
-      "type": "wasser",
+      "type": "children_force",
       "stage": "basis",
       "name": "Diddy Remix",
       "hp": "96",
@@ -6162,15 +6112,15 @@
         {
           "name": "Aktensturm",
           "cost": [
-            "wasser"
+            "children_force"
           ],
           "dmg": "29"
         },
         {
           "name": "Archiv-Nebel",
           "cost": [
-            "wasser",
-            "wasser"
+            "children_force",
+            "children_force"
           ],
           "dmg": "139"
         }
@@ -6207,7 +6157,7 @@
       "id": 118,
       "rarity": "s1",
       "variant": null,
-      "type": "psycho",
+      "type": "psychosis",
       "stage": "basis",
       "name": "Michael Schloter on Instagram",
       "hp": "113",
@@ -6215,15 +6165,15 @@
         {
           "name": "Mind Glitch",
           "cost": [
-            "psycho"
+            "psychosis"
           ],
           "dmg": "36"
         },
         {
           "name": "Realitätsriss",
           "cost": [
-            "psycho",
-            "psycho"
+            "psychosis",
+            "psychosis"
           ],
           "dmg": "150"
         }
@@ -6260,7 +6210,7 @@
       "id": 119,
       "rarity": "s1",
       "variant": null,
-      "type": "psycho",
+      "type": "brainpower",
       "stage": "basis",
       "name": "Frankfurt Tinder",
       "hp": "130",
@@ -6268,15 +6218,15 @@
         {
           "name": "Mind Glitch",
           "cost": [
-            "psycho"
+            "brainpower"
           ],
           "dmg": "43"
         },
         {
           "name": "Realitätsriss",
           "cost": [
-            "psycho",
-            "psycho"
+            "brainpower",
+            "brainpower"
           ],
           "dmg": "161"
         }
@@ -6313,7 +6263,7 @@
       "id": 120,
       "rarity": "s1",
       "variant": null,
-      "type": "psycho",
+      "type": "psychosis",
       "stage": "basis",
       "name": "Creepybob",
       "hp": "147",
@@ -6321,15 +6271,15 @@
         {
           "name": "Mind Glitch",
           "cost": [
-            "psycho"
+            "psychosis"
           ],
           "dmg": "50"
         },
         {
           "name": "Realitätsriss",
           "cost": [
-            "psycho",
-            "psycho"
+            "psychosis",
+            "psychosis"
           ],
           "dmg": "172"
         }
@@ -6366,7 +6316,7 @@
       "id": 121,
       "rarity": "s2",
       "variant": null,
-      "type": "psycho",
+      "type": "mass_destruction",
       "stage": "basis",
       "name": "Bonnie Blue",
       "hp": "164",
@@ -6374,15 +6324,15 @@
         {
           "name": "Mind Glitch",
           "cost": [
-            "psycho"
+            "mass_destruction"
           ],
           "dmg": "57"
         },
         {
           "name": "Realitätsriss",
           "cost": [
-            "psycho",
-            "psycho"
+            "mass_destruction",
+            "mass_destruction"
           ],
           "dmg": "183"
         }
@@ -6419,7 +6369,7 @@
       "id": 122,
       "rarity": "s2",
       "variant": null,
-      "type": "normal",
+      "type": "black_power",
       "stage": "basis",
       "name": "Travis Scott",
       "hp": "181",
@@ -6427,15 +6377,15 @@
         {
           "name": "Bassdruck",
           "cost": [
-            "normal"
+            "black_power"
           ],
           "dmg": "64"
         },
         {
           "name": "Crowd Control",
           "cost": [
-            "normal",
-            "normal"
+            "black_power",
+            "black_power"
           ],
           "dmg": "194"
         }
@@ -6472,7 +6422,7 @@
       "id": 123,
       "rarity": "s2",
       "variant": null,
-      "type": "psycho",
+      "type": "psychosis",
       "stage": "basis",
       "name": "John Pork",
       "hp": "198",
@@ -6480,15 +6430,15 @@
         {
           "name": "Mind Glitch",
           "cost": [
-            "psycho"
+            "psychosis"
           ],
           "dmg": "71"
         },
         {
           "name": "Realitätsriss",
           "cost": [
-            "psycho",
-            "psycho"
+            "psychosis",
+            "psychosis"
           ],
           "dmg": "205"
         }
@@ -6525,7 +6475,7 @@
       "id": 124,
       "rarity": "s2",
       "variant": null,
-      "type": "psycho",
+      "type": "psychosis",
       "stage": "basis",
       "name": "Quandale Dingle",
       "hp": "215",
@@ -6533,15 +6483,15 @@
         {
           "name": "Mind Glitch",
           "cost": [
-            "psycho"
+            "psychosis"
           ],
           "dmg": "78"
         },
         {
           "name": "Realitätsriss",
           "cost": [
-            "psycho",
-            "psycho"
+            "psychosis",
+            "psychosis"
           ],
           "dmg": "65"
         }
@@ -6578,7 +6528,7 @@
       "id": 125,
       "rarity": "s2",
       "variant": null,
-      "type": "normal",
+      "type": "black_power",
       "stage": "basis",
       "name": "King Vamp Stage",
       "hp": "81",
@@ -6586,15 +6536,15 @@
         {
           "name": "Bassdruck",
           "cost": [
-            "normal"
+            "black_power"
           ],
           "dmg": "85"
         },
         {
           "name": "Crowd Control",
           "cost": [
-            "normal",
-            "normal"
+            "black_power",
+            "black_power"
           ],
           "dmg": "76"
         }
@@ -6631,7 +6581,7 @@
       "id": 126,
       "rarity": "s2",
       "variant": null,
-      "type": "psycho",
+      "type": "psychosis",
       "stage": "basis",
       "name": "Freakybob",
       "hp": "98",
@@ -6639,15 +6589,15 @@
         {
           "name": "Mind Glitch",
           "cost": [
-            "psycho"
+            "psychosis"
           ],
           "dmg": "92"
         },
         {
           "name": "Realitätsriss",
           "cost": [
-            "psycho",
-            "psycho"
+            "psychosis",
+            "psychosis"
           ],
           "dmg": "87"
         }
@@ -6684,7 +6634,7 @@
       "id": 127,
       "rarity": "s2",
       "variant": null,
-      "type": "normal",
+      "type": "black_power",
       "stage": "basis",
       "name": "Ye",
       "hp": "115",
@@ -6692,15 +6642,15 @@
         {
           "name": "Bassdruck",
           "cost": [
-            "normal"
+            "black_power"
           ],
           "dmg": "99"
         },
         {
           "name": "Crowd Control",
           "cost": [
-            "normal",
-            "normal"
+            "black_power",
+            "black_power"
           ],
           "dmg": "98"
         }
@@ -6737,7 +6687,7 @@
       "id": 128,
       "rarity": "s2",
       "variant": null,
-      "type": "psycho",
+      "type": "children_force",
       "stage": "basis",
       "name": "Diddy Remix",
       "hp": "132",
@@ -6745,15 +6695,15 @@
         {
           "name": "Mind Glitch",
           "cost": [
-            "psycho"
+            "children_force"
           ],
           "dmg": "25"
         },
         {
           "name": "Realitätsriss",
           "cost": [
-            "psycho",
-            "psycho"
+            "children_force",
+            "children_force"
           ],
           "dmg": "109"
         }
@@ -6790,7 +6740,7 @@
       "id": 129,
       "rarity": "s2",
       "variant": null,
-      "type": "feuer",
+      "type": "mass_destruction",
       "stage": "basis",
       "name": "Painter A.H.",
       "hp": "149",
@@ -6798,15 +6748,15 @@
         {
           "name": "Chaoswelle",
           "cost": [
-            "feuer"
+            "mass_destruction"
           ],
           "dmg": "32"
         },
         {
           "name": "Kometencrash",
           "cost": [
-            "feuer",
-            "feuer"
+            "mass_destruction",
+            "mass_destruction"
           ],
           "dmg": "120"
         }
@@ -6843,7 +6793,7 @@
       "id": 130,
       "rarity": "s2",
       "variant": null,
-      "type": "feuer",
+      "type": "mass_destruction",
       "stage": "basis",
       "name": "Netanjahu Ultra Mode",
       "hp": "166",
@@ -6851,15 +6801,15 @@
         {
           "name": "Chaoswelle",
           "cost": [
-            "feuer"
+            "mass_destruction"
           ],
           "dmg": "39"
         },
         {
           "name": "Kometencrash",
           "cost": [
-            "feuer",
-            "feuer"
+            "mass_destruction",
+            "mass_destruction"
           ],
           "dmg": "131"
         }
@@ -6896,7 +6846,7 @@
       "id": 131,
       "rarity": "s3",
       "variant": null,
-      "type": "psycho",
+      "type": "mass_destruction",
       "stage": "basis",
       "name": "Bonnie Blue",
       "hp": "183",
@@ -6904,15 +6854,15 @@
         {
           "name": "Mind Glitch",
           "cost": [
-            "psycho"
+            "mass_destruction"
           ],
           "dmg": "46"
         },
         {
           "name": "Realitätsriss",
           "cost": [
-            "psycho",
-            "psycho"
+            "mass_destruction",
+            "mass_destruction"
           ],
           "dmg": "142"
         }
@@ -6949,7 +6899,7 @@
       "id": 132,
       "rarity": "s3",
       "variant": null,
-      "type": "normal",
+      "type": "black_power",
       "stage": "basis",
       "name": "Travis Scott",
       "hp": "200",
@@ -6957,15 +6907,15 @@
         {
           "name": "Bassdruck",
           "cost": [
-            "normal"
+            "black_power"
           ],
           "dmg": "53"
         },
         {
           "name": "Crowd Control",
           "cost": [
-            "normal",
-            "normal"
+            "black_power",
+            "black_power"
           ],
           "dmg": "153"
         }
@@ -7002,7 +6952,7 @@
       "id": 133,
       "rarity": "s3",
       "variant": null,
-      "type": "psycho",
+      "type": "psychosis",
       "stage": "basis",
       "name": "Quandale Dingle",
       "hp": "217",
@@ -7010,15 +6960,15 @@
         {
           "name": "Mind Glitch",
           "cost": [
-            "psycho"
+            "psychosis"
           ],
           "dmg": "60"
         },
         {
           "name": "Realitätsriss",
           "cost": [
-            "psycho",
-            "psycho"
+            "psychosis",
+            "psychosis"
           ],
           "dmg": "164"
         }
@@ -7055,7 +7005,7 @@
       "id": 134,
       "rarity": "s3",
       "variant": null,
-      "type": "normal",
+      "type": "black_power",
       "stage": "basis",
       "name": "King Vamp Stage",
       "hp": "83",
@@ -7063,15 +7013,15 @@
         {
           "name": "Bassdruck",
           "cost": [
-            "normal"
+            "black_power"
           ],
           "dmg": "67"
         },
         {
           "name": "Crowd Control",
           "cost": [
-            "normal",
-            "normal"
+            "black_power",
+            "black_power"
           ],
           "dmg": "175"
         }
@@ -7108,7 +7058,7 @@
       "id": 135,
       "rarity": "s3",
       "variant": null,
-      "type": "psycho",
+      "type": "psychosis",
       "stage": "basis",
       "name": "Freakybob",
       "hp": "100",
@@ -7116,15 +7066,15 @@
         {
           "name": "Mind Glitch",
           "cost": [
-            "psycho"
+            "psychosis"
           ],
           "dmg": "74"
         },
         {
           "name": "Realitätsriss",
           "cost": [
-            "psycho",
-            "psycho"
+            "psychosis",
+            "psychosis"
           ],
           "dmg": "186"
         }
@@ -7161,7 +7111,7 @@
       "id": 136,
       "rarity": "s3",
       "variant": null,
-      "type": "normal",
+      "type": "black_power",
       "stage": "basis",
       "name": "Ye",
       "hp": "117",
@@ -7169,15 +7119,15 @@
         {
           "name": "Bassdruck",
           "cost": [
-            "normal"
+            "black_power"
           ],
           "dmg": "81"
         },
         {
           "name": "Crowd Control",
           "cost": [
-            "normal",
-            "normal"
+            "black_power",
+            "black_power"
           ],
           "dmg": "197"
         }
@@ -7214,7 +7164,7 @@
       "id": 137,
       "rarity": "s3",
       "variant": null,
-      "type": "psycho",
+      "type": "children_force",
       "stage": "basis",
       "name": "Diddy Remix",
       "hp": "134",
@@ -7222,15 +7172,15 @@
         {
           "name": "Mind Glitch",
           "cost": [
-            "psycho"
+            "children_force"
           ],
           "dmg": "88"
         },
         {
           "name": "Realitätsriss",
           "cost": [
-            "psycho",
-            "psycho"
+            "children_force",
+            "children_force"
           ],
           "dmg": "208"
         }
@@ -7267,7 +7217,7 @@
       "id": 138,
       "rarity": "s3",
       "variant": null,
-      "type": "feuer",
+      "type": "mass_destruction",
       "stage": "basis",
       "name": "Netanjahu Ultra Mode",
       "hp": "151",
@@ -7275,15 +7225,15 @@
         {
           "name": "Chaoswelle",
           "cost": [
-            "feuer"
+            "mass_destruction"
           ],
           "dmg": "95"
         },
         {
           "name": "Kometencrash",
           "cost": [
-            "feuer",
-            "feuer"
+            "mass_destruction",
+            "mass_destruction"
           ],
           "dmg": "68"
         }
@@ -7320,7 +7270,7 @@
       "id": 139,
       "rarity": "s4",
       "variant": null,
-      "type": "normal",
+      "type": "children_force",
       "stage": "basis",
       "name": "Diddy Remix",
       "hp": "168",
@@ -7328,15 +7278,15 @@
         {
           "name": "Bassdruck",
           "cost": [
-            "normal"
+            "children_force"
           ],
           "dmg": "21"
         },
         {
           "name": "Crowd Control",
           "cost": [
-            "normal",
-            "normal"
+            "children_force",
+            "children_force"
           ],
           "dmg": "79"
         }
@@ -7373,7 +7323,7 @@
       "id": 140,
       "rarity": "s4",
       "variant": null,
-      "type": "feuer",
+      "type": "mass_destruction",
       "stage": "basis",
       "name": "Netanjahu Ultra Mode",
       "hp": "185",
@@ -7381,15 +7331,15 @@
         {
           "name": "Chaoswelle",
           "cost": [
-            "feuer"
+            "mass_destruction"
           ],
           "dmg": "28"
         },
         {
           "name": "Kometencrash",
           "cost": [
-            "feuer",
-            "feuer"
+            "mass_destruction",
+            "mass_destruction"
           ],
           "dmg": "90"
         }
@@ -7426,7 +7376,7 @@
       "id": 141,
       "rarity": "s4",
       "variant": null,
-      "type": "elektro",
+      "type": "brainpower",
       "stage": "basis",
       "name": "Drip Drip Drip Sahur",
       "hp": "202",
@@ -7434,15 +7384,15 @@
         {
           "name": "Blitzgedanke",
           "cost": [
-            "elektro"
+            "brainpower"
           ],
           "dmg": "35"
         },
         {
           "name": "Dopamin-Boost",
           "cost": [
-            "elektro",
-            "elektro"
+            "brainpower",
+            "brainpower"
           ],
           "dmg": "101"
         }
@@ -7479,7 +7429,7 @@
       "id": 142,
       "rarity": "s4",
       "variant": null,
-      "type": "wasser",
+      "type": "children_force",
       "stage": "basis",
       "name": "Trump & Epstein: Archive Duo",
       "hp": "219",
@@ -7487,15 +7437,15 @@
         {
           "name": "Aktensturm",
           "cost": [
-            "wasser"
+            "children_force"
           ],
           "dmg": "42"
         },
         {
           "name": "Archiv-Nebel",
           "cost": [
-            "wasser",
-            "wasser"
+            "children_force",
+            "children_force"
           ],
           "dmg": "112"
         }
@@ -7532,7 +7482,7 @@
       "id": 143,
       "rarity": "s4",
       "variant": null,
-      "type": "wasser",
+      "type": "children_force",
       "stage": "basis",
       "name": "Trump & Epstein: Archive Duo",
       "hp": "85",
@@ -7540,15 +7490,15 @@
         {
           "name": "Aktensturm",
           "cost": [
-            "wasser"
+            "children_force"
           ],
           "dmg": "49"
         },
         {
           "name": "Archiv-Nebel",
           "cost": [
-            "wasser",
-            "wasser"
+            "children_force",
+            "children_force"
           ],
           "dmg": "123"
         }
@@ -7585,7 +7535,7 @@
       "id": 144,
       "rarity": "s5",
       "variant": null,
-      "type": "wasser",
+      "type": "children_force",
       "stage": "basis",
       "name": "Diddy Remix",
       "hp": "102",
@@ -7593,15 +7543,15 @@
         {
           "name": "Aktensturm",
           "cost": [
-            "wasser"
+            "children_force"
           ],
           "dmg": "56"
         },
         {
           "name": "Archiv-Nebel",
           "cost": [
-            "wasser",
-            "wasser"
+            "children_force",
+            "children_force"
           ],
           "dmg": "134"
         }
@@ -7638,7 +7588,7 @@
       "id": 145,
       "rarity": "s5",
       "variant": null,
-      "type": "wasser",
+      "type": "children_force",
       "stage": "basis",
       "name": "Trump & Epstein: Archive Duo",
       "hp": "119",
@@ -7646,15 +7596,15 @@
         {
           "name": "Aktensturm",
           "cost": [
-            "wasser"
+            "children_force"
           ],
           "dmg": "63"
         },
         {
           "name": "Archiv-Nebel",
           "cost": [
-            "wasser",
-            "wasser"
+            "children_force",
+            "children_force"
           ],
           "dmg": "145"
         }
@@ -7691,7 +7641,7 @@
       "id": 146,
       "rarity": "x1",
       "variant": null,
-      "type": "normal",
+      "type": "black_power",
       "stage": "basis",
       "name": "Bob Marley",
       "hp": "136",
@@ -7699,15 +7649,15 @@
         {
           "name": "Bassdruck",
           "cost": [
-            "normal"
+            "black_power"
           ],
           "dmg": "70"
         },
         {
           "name": "Crowd Control",
           "cost": [
-            "normal",
-            "normal"
+            "black_power",
+            "black_power"
           ],
           "dmg": "156"
         }
@@ -7744,7 +7694,7 @@
       "id": 147,
       "rarity": "x1",
       "variant": null,
-      "type": "pflanze",
+      "type": "baddie",
       "stage": "basis",
       "name": "Angela Merkel",
       "hp": "153",
@@ -7752,15 +7702,15 @@
         {
           "name": "Glanzpose",
           "cost": [
-            "pflanze"
+            "baddie"
           ],
           "dmg": "77"
         },
         {
           "name": "Charisma-Flash",
           "cost": [
-            "pflanze",
-            "pflanze"
+            "baddie",
+            "baddie"
           ],
           "dmg": "167"
         }
@@ -7797,7 +7747,7 @@
       "id": 148,
       "rarity": "x1",
       "variant": null,
-      "type": "elektro",
+      "type": "brainpower",
       "stage": "basis",
       "name": "Mike Dean",
       "hp": "170",
@@ -7805,15 +7755,15 @@
         {
           "name": "Blitzgedanke",
           "cost": [
-            "elektro"
+            "brainpower"
           ],
           "dmg": "84"
         },
         {
           "name": "Dopamin-Boost",
           "cost": [
-            "elektro",
-            "elektro"
+            "brainpower",
+            "brainpower"
           ],
           "dmg": "178"
         }
@@ -7850,7 +7800,7 @@
       "id": 149,
       "rarity": "x1",
       "variant": null,
-      "type": "elektro",
+      "type": "brainpower",
       "stage": "basis",
       "name": "Supa Hot Flame",
       "hp": "187",
@@ -7858,15 +7808,15 @@
         {
           "name": "Blitzgedanke",
           "cost": [
-            "elektro"
+            "brainpower"
           ],
           "dmg": "91"
         },
         {
           "name": "Dopamin-Boost",
           "cost": [
-            "elektro",
-            "elektro"
+            "brainpower",
+            "brainpower"
           ],
           "dmg": "189"
         }
@@ -7903,7 +7853,7 @@
       "id": 150,
       "rarity": "x1",
       "variant": null,
-      "type": "pflanze",
+      "type": "baddie",
       "stage": "basis",
       "name": "Lucia",
       "hp": "204",
@@ -7911,15 +7861,15 @@
         {
           "name": "Glanzpose",
           "cost": [
-            "pflanze"
+            "baddie"
           ],
           "dmg": "98"
         },
         {
           "name": "Charisma-Flash",
           "cost": [
-            "pflanze",
-            "pflanze"
+            "baddie",
+            "baddie"
           ],
           "dmg": "200"
         }
@@ -7956,7 +7906,7 @@
       "id": 151,
       "rarity": "x1",
       "variant": null,
-      "type": "psycho",
+      "type": "adhs",
       "stage": "basis",
       "name": "John Cena",
       "hp": "70",
@@ -7964,15 +7914,15 @@
         {
           "name": "Mind Glitch",
           "cost": [
-            "psycho"
+            "adhs"
           ],
           "dmg": "24"
         },
         {
           "name": "Realitätsriss",
           "cost": [
-            "psycho",
-            "psycho"
+            "adhs",
+            "adhs"
           ],
           "dmg": "60"
         }
@@ -8009,7 +7959,7 @@
       "id": 152,
       "rarity": "x1",
       "variant": null,
-      "type": "psycho",
+      "type": "psychosis",
       "stage": "basis",
       "name": "John Pork",
       "hp": "87",
@@ -8017,15 +7967,15 @@
         {
           "name": "Mind Glitch",
           "cost": [
-            "psycho"
+            "psychosis"
           ],
           "dmg": "31"
         },
         {
           "name": "Realitätsriss",
           "cost": [
-            "psycho",
-            "psycho"
+            "psychosis",
+            "psychosis"
           ],
           "dmg": "71"
         }
@@ -8062,7 +8012,7 @@
       "id": 153,
       "rarity": "x1",
       "variant": null,
-      "type": "psycho",
+      "type": "psychosis",
       "stage": "basis",
       "name": "ApoRed",
       "hp": "104",
@@ -8070,15 +8020,15 @@
         {
           "name": "Mind Glitch",
           "cost": [
-            "psycho"
+            "psychosis"
           ],
           "dmg": "38"
         },
         {
           "name": "Realitätsriss",
           "cost": [
-            "psycho",
-            "psycho"
+            "psychosis",
+            "psychosis"
           ],
           "dmg": "82"
         }
@@ -8115,7 +8065,7 @@
       "id": 154,
       "rarity": "x1",
       "variant": null,
-      "type": "psycho",
+      "type": "psychosis",
       "stage": "basis",
       "name": "Michael Schloter",
       "hp": "121",
@@ -8123,15 +8073,15 @@
         {
           "name": "Mind Glitch",
           "cost": [
-            "psycho"
+            "psychosis"
           ],
           "dmg": "45"
         },
         {
           "name": "Realitätsriss",
           "cost": [
-            "psycho",
-            "psycho"
+            "psychosis",
+            "psychosis"
           ],
           "dmg": "93"
         }
@@ -8168,7 +8118,7 @@
       "id": 155,
       "rarity": "x1",
       "variant": null,
-      "type": "psycho",
+      "type": "brainpower",
       "stage": "basis",
       "name": "Pumping Monkey",
       "hp": "138",
@@ -8176,15 +8126,15 @@
         {
           "name": "Mind Glitch",
           "cost": [
-            "psycho"
+            "brainpower"
           ],
           "dmg": "52"
         },
         {
           "name": "Realitätsriss",
           "cost": [
-            "psycho",
-            "psycho"
+            "brainpower",
+            "brainpower"
           ],
           "dmg": "104"
         }
@@ -8221,7 +8171,7 @@
       "id": 156,
       "rarity": "x2",
       "variant": null,
-      "type": "normal",
+      "type": "black_power",
       "stage": "basis",
       "name": "King Vamp Stage",
       "hp": "155",
@@ -8229,15 +8179,15 @@
         {
           "name": "Bassdruck",
           "cost": [
-            "normal"
+            "black_power"
           ],
           "dmg": "59"
         },
         {
           "name": "Crowd Control",
           "cost": [
-            "normal",
-            "normal"
+            "black_power",
+            "black_power"
           ],
           "dmg": "115"
         }
@@ -8274,7 +8224,7 @@
       "id": 157,
       "rarity": "x2",
       "variant": null,
-      "type": "psycho",
+      "type": "psychosis",
       "stage": "basis",
       "name": "Freakybob",
       "hp": "172",
@@ -8282,15 +8232,15 @@
         {
           "name": "Mind Glitch",
           "cost": [
-            "psycho"
+            "psychosis"
           ],
           "dmg": "66"
         },
         {
           "name": "Realitätsriss",
           "cost": [
-            "psycho",
-            "psycho"
+            "psychosis",
+            "psychosis"
           ],
           "dmg": "126"
         }
@@ -8327,7 +8277,7 @@
       "id": 158,
       "rarity": "x2",
       "variant": null,
-      "type": "psycho",
+      "type": "psychosis",
       "stage": "basis",
       "name": "Quandale Dingle",
       "hp": "189",
@@ -8335,15 +8285,15 @@
         {
           "name": "Mind Glitch",
           "cost": [
-            "psycho"
+            "psychosis"
           ],
           "dmg": "73"
         },
         {
           "name": "Realitätsriss",
           "cost": [
-            "psycho",
-            "psycho"
+            "psychosis",
+            "psychosis"
           ],
           "dmg": "137"
         }
@@ -8380,7 +8330,7 @@
       "id": 159,
       "rarity": "x2",
       "variant": null,
-      "type": "psycho",
+      "type": "black_power",
       "stage": "basis",
       "name": "LeBron James",
       "hp": "206",
@@ -8388,15 +8338,15 @@
         {
           "name": "Mind Glitch",
           "cost": [
-            "psycho"
+            "black_power"
           ],
           "dmg": "80"
         },
         {
           "name": "Realitätsriss",
           "cost": [
-            "psycho",
-            "psycho"
+            "black_power",
+            "black_power"
           ],
           "dmg": "148"
         }
@@ -8433,7 +8383,7 @@
       "id": 160,
       "rarity": "x2",
       "variant": null,
-      "type": "psycho",
+      "type": "mass_destruction",
       "stage": "basis",
       "name": "Bonnie Blue",
       "hp": "72",
@@ -8441,15 +8391,15 @@
         {
           "name": "Mind Glitch",
           "cost": [
-            "psycho"
+            "mass_destruction"
           ],
           "dmg": "87"
         },
         {
           "name": "Realitätsriss",
           "cost": [
-            "psycho",
-            "psycho"
+            "mass_destruction",
+            "mass_destruction"
           ],
           "dmg": "159"
         }
@@ -8486,7 +8436,7 @@
       "id": 161,
       "rarity": "x3",
       "variant": null,
-      "type": "wasser",
+      "type": "children_force",
       "stage": "basis",
       "name": "Donald Trump in Greenland",
       "hp": "89",
@@ -8494,15 +8444,15 @@
         {
           "name": "Aktensturm",
           "cost": [
-            "wasser"
+            "children_force"
           ],
           "dmg": "94"
         },
         {
           "name": "Archiv-Nebel",
           "cost": [
-            "wasser",
-            "wasser"
+            "children_force",
+            "children_force"
           ],
           "dmg": "170"
         }
@@ -8539,7 +8489,7 @@
       "id": 162,
       "rarity": "x3",
       "variant": null,
-      "type": "normal",
+      "type": "black_power",
       "stage": "basis",
       "name": "George Droid",
       "hp": "106",
@@ -8547,15 +8497,15 @@
         {
           "name": "Bassdruck",
           "cost": [
-            "normal"
+            "black_power"
           ],
           "dmg": "20"
         },
         {
           "name": "Crowd Control",
           "cost": [
-            "normal",
-            "normal"
+            "black_power",
+            "black_power"
           ],
           "dmg": "181"
         }
@@ -8588,5 +8538,14 @@
         "depth": 1
       }
     }
+  ],
+  "types": [
+    "children_force",
+    "adhs",
+    "black_power",
+    "brainpower",
+    "psychosis",
+    "mass_destruction",
+    "baddie"
   ]
 }
