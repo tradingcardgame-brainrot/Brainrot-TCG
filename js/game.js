@@ -28,6 +28,7 @@ let S = store.get() || fresh();
 S.set = { sfx: true, test: false, demo: null, ...S.set };
 const save = () => store.set(S);
 let cards = [], byRar = {};
+let PACK = { name: 'GEN 1', subtitle: 'Booster · 5 Karten', cover: null, back: null };
 const demoOn = () => S.set.demo === null ? !cards.some(T.hasOwn) : S.set.demo;
 
 /* ---------- Pack-Timer: alle 12 h ein Pack, max. 2 ---------- */
@@ -85,16 +86,26 @@ function clipPaths() {
   document.documentElement.style.setProperty('--clipT', `polygon(${top.join(',')})`);
   document.documentElement.style.setProperty('--clipB', `polygon(${bot.join(',')})`);
 }
-const PACK_COVERS = ['demo/pack-covers/pack-cover-01.webp', 'demo/pack-covers/pack-cover-02.webp'];
-const packHTML = (cls = '') => { const cover = PACK_COVERS[Math.floor(Math.random() * PACK_COVERS.length)]; return `<div class="pack ${cls}"><div class="p-rot">
-  <div class="p-body"><div class="p-foil"></div><div class="p-art"><img src="${cover}" alt="" draggable="false"></div>
-    <div class="p-logo"><span class="p-gen">GEN</span><span class="p-one">1</span></div><div class="p-sub">Booster · 5 Karten</div><div class="p-glare"></div></div>
-  <div class="p-top"><div class="p-foil"></div><div class="p-glare"></div></div>
-  <div class="p-line"></div></div></div>`; };
+function packHTML(cls = '') {
+  const cov = PACK.cover ? T.esc(PACK.cover) : '';
+  const parts = String(PACK.name || '').trim().split(/\s+/);
+  const small = parts.length > 1 ? parts.slice(0, -1).join(' ') : '', big = parts[parts.length - 1] || '';
+  const body = cov
+    ? `<img class="p-cov" src="${cov}" alt="" draggable="false" style="top:-14.94%;height:114.94%"><div class="p-foil"></div><div class="p-glare"></div>`
+    : `<div class="p-foil"></div><div class="p-art"><img src="demo/creature.svg" alt="" draggable="false"></div>
+       <div class="p-logo">${small ? `<span class="p-gen">${T.esc(small)}</span>` : ''}<span class="p-one"${big.length > 3 ? ' style="font-size:' + Math.max(12, 34 - (big.length - 2) * 4) + 'cqw"' : ''}>${T.esc(big)}</span></div>
+       <div class="p-sub">${T.esc(PACK.subtitle || '')}</div><div class="p-glare"></div>`;
+  const top = cov ? `<img class="p-cov" src="${cov}" alt="" draggable="false" style="top:0;height:769.2%">` : '';
+  return `<div class="pack ${cov ? 'has-cover' : ''} ${cls}"><div class="p-rot">
+    <div class="p-body">${body}</div>
+    <div class="p-top">${top}<div class="p-foil"></div><div class="p-glare"></div></div>
+    <div class="p-line"></div></div></div>`;
+}
 const backHTML = (c) => {
   const g = GLOW[c.rarity];
   const cls = g ? (g === 'rb' ? 'glow rb' : 'glow') : '';
-  return `<div class="cback ${cls}" style="--gc:${g && g !== 'rb' ? g : 'transparent'}"><div class="cb-rays"></div><div class="cb-ring"></div><div class="cb-star"></div><div class="cb-txt">GEN 1</div><div class="cb-sheen"></div></div>`;
+  const inner = PACK.back ? `<img class="cb-img" src="${T.esc(PACK.back)}" alt="" draggable="false"><div class="cb-rays" style="opacity:.5"></div>` : `<div class="cb-rays"></div><div class="cb-ring"></div><div class="cb-star"></div><div class="cb-txt">${T.esc(PACK.name || '')}</div>`;
+  return `<div class="cback ${cls}" style="--gc:${g && g !== 'rb' ? g : 'transparent'}">${inner}<div class="cb-sheen"></div></div>`;
 };
 
 /* ---------- Home ---------- */
@@ -228,38 +239,64 @@ function showCard() {
   const t = TIER[p.c.rarity];
   setInfo(`<span class="hint">${t >= 2 ? 'Etwas Besonderes … tippen zum Aufdecken' : t === 1 ? 'Tippen zum Aufdecken' : 'Tippen zum Aufdecken'}</span>`);
 }
+/* Animation, die immer fertig wird – auch wenn der Browser sie abbricht oder nicht kann */
+function anim(el, kf, o) {
+  return new Promise(res => {
+    const done = () => res(); const to = setTimeout(done, (o.duration || 300) + 400);
+    try { const a = el.animate(kf, o); a.finished.then(() => { clearTimeout(to); done(); }, () => { clearTimeout(to); done(); }); }
+    catch { clearTimeout(to); done(); }
+  });
+}
 async function reveal() {
   if (OP.busy || OP.revealed) return;
   OP.busy = true;
   const p = OP.pulls[OP.i], c = p.c, t = TIER[c.rarity], flipEl = stage.querySelector('.flip'), back = flipEl.querySelector('.cback');
-  const rb = GLOW[c.rarity] === 'rb', gold = c.rarity === 's5';
-  op.style.setProperty('--rc', rb ? 'rgba(200,150,255,.26)' : gold ? 'rgba(255,214,110,.3)' : 'rgba(255,235,180,.2)');
-  if (t >= 2) { op.classList.add(t >= 4 ? 'dim2' : 'dim'); }
-  if (t >= 3) { op.classList.add('rays'); }
-  if (t >= 2) {
-    const d = t === 4 ? 1.8 : t === 3 ? 1.15 : .7;
-    back.classList.add('charge'); SFX.play('riser', d);
-    if (t >= 3) { const iv = setInterval(() => { const [x, y] = center(); FX.burst(x, y, { n: 6, pal: rb ? 'rainbow' : 'gold', speed: 5, life: [.3, .6], size: [1, 2.5] }); }, 120); await wait(d * 1000); clearInterval(iv); }
-    else await wait(d * 1000);
-  }
-  const dur = [300, 420, 560, 680, 820][t];
-  SFX.play('flip');
-  await flipEl.animate([{ transform: 'rotateY(0)' }, { transform: 'rotateY(90deg)' }], { duration: dur / 2, easing: 'ease-in', fill: 'forwards' }).finished;
-  flipEl.innerHTML = draw(c, 'gyro') + (p.isNew ? '<span class="newb">NEU</span>' : '');
-  if (t >= 2) flipEl.classList.add('zoom');
-  if (t >= 1) { flash(); }
-  if (t >= 3) { shake(); op.classList.add('rays'); }
-  const [x, y] = center();
-  if (t === 1) { SFX.play('reveal2'); FX.burst(x, y, { n: 40, pal: c.rarity === 'p4' ? 'silver' : 'blue', speed: 9 }); }
-  else if (t === 2) { SFX.play('reveal3'); FX.burst(x, y, { n: 90, pal: rb ? 'rainbow' : 'gold', speed: 12 }); op.classList.add('rays'); }
-  else if (t === 3) { SFX.play('reveal3'); SFX.play('impact'); FX.burst(x, y, { n: 150, pal: rb ? 'rainbow' : 'gold', speed: 15 }); }
-  else if (t === 4) { SFX.play('reveal4'); FX.burst(x, y, { n: 220, pal: rb ? 'rainbow' : 'gold', speed: 18 }); FX.rain(rb ? 'rainbow' : 'gold', 110); }
-  else SFX.play('reveal1');
-  await flipEl.animate([{ transform: 'rotateY(-90deg)' }, { transform: 'rotateY(0)' }], { duration: dur / 2 + (t >= 4 ? 500 : 0), easing: 'cubic-bezier(.2,.9,.3,1.2)', fill: 'forwards' }).finished;
-  const cardEl = flipEl.querySelector('.card'); T.tilt(cardEl, { idle: t >= 1 });
-  const cls = rb ? 'rbt' : t >= 2 ? 'gdt' : '';
-  setInfo(`<span class="rn ${cls}">${T.esc(cname(c))}</span><span class="rl">${rarName(c)}${p.isNew ? ' · neu im Album' : ''}</span><span class="hint" style="display:block;margin-top:8px">Wischen oder tippen für die nächste Karte</span>`);
-  OP.revealed = true; OP.busy = false;
+  const rb = GLOW[c.rarity] === 'rb', gold = c.rarity === 's5', pal = rb ? 'rainbow' : 'gold';
+  let swapped = false, finished = false;
+  const swap = () => {
+    if (swapped) return; swapped = true;
+    flipEl.innerHTML = draw(c, 'gyro') + (p.isNew ? '<span class="newb">NEU</span>' : '');
+  };
+  const finish = () => {
+    if (finished) return; finished = true; swap();
+    flipEl.style.transform = '';
+    const cardEl = flipEl.querySelector('.card'); if (cardEl) T.tilt(cardEl, { idle: t >= 1 });
+    const cls = rb ? 'rbt' : t >= 2 ? 'gdt' : '';
+    setInfo(`<span class="rn ${cls}">${T.esc(cname(c))}</span><span class="rl">${rarName(c)}${p.isNew ? ' · neu im Album' : ''}</span><span class="hint" style="display:block;margin-top:8px">Wischen oder tippen für die nächste Karte</span>`);
+    OP.revealed = true; OP.busy = false;
+  };
+  const guard = setTimeout(finish, 7000); // Notbremse: Karte wird spätestens nach 7 s gezeigt
+  try {
+    op.style.setProperty('--rc', rb ? 'rgba(200,150,255,.26)' : gold ? 'rgba(255,214,110,.3)' : 'rgba(255,235,180,.2)');
+    if (t >= 2) op.classList.add(t >= 4 ? 'dim2' : 'dim');
+    if (t >= 3) op.classList.add('rays');
+    if (t >= 2) {
+      const d = t === 4 ? 1.8 : t === 3 ? 1.15 : .7;
+      back && back.classList.add('charge'); SFX.play('riser', d);
+      let iv = 0;
+      if (t >= 3) iv = setInterval(() => { const [x, y] = center(); FX.burst(x, y, { n: 5, pal, speed: 5, life: [.3, .6], size: [1, 2.5] }); }, 140);
+      await wait(d * 1000); clearInterval(iv);
+    }
+    const dur = [300, 420, 560, 680, 820][t];
+    SFX.play('flip');
+    /* flacher Dreh (2D) statt 3D – läuft auf dem iPhone zuverlässig */
+    await anim(flipEl, [{ transform: 'scaleX(1)' }, { transform: 'scaleX(0) scaleY(1.04)' }], { duration: dur / 2, easing: 'ease-in', fill: 'forwards' });
+    swap();
+    flipEl.getAnimations && flipEl.getAnimations().forEach(a => a.cancel());
+    flipEl.style.transform = 'scaleX(0)';
+    if (t >= 2) flipEl.classList.add('zoom');
+    if (t >= 1) flash();
+    if (t >= 3) { shake(); op.classList.add('rays'); }
+    const [x, y] = center();
+    if (t === 1) { SFX.play('reveal2'); FX.burst(x, y, { n: 36, pal: c.rarity === 'p4' ? 'silver' : 'blue', speed: 9 }); }
+    else if (t === 2) { SFX.play('reveal3'); FX.burst(x, y, { n: 80, pal, speed: 12 }); op.classList.add('rays'); }
+    else if (t === 3) { SFX.play('reveal3'); SFX.play('impact'); FX.burst(x, y, { n: 120, pal, speed: 15 }); }
+    else if (t === 4) { SFX.play('reveal4'); FX.burst(x, y, { n: 140, pal, speed: 18 }); setTimeout(() => FX.rain(pal, 70), 250); }
+    else SFX.play('reveal1');
+    await anim(flipEl, [{ transform: 'scaleX(0)' }, { transform: 'scaleX(1)' }], { duration: dur / 2 + (t >= 4 ? 450 : 0), easing: 'cubic-bezier(.2,.9,.3,1.15)', fill: 'forwards' });
+    flipEl.getAnimations && flipEl.getAnimations().forEach(a => { if (!a.animationName) a.cancel(); });
+  } catch (e) { /* nie hängen bleiben */ }
+  clearTimeout(guard); finish();
 }
 async function next(dir = 1) {
   if (OP.busy) return; OP.busy = true;
@@ -349,6 +386,7 @@ document.addEventListener('keydown', e => { if (e.key === 'Escape') document.que
   T.textures(); clipPaths(); SFX.on = S.set.sfx;
   try { cards = (await (await fetch('data/cards.json', { cache: 'no-store' })).json()).cards; }
   catch { toast('Kartendaten konnten nicht geladen werden'); return; }
+  try { const r = await fetch('data/pack.json', { cache: 'no-store' }); if (r.ok) PACK = { ...PACK, ...(await r.json()) }; } catch { /* Standard-Pack */ }
   byRar = {}; cards.forEach(c => (byRar[c.rarity] ||= []).push(c));
   mountHomePack(); renderHome(); setInterval(() => { if (!$('#v-home').hidden && !OP) renderHome(); }, 1000);
   if ('serviceWorker' in navigator && location.protocol === 'https:') navigator.serviceWorker.register('sw.js').catch(() => {});
