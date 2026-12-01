@@ -1,0 +1,11 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 600 800">
+<defs><radialGradient id="a"><stop stop-color="#b7f7ff"/><stop offset=".45" stop-color="#8a6cff"/><stop offset="1" stop-color="#17122f"/></radialGradient><linearGradient id="b" x2="0" y2="1"><stop stop-color="#fff"/><stop offset="1" stop-color="#9adfff"/></linearGradient><filter id="g"><feGaussianBlur stdDeviation="16"/></filter></defs>
+<ellipse cx="300" cy="410" rx="190" ry="260" fill="#806bff" opacity=".3" filter="url(#g)"/>
+<path d="M170 300 110 120l150 105M430 300l60-180-150 105" fill="#6d67db" stroke="#b8b2ff" stroke-width="16" stroke-linejoin="round"/>
+<path d="M145 350Q145 210 300 190q155 20 155 160l-25 210q-15 115-130 135-115-20-130-135z" fill="url(#a)" stroke="#d8d6ff" stroke-width="14"/>
+<path d="M190 395q45-65 95 0-45 60-95 0m125 0q45-65 95 0-45 60-95 0" fill="#10152e" stroke="#bdf7ff" stroke-width="12"/>
+<circle cx="238" cy="392" r="13" fill="#fff"/><circle cx="363" cy="392" r="13" fill="#fff"/>
+<path d="M245 510q55 45 110 0" fill="none" stroke="#fff" stroke-width="14" stroke-linecap="round"/>
+<path d="M190 600q-50 80-100 85m320-85q50 80 100 85" fill="none" stroke="#9befff" stroke-width="20" stroke-linecap="round"/>
+<path d="M250 180q-35-65 15-105m85 105q35-65-15-105" fill="none" stroke="#fff" stroke-width="12" stroke-linecap="round"/>
+</svg>
