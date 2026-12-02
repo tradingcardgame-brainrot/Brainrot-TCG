@@ -1,12 +1,25 @@
-Gen 1 completed artwork/data package. Only data/ and artworks/ are included; no engine, CSS, or JS files changed.
+Gen 1 – Projektstatus
 
-All 162 cards have the artwork layers required by ANLEITUNG-KIMI.md.
-001-090, 106-120, 146-155: art.
-091-105, 121-130, 139-143, 161-162: bg + transparent cut.
-131-138, 144-145, 156-160: transparent cut.
+Kartensatz
+- 162 Karten in data/cards.json.
+- Seltenheitsverteilung: p1 40, p2 20, p3 30, p4 15, s1 15, s2 10, s3 8, s4 5, s5 2, x1 10, x2 5, x3 2.
+- Sieben Kartentypen: children_force, adhs, black_power, brainpower, psychosis, mass_destruction, baddie.
+- Alle 162 Karten-IDs sind eindeutig; alle Bildpfade sind vorhanden.
+- Alle Angriffskosten stimmen mit dem jeweiligen Kartentyp überein.
+- Arenen und Items (Karten 31–40) bleiben typneutral; der Renderer zeigt dafür ein neutrales Symbol statt abzustürzen.
 
-Face-safe handling: source images are kept fully visible where practical; cutouts use generous margins and preserve multiple foreground subjects where possible.
+Artwork
+- Verbindliche Dateizuordnung: data/artwork_sources.csv.
+- 195 Einträge im Ordner artworks (inklusive .gitkeep); alle in cards.json referenzierten Bilddateien sind vorhanden.
+- ARTWORK_SOURCE_MAP.csv ist nur noch ein Verweis auf die verbindliche Zuordnung.
+- Art und Hintergrundbilder zeigen das vollständige Originalmotiv im Vordergrund; ein weichgezeichneter, abgedunkelter Füllhintergrund verhindert freie Balken.
+- Transparente Cutouts bleiben unverändert und werden nicht beschnitten.
+- Die zwei bereitgestellten Pack-Cover sind in data/pack.json als Vorder- und Rückseite eingebunden.
 
-Safety/copyright substitutions: original generic fantasy art replaces protected fictional characters; archive duo cards use anonymous silhouettes; Painter A.H. is represented through neutral painter/fantasy imagery without extremist symbols; King Vamp cards use non-sexual stage imagery and neutralized title. The Floyd death-moment image is not used.
-
-The six existing technical energy types and engine are unchanged. Brainpower is not used.
+Wichtig
+- Diese Notiz bestätigt Dateiprüfungen, nicht die visuelle Einzelabnahme aller 162 Motive.
+- Die sechs Karten-PDFs liegen im Repository-Hauptordner. Ihre Bildseiten konnten in dieser Arbeitsumgebung noch nicht visuell gerendert und einzeln abgeglichen werden.
+- .nojekyll liegt im Repository-Hauptordner für die statische Veröffentlichung.
+- JavaScript-Syntax aller fünf Spielskripte und JSON-Syntax der Daten wurden geprüft.
+- Die Spielmechanik wurde bei der Artwork-Darstellung nicht verändert.
+- Renderer, Stylesheet und Service Worker wurden aktualisiert; HTML-Dateien erzwingen die neue Asset-Version. JavaScript-Syntax und CSS-Klammerstruktur sind geprüft. Ein echter Browser-/iPhone-Lauf und die GitHub-Pages-Veröffentlichung wurden noch nicht extern bestätigt.
