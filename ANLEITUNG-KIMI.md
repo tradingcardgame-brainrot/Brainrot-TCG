@@ -10,7 +10,7 @@ Diese Datei kannst du Kimi komplett geben. Sie beschreibt, wie die Bilder ausseh
 4. Du lädst die Dateien hoch (siehe ANLEITUNG-GITHUB.md) und öffnest `lab.html` (Karten-Labor). Dort zeigt ein Punkt an jeder Karte, ob alles stimmt.
 5. Passt etwas nicht, justierst du es im Labor mit den Reglern oder Kimi ändert die Werte in `cards.json`.
 
-**Regel für Kimi:** Nur `artworks/` und `data/cards.json` ändern. Keine Dateien in `css/` oder `js/` bearbeiten. Der Karten-Renderer übernimmt bereits die vollständige, unbeschnittene Darstellung mit weichgezeichnetem Füllhintergrund. Keine zusätzlichen Bildkopien oder CSS-Tricks in die Artworks einbauen.
+**Regel für Kimi:** Nur `artworks/` und `data/cards.json` ändern. Keine Dateien in `css/` oder `js/` bearbeiten.
 
 ## Welche Karte braucht welche Bilder
 
@@ -57,10 +57,10 @@ Dateinamen immer mit dreistelliger Kartennummer: `NNN_art`, `NNN_cut`, `NNN_bg`.
 Jede Karte ist eine Zeile. Beispiel für Karte 161:
 
 ```json
-{"id": 161, "rarity": "x3", "variant": null, "type": "psychosis", "stage": "basis",
+{"id": 161, "rarity": "x3", "variant": null, "type": "psycho", "stage": "basis",
  "name": "Lumora", "hp": "220", "illustrator": "Kimi", "flavor": "",
- "attacks": [{"name": "Prismenschleier", "cost": ["psychosis"], "dmg": "60"},
-             {"name": "Polarlicht-Nova", "cost": ["psychosis", "psychosis"], "dmg": "210"}],
+ "attacks": [{"name": "Prismenschleier", "cost": ["psycho"], "dmg": "60"},
+             {"name": "Polarlicht-Nova", "cost": ["psycho", "psycho", "normal"], "dmg": "210"}],
  "img": {"art": null, "cut": "artworks/161_cut.png", "bg": "artworks/161_bg.webp"},
  "fx": {"art": {"z": 1, "x": 0, "y": 0}, "cut": {"z": 1.05, "x": 0, "y": -2}, "bg": {"z": 1, "x": 0, "y": 0},
         "foil": 1, "glitter": 1, "depth": 1}}
@@ -70,7 +70,7 @@ Jede Karte ist eine Zeile. Beispiel für Karte 161:
 
 | Feld | Erlaubte Werte |
 | --- | --- |
-| `type` | `children_force`, `adhs`, `black_power`, `brainpower`, `psychosis`, `mass_destruction`, `baddie`; für Arenen und Items `null` |
+| `type` | `feuer`, `wasser`, `pflanze`, `elektro`, `psycho`, `normal` |
 | `stage` | `basis`, `entw1`, `entw2` |
 | `name` | max. ca. 14 Zeichen, sonst wird er abgeschnitten |
 | `hp` | Zahl als Text, z. B. `"120"` |
