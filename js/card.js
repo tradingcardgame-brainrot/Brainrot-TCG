@@ -72,12 +72,8 @@
     for (let i = 0; i < 10; i++) h += `<span class="orb" style="--x:${(r() * 100).toFixed(1)}%;--d:${(-r() * 6).toFixed(2)}s;--t:${(4 + r() * 3).toFixed(2)}s;--h:${Math.floor(r() * 360)}"></span>`;
     return h;
   }
-  const lay = (kind, src, f, cls = '') => {
-    const fill = kind === 'art' || kind === 'bg'
-      ? `<img class="art-fill" src="${attr(src)}" alt="" draggable="false" decoding="async" aria-hidden="true">`
-      : '';
-    return `<div class="L L-${kind} ${cls}" style="--z:${f.z};--ox:${f.x};--oy:${f.y}">${fill}<img class="art-main" src="${attr(src)}" alt="" draggable="false" decoding="async"></div>`;
-  };
+  const lay = (kind, src, f, cls = '') =>
+    `<div class="L L-${kind} ${cls}" style="--z:${f.z};--ox:${f.x};--oy:${f.y}"><img class="art-main" src="${attr(src)}" alt="" draggable="false" decoding="async"></div>`;
 
   function artHTML(c, d, img, fx) {
     const has = img.art || img.cut || img.bg;
@@ -101,7 +97,8 @@
   function render(c, opt = {}) {
     const d = design(c), L = LAYOUT[d], t = TYPES[c.type] || TYPES.normal;
     const img = opt.img || c.img || {}, fx = opt.fx || fxOf(c);
-    const art = `<div class="c-art">${artHTML(c, d, img, fx)}<div class="c-artfoil"></div>${d === 'shiny1' ? sparks(c.id, 11, true) : ''}</div>`;
+    const fillSrc = img.art || img.bg || img.cut || '';
+    const art = `<div class="c-art" style="--art-fill:${fillSrc ? `url('${attr(fillSrc)}')` : 'none'}">${artHTML(c, d, img, fx)}<div class="c-artfoil"></div>${d === 'shiny1' ? sparks(c.id, 11, true) : ''}</div>`;
     const nm = c.name ? esc(c.name) : '<span class="empty">Name</span>';
     const hp = c.hp ? esc(c.hp) : '<span class="empty">–</span>';
     const atkList = (c.attacks && c.attacks.length ? c.attacks : [null, null]).slice(0, 2);
