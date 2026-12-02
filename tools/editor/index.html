@@ -1,0 +1,95 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<base href="../../">
+<title>Karten-Editor</title>
+<link rel="stylesheet" href="css/card.css">
+<link rel="stylesheet" href="tools/editor/editor.css">
+</head>
+<body>
+<header class="bar">
+  <div class="brand"><span class="logo" aria-hidden="true"></span><h1>Karten-Editor</h1><span class="sum" id="sum"></span></div>
+  <nav class="links"><a href="index.html" target="_blank" rel="noopener">Spiel testen</a><a href="lab.html" target="_blank" rel="noopener">Karten-Labor</a></nav>
+</header>
+
+<div class="app">
+  <!-- Kartenliste -->
+  <aside class="list">
+    <div class="chips" id="chips"></div>
+    <div class="items" id="items" role="listbox" aria-label="Karten"></div>
+  </aside>
+
+  <!-- Live-Karte -->
+  <section class="center">
+    <div class="stagewrap">
+      <div class="stage" id="stage" aria-label="Kartenvorschau – Bild ziehen zum Verschieben, scrollen zum Zoomen"></div>
+      <div class="drophint" id="drophint">Bild hier ablegen</div>
+    </div>
+    <div class="layerbar" id="layerbar"></div>
+    <p class="tip" id="tip">Bild auf die Karte ziehen · ziehen = verschieben · scrollen oder Trackpad zusammenziehen = zoomen · Pfeiltasten = fein verschieben</p>
+    <div class="nav">
+      <button class="btn" id="prevBtn" type="button" title="⌥ ←">◀ Vorherige</button>
+      <button class="btn" id="nextBtn" type="button" title="⌥ →">Nächste ▶</button>
+      <button class="btn" id="emptyBtn" type="button">Nächste leere</button>
+      <label class="sw"><input type="checkbox" id="fxPrev"><span></span>Effekte ansehen</label>
+    </div>
+  </section>
+
+  <!-- Formular -->
+  <section class="form" id="form">
+    <div class="fhead"><h2 id="fTitle"></h2><p id="fSub"></p></div>
+
+    <div class="grp">
+      <label class="fld"><span>Name</span><input id="fName" maxlength="18" autocomplete="off" placeholder="z. B. Toastino Turbino"></label>
+      <div class="two">
+        <label class="fld"><span>KP</span><input id="fHp" inputmode="numeric" maxlength="4" autocomplete="off" placeholder="120"></label>
+        <label class="fld"><span>Stufe</span><select id="fStage"><option value="basis">Basis</option><option value="entw1">1. Entwicklung</option><option value="entw2">2. Entwicklung</option></select></label>
+      </div>
+      <div class="fld"><span>Energie</span><div class="types" id="fType" role="radiogroup" aria-label="Energie"></div></div>
+    </div>
+
+    <div class="grp" id="atkGrp"></div>
+
+    <div class="grp">
+      <h3>Bilder</h3>
+      <div class="slots" id="slots"></div>
+    </div>
+
+    <div class="grp">
+      <h3>Farbfilter fürs Artwork</h3>
+      <div class="tintrow">
+        <select id="fTint" aria-label="Farbfilter"></select>
+        <button class="btn small" id="tintMatch" type="button">Passend zur Seltenheit</button>
+      </div>
+      <label class="rng"><span>Stärke</span><input type="range" id="fTintA" min="0" max="100" step="1"><output></output></label>
+    </div>
+
+    <div class="grp">
+      <h3>Effekte</h3>
+      <label class="rng"><span>Glanz</span><input type="range" id="fFoil" min="0" max="2" step=".05"><output></output></label>
+      <label class="rng"><span>Glitzer</span><input type="range" id="fGlit" min="0" max="2" step=".05"><output></output></label>
+      <label class="rng"><span>Tiefe</span><input type="range" id="fDepth" min="0" max="2.5" step=".05"><output></output></label>
+    </div>
+
+    <div class="grp">
+      <label class="fld"><span>Illustration (Name des Künstlers)</span><input id="fIll" maxlength="30" autocomplete="off"></label>
+      <label class="fld" id="flavorFld"><span>Kurztext unter dem Bild</span><input id="fFlav" maxlength="60" autocomplete="off"></label>
+    </div>
+
+    <div class="save">
+      <span class="dirty" id="dirty"></span>
+      <button class="btn" id="saveBtn" type="button" title="⌘ S">Speichern</button>
+      <button class="btn prime" id="saveNextBtn" type="button" title="⌘ ⏎">Speichern &amp; weiter</button>
+    </div>
+  </section>
+</div>
+
+<input type="file" id="filePick" accept="image/png,image/jpeg,image/webp" hidden>
+<div class="toast" id="toast" role="status"></div>
+
+<script src="js/card.js"></script>
+<script src="tools/editor/editor.js"></script>
+</body>
+</html>

@@ -53,6 +53,7 @@
   -webkit-user-drag:none}
 .L-cut img{object-fit:contain}
 .c-artfoil{position:absolute; inset:0; display:none; pointer-events:none}
+.c-tint{position:absolute; inset:0; pointer-events:none; z-index:2}
 .ph{position:absolute; inset:0; display:grid; place-items:center; align-content:center; gap:1.6cqw;
   background:
     repeating-linear-gradient(135deg, rgba(255,255,255,.035) 0 1.4cqw, transparent 1.4cqw 2.8cqw),

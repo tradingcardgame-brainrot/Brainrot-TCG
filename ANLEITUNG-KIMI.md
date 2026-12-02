@@ -81,6 +81,7 @@ Jede Karte ist eine Zeile. Beispiel für Karte 161:
 | `fx.foil` | Glanzstärke, 1 = normal (0–2) |
 | `fx.glitter` | Glitzerstärke, 1 = normal (0–2) |
 | `fx.depth` | Tiefe der Ebenen beim Kippen, 1 = normal (0–2.5) |
+| `fx.tint` | Farbfilter fürs Artwork: `{"f": "polarlicht", "a": 60}` – `f` = `klar`, `holo`, `reverse`, `chrom`, `aquarell`, `glut`, `regenbogen`, `kino`, `goldglanz`, `sternenstaub`, `perlmutt`, `polarlicht`, `mondlicht`, `duester`, `sw` oder `null`; `a` = Stärke 0–100 |
 
 **JSON-Regeln:** Texte in doppelten Anführungszeichen. Zwischen Einträgen ein Komma, nach dem letzten Eintrag keins. `null` ohne Anführungszeichen. Nach jeder Änderung prüfen, ob die Datei noch gültiges JSON ist.
 

@@ -37,7 +37,27 @@
     full: { art: 63 / 88, bg: 63 / 88 } // 1260 × 1760
   };
   const WANTS_CUT = new Set(['rainbow', 'gold', 'shiny2']);
-  const FX0 = { art: { z: 1, x: 0, y: 0 }, cut: { z: 1, x: 0, y: 0 }, bg: { z: 1, x: 0, y: 0 }, foil: 1, glitter: 1, depth: 1 };
+  const FX0 = { art: { z: 1, x: 0, y: 0 }, cut: { z: 1, x: 0, y: 0 }, bg: { z: 1, x: 0, y: 0 }, foil: 1, glitter: 1, depth: 1, tint: { f: null, a: 0 } };
+  /* Farbfilter fürs Artwork: f = CSS-Filter je Stärke a (0–1), o = Farbschicht [Hintergrund, Mischmodus, max. Deckkraft] */
+  const TINTS = {
+    klar:        { n: 'Klarheit',        f: a => `saturate(${1 + .35 * a}) contrast(${1 + .12 * a}) brightness(${1 + .03 * a})`, o: ['radial-gradient(ellipse at 50% 40%,rgba(255,255,255,.4),transparent 70%)', 'soft-light', .8] },
+    holo:        { n: 'Holo-Schimmer',   f: a => `saturate(${1 + .4 * a})`, o: ['linear-gradient(115deg,#ff6fae,#ffd36b,#6dffb0,#5fd2ff,#9b7bff)', 'soft-light', .55] },
+    reverse:     { n: 'Silberglanz',     f: a => `brightness(${1 + .06 * a}) contrast(${1 + .1 * a})`, o: ['linear-gradient(160deg,#c9d6ff,#ffffff 40%,#b8c4e0)', 'soft-light', .6] },
+    chrom:       { n: 'Chrom',           f: a => `saturate(${1 - .35 * a}) contrast(${1 + .25 * a}) hue-rotate(${-6 * a}deg)`, o: ['linear-gradient(180deg,#9fb4d8,#20283a)', 'overlay', .45] },
+    aquarell:    { n: 'Aquarell',        f: a => `saturate(${1 - .25 * a}) brightness(${1 + .1 * a}) contrast(${1 - .08 * a})`, o: ['linear-gradient(160deg,#ffe3f1,#e3f3ff 50%,#fff7d6)', 'soft-light', .7] },
+    glut:        { n: 'Glut',            f: a => `saturate(${1 + .45 * a}) contrast(${1 + .12 * a})`, o: ['linear-gradient(180deg,#ff7a2e,#ff2e7a 60%,#5a1aa0)', 'soft-light', .6] },
+    regenbogen:  { n: 'Regenbogen',      f: a => `saturate(${1 + .3 * a})`, o: ['linear-gradient(125deg,#ffb3cf,#fff3a3,#c7f5b6,#a9e8ff,#c8b6ff)', 'color', .35] },
+    kino:        { n: 'Kinoszene',       f: a => `contrast(${1 + .18 * a}) saturate(${1 + .15 * a})`, o: ['linear-gradient(180deg,#1fb7c9 0%,transparent 45%,#ff8a3d 100%)', 'soft-light', .6] },
+    goldglanz:   { n: 'Goldglanz',       f: a => `sepia(${.7 * a}) saturate(${1 + .7 * a}) hue-rotate(${-8 * a}deg) brightness(${1 + .06 * a})`, o: ['linear-gradient(135deg,#fff1b8,#d39a2c 50%,#7a520d)', 'overlay', .5] },
+    sternenstaub:{ n: 'Sternenstaub',    f: a => `brightness(${1 + .08 * a}) saturate(${1 + .2 * a})`, o: ['radial-gradient(circle at 30% 20%,#ffb3e6,transparent 55%),radial-gradient(circle at 70% 80%,#9fe8ff,transparent 55%)', 'screen', .45] },
+    perlmutt:    { n: 'Perlmutt',        f: a => `brightness(${1 + .06 * a}) saturate(${1 - .1 * a})`, o: ['linear-gradient(135deg,#ffd6f5,#d6f3ff 35%,#fff6d6 65%,#e2d6ff)', 'soft-light', .75] },
+    polarlicht:  { n: 'Polarlicht',      f: a => `saturate(${1 + .35 * a}) contrast(${1 + .1 * a})`, o: ['linear-gradient(160deg,#3dffb5 0%,transparent 40%,#b06bff 75%,#ff6fd8 100%)', 'soft-light', .65] },
+    mondlicht:   { n: 'Mondlicht',       f: a => `hue-rotate(${12 * a}deg) saturate(${1 - .2 * a}) brightness(${1 - .05 * a})`, o: ['linear-gradient(#5f7cff,#1a1f4a)', 'soft-light', .6] },
+    duester:     { n: 'Düster',          f: a => `contrast(${1 + .3 * a}) brightness(${1 - .22 * a}) saturate(${1 - .15 * a})`, o: ['radial-gradient(ellipse at 50% 45%,transparent 40%,#000 100%)', 'multiply', .7] },
+    sw:          { n: 'Schwarz-Weiß',    f: a => `grayscale(${a}) contrast(${1 + .2 * a})`, o: null }
+  };
+  /* Passender Filter je Kartendesign (Seltenheit) */
+  const TINT_FOR = { base: 'klar', holo: 'holo', reverse: 'reverse', ex: 'chrom', alt: 'aquarell', fullex: 'glut', rainbow: 'regenbogen', altex: 'kino', gold: 'goldglanz', shiny1: 'sternenstaub', shiny2: 'perlmutt', shiny3: 'polarlicht' };
 
   const esc = s => String(s ?? '').replace(/[&<>"']/g, m => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[m]));
   const attr = s => esc(s).replace(/\(/g, '%28').replace(/\)/g, '%29');
@@ -46,7 +66,7 @@
   const fxOf = c => {
     const f = c.fx || {};
     return { art: { ...FX0.art, ...f.art }, cut: { ...FX0.cut, ...f.cut }, bg: { ...FX0.bg, ...f.bg },
-      foil: f.foil ?? 1, glitter: f.glitter ?? 1, depth: f.depth ?? 1 };
+      foil: f.foil ?? 1, glitter: f.glitter ?? 1, depth: f.depth ?? 1, tint: { ...FX0.tint, ...f.tint } };
   };
   const ti = (type, cls = '') => {
     const t = TYPES[type] || TYPES.normal;
@@ -68,25 +88,28 @@
     for (let i = 0; i < 10; i++) h += `<span class="orb" style="--x:${(r() * 100).toFixed(1)}%;--d:${(-r() * 6).toFixed(2)}s;--t:${(4 + r() * 3).toFixed(2)}s;--h:${Math.floor(r() * 360)}"></span>`;
     return h;
   }
-  const lay = (kind, src, f, cls = '') =>
-    `<div class="L L-${kind} ${cls}" style="--z:${f.z};--ox:${f.x};--oy:${f.y}"><img src="${attr(src)}" alt="" draggable="false" decoding="async"></div>`;
+  const tintOf = fx => { const t = fx.tint || {}, T = TINTS[t.f], a = Math.max(0, Math.min(100, +t.a || 0)) / 100; return T && a > 0 ? { T, a } : null; };
+  const lay = (kind, src, f, cls = '', flt = '') =>
+    `<div class="L L-${kind} ${cls}" style="--z:${f.z};--ox:${f.x};--oy:${f.y}${flt ? `;filter:${flt}` : ''}"><img src="${attr(src)}" alt="" draggable="false" decoding="async"></div>`;
 
   function artHTML(c, d, img, fx) {
     const has = img.art || img.cut || img.bg;
     if (!has) return `${d === 'rainbow' ? '<div class="rbg"></div>' : ''}<div class="ph">${ti(c.type)}<span>Artwork ${pad(c.id)}</span></div>`;
     let h = '';
+    const tn = tintOf(fx), flt = tn ? tn.T.f(tn.a) : '';
     if (d === 'gold') {
       const src = img.cut || img.art, f = img.cut ? fx.cut : fx.art, u = attr(src);
-      return `<div class="L L-relief"><div class="rel-emb"><div class="rel-m" style="--z:${f.z};--ox:${f.x};--oy:${f.y};-webkit-mask-image:url('${u}');mask-image:url('${u}')"><img src="${u}" alt="" draggable="false"></div></div></div>`;
+      return `<div class="L L-relief"${flt ? ` style="filter:${flt}"` : ''}><div class="rel-emb"><div class="rel-m" style="--z:${f.z};--ox:${f.x};--oy:${f.y};-webkit-mask-image:url('${u}');mask-image:url('${u}')"><img src="${u}" alt="" draggable="false"></div></div></div>`;
     }
     if (d === 'rainbow') h += '<div class="rbg"></div>';
     if (d === 'shiny1' || d === 'shiny2') h += '<div class="field"></div>';
-    if (img.bg && d !== 'rainbow' && d !== 'shiny2') h += lay('bg', img.bg, fx.bg);
-    if (img.art && !(img.cut && (d === 'rainbow' || d === 'shiny2'))) h += lay('art', img.art, fx.art);
+    if (img.bg && d !== 'rainbow' && d !== 'shiny2') h += lay('bg', img.bg, fx.bg, '', flt);
+    if (img.art && !(img.cut && (d === 'rainbow' || d === 'shiny2'))) h += lay('art', img.art, fx.art, '', flt);
     if (img.cut) {
       if (d === 'shiny2') h += lay('cut', img.cut, fx.cut, 'contour');
-      h += lay('cut', img.cut, fx.cut);
+      h += lay('cut', img.cut, fx.cut, '', flt);
     }
+    if (tn && tn.T.o) h += `<div class="c-tint" style="background:${tn.T.o[0]};mix-blend-mode:${tn.T.o[1]};opacity:${(tn.T.o[2] * tn.a).toFixed(3)}"></div>`;
     return h;
   }
 
@@ -257,5 +280,5 @@
     return { img, fx };
   }
 
-  window.TCG = { TYPES, RAR, DESIGN, DNAME, LAYOUT, NEEDS, WANTS_CUT, FX0, design, fxOf, render, textures, tilt, enableGyro, pad, esc, hasOwn, demoView };
+  window.TCG = { TYPES, RAR, DESIGN, DNAME, LAYOUT, NEEDS, WANTS_CUT, FX0, design, fxOf, render, textures, tilt, enableGyro, pad, esc, hasOwn, demoView, ti, TINTS, TINT_FOR };
 })();
