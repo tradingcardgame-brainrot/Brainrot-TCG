@@ -2078,7 +2078,7 @@
       "variant": null,
       "type": "mass_destruction",
       "stage": "entw1",
-      "name": "Netanjahu Ultra Mode",
+      "name": "Big Mac (Item)",
       "hp": "163",
       "attacks": [
         {
@@ -2608,7 +2608,7 @@
       "variant": null,
       "type": "black_power",
       "stage": "entw1",
-      "name": "Ye",
+      "name": "Beetlejuice",
       "hp": "182",
       "attacks": [
         {
@@ -2661,7 +2661,7 @@
       "variant": null,
       "type": "children_force",
       "stage": "entw1",
-      "name": "Diddy Remix",
+      "name": "Beetlejuice",
       "hp": "199",
       "attacks": [
         {
@@ -2714,7 +2714,7 @@
       "variant": null,
       "type": "psychosis",
       "stage": "entw1",
-      "name": "Michael Schloter on Instagram",
+      "name": "Beetlejuice",
       "hp": "216",
       "attacks": [
         {
@@ -2767,7 +2767,7 @@
       "variant": null,
       "type": "brainpower",
       "stage": "entw1",
-      "name": "Frankfurt Tinder",
+      "name": "SpongeBob",
       "hp": "82",
       "attacks": [
         {
@@ -2820,7 +2820,7 @@
       "variant": null,
       "type": "psychosis",
       "stage": "entw1",
-      "name": "Creepybob",
+      "name": "SpongeBob",
       "hp": "99",
       "attacks": [
         {
@@ -2873,7 +2873,7 @@
       "variant": null,
       "type": "children_force",
       "stage": "entw2",
-      "name": "Trump & Epstein: Archive Duo",
+      "name": "SpongeBob",
       "hp": "116",
       "attacks": [
         {
@@ -2926,7 +2926,7 @@
       "variant": null,
       "type": "children_force",
       "stage": "entw2",
-      "name": "Trump & Epstein: Archive Duo",
+      "name": "SpongeBob",
       "hp": "133",
       "attacks": [
         {
@@ -2979,7 +2979,7 @@
       "variant": null,
       "type": "black_power",
       "stage": "entw2",
-      "name": "George Droid",
+      "name": "SpongeBob",
       "hp": "150",
       "attacks": [
         {
@@ -3032,7 +3032,7 @@
       "variant": null,
       "type": "black_power",
       "stage": "entw2",
-      "name": "King Vamp Stage",
+      "name": "SpongeBob",
       "hp": "167",
       "attacks": [
         {
@@ -3085,7 +3085,7 @@
       "variant": null,
       "type": "psychosis",
       "stage": "entw2",
-      "name": "Freakybob",
+      "name": "Pumping Monkey",
       "hp": "184",
       "attacks": [
         {
@@ -3138,7 +3138,7 @@
       "variant": null,
       "type": "mass_destruction",
       "stage": "basis",
-      "name": "Bonnie Blue",
+      "name": "Pumping Monkey",
       "hp": "201",
       "attacks": [
         {
@@ -3191,7 +3191,7 @@
       "variant": null,
       "type": "black_power",
       "stage": "basis",
-      "name": "Travis Scott",
+      "name": "Michael Schloter",
       "hp": "218",
       "attacks": [
         {
@@ -3244,7 +3244,7 @@
       "variant": null,
       "type": "psychosis",
       "stage": "basis",
-      "name": "John Pork",
+      "name": "Michael Schloter",
       "hp": "84",
       "attacks": [
         {
@@ -3562,7 +3562,7 @@
       "variant": null,
       "type": "mass_destruction",
       "stage": "basis",
-      "name": "Painter A.H.",
+      "name": "Kanye West",
       "hp": "186",
       "attacks": [
         {
@@ -3615,7 +3615,7 @@
       "variant": null,
       "type": "mass_destruction",
       "stage": "basis",
-      "name": "Netanjahu",
+      "name": "Ye",
       "hp": "203",
       "attacks": [
         {
@@ -3880,7 +3880,7 @@
       "variant": null,
       "type": "adhs",
       "stage": "basis",
-      "name": "Tim gi Oh",
+      "name": "Playboi Carti",
       "hp": "137",
       "attacks": [
         {
@@ -3933,7 +3933,7 @@
       "variant": "reverse",
       "type": "mass_destruction",
       "stage": "basis",
-      "name": "Bonnie Blue",
+      "name": "Playboi Carti",
       "hp": "154",
       "attacks": [
         {
@@ -3986,7 +3986,7 @@
       "variant": "reverse",
       "type": "black_power",
       "stage": "basis",
-      "name": "Travis Scott",
+      "name": "Playboi Carti",
       "hp": "171",
       "attacks": [
         {
@@ -4039,7 +4039,7 @@
       "variant": "reverse",
       "type": "psychosis",
       "stage": "basis",
-      "name": "John Pork",
+      "name": "Playboi Carti",
       "hp": "188",
       "attacks": [
         {
@@ -4092,7 +4092,7 @@
       "variant": "reverse",
       "type": "psychosis",
       "stage": "basis",
-      "name": "Quandale Dingle",
+      "name": "Playboi Carti",
       "hp": "205",
       "attacks": [
         {
@@ -4145,7 +4145,7 @@
       "variant": "reverse",
       "type": "black_power",
       "stage": "basis",
-      "name": "King Vamp",
+      "name": "Playboi Carti",
       "hp": "71",
       "attacks": [
         {
@@ -5046,7 +5046,7 @@
       "variant": null,
       "type": "black_power",
       "stage": "entw1",
-      "name": "Ye",
+      "name": "Tim gi Oh",
       "hp": "209",
       "attacks": [
         {
@@ -5099,7 +5099,7 @@
       "variant": null,
       "type": "children_force",
       "stage": "entw1",
-      "name": "Diddy Remix",
+      "name": "Tim gi Oh",
       "hp": "75",
       "attacks": [
         {
@@ -5152,7 +5152,7 @@
       "variant": null,
       "type": "mass_destruction",
       "stage": "entw1",
-      "name": "Painter A.H.",
+      "name": "IShowSpeed",
       "hp": "92",
       "attacks": [
         {
@@ -5205,7 +5205,7 @@
       "variant": null,
       "type": "brainpower",
       "stage": "entw1",
-      "name": "Drip Drip Drip Sahur",
+      "name": "IShowSpeed",
       "hp": "109",
       "attacks": [
         {
@@ -5258,7 +5258,7 @@
       "variant": null,
       "type": "black_power",
       "stage": "basis",
-      "name": "Travis Scott",
+      "name": "ApoRed",
       "hp": "126",
       "attacks": [
         {
@@ -5311,7 +5311,7 @@
       "variant": null,
       "type": "psychosis",
       "stage": "basis",
-      "name": "John Pork",
+      "name": "Tung Tung Tung Sahur",
       "hp": "143",
       "attacks": [
         {
@@ -5364,7 +5364,7 @@
       "variant": null,
       "type": "psychosis",
       "stage": "basis",
-      "name": "Quandale Dingle",
+      "name": "Tung Tung Tung Sahur",
       "hp": "160",
       "attacks": [
         {
@@ -5417,7 +5417,7 @@
       "variant": null,
       "type": "black_power",
       "stage": "basis",
-      "name": "LeBron James",
+      "name": "Drip Drip Drip Sahur",
       "hp": "177",
       "attacks": [
         {
