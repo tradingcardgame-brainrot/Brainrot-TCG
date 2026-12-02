@@ -18,8 +18,8 @@ Artwork
 
 Wichtig
 - Diese Notiz bestätigt Dateiprüfungen, nicht die visuelle Einzelabnahme aller 162 Motive.
-- Die sechs Karten-PDFs liegen im Repository-Hauptordner. Die visuelle Zuordnung daraus muss anhand der Originalseiten geprüft werden.
+- Die sechs Karten-PDFs liegen im Repository-Hauptordner. Ihre Bildseiten konnten in dieser Arbeitsumgebung noch nicht visuell gerendert und einzeln abgeglichen werden.
 - .nojekyll liegt im Repository-Hauptordner für die statische Veröffentlichung.
 - JavaScript-Syntax aller fünf Spielskripte und JSON-Syntax der Daten wurden geprüft.
 - Die Spielmechanik wurde bei der Artwork-Darstellung nicht verändert.
-- Ein echter Browser-/iPhone-Lauf und die GitHub-Pages-Veröffentlichung wurden noch nicht extern bestätigt.
+- Renderer, Stylesheet und Service Worker wurden aktualisiert; HTML-Dateien erzwingen die neue Asset-Version. JavaScript-Syntax und CSS-Klammerstruktur sind geprüft. Ein echter Browser-/iPhone-Lauf und die GitHub-Pages-Veröffentlichung wurden noch nicht extern bestätigt.
