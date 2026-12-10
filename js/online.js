@@ -24,20 +24,31 @@ function vitrine(ids, editable) {
     ? `<button class="vs full" type="button" data-slot="${i}" data-id="${id}" aria-label="${esc(G.cname(card(id)))}">${G.draw(card(id), 'mini')}</button>`
     : `<button class="vs" type="button" data-slot="${i}" ${editable ? '' : 'disabled'} aria-label="Leerer Platz">${editable ? '<span>+</span>' : ''}</button>`).join('')}</div>`;
 }
+function troRow(list) {
+  if (!list) return '<div class="tro-row tro-load"></div>';
+  return `<div class="tro-row">${list.map(t => TROPHY.html(t, 'sm')).join('')}</div>`;
+}
 function profHead(p) {
   return `<div class="ph-head">${avatar(p.name, 'big')}<div><h2>${esc(p.name)}${p.admin ? '<span class="adm">Admin</span>' : ''}</h2>
-    <p>Dabei seit ${date(p.created)}</p></div></div>
+    <p>Dabei seit ${date(p.created)}</p><span class="clan-chip ${p.clan ? '' : 'none'}">${p.clan ? 'Clan: ' + esc(p.clan) : 'Kein Clan'}</span></div></div>
+    ${troRow(p.trophies)}
     <div class="ph-stats"><div><b>${p.own}</b><span>von ${p.total || G.cards.length} Karten</span></div><div><b>${p.opened}</b><span>Packs geöffnet</span></div><div><b>${p.god || 0}</b><span>God Packs</span></div></div>`;
 }
 function renderProfile() {
   const S = G.S; if (!S) return;
   const own = Object.keys(S.col).filter(k => S.col[k] > 0).length;
-  $('#profBody').innerHTML = profHead({ name: S.name, admin: S.admin, created: S.created, own, opened: S.opened, god: S.god })
+  $('#profBody').innerHTML = profHead({ name: S.name, admin: S.admin, created: S.created, own, opened: S.opened, god: S.god, trophies: S.trophies, clan: null })
     + `<div class="sec-h"><h3>Vitrine</h3><span>Deine besten Karten · tippe auf einen Platz</span></div>`
     + vitrine((S.showcase || []).map(id => (id && S.col[id] > 0 ? id : null)), true)
     + `<form class="find" id="findForm"><input class="inp" id="findIn" maxlength="16" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="Spieler suchen …" aria-label="Spieler suchen"><button class="btn" type="submit">Ansehen</button></form>`;
+  TROPHY.mount($('#profBody'));
 }
+async function refreshTrophies() {
+  try { const r = await API.get('/api/me'); G.S.trophies = r.trophies; G.S.col = r.col; if (!$('#v-profile').hidden) renderProfile(); } catch { /* egal */ }
+}
+let troCache = {};
 $('#profBody').addEventListener('click', e => {
+  const tr = e.target.closest('.tro'); if (tr) { const t = (G.S.trophies || []).find(x => x.k === tr.dataset.tk); if (t) TROPHY.open(t); return; }
   const b = e.target.closest('.vs'); if (!b) return;
   pickSlot = +b.dataset.slot; openPicker();
 });
@@ -77,23 +88,25 @@ async function showUser(name) {
   const rel = p.rel;
   const acts = rel === 'me' ? '<p class="hint-s">Das bist du.</p>'
     : `<div class="ps-acts">${rel === 'friends' ? `<button class="btn prime" type="button" data-a="chat">Chat</button>` : rel === 'incoming' ? `<button class="btn prime" type="button" data-a="accept">Anfrage annehmen</button>` : rel === 'outgoing' ? `<button class="btn" type="button" disabled>Anfrage gesendet</button>` : `<button class="btn prime" type="button" data-a="add">Als Freund hinzufügen</button>`}
-       <button class="btn" type="button" data-a="trade">Tausch anbieten</button>${rel === 'friends' ? '<button class="btn danger" type="button" data-a="remove">Entfernen</button>' : ''}</div>`;
+       ${rel === 'friends' ? '<button class="btn" type="button" data-a="trade">Tauschen</button><button class="btn danger" type="button" data-a="remove">Entfernen</button>' : ''}</div>`;
   $('#psBody').innerHTML = profHead(p) + acts + `<div class="sec-h"><h3>Vitrine</h3></div>` + vitrine(p.showcase, false);
+  TROPHY.mount($('#psBody'));
 }
 $('#psBody').addEventListener('click', async e => {
   const b = e.target.closest('[data-a]'); const v = e.target.closest('.vs.full');
+  const tr = e.target.closest('.tro'); if (tr && viewing) { const t = (viewing.trophies || []).find(x => x.k === tr.dataset.tk); if (t) TROPHY.open(t); return; }
   if (v) { G.openViewer(+v.dataset.id); return; }
   if (!b || !viewing) return;
   const n = viewing.name, a = b.dataset.a;
   if (a === 'chat') { close('#profSheet'); openChat(n); return; }
-  if (a === 'trade') { close('#profSheet'); openTrade(n); return; }
+  if (a === 'trade') { close('#profSheet'); newSwap(n); return; }
   if (a === 'remove' && !confirm(`${n} als Freund entfernen?`)) return;
   const path = a === 'add' ? '/api/friends/add' : a === 'accept' ? '/api/friends/accept' : '/api/friends/remove';
   if (await act(b, () => API.post(path, { name: n }))) { showUser(n); refreshSocial(); }
 });
 
-/* ================= Handel: Freunde · Chats · Tausch · Clan ================= */
-let seg = 'friends', FR = { friends: [], incoming: [], outgoing: [] }, TR = [];
+/* ================= Freunde: Freunde · Chats · Tausch · Clan ================= */
+let seg = 'friends', FR = { friends: [], incoming: [], outgoing: [] }, SW = [];
 $('#segBar').addEventListener('click', e => {
   const b = e.target.closest('[data-s]'); if (!b) return;
   seg = b.dataset.s; SFX.play('tap');
@@ -103,44 +116,50 @@ $('#segBar').addEventListener('click', e => {
 async function refreshSocial() {
   if (!G.S) return;
   try {
-    if (seg === 'friends' || seg === 'chats') FR = await API.get('/api/friends');
-    if (seg === 'trades') TR = (await API.get('/api/trades')).trades;
+    const [f, w] = await Promise.all([API.get('/api/friends'), API.get('/api/swaps')]);
+    FR = f; SW = w.swaps;
   } catch (e) { if (e.status !== 401) G.toast(e.message); return; }
   if (!$('#v-social').hidden) renderSocial();
   pollSummary();
 }
+const SWTXT = {
+  counter: s => `<b>${esc(s.other)}</b> möchte tauschen`,
+  decide: s => `<b>${esc(s.other)}</b> hat ein Gegenangebot geschickt`,
+  seen: s => s.status === 'accepted' ? `Tausch mit <b>${esc(s.other)}</b> abgeschlossen` : s.status === 'failed' ? `Tausch mit <b>${esc(s.other)}</b> fehlgeschlagen` : `<b>${esc(s.other)}</b> hat abgelehnt`
+};
+const STAT = { requested: ['Wartet', ''], countered: ['Gegenangebot', ''], accepted: ['Getauscht', 'ok'], declined: ['Abgelehnt', 'no'], cancelled: ['Zurückgezogen', 'no'], failed: ['Fehlgeschlagen', 'no'] };
+function swapRow(s, withAct) {
+  const mineCard = s.mine ? s.cardSrc : s.cardDst, theirCard = s.mine ? s.cardDst : s.cardSrc;
+  const st = STAT[s.status] || ['', ''];
+  const label = withAct && s.act ? SWTXT[s.act](s) : `${s.mine ? 'Du → ' : ''}<b>${esc(s.other)}</b>`;
+  return `<button class="swr ${s.act ? 'hot' : ''}" type="button" data-sw="${s.id}">
+    <span class="swr-cards">${mineCard ? mini(mineCard) : '<span class="tm q">?</span>'}<i class="swr-x">⇄</i>${theirCard ? mini(theirCard) : '<span class="tm q">?</span>'}</span>
+    <span class="swr-t">${label}<small>${ago(s.upd)}</small></span>${s.act ? '<i class="cnt">!</i>' : `<span class="pill ${st[1]}">${st[0]}</span>`}</button>`;
+}
 function renderSocial() {
   const body = $('#socBody');
+  const hot = SW.filter(s => s.act);
+  const pendingWith = n => SW.some(s => s.other === n && s.act);
   if (seg === 'friends') {
-    body.innerHTML = `<form class="find" id="addForm"><input class="inp" id="addIn" maxlength="16" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="Nutzername" aria-label="Nutzername zum Hinzufügen"><button class="btn prime" type="submit">Hinzufügen</button></form>`
-      + (FR.incoming.length ? `<div class="sec-h"><h3>Anfragen</h3></div>` + FR.incoming.map(n => `<div class="li">${avatar(n)}<button class="li-n" type="button" data-u="${esc(n)}">${esc(n)}</button><button class="btn small prime" type="button" data-acc="${esc(n)}">Annehmen</button><button class="btn small" type="button" data-rem="${esc(n)}">Ablehnen</button></div>`).join('') : '')
+    body.innerHTML = (hot.length ? `<div class="sec-h"><h3>Tauschanfragen</h3><span>${hot.length}</span></div>` + hot.map(s => swapRow(s, true)).join('') : '')
+      + `<form class="find" id="addForm"><input class="inp" id="addIn" maxlength="16" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="Nutzername" aria-label="Nutzername zum Hinzufügen"><button class="btn prime" type="submit">Hinzufügen</button></form>`
+      + (FR.incoming.length ? `<div class="sec-h"><h3>Freundschaftsanfragen</h3></div>` + FR.incoming.map(n => `<div class="li">${avatar(n)}<button class="li-n" type="button" data-u="${esc(n)}">${esc(n)}</button><button class="btn small prime" type="button" data-acc="${esc(n)}">Annehmen</button><button class="btn small" type="button" data-rem="${esc(n)}">Ablehnen</button></div>`).join('') : '')
       + `<div class="sec-h"><h3>Freunde</h3><span>${FR.friends.length}</span></div>`
-      + (FR.friends.length ? FR.friends.map(f => `<div class="li">${avatar(f.name)}<button class="li-n" type="button" data-u="${esc(f.name)}">${esc(f.name)}</button>
-          <button class="btn small" type="button" data-chat="${esc(f.name)}">Chat${f.unread ? ` <i class="cnt">${f.unread}</i>` : ''}</button><button class="btn small" type="button" data-trade="${esc(f.name)}">Tausch</button></div>`).join('')
+      + (FR.friends.length ? FR.friends.map(f => `<div class="li">${avatar(f.name)}<button class="li-n" type="button" data-u="${esc(f.name)}">${esc(f.name)}${pendingWith(f.name) ? ' <i class="cnt">!</i>' : ''}</button>
+          <button class="btn small" type="button" data-chat="${esc(f.name)}">Chat${f.unread ? ` <i class="cnt">${f.unread}</i>` : ''}</button><button class="btn small" type="button" data-trade="${esc(f.name)}">Tauschen</button></div>`).join('')
         : '<p class="empty-note">Noch keine Freunde. Gib oben einen Nutzernamen ein.</p>')
       + (FR.outgoing.length ? `<div class="sec-h"><h3>Gesendet</h3></div>` + FR.outgoing.map(n => `<div class="li">${avatar(n)}<button class="li-n" type="button" data-u="${esc(n)}">${esc(n)}</button><span class="muted">wartet</span><button class="btn small" type="button" data-rem="${esc(n)}">Zurückziehen</button></div>`).join('') : '');
   } else if (seg === 'chats') {
     body.innerHTML = FR.friends.length ? FR.friends.map(f => `<button class="li li-btn" type="button" data-chat="${esc(f.name)}">${avatar(f.name)}<span class="li-n">${esc(f.name)}</span>${f.unread ? `<i class="cnt">${f.unread}</i>` : '<span class="muted">Chat öffnen</span>'}</button>`).join('')
       : '<p class="empty-note">Chatten geht mit Freunden. Füge unter „Freunde“ jemanden hinzu.</p>';
   } else if (seg === 'trades') {
-    const open = TR.filter(t => t.status === 'open'), inc = open.filter(t => !t.mine), out = open.filter(t => t.mine), done = TR.filter(t => t.status !== 'open');
-    body.innerHTML = `<button class="cta small" type="button" id="newTrade">Neues Angebot</button>`
-      + `<div class="sec-h"><h3>Für dich</h3><span>${inc.length}</span></div>` + (inc.map(tradeHTML).join('') || '<p class="empty-note">Keine offenen Angebote.</p>')
-      + (out.length ? `<div class="sec-h"><h3>Von dir gesendet</h3></div>` + out.map(tradeHTML).join('') : '')
-      + (done.length ? `<div class="sec-h"><h3>Verlauf</h3></div>` + done.map(tradeHTML).join('') : '');
+    const open = SW.filter(s => s.status === 'requested' || s.status === 'countered'), done = SW.filter(s => !(s.status === 'requested' || s.status === 'countered'));
+    body.innerHTML = `<p class="hint-s">Tauschen geht mit Freunden: immer 1 Karte gegen 1 Karte derselben Seltenheit, höchstens 5 Tausche pro Tag mit derselben Person.</p>`
+      + `<div class="sec-h"><h3>Offen</h3><span>${open.length}</span></div>` + (open.map(s => swapRow(s, true)).join('') || '<p class="empty-note">Keine offenen Tausche. Starte einen bei „Freunde“ → „Tauschen“.</p>')
+      + (done.length ? `<div class="sec-h"><h3>Verlauf</h3></div>` + done.map(s => swapRow(s, true)).join('') : '');
   } else {
     body.innerHTML = `<div class="clan"><div class="clan-ic" aria-hidden="true"></div><h3>Clans kommen bald</h3><p>Hier kannst du später einem Clan beitreten oder einen gründen – mit gemeinsamer Vitrine und Clan-Chat.</p></div>`;
   }
-}
-const STAT = { accepted: ['Getauscht', 'ok'], declined: ['Abgelehnt', 'no'], cancelled: ['Zurückgezogen', 'no'], failed: ['Fehlgeschlagen', 'no'] };
-function tradeHTML(t) {
-  const other = t.mine ? t.to : t.from;
-  const row = (label, items) => `<div class="tr-row"><span class="tr-l">${label}</span><div class="tminis">${items.length ? items.map(([id, n]) => mini(id, n > 1 ? `<i class="cnt">×${n}</i>` : '')).join('') : '<span class="muted">nichts</span>'}</div></div>`;
-  const give = t.mine ? t.give : t.want, get = t.mine ? t.want : t.give; // aus meiner Sicht
-  const st = STAT[t.status];
-  return `<div class="trade ${t.status}"><div class="tr-h">${avatar(other)}<button class="li-n" type="button" data-u="${esc(other)}">${esc(other)}</button><span class="muted">${ago(t.done || t.t)}</span>${st ? `<span class="pill ${st[1]}">${st[0]}</span>` : ''}</div>
-    ${row('Du gibst', give)}${row('Du bekommst', get)}${t.note ? `<p class="tr-note">„${esc(t.note)}“</p>` : ''}
-    ${t.status === 'open' ? `<div class="tr-acts">${t.mine ? `<button class="btn small" type="button" data-tc="${t.id}">Zurückziehen</button>` : `<button class="btn small prime" type="button" data-ta="${t.id}">Annehmen</button><button class="btn small" type="button" data-td="${t.id}">Ablehnen</button>`}</div>` : ''}</div>`;
 }
 $('#socBody').addEventListener('submit', async e => {
   if (e.target.id !== 'addForm') return; e.preventDefault();
@@ -151,21 +170,13 @@ $('#socBody').addEventListener('submit', async e => {
 $('#socBody').addEventListener('click', async e => {
   const t = e.target.closest('button'); if (!t) return;
   const d = t.dataset;
+  if (d.sw) return openSwap(+d.sw);
   if (d.u) return showUser(d.u);
   if (d.chat) return openChat(d.chat);
-  if (d.trade) return openTrade(d.trade);
-  if (t.id === 'newTrade') return openTrade('');
+  if (d.trade) return newSwap(d.trade);
   if (d.acc) { if (await act(t, () => API.post('/api/friends/accept', { name: d.acc }))) refreshSocial(); return; }
   if (d.rem) { if (await act(t, () => API.post('/api/friends/remove', { name: d.rem }))) refreshSocial(); return; }
-  if (d.ta) {
-    const r = await act(t, () => API.post(`/api/trades/${d.ta}/accept`));
-    if (r) { G.S.col = r.col; SFX.play('reveal2'); G.toast('Getauscht! Die Karten sind in deinem Album.'); }
-    refreshSocial(); return;
-  }
-  if (d.td) { if (await act(t, () => API.post(`/api/trades/${d.td}/decline`))) refreshSocial(); return; }
-  if (d.tc) { if (await act(t, () => API.post(`/api/trades/${d.tc}/cancel`))) refreshSocial(); return; }
 });
-$('#socBody').addEventListener('click', e => { const m = e.target.closest('.tm'); if (m && !e.target.closest('button')) G.openViewer(+m.querySelector('.card').dataset.id); });
 
 /* ================= Chat ================= */
 let chat = null;
@@ -205,70 +216,111 @@ $('#chForm').addEventListener('submit', async e => {
   }
 });
 
-/* ================= Tausch anbieten ================= */
-let TRD = null;
+/* ================= Tausch: anbieten · Gegenangebot · annehmen ================= */
+let SWP = null;
 const FILT = [['all', 'Alle'], ['p', '◆'], ['s', '★'], ['x', '✦']];
-function openTrade(name) {
-  TRD = { to: name || '', col: null, give: new Map(), want: new Map(), side: 'give', filt: 'all', note: '' };
-  open('#tradeSheet');
-  if (name) loadPartner(name); else renderTrade();
+const rarLabel = r => `${sym(r)} ${T.RAR[r].label}`;
+const single = id => (G.S.col[id] || 0) <= 1;
+const warnSingle = id => !single(id) || confirm(`Achtung: „${G.cname(card(id))}“ hast du nur 1×. Nach dem Tausch ist sie weg. Trotzdem anbieten?`);
+function grid(list, sel) {
+  return `<div class="alb-grid pk-grid" id="swGrid">${list.length ? list.map(c => `<button class="slotc ${c.id === sel ? 'sel' : ''}" type="button" data-pick="${c.id}" aria-label="${esc(G.cname(c))} wählen">${G.draw(c, 'mini')}<span class="cnt ${single(c.id) ? 'one' : ''}">×${G.S.col[c.id]}</span></button>`).join('')
+    : '<p class="empty-note">Keine passende Karte in deiner Sammlung.</p>'}</div>`;
 }
-async function loadPartner(name) {
-  $('#trBody').innerHTML = '<p class="loading">Lädt …</p>';
-  const r = await act(null, () => API.get(`/api/user/${encodeURIComponent(name)}/col`));
-  if (!r) { TRD.to = ''; renderTrade(); return; }
-  if (r.name.toLowerCase() === G.S.name.toLowerCase()) { G.toast('Mit dir selbst tauschen geht nicht'); TRD.to = ''; renderTrade(); return; }
-  TRD.to = r.name; TRD.col = r.col; renderTrade();
+async function newSwap(name) {
+  SWP = { mode: 'new', to: name, pick: null, filt: 'all', limit: null };
+  $('#trTitle').textContent = `Tausch mit ${name}`; $('#trBody').innerHTML = '<p class="loading">Lädt …</p>'; open('#tradeSheet');
+  try { SWP.limit = await API.get('/api/swaps/limit/' + encodeURIComponent(name)); } catch (e) { G.toast(e.message); close('#tradeSheet'); return; }
+  renderSwap();
 }
-function renderTrade() {
-  const b = $('#trBody');
-  if (!TRD.col) {
-    $('#trTitle').textContent = 'Tausch anbieten';
-    const chips = (FR.friends || []).map(f => `<button class="chip" type="button" data-pick="${esc(f.name)}">${esc(f.name)}</button>`).join('');
-    b.innerHTML = `<p class="hint-s">Mit wem möchtest du tauschen? Gib einen Nutzernamen ein.</p>
-      <form class="find" id="trWho"><input class="inp" id="trWhoIn" maxlength="16" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="Nutzername" value="${esc(TRD.to)}" aria-label="Nutzername"><button class="btn prime" type="submit">Weiter</button></form>
-      ${chips ? `<div class="sec-h"><h3>Freunde</h3></div><div class="chips">${chips}</div>` : ''}`;
+function openSwap(id) {
+  const s = SW.find(x => x.id === id); if (!s) return;
+  if (s.act === 'seen') { // Ergebnis ansehen
+    API.post(`/api/swaps/${id}/seen`).then(() => refreshSocial()).catch(() => {});
+    if (s.status === 'accepted') { const mine = s.mine ? s.cardSrc : s.cardDst, theirs = s.mine ? s.cardDst : s.cardSrc; swapFx(mine, theirs, s.other); refreshTrophies(); return; }
+    G.toast(s.status === 'failed' ? `Tausch mit ${s.other} ist fehlgeschlagen – eine Karte war nicht mehr da` : `${s.other} hat den Tausch abgelehnt`); return;
+  }
+  SWP = { mode: s.act === 'counter' ? 'counter' : s.act === 'decide' ? 'decide' : 'view', s, pick: null };
+  $('#trTitle').textContent = `Tausch mit ${s.other}`; open('#tradeSheet'); renderSwap();
+}
+function renderSwap() {
+  const b = $('#trBody'), P = SWP;
+  if (P.mode === 'new') {
+    const left = P.limit.max - P.limit.used;
+    const list = G.cards.filter(c => G.S.col[c.id] > 0 && (P.filt === 'all' || c.rarity[0] === P.filt)).sort((a, x) => x.id - a.id);
+    b.innerHTML = `<p class="hint-s">Wähle die Karte, die du anbietest. ${esc(P.to)} sucht dann eine Karte <b>derselben Seltenheit</b> aus. Heute noch <b>${left}</b> von ${P.limit.max} Tauschen mit ${esc(P.to)}.</p>
+      <div class="chips">${FILT.map(([k, l]) => `<button class="chip" type="button" data-f="${k}" aria-pressed="${k === P.filt}">${l}</button>`).join('')}</div>
+      ${grid(list, P.pick)}
+      <div class="tr-send"><span class="sw-sel">${P.pick ? `${mini(P.pick)}<span>${esc(G.cname(card(P.pick)))}<small>${rarLabel(card(P.pick).rarity)}</small></span>` : '<span class="muted">Noch keine Karte gewählt</span>'}</span>
+      <button class="btn prime" type="button" id="swGo" ${P.pick && left > 0 ? '' : 'disabled'}>Anbieten</button></div>`;
     return;
   }
-  $('#trTitle').textContent = `Tausch mit ${TRD.to}`;
-  const mine = G.S.col, src = TRD.side === 'give' ? mine : TRD.col, sel = TRD.side === 'give' ? TRD.give : TRD.want;
-  const list = G.cards.filter(c => src[c.id] > 0 && (TRD.filt === 'all' || c.rarity[0] === TRD.filt)).sort((a, x) => x.id - a.id);
-  const tray = (label, m, side) => `<div class="tr-row"><span class="tr-l">${label}</span><div class="tminis">${m.size ? [...m].map(([id, n]) => `<button class="tm" type="button" data-rm="${side}:${id}" aria-label="Entfernen">${G.draw(card(id), 'mini')}${n > 1 ? `<i class="cnt">×${n}</i>` : ''}<i class="rmx">×</i></button>`).join('') : '<span class="muted">noch nichts</span>'}</div></div>`;
-  b.innerHTML = `<div class="tr-tray">${tray('Du gibst', TRD.give, 'give')}${tray('Du bekommst', TRD.want, 'want')}</div>
-    <div class="seg small" id="trSide"><button type="button" data-side="give" aria-selected="${TRD.side === 'give'}">Deine Karten</button><button type="button" data-side="want" aria-selected="${TRD.side === 'want'}">Karten von ${esc(TRD.to)}</button></div>
-    <div class="chips">${FILT.map(([k, l]) => `<button class="chip" type="button" data-f="${k}" aria-pressed="${k === TRD.filt}">${l}</button>`).join('')}</div>
-    <div class="alb-grid pk-grid" id="trGrid">${list.length ? list.map(c => { const n = sel.get(c.id) || 0, have = src[c.id];
-      return `<button class="slotc ${n ? 'sel' : ''}" type="button" data-add="${c.id}" aria-label="${esc(G.cname(c))} hinzufügen">${G.draw(c, 'mini')}<span class="cnt">${n ? `${n}/` : '×'}${have}</span></button>`; }).join('')
-      : '<p class="empty-note">Keine Karten in dieser Auswahl.</p>'}</div>
-    <input class="inp note" id="trNote" maxlength="140" placeholder="Nachricht zum Angebot (optional)" value="${esc(TRD.note)}" aria-label="Nachricht zum Angebot">
-    <div class="tr-send"><button class="btn" type="button" id="trBack">Anderer Spieler</button><button class="btn prime" type="button" id="trSend" ${TRD.give.size || TRD.want.size ? '' : 'disabled'}>Angebot senden</button></div>`;
+  const s = P.s, offered = s.mine ? s.cardSrc : s.cardSrc;
+  if (P.mode === 'counter') {
+    const list = G.cards.filter(c => G.S.col[c.id] > 0 && c.rarity === s.rar).sort((a, x) => x.id - a.id);
+    b.innerHTML = `<div class="sw-offer">${mini(offered)}<div><b>${esc(s.other)}</b> bietet dir<br><span class="muted">${esc(G.cname(card(offered)))} · ${rarLabel(s.rar)}</span></div></div>
+      <p class="hint-s">Wähle deine Karte derselben Seltenheit, die du dafür gibst:</p>${grid(list, P.pick)}
+      <div class="tr-send"><button class="btn" type="button" id="swNo">Ablehnen</button><button class="btn prime" type="button" id="swGo" ${P.pick ? '' : 'disabled'}>Gegenangebot senden</button></div>`;
+    return;
+  }
+  const give = s.mine ? s.cardSrc : s.cardDst, get = s.mine ? s.cardDst : s.cardSrc;
+  const pair = `<div class="sw-pair"><div><span class="muted">Du gibst</span>${give ? `<div class="sw-big">${G.draw(card(give), 'mini')}</div>` : '<div class="sw-big q">?</div>'}</div><i class="swr-x big">⇄</i>
+    <div><span class="muted">Du bekommst</span>${get ? `<div class="sw-big">${G.draw(card(get), 'mini')}</div>` : '<div class="sw-big q">?</div>'}</div></div>`;
+  if (P.mode === 'decide') {
+    b.innerHTML = pair + `<p class="hint-s">${esc(s.other)} hat geantwortet. Nimmst du den Tausch an?</p>
+      <div class="tr-send"><button class="btn" type="button" id="swNo">Ablehnen</button><button class="btn prime" type="button" id="swYes">Tauschen</button></div>`;
+  } else {
+    const wait = s.status === 'requested' ? (s.mine ? `Warte auf ${esc(s.other)} – er/sie wählt eine Gegenkarte.` : '') : s.status === 'countered' ? `Warte, bis ${esc(s.other)} annimmt.` : (STAT[s.status] || [''])[0];
+    b.innerHTML = pair + `<p class="hint-s">${wait}</p><div class="tr-send">${s.mine && s.status === 'requested' ? '<button class="btn" type="button" id="swCancel">Zurückziehen</button>' : ''}<button class="btn prime" type="button" data-close>OK</button></div>`;
+  }
 }
-$('#trBody').addEventListener('submit', e => { if (e.target.id !== 'trWho') return; e.preventDefault(); const n = $('#trWhoIn').value.trim(); if (n) loadPartner(n); });
-$('#trBody').addEventListener('input', e => { if (e.target.id === 'trNote') TRD.note = e.target.value; });
 $('#trBody').addEventListener('click', async e => {
-  const t = e.target.closest('button'); if (!t || !TRD) return;
-  const d = t.dataset;
-  if (d.pick) return loadPartner(d.pick);
-  if (d.side) { TRD.side = d.side; return renderTrade(); }
-  if (d.f) { TRD.filt = d.f; return renderTrade(); }
-  if (d.add) {
-    const id = +d.add, src = TRD.side === 'give' ? G.S.col : TRD.col, m = TRD.side === 'give' ? TRD.give : TRD.want;
-    const n = (m.get(id) || 0) + 1;
-    if (n > (src[id] || 0)) { G.toast('Mehr gibt es davon nicht'); return; }
-    if (!m.has(id) && m.size >= 10) { G.toast('Höchstens 10 verschiedene Karten pro Seite'); return; }
-    m.set(id, n); SFX.play('tick', .4); const y = $('#trGrid').scrollTop; renderTrade(); $('#trGrid').scrollTop = y; return;
+  const t = e.target.closest('button'); if (!t || !SWP) return;
+  const P = SWP;
+  if (t.dataset.f) { P.filt = t.dataset.f; return renderSwap(); }
+  if (t.dataset.pick) { P.pick = +t.dataset.pick; SFX.play('tick', .4); const y = $('#swGrid').scrollTop; renderSwap(); $('#swGrid').scrollTop = y; return; }
+  if (t.id === 'swGo' && P.mode === 'new') {
+    if (!warnSingle(P.pick)) return;
+    if (await act(t, () => API.post('/api/swaps', { to: P.to, card: P.pick }))) { close('#tradeSheet'); G.toast(`Tauschanfrage an ${P.to} gesendet`); refreshSocial(); }
+    return;
   }
-  if (d.rm) {
-    const [side, id] = d.rm.split(':'), m = side === 'give' ? TRD.give : TRD.want, n = (m.get(+id) || 0) - 1;
-    n > 0 ? m.set(+id, n) : m.delete(+id); const y = $('#trGrid') ? $('#trGrid').scrollTop : 0; renderTrade(); if ($('#trGrid')) $('#trGrid').scrollTop = y; return;
+  if (t.id === 'swGo' && P.mode === 'counter') {
+    if (!warnSingle(P.pick)) return;
+    if (await act(t, () => API.post(`/api/swaps/${P.s.id}/counter`, { card: P.pick }))) { close('#tradeSheet'); G.toast(`Gegenangebot an ${P.s.other} gesendet`); refreshSocial(); }
+    return;
   }
-  if (t.id === 'trBack') { TRD = { ...TRD, to: '', col: null, give: new Map(), want: new Map() }; return renderTrade(); }
-  if (t.id === 'trSend') {
-    const r = await act(t, () => API.post('/api/trades', { to: TRD.to, give: [...TRD.give], want: [...TRD.want], note: TRD.note }));
-    if (r) { close('#tradeSheet'); G.toast(`Angebot an ${TRD.to} gesendet`); seg = 'trades'; selectSeg('trades'); refreshSocial(); }
+  if (t.id === 'swNo') { if (await act(t, () => API.post(`/api/swaps/${P.s.id}/decline`))) { close('#tradeSheet'); refreshSocial(); } return; }
+  if (t.id === 'swCancel') { if (await act(t, () => API.post(`/api/swaps/${P.s.id}/cancel`))) { close('#tradeSheet'); refreshSocial(); } return; }
+  if (t.id === 'swYes') {
+    const s = P.s;
+    if (!warnSingle(s.cardSrc)) return;
+    const r = await act(t, () => API.post(`/api/swaps/${s.id}/accept`));
+    close('#tradeSheet');
+    if (r) { G.S.col = r.col; swapFx(s.cardSrc, s.cardDst, s.other); refreshTrophies(); }
+    refreshSocial();
   }
 });
-function selectSeg(s) { seg = s; $('#segBar').querySelectorAll('button').forEach(x => x.setAttribute('aria-selected', x.dataset.s === s)); }
+
+/* Tausch-Animation: deine Karte geht, die neue kommt */
+function swapFx(outId, inId, other) {
+  let fx = $('#swapFx');
+  if (!fx) { document.body.insertAdjacentHTML('beforeend', '<div class="swapfx" id="swapFx" hidden><div class="swapfx-bg"></div><div class="swapfx-stage"></div><div class="swapfx-info"></div></div>'); fx = $('#swapFx'); }
+  const st = fx.querySelector('.swapfx-stage'), info = fx.querySelector('.swapfx-info');
+  st.innerHTML = `<div class="sfx-c sfx-out">${G.draw(card(outId), '')}</div><div class="sfx-c sfx-in">${G.draw(card(inId), 'gyro')}</div><div class="sfx-ring"></div>`;
+  info.innerHTML = '';
+  fx.hidden = false; fx.classList.remove('done'); void fx.offsetWidth; fx.classList.add('go');
+  SFX.play('whoosh');
+  setTimeout(() => { SFX.play('riser', .8); }, 300);
+  setTimeout(() => {
+    SFX.play('reveal3');
+    const r = st.getBoundingClientRect(); FX.burst(r.left + r.width / 2, r.top + r.height * .45, { n: 110, pal: 'rainbow', speed: 14 });
+  }, 1250);
+  setTimeout(() => {
+    fx.classList.add('done');
+    const el = st.querySelector('.sfx-in .card'); if (el) T.tilt(el, { idle: true });
+    info.innerHTML = `<span class="rn rbt">${esc(G.cname(card(inId)))}</span><span class="rl">Getauscht mit ${esc(other)} · neu in deiner Sammlung</span><button class="btn prime" type="button" id="sfxOk">Fertig</button>`;
+    $('#sfxOk').addEventListener('click', () => { fx.hidden = true; fx.classList.remove('go', 'done'); st.innerHTML = ''; FX.clear(); G.renderAlbum && !$('#v-album').hidden && G.renderAlbum(); });
+  }, 1900);
+}
 
 /* ================= Rote Punkte & Aktualisieren ================= */
 let sumTimer = 0;
@@ -289,7 +341,7 @@ function startPolling() {
 }
 document.addEventListener('visibilitychange', () => { if (!document.hidden && G.S) pollSummary(); });
 
-G.onStart = () => { startPolling(); if (!$('#v-profile').hidden) renderProfile(); if (!$('#v-social').hidden) { renderSocial(); refreshSocial(); } };
-G.onView = v => { if (v === 'profile') renderProfile(); if (v === 'social') { renderSocial(); refreshSocial(); } };
+G.onStart = () => { startPolling(); API.get('/api/swaps').then(r => { SW = r.swaps; }).catch(() => {}); if (!$('#v-profile').hidden) renderProfile(); if (!$('#v-social').hidden) { renderSocial(); refreshSocial(); } };
+G.onView = v => { if (v === 'profile') { renderProfile(); refreshTrophies(); } if (v === 'social') { renderSocial(); refreshSocial(); } };
 G.onMe = () => { if (!$('#v-profile').hidden) renderProfile(); };
 }

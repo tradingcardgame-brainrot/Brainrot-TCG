@@ -17,6 +17,7 @@
 <link href="https://fonts.googleapis.com/css2?family=Saira+Condensed:wght@600;700;800;900&family=Saira:wght@400;500;600;700&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="css/card.css">
 <link rel="stylesheet" href="css/app.css">
+<link rel="stylesheet" href="css/trophy.css">
 </head>
 <body>
 <div class="sky" aria-hidden="true"></div>
@@ -69,7 +70,7 @@
   <button type="button" data-v="album">
     <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 3h7v8H4zM13 3h7v8h-7zM4 13h7v8H4zM13 13h7v8h-7z"/></svg>Album</button>
   <button type="button" data-v="social">
-    <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 4h10l3 3-3 3H7zM17 14H7l-3 3 3 3h10z"/></svg>Handel<i class="badge" id="tabBadge" hidden></i></button>
+    <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 4h10l3 3-3 3H7zM17 14H7l-3 3 3 3h10z"/></svg>Freunde<i class="badge" id="tabBadge" hidden></i></button>
   <button type="button" data-v="profile">
     <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 12a4.5 4.5 0 1 0 0-9 4.5 4.5 0 0 0 0 9zm0 2c-4.6 0-8 2.4-8 5.5V21h16v-1.5c0-3.1-3.4-5.5-8-5.5z"/></svg>Profil</button>
 </nav>
@@ -104,15 +105,33 @@
     <h3 id="sTitle">Einstellungen</h3>
     <div class="row who"><span>Angemeldet als <b id="whoName"></b><small>Dein Spielstand liegt auf dem Server – Anmelden geht von jedem Gerät</small></span><button class="btn" id="logoutBtn" type="button">Abmelden</button></div>
     <label class="row"><span>Sound</span><input type="checkbox" id="optSfx" class="tgl"></label>
-    <label class="row"><span>Demo-Motive auf Karten ohne Artwork</span><input type="checkbox" id="optDemo" class="tgl"></label>
-    <label class="row" id="testRow" hidden><span>Testmodus<small>Nur Admin · unbegrenzte Packs, Timer aus</small></span><input type="checkbox" id="optTest" class="tgl"></label>
-    <button class="row btnrow" id="optGyro" type="button">Bewegungssensor aktivieren</button>
-
-    <a class="row btnrow" href="lab.html">Karten-Labor öffnen<small>Alle Karten prüfen, Bilder justieren</small></a>
+    <div id="adminRows" hidden>
+      <h4>Admin</h4>
+      <a class="row btnrow" href="tools/editor/">Karten-Editor öffnen<small>Karten, Typen, Pack-Cover, Rückseite und App-Icon – speichert direkt ins Spiel</small></a>
+      <label class="row"><span>Testmodus<small>Unbegrenzte Packs, Timer aus</small></span><input type="checkbox" id="optTest" class="tgl"></label>
+      <label class="row"><span>Demo-Motive auf Karten ohne Artwork</span><input type="checkbox" id="optDemo" class="tgl"></label>
+      <button class="row btnrow" id="optGyro" type="button">Bewegungssensor aktivieren</button>
+      <a class="row btnrow" href="lab.html">Karten-Labor öffnen<small>Alle Karten prüfen, Bilder justieren</small></a>
+    </div>
+    <button class="row btnrow danger-row" id="resetOpen" type="button">Account zurücksetzen<small>Sammlung, Packs und Trophäen-Fortschritt auf Anfang – Freunde bleiben</small></button>
   </div>
 </div>
 
 
+
+<!-- Account zurücksetzen -->
+<div class="sheet" id="resetSheet" hidden>
+  <div class="scrim" data-close></div>
+  <form class="panel pwpanel" id="resetForm" role="dialog" aria-modal="true" aria-labelledby="rsTitle">
+    <button class="x" type="button" data-close aria-label="Schließen">×</button>
+    <h3 id="rsTitle">Account zurücksetzen</h3>
+    <p class="hint-s">Alle Karten, Packs, die Vitrine und der Fortschritt der Sammler- und Händler-Trophäen werden gelöscht. Freunde und Chats bleiben. Das kann nicht rückgängig gemacht werden.</p>
+    <label class="fldl" for="rsPw">Zur Bestätigung dein Passwort</label>
+    <input id="rsPw" class="inp" type="password" autocomplete="current-password">
+    <p class="err" id="rsErr" aria-live="polite"></p>
+    <button class="btn wide danger-solid" type="submit">Endgültig zurücksetzen</button>
+  </form>
+</div>
 
 <!-- Anmelden / Registrieren -->
 <div class="login" id="login" hidden>
@@ -192,6 +211,7 @@
 <script src="js/sfx.js"></script>
 <script src="js/fx.js"></script>
 <script src="js/game.js"></script>
+<script src="js/trophy.js"></script>
 <script src="js/online.js"></script>
 </body>
 </html>

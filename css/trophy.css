@@ -1,0 +1,94 @@
+/* Trophäen – 2,5D-Pokale: Tiefe über Ebenen (preserve-3d), Glanz folgt dem Kippen, Glitzer für Shiny/Iced/Freakmaster */
+.tro{--rx:0deg;--ry:0deg;--mx:50%;--my:50%;--px:0;--py:0;--g:0;--lift:0;
+  position:relative;display:inline-grid;justify-items:center;gap:2px;border:0;background:none;padding:0;cursor:pointer;
+  color:inherit;font:inherit;perspective:500px;touch-action:none;-webkit-tap-highlight-color:transparent;user-select:none;-webkit-user-select:none}
+.tro-rot{position:relative;display:block;width:var(--tw,58px);aspect-ratio:100/130;transform-style:preserve-3d;
+  transform:rotateX(var(--rx)) rotateY(var(--ry)) scale(calc(1 + var(--lift)*.06));transition:filter .3s}
+.tro-sm{--tw:58px}
+.tro-lg{--tw:min(52vw,210px);perspective:900px}
+.tro-depth,.tro-body,.tro-tex,.tro-shine,.tro-emblem,.tro-stars{position:absolute;inset:0;width:100%;height:100%;display:block}
+.tro-depth{transform:translateZ(-7px) translateY(1.5%);filter:blur(.3px)}
+.tro-body{transform:translateZ(0);filter:drop-shadow(0 6px 8px rgba(0,0,0,.45))}
+.tro-tex{transform:translateZ(.5px);pointer-events:none;-webkit-mask-size:100% 100%;mask-size:100% 100%;-webkit-mask-repeat:no-repeat;mask-repeat:no-repeat}
+.tro-shine{transform:translateZ(1px);pointer-events:none;-webkit-mask-size:100% 100%;mask-size:100% 100%;-webkit-mask-repeat:no-repeat;mask-repeat:no-repeat;
+  background:linear-gradient(115deg,transparent calc(var(--mx) - 30%),rgba(255,255,255,.75) var(--mx),transparent calc(var(--mx) + 30%));
+  mix-blend-mode:overlay;opacity:calc(.35 + var(--g)*.5)}
+.tro-emblem{display:grid;place-items:center;transform:translateZ(9px);pointer-events:none}
+.tro-emblem svg{width:30%;margin-top:-30%;fill:rgba(255,255,255,.92);filter:drop-shadow(0 1px 1px rgba(0,0,0,.6))}
+.tro-l{font:800 12px/1 'Saira Condensed',sans-serif;letter-spacing:.02em;margin-top:2px}
+.tro-c{font-size:10.5px;color:var(--mut);line-height:1}
+.tro-aura{position:absolute;left:50%;top:42%;width:150%;aspect-ratio:1;margin:-75% 0 0 -75%;border-radius:50%;pointer-events:none;opacity:0;transform:translateZ(-12px)}
+
+/* Materialien: Textur-Ebene + Glanzstärke */
+.mat-locked .tro-body{filter:grayscale(1) brightness(.75)}
+.mat-locked .tro-emblem svg{fill:rgba(255,255,255,.4);width:26%}
+.mat-locked .tro-shine{opacity:.1}
+.mat-locked .tro-l{color:var(--mut)}
+.soon .tro-rot{opacity:.55}
+.mat-pappe .tro-tex{background:var(--noise);background-size:60px;mix-blend-mode:multiply;opacity:.9}
+.mat-pappe .tro-shine{opacity:.12}
+.mat-pappe .tro-emblem svg{fill:#5a3a17;filter:none;opacity:.8}
+.mat-bronze .tro-l{color:#e9a56a}.mat-silber .tro-l{color:#dfe6f2}.mat-titan .tro-l{color:#9fb2c7}
+.mat-gold .tro-l{color:#ffd66b}.mat-rose .tro-l{color:#f6b8aa}.mat-chrom .tro-l{color:#f4f7ff}.mat-pappe .tro-l{color:#d1a46a}
+.mat-chrom .tro-shine{mix-blend-mode:screen;opacity:calc(.5 + var(--g)*.5)}
+.mat-chrom .tro-tex{background:repeating-linear-gradient(180deg,rgba(255,255,255,.0) 0 7%,rgba(255,255,255,.35) 8% 9%,rgba(0,0,0,.25) 10% 12%);
+  background-position:0 calc(var(--my) * .6);mix-blend-mode:overlay}
+.mat-gold .tro-shine,.mat-rose .tro-shine,.mat-silber .tro-shine{mix-blend-mode:screen;opacity:calc(.25 + var(--g)*.55)}
+
+.mat-rainbow .tro-body{animation:troHue 6s linear infinite}
+.mat-rainbow .tro-tex{background:repeating-linear-gradient(125deg,#ff6fae 0 8%,#ffd36b 16%,#6dffb0 24%,#5fd2ff 32%,#9b7bff 40%,#ff6fae 48%);
+  background-size:200% 200%;background-position:var(--mx) var(--my);mix-blend-mode:color-dodge;opacity:.55}
+.mat-rainbow .tro-l{background:var(--rb);-webkit-background-clip:text;background-clip:text;color:transparent}
+@keyframes troHue{to{filter:drop-shadow(0 6px 8px rgba(0,0,0,.45)) hue-rotate(360deg)}}
+
+.mat-shiny .tro-tex{background:var(--glitter),repeating-linear-gradient(125deg,#ffb3e6 0 10%,#a9f0ff 20%,#fff3a3 30%,#c8b6ff 40%,#ffb3e6 50%);
+  background-size:90px,250% 250%;background-position:0 0,var(--mx) var(--my);mix-blend-mode:color-dodge;opacity:.75}
+.mat-shiny .tro-l{background:linear-gradient(90deg,#ffb3e6,#a9f0ff,#fff3a3,#c8b6ff);-webkit-background-clip:text;background-clip:text;color:transparent}
+.mat-shiny .tro-aura{opacity:.6;background:radial-gradient(circle,rgba(255,200,240,.45),transparent 62%)}
+
+/* Iced out: dichter Diamant-Glitzer, Funkeln, kühler Schimmer */
+.mat-iced .tro-tex,.mat-freak .tro-tex{background:var(--glitter),var(--glitter);background-size:46px,70px;
+  background-position:calc(var(--mx) * .4) calc(var(--my) * .4),calc(var(--mx) * -.3) 0;mix-blend-mode:color-dodge;opacity:1;filter:brightness(1.4) contrast(1.3)}
+.mat-iced .tro-shine,.mat-freak .tro-shine{mix-blend-mode:screen;opacity:calc(.55 + var(--g)*.45);
+  background:linear-gradient(115deg,transparent calc(var(--mx) - 22%),rgba(255,255,255,.95) var(--mx),transparent calc(var(--mx) + 22%)),
+             radial-gradient(circle at var(--mx) var(--my),rgba(200,240,255,.7),transparent 45%)}
+.mat-iced .tro-body{filter:drop-shadow(0 0 6px rgba(170,220,255,.8)) drop-shadow(0 6px 8px rgba(0,0,0,.45))}
+.mat-iced .tro-aura{opacity:.85;background:radial-gradient(circle,rgba(160,220,255,.55),transparent 60%);animation:troPulse 2.4s ease-in-out infinite}
+.mat-iced .tro-l{color:#dff4ff;text-shadow:0 0 8px rgba(160,220,255,.9)}
+.tro-stars{transform:translateZ(14px);pointer-events:none}
+.tro-stars i{position:absolute;width:calc(14% * var(--s));aspect-ratio:1;translate:-50% -50%;
+  background:radial-gradient(circle,#fff 0 12%,transparent 13%),conic-gradient(from 45deg,transparent 0 10%,#fff 12% 13%,transparent 15% 35%,#fff 37% 38%,transparent 40% 60%,#fff 62% 63%,transparent 65% 85%,#fff 87% 88%,transparent 90%);
+  -webkit-mask:radial-gradient(circle,#000 0 30%,transparent 70%);mask:radial-gradient(circle,#000 0 30%,transparent 70%);
+  animation:troTwinkle 1.6s ease-in-out infinite;animation-delay:var(--d);filter:drop-shadow(0 0 3px #bfe8ff)}
+@keyframes troTwinkle{0%,100%{opacity:0;transform:scale(.3) rotate(0)}45%{opacity:1;transform:scale(1) rotate(45deg)}60%{opacity:.9}}
+@keyframes troPulse{50%{opacity:.45;transform:translateZ(-12px) scale(.92)}}
+
+/* Freakmaster: Rainbow-Gold + Iced out + rotierende Aura */
+.mat-freak .tro-body{filter:drop-shadow(0 0 8px rgba(255,214,107,.85)) drop-shadow(0 6px 8px rgba(0,0,0,.45));animation:troHueSoft 8s ease-in-out infinite}
+.mat-freak .tro-aura{opacity:.95;background:conic-gradient(from 0deg,#ff6fae66,#ffd36b88,#6dffb066,#5fd2ff66,#9b7bff66,#ff6fae66);
+  -webkit-mask:radial-gradient(circle,#000 30%,transparent 68%);mask:radial-gradient(circle,#000 30%,transparent 68%);animation:troSpin 6s linear infinite}
+.mat-freak .tro-l,.tro-tier.mat-freak{background:linear-gradient(90deg,#ffe08a,#ff6fae,#9b7bff,#5fd2ff,#ffe08a);background-size:200% 100%;-webkit-background-clip:text;background-clip:text;color:transparent;animation:troSlide 3s linear infinite}
+@keyframes troHueSoft{50%{filter:drop-shadow(0 0 12px rgba(155,123,255,.9)) drop-shadow(0 6px 8px rgba(0,0,0,.45)) hue-rotate(40deg)}}
+@keyframes troSpin{from{transform:translateZ(-12px) rotate(0)}to{transform:translateZ(-12px) rotate(1turn)}}
+@keyframes troSlide{to{background-position:200% 0}}
+
+/* Zeile im Profil */
+.tro-row{display:flex;gap:6px;justify-content:space-between;align-items:flex-end;margin:4px 0 14px;padding:12px 10px 10px;border-radius:20px;
+  background:radial-gradient(120% 100% at 50% 100%,rgba(255,214,107,.08),transparent 70%),rgba(255,255,255,.03);box-shadow:inset 0 0 0 1px var(--line)}
+.tro-row .tro{flex:1;min-width:0}
+.tro-row .tro.special .tro-rot{--tw:66px}
+.tro-row .tro-c{max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+
+/* Großansicht */
+.tro-panel{text-align:center}
+.tro-stage{display:grid;place-items:center;padding:18px 0 8px;min-height:min(70vw,300px)}
+.tro-panel h3{margin:6px 0 2px}
+.tro-tier{margin:0;font:900 22px/1.1 'Saira Condensed',sans-serif}
+.tro-tier.mat-locked{color:var(--mut)}
+.tro-tier.mat-rainbow,.tro-tier.mat-shiny{background:var(--rb);-webkit-background-clip:text;background-clip:text;color:transparent}
+.tro-tier.mat-iced{color:#dff4ff;text-shadow:0 0 10px rgba(160,220,255,.9)}
+.tro-prog{height:8px;border-radius:9px;background:rgba(255,255,255,.1);overflow:hidden;margin:14px auto 6px;max-width:320px}
+.tro-prog b{display:block;height:100%;background:var(--rb);border-radius:9px}
+.tro-desc{margin:4px 0;color:var(--ink);font-size:15px}
+.tro-info{margin:6px auto 0;color:var(--mut);font-size:14px;max-width:320px}
+@media (prefers-reduced-motion:reduce){.tro *,.tro-aura{animation:none!important}}

@@ -20,7 +20,7 @@ const formatHint = (c, s) => {
   if (s === 'bg') return 'Hochformat 1260 × 1760';
   return L === 'win' ? 'Querformat 1500 × 1000' : 'Hochformat 1260 × 1760';
 };
-const srcOf = (c, s) => pend[s] !== undefined ? pend[s] : (c.img && c.img[s] ? `${c.img[s]}?v=${ver}` : null);
+const srcOf = (c, s) => pend[s] !== undefined ? pend[s] : (c.img && c.img[s] ? (BE.fresh[c.img[s]] || `${c.img[s]}?v=${ver}`) : null);
 const status = c => { const hasImg = c.img && slotsOf(c).some(s => c.img[s]); return hasImg && c.name ? 'done' : (hasImg || c.name) ? 'part' : ''; };
 const setDirty = v => { dirty = v; $('#dirty').textContent = v ? '● Nicht gespeichert' : ''; };
 
@@ -297,13 +297,12 @@ async function save(goNext) {
   const images = {}; ['art', 'cut', 'bg'].forEach(s => { images[s] = pend[s] === undefined ? 'keep' : pend[s]; });
   $('#saveBtn').disabled = $('#saveNextBtn').disabled = true;
   try {
-    const r = await fetch('/api/save', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ card, images }) });
-    const j = await r.json(); if (!r.ok) throw new Error(j.error || 'Speichern fehlgeschlagen');
+    const j = await BE.post('/api/save', { card, images });
     cards[cur] = j.card; ver = Date.now(); setDirty(false);
-    toast(`Gespeichert · Nr. ${T.pad(j.card.id)}`);
+    toast(`Gespeichert · Nr. ${T.pad(j.card.id)}${BE.mode === 'github' ? ' · in 1–10 Min. im Spiel' : ''}`);
     if (goNext) load(Math.min(cards.length - 1, cur + 1)); else load(cur);
   } catch (e) {
-    toast(e.message.includes('Failed to fetch') || e.message.includes('Load failed') ? 'Server läuft nicht – Editor über „Karten-Editor.command“ starten' : e.message, true);
+    toast(srvErr(e), true);
   } finally { $('#saveBtn').disabled = $('#saveNextBtn').disabled = false; }
 }
 $('#saveBtn').addEventListener('click', () => save(false));
@@ -330,7 +329,7 @@ addEventListener('beforeunload', e => { if (dirty) { e.preventDefault(); e.retur
 
 /* ---------- Fehler verständlich machen ---------- */
 const OLD_SRV = 'Der Editor-Server ist noch die alte Version: Terminalfenster schließen und „Karten-Editor.command“ neu starten';
-const srvErr = e => /fetch|Load failed|NetworkError/i.test(e.message) ? 'Server läuft nicht – Editor über „Karten-Editor.command“ starten'
+const srvErr = e => /^GitHub/.test(e.message) ? e.message : /fetch|Load failed|NetworkError/i.test(e.message) ? (BE.mode === 'github' ? 'Keine Verbindung – Internet prüfen' : 'Server läuft nicht – Editor über „Karten-Editor.command“ starten')
   : /unbekannt/.test(e.message) ? OLD_SRV : e.message;
 
 /* ---------- Dialoge ---------- */
@@ -344,7 +343,7 @@ document.querySelectorAll('.dlg').forEach(d => {
   d.addEventListener('cancel', e => { if (d._dirty && d._dirty() && !confirm('Nicht gespeicherte Änderungen verwerfen?')) e.preventDefault(); });
 });
 $('#typesDlg').addEventListener('close', async () => { // Verworfene Änderungen zurücknehmen
-  if (!TY.dirty) return; TY.setDirty(false); await T.loadTypes(); renderTypes(); renderAtks(); renderStage();
+  if (!TY.dirty) return; TY.setDirty(false); await loadTypesBE(); renderTypes(); renderAtks(); renderStage();
 });
 $('#genDlg').addEventListener('close', () => { GEN.pend = {}; GEN.setDirty(false); });
 const canvasFit = (img, W, H, bg) => { // füllt W×H, mittig zugeschnitten
@@ -407,8 +406,7 @@ const TY = {
   async save() {
     $('#tySave').disabled = true;
     try {
-      const r = await fetch('/api/types', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ types: this.defs }) });
-      const j = await r.json(); if (!r.ok) throw new Error(j.error || 'Speichern fehlgeschlagen');
+      const j = await BE.post('/api/types', { types: this.defs });
       T.addTypes(j.types); this.load(); this.fresh.clear(); this.setDirty(false); this.render(); renderTypes(); renderAtks(); renderStage(); renderList();
       toast('Kartentypen gespeichert');
     } catch (e) { toast(srvErr(e), true); }
@@ -467,11 +465,11 @@ const GEN = {
   setDirty(v) { this.dirty = v; $('#gnDirty').textContent = v ? '● Nicht gespeichert' : ''; },
   src(k) {
     if (this.pend[k] !== undefined) return k === 'icon' ? this.pend.icon && this.pend.icon.i512 : this.pend[k];
-    if (k === 'icon') return `icons/icon-512.png?v=${ver}`;
-    return this.pack[k] ? `${this.pack[k]}?v=${ver}` : null;
+    if (k === 'icon') return BE.fresh['icons/icon-512.png'] || `icons/icon-512.png?v=${ver}`;
+    return this.pack[k] ? (BE.fresh[this.pack[k]] || `${this.pack[k]}?v=${ver}`) : null;
   },
   async open() {
-    try { const r = await fetch('data/pack.json', { cache: 'no-store' }); this.pack = r.ok ? await r.json() : {}; } catch { this.pack = {}; }
+    try { this.pack = (await BE.json('data/pack.json')) || {}; } catch (e) { this.pack = {}; toast(e.message, true); }
     this.pend = {}; this.setDirty(false);
     $('#gnName').value = this.pack.name || ''; $('#gnSub').value = this.pack.subtitle || '';
     this.render(); $('#genDlg').showModal();
@@ -505,8 +503,7 @@ const GEN = {
     $('#gnSave').disabled = true;
     const images = {}; ['cover', 'back', 'icon'].forEach(k => { images[k] = this.pend[k] === undefined ? 'keep' : this.pend[k]; });
     try {
-      const r = await fetch('/api/gen', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ pack: { name: $('#gnName').value, subtitle: $('#gnSub').value }, images }) });
-      const j = await r.json(); if (!r.ok) throw new Error(j.error || 'Speichern fehlgeschlagen');
+      const j = await BE.post('/api/gen', { pack: { name: $('#gnName').value, subtitle: $('#gnSub').value }, images });
       this.pack = j.pack; this.pend = {}; ver = Date.now(); this.setDirty(false); this.render();
       toast(images.icon !== 'keep' ? 'Gespeichert · fürs neue Icon die App auf dem iPhone neu zum Home-Bildschirm hinzufügen' : 'Gespeichert');
     } catch (e) { toast(srvErr(e), true); }
@@ -529,17 +526,47 @@ $('#gnRow').addEventListener('dragleave', e => { const t = e.target.closest('.gt
 $('#gnRow').addEventListener('drop', e => { const t = e.target.closest('.gtile'); if (!t) return; e.preventDefault(); e.stopPropagation(); t.classList.remove('over'); GEN.take(e.dataTransfer.files[0], t.dataset.k); });
 
 /* ---------- Start ---------- */
+async function loadTypesBE() {
+  if (BE.mode === 'local') return T.loadTypes();
+  try { const j = await BE.json('data/types.json'); T.addTypes(j && j.types); } catch { /* keine eigenen Typen */ }
+}
+function gate(html) { const g = $('#gate'); g.innerHTML = `<div class="gate-card">${html}</div>`; g.hidden = false; return g; }
+async function githubGate() {
+  // 1) Nur der Admin-Account des Spiels
+  let me = null;
+  try { me = API.base && API.token() ? (await API.get('/api/me')).me : null; } catch { me = null; }
+  if (!me || !me.admin) {
+    gate(`<h2>Nur für den Admin</h2><p>Der Editor ist nur mit dem Admin-Account erreichbar. Melde dich im Spiel als Admin an und öffne ihn über <b>Einstellungen → Karten-Editor</b>.</p><a class="btn prime" href="index.html">Zum Spiel</a>`);
+    return false;
+  }
+  // 2) GitHub-Schlüssel (einmal pro Gerät)
+  while (true) {
+    if (BE.hasToken()) { try { await BE.checkToken(); $('#gate').hidden = true; return true; } catch (e) { toast(e.message, true); BE.setToken(''); } }
+    await new Promise(res => {
+      const g = gate(`<h2>Mit GitHub verbinden</h2><p>Damit der Editor direkt ins Spiel speichern kann, braucht er einmalig einen GitHub-Schlüssel (nur für dieses Gerät, wird nur hier gespeichert).</p>
+        <ol><li>github.com → Profilbild → <b>Settings</b> → <b>Developer settings</b> → <b>Personal access tokens</b> → <b>Fine-grained tokens</b> → <b>Generate new token</b></li>
+        <li>Name: „Karten-Editor“, Ablauf z. B. 1 Jahr</li><li>Repository access: <b>Only select repositories</b> → <b>${BE.REPO}</b></li>
+        <li>Permissions → Repository permissions → <b>Contents: Read and write</b></li><li><b>Generate token</b>, kopieren und hier einfügen</li></ol>
+        <form id="tokForm"><input class="tok" id="tokIn" type="password" autocomplete="off" placeholder="github_pat_…" aria-label="GitHub-Schlüssel"><button class="btn prime" type="submit">Verbinden</button></form>
+        <a class="gate-back" href="index.html">Zurück zum Spiel</a>`);
+      g.querySelector('#tokForm').addEventListener('submit', e => { e.preventDefault(); BE.setToken($('#tokIn').value); res(); });
+    });
+  }
+}
 (async () => {
   T.textures();
-  await T.loadTypes(); TY.load();
-  try { const r = await fetch('data/cards.json', { cache: 'no-store' }); cards = (await r.json()).cards; }
-  catch { toast('data/cards.json konnte nicht gelesen werden', true); return; }
+  $('#modeTag').textContent = BE.mode === 'github' ? 'Speichert direkt ins Spiel' : 'Lokal (Mac)';
+  if (BE.mode === 'github' && !(await githubGate())) return;
+  await loadTypesBE(); TY.load();
+  try { cards = (await BE.json('data/cards.json')).cards; }
+  catch (e) { toast('data/cards.json konnte nicht gelesen werden' + (e.message ? ' – ' + e.message : ''), true); return; }
   if (location.protocol === 'file:') toast('Bitte über „Karten-Editor.command“ starten, sonst kann nicht gespeichert werden', true);
-  else {
+  else if (BE.mode === 'local') {
     let ok = false; try { const r = await fetch('/api/version', { cache: 'no-store' }); ok = r.ok && (await r.json()).v >= 3; } catch { /* alter Server */ }
     if (!ok) { const b = document.createElement('div'); b.className = 'oldsrv'; b.textContent = '⚠ ' + OLD_SRV + '. Erst dann speichern Kartentypen, Rückseite und App-Icon.'; document.body.prepend(b); }
   }
   const first = cards.findIndex(c => !status(c));
   load(first >= 0 ? first : 0);
 })();
+$('#tokReset') && $('#tokReset').addEventListener('click', () => { if (confirm('GitHub-Schlüssel auf diesem Gerät löschen?')) { BE.setToken(''); location.reload(); } });
 }

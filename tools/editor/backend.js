@@ -1,0 +1,144 @@
+/* Editor-Speicher: lokal über tools/editor/server.py (Mac) ODER direkt ins GitHub-Repository (im Spiel, nur Admin).
+   window.BE = { mode, init(), post(path, body), json(path), fresh } – post() liefert dieselben Antworten wie server.py. */
+(function () {
+  const OWNER = 'tradingcardgame-brainrot', REPO = 'Brainrot-TCG', BRANCH = 'main';
+  const LOCAL = location.port === '8777' && /^(localhost|127\.0\.0\.1)$/.test(location.hostname);
+  const TK = 'tcg.gh.token';
+  const ls = { get: k => { try { return localStorage.getItem(k); } catch { return null; } }, set: (k, v) => { try { v ? localStorage.setItem(k, v) : localStorage.removeItem(k); } catch { /* egal */ } } };
+  const API_GH = (ls.get('tcg.gh.api') || 'https://api.github.com').replace(/\/+$/, '');
+  const fresh = {}; // gerade gespeicherte Bilder (Pfad → dataURL), bis GitHub Pages sie ausliefert
+
+  /* ---------- GitHub ---------- */
+  async function gh(method, path, body) {
+    const r = await fetch(API_GH + path, {
+      method, cache: 'no-store',
+      headers: { Authorization: 'Bearer ' + ls.get(TK), Accept: 'application/vnd.github+json', 'X-GitHub-Api-Version': '2022-11-28', ...(body ? { 'Content-Type': 'application/json' } : {}) },
+      body: body ? JSON.stringify(body) : undefined
+    });
+    if (!r.ok) { let j = {}; try { j = await r.json(); } catch { /* leer */ } const e = new Error(`GitHub: ${j.message || r.status}`); e.status = r.status; throw e; }
+    return r.status === 204 ? null : r.json();
+  }
+  const repo = p => `/repos/${OWNER}/${REPO}${p}`;
+  async function ghText(path) {
+    const r = await fetch(API_GH + repo(`/contents/${path}?ref=${BRANCH}`), { cache: 'no-store', headers: { Authorization: 'Bearer ' + ls.get(TK), Accept: 'application/vnd.github.raw+json' } });
+    if (r.status === 404) return null;
+    if (!r.ok) throw new Error(`GitHub: ${path} nicht lesbar (${r.status})`);
+    return r.text();
+  }
+  async function ghList(dir) { try { return await gh('GET', repo(`/contents/${dir}?ref=${BRANCH}`)); } catch (e) { if (e.status === 404) return []; throw e; } }
+  /* Ein Commit mit mehreren Dateien: files = [{ path, b64 } | { path, text } | { path, del: true }] */
+  async function ghCommit(message, files) {
+    for (let attempt = 0; attempt < 3; attempt++) {
+      const ref = await gh('GET', repo(`/git/ref/heads/${BRANCH}`));
+      const head = ref.object.sha, base = (await gh('GET', repo(`/git/commits/${head}`))).tree.sha;
+      const tree = [];
+      for (const f of files) {
+        if (f.del) tree.push({ path: f.path, mode: '100644', type: 'blob', sha: null });
+        else if (f.b64 != null) { const b = await gh('POST', repo('/git/blobs'), { content: f.b64, encoding: 'base64' }); tree.push({ path: f.path, mode: '100644', type: 'blob', sha: b.sha }); }
+        else tree.push({ path: f.path, mode: '100644', type: 'blob', content: f.text });
+      }
+      const t = await gh('POST', repo('/git/trees'), { base_tree: base, tree });
+      const c = await gh('POST', repo('/git/commits'), { message, tree: t.sha, parents: [head] });
+      try { await gh('PATCH', repo(`/git/refs/heads/${BRANCH}`), { sha: c.sha }); return c.sha; }
+      catch (e) { if (e.status !== 422 || attempt === 2) throw e; } // jemand hat gleichzeitig gepusht → nochmal
+    }
+  }
+  const dataUrl = v => { const m = /^data:(image\/(png|jpeg|webp));base64,(.*)$/s.exec(v || ''); if (!m) throw new Error('Bildformat nicht erkannt'); return { ext: { 'image/png': 'png', 'image/jpeg': 'jpg', 'image/webp': 'webp' }[m[1]], b64: m[3] }; };
+  /* cards.json wie server.py schreiben: eine Karte pro Zeile, ", " und ": " als Trenner */
+  const py = v => Array.isArray(v) ? '[' + v.map(py).join(', ') + ']'
+    : v && typeof v === 'object' ? '{' + Object.entries(v).map(([k, x]) => JSON.stringify(k) + ': ' + py(x)).join(', ') + '}' : JSON.stringify(v);
+  function cardsText(data) {
+    const head = Object.entries(data).filter(([k]) => k !== 'cards').map(([k, v]) => `${JSON.stringify(k)}: ${py(v)},`);
+    return ['{', ...head, '"cards": [', (data.cards || []).map(py).join(',\n'), ']', '}'].join('\n') + '\n';
+  }
+  const stamp = () => { const d = new Date(), p = n => String(n).padStart(2, '0'); return `${d.getFullYear()}${p(d.getMonth() + 1)}${p(d.getDate())}-${p(d.getHours())}${p(d.getMinutes())}${p(d.getSeconds())}`; };
+
+  const GHB = {
+    async '/api/save'({ card, images }) {
+      const raw = await ghText('data/cards.json'); if (!raw) throw new Error('data/cards.json fehlt im Repository');
+      const data = JSON.parse(raw), cid = +card.id, num = String(cid).padStart(3, '0');
+      const idx = data.cards.findIndex(c => +c.id === cid); if (idx < 0) throw new Error(`Karte ${num} gibt es nicht`);
+      const old = data.cards[idx], img = { ...(old.img || {}) }, files = [];
+      let listing = null;
+      for (const slot of ['art', 'cut', 'bg']) {
+        const v = images[slot]; if (v === 'keep' || v === undefined) continue;
+        listing = listing || await ghList('artworks');
+        let target = null, add = null;
+        if (v !== null) { const d = dataUrl(v); target = `artworks/${num}_${slot}.${d.ext}`; add = { path: target, b64: d.b64 }; fresh[target] = v; }
+        listing.filter(f => new RegExp(`^${num}_${slot}\\.(png|jpe?g|webp)$`, 'i').test(f.name) && f.path !== target).forEach(f => files.push({ path: f.path, del: true }));
+        if (add) files.push(add);
+        img[slot] = target;
+      }
+      ['id', 'rarity', 'variant'].forEach(k => { card[k] = old[k]; });
+      const merged = { ...old, ...card, img: { art: img.art ?? null, cut: img.cut ?? null, bg: img.bg ?? null } };
+      data.cards[idx] = merged;
+      files.push({ path: 'data/cards.json', text: cardsText(data) });
+      await ghCommit(`Editor: Karte ${num}${merged.name ? ' – ' + merged.name : ''}`, files);
+      return { ok: true, card: merged };
+    },
+    async '/api/types'({ types }) {
+      const out = {}, HEX = /^#[0-9a-f]{6}$/i, BUILTIN = new Set(['feuer', 'wasser', 'pflanze', 'elektro', 'psycho', 'normal']);
+      for (const [k, v] of Object.entries(types || {})) {
+        if (BUILTIN.has(k) || !/^[a-z0-9_]{1,32}$/.test(k) || !v) continue;
+        if (!HEX.test(v.a) || !HEX.test(v.b)) throw new Error(`Farbe für ${v.n} ungültig`);
+        out[k] = { n: String(v.n || k).trim().slice(0, 18) || k, a: v.a.toLowerCase(), b: v.b.toLowerCase(), g: String(v.g || 'funke').replace(/[^a-z]/g, '').slice(0, 16) || 'funke' };
+      }
+      await ghCommit('Editor: Kartentypen', [{ path: 'data/types.json', text: JSON.stringify({ types: out }, null, 2) + '\n' }]);
+      return { ok: true, types: out };
+    },
+    async '/api/gen'({ pack: p, images }) {
+      const pack = JSON.parse((await ghText('data/pack.json')) || '{}'), files = [], st = stamp();
+      ['name', 'subtitle'].forEach(k => { if (p && k in p) pack[k] = String(p[k]).trim().slice(0, 40); });
+      let listing = null;
+      for (const slot of ['cover', 'back']) {
+        const v = images[slot]; if (v === 'keep' || v === undefined) continue;
+        listing = listing || await ghList('packs');
+        listing.filter(f => new RegExp(`^${slot}-\\d{8}-\\d{6}\\.(png|jpe?g|webp)$`).test(f.name)).forEach(f => files.push({ path: f.path, del: true }));
+        if (v === null) { pack[slot] = null; continue; }
+        const d = dataUrl(v), path = `packs/${slot}-${st}.${d.ext}`;
+        files.push({ path, b64: d.b64 }); fresh[path] = v; pack[slot] = path;
+      }
+      const icon = images.icon;
+      if (icon && typeof icon === 'object') {
+        for (const [k, f] of [['i180', 'apple-touch-icon.png'], ['i192', 'icon-192.png'], ['i512', 'icon-512.png']]) {
+          const d = dataUrl(icon[k]); files.push({ path: `icons/${f}`, b64: d.b64 }); fresh[`icons/${f}`] = icon[k];
+        }
+        const v = String(Math.floor(Date.now() / 1000));
+        for (const [path, re] of [['index.html', /(icons\/(?:apple-touch-icon|icon-192|icon-512)\.png)(\?v=\d+)?/g],
+          ['manifest.webmanifest', /(icons\/icon-(?:192|512)\.png)(\?v=\d+)?/g], ['css/app.css', /(icons\/icon-192\.png)(\?v=\d+)?/g]]) {
+          const txt = await ghText(path); if (txt == null) continue;
+          const nt = txt.replace(re, (_, a) => `${a}?v=${v}`); if (nt !== txt) files.push({ path, text: nt });
+        }
+      }
+      files.push({ path: 'data/pack.json', text: JSON.stringify(pack, null, 2) + '\n' });
+      await ghCommit('Editor: Pack-Cover, Rückseite, App-Icon', files);
+      return { ok: true, pack };
+    }
+  };
+
+  /* ---------- Einheitliche Schnittstelle ---------- */
+  const BE = {
+    mode: LOCAL ? 'local' : 'github', fresh, OWNER, REPO,
+    hasToken: () => !!ls.get(TK),
+    setToken: t => ls.set(TK, (t || '').trim()),
+    async checkToken() {
+      const r = await gh('GET', repo(''));
+      if (!r.permissions || !r.permissions.push) throw new Error('Der Token darf nicht in das Repository schreiben (Contents: Read and write fehlt)');
+      return true;
+    },
+    async post(path, body) {
+      if (LOCAL) {
+        const r = await fetch(path, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) });
+        const j = await r.json(); if (!r.ok) throw new Error(j.error || 'Speichern fehlgeschlagen'); return j;
+      }
+      if (!GHB[path]) throw new Error('unbekannt');
+      return GHB[path](JSON.parse(JSON.stringify(body)));
+    },
+    async json(path) {
+      if (LOCAL) { const r = await fetch(path, { cache: 'no-store' }); if (!r.ok) return null; return r.json(); }
+      const t = await ghText(path); return t == null ? null : JSON.parse(t);
+    },
+    src(path) { return path ? (fresh[path] || path) : null; }
+  };
+  window.BE = BE;
+})();

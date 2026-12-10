@@ -20,6 +20,11 @@ const RATES = {
   g10: [['s3', 25], ['s4', 20], ['s5', 19], ['x1', 10], ['x2', 7], ['x3', 19]]
 };
 const GOD_CHANCE = .002;
+const RAR_OF = id => Object.keys(RANGE).find(k => id >= RANGE[k][0] && id <= RANGE[k][1]);
+const SWAPS_PER_DAY = 5;                     // Tausche pro Tag mit derselben Person
+const TIERS = ['Pappe', 'Bronze', 'Silber', 'Titan', 'Gold', 'Roségold', 'Chrom', 'Rainbow', 'Shiny', 'Iced out'];
+const QUARTER = 91.3125 * 864e5;             // 3 Monate
+const berlinDay = (t = Date.now()) => new Date(t).toLocaleDateString('sv-SE', { timeZone: 'Europe/Berlin' });
 
 const SCHEMA = [
   `CREATE TABLE IF NOT EXISTS users (id INTEGER PRIMARY KEY, name TEXT NOT NULL UNIQUE COLLATE NOCASE, pw TEXT NOT NULL,
@@ -37,6 +42,13 @@ const SCHEMA = [
     status TEXT NOT NULL DEFAULT 'open', note TEXT NOT NULL DEFAULT '', t INTEGER NOT NULL, done INTEGER NOT NULL DEFAULT 0)`,
   `CREATE INDEX IF NOT EXISTS trades_dst ON trades (dst, status)`,
   `CREATE INDEX IF NOT EXISTS trades_src ON trades (src, status)`,
+  `CREATE TABLE IF NOT EXISTS stats (uid INTEGER PRIMARY KEY, pulled INTEGER NOT NULL DEFAULT 0, trades INTEGER NOT NULL DEFAULT 0)`,
+  /* 1:1-Tausch: A bietet Karte an → B wählt Gegenkarte gleicher Seltenheit → A nimmt an */
+  `CREATE TABLE IF NOT EXISTS swaps (id INTEGER PRIMARY KEY, src INTEGER NOT NULL, dst INTEGER NOT NULL, card_src INTEGER NOT NULL, card_dst INTEGER,
+    rar TEXT NOT NULL, status TEXT NOT NULL DEFAULT 'requested', day TEXT NOT NULL, t INTEGER NOT NULL, upd INTEGER NOT NULL,
+    seen_src INTEGER NOT NULL DEFAULT 1, seen_dst INTEGER NOT NULL DEFAULT 0)`,
+  `CREATE INDEX IF NOT EXISTS swaps_dst ON swaps (dst, status)`,
+  `CREATE INDEX IF NOT EXISTS swaps_src ON swaps (src, status)`,
   /* Sperre für den Tausch: Einfügen schlägt immer fehl → ganzer Tausch wird zurückgerollt */
   `CREATE TABLE IF NOT EXISTS guard (x INTEGER CHECK (x = 0))`
 ];
@@ -143,6 +155,31 @@ async function auth(db, req) {
   return u;
 }
 
+async function statsOf(db, uid) {
+  let s = await one(db, 'SELECT pulled, trades FROM stats WHERE uid = ?', uid);
+  if (!s) { // erstmals: bisher gezogene Karten aus der Sammlung schätzen
+    await run(db, 'INSERT OR IGNORE INTO stats (uid, pulled, trades) SELECT ?, COALESCE(SUM(n), 0), 0 FROM col WHERE uid = ?', uid, uid);
+    s = await one(db, 'SELECT pulled, trades FROM stats WHERE uid = ?', uid);
+  }
+  return s;
+}
+/* Trophäen: Stufe 0 = noch keine, 1 = Pappe … 10 = Iced out */
+function trophies(u, st, now = Date.now()) {
+  const mk = (k, n, value, step, unit) => {
+    const tier = Math.min(TIERS.length, Math.floor(value / step));
+    return { k, n, tier, name: tier ? TIERS[tier - 1] : null, value: Math.floor(value), next: tier < TIERS.length ? (tier + 1) * step : null, unit };
+  };
+  const months = (now - u.created) / QUARTER * 3;
+  const list = [
+    mk('age', 'Treue', months, 3, 'Monate'),
+    mk('cards', 'Sammler', st.pulled, 500, 'Karten'),
+    mk('trades', 'Händler', st.trades, 10, 'Tausche'),
+    { k: 'battles', n: 'Kämpfer', tier: 0, name: null, value: 0, next: null, unit: 'Siege', soon: true }
+  ];
+  if (u.admin) list.unshift({ k: 'freakmaster', n: 'Freakmaster', tier: 11, name: 'Freakmaster', special: true });
+  return list;
+}
+
 /* ---------- Routen ---------- */
 const routes = [];
 const route = (method, path, fn, open = false) => routes.push({ method, re: new RegExp('^' + path.replace(/:(\w+)/g, '(?<$1>[^/]+)') + '$'), fn, open });
@@ -161,7 +198,8 @@ route('POST', '/api/register', async ({ db, body, env }) => {
   const r = await run(db, 'INSERT INTO users (name, pw, admin, created, packs_n, packs_t, bonus) VALUES (?, ?, ?, ?, ?, ?, ?)',
     name, await hashPw(pw), admin, now, MAXP, now, GIFT);
   const u = await one(db, 'SELECT * FROM users WHERE id = ?', r.meta.last_row_id);
-  return { token: await newSession(db, u.id), me: meOf(u), col: {}, isNew: true };
+  await run(db, 'INSERT OR IGNORE INTO stats (uid, pulled, trades) VALUES (?, 0, 0)', u.id);
+  return { token: await newSession(db, u.id), me: meOf(u), col: {}, isNew: true, trophies: trophies(u, { pulled: 0, trades: 0 }) };
 }, true);
 
 route('POST', '/api/login', async ({ db, body }) => {
@@ -177,7 +215,7 @@ route('POST', '/api/login', async ({ db, body }) => {
   }
   if (u.fails) await run(db, 'UPDATE users SET fails = 0 WHERE id = ?', u.id);
   tick(u, now);
-  return { token: await newSession(db, u.id), me: meOf(u), col: await colOf(db, u.id) };
+  return { token: await newSession(db, u.id), me: meOf(u), col: await colOf(db, u.id), trophies: trophies(u, await statsOf(db, u.id)) };
 }, true);
 
 route('POST', '/api/logout', async ({ db, req }) => {
@@ -186,7 +224,7 @@ route('POST', '/api/logout', async ({ db, req }) => {
   return { ok: true };
 }, true);
 
-route('GET', '/api/me', async ({ db, u }) => { tick(u, Date.now()); return { me: meOf(u), col: await colOf(db, u.id) }; });
+route('GET', '/api/me', async ({ db, u }) => { tick(u, Date.now()); return { me: meOf(u), col: await colOf(db, u.id), trophies: trophies(u, await statsOf(db, u.id)) }; });
 
 route('POST', '/api/settings', async ({ db, u, body }) => {
   if ('test' in body) { if (!u.admin) fail(403, 'Nur für Admins'); u.test = body.test ? 1 : 0; await run(db, 'UPDATE users SET test = ? WHERE id = ?', u.test, u.id); }
@@ -211,6 +249,8 @@ route('POST', '/api/open', async ({ db, u }) => {
     db.prepare('UPDATE users SET packs_n = ?, packs_t = ?, bonus = ?, opened = ?, god = ? WHERE id = ?').bind(u.packs_n, u.packs_t, u.bonus, u.opened, u.god, u.id),
     ...ids.map(id => db.prepare('INSERT INTO col (uid, card, n) VALUES (?, ?, 1) ON CONFLICT (uid, card) DO UPDATE SET n = n + 1').bind(u.id, id))
   ]);
+  await statsOf(db, u.id);
+  await run(db, 'UPDATE stats SET pulled = pulled + ? WHERE uid = ?', ids.length, u.id);
   return { god, pulls, me: meOf(u) };
 });
 
@@ -228,7 +268,7 @@ route('GET', '/api/user/:name', async ({ db, u, p }) => {
   const col = await colOf(db, o.id);
   const sc = JSON.parse(o.showcase || '[]').map(id => (id && col[id] > 0 ? id : null));
   return { name: o.name, created: o.created, opened: o.opened, god: o.god, own: Object.keys(col).length, total: TOTAL,
-    showcase: sc, admin: !!o.admin, rel: o.id === u.id ? 'me' : await friendship(db, u.id, o.id) };
+    showcase: sc, admin: !!o.admin, rel: o.id === u.id ? 'me' : await friendship(db, u.id, o.id), trophies: trophies(o, await statsOf(db, o.id)), clan: null };
 });
 
 route('GET', '/api/user/:name/col', async ({ db, p }) => {
@@ -296,60 +336,113 @@ route('POST', '/api/chat/:name', async ({ db, u, p, body }) => {
   return { msg: { id: r.meta.last_row_id, me: true, body: text, t: now } };
 });
 
-/* Tausch */
-const tradeOut = (r, uid) => ({ id: r.id, from: r.sn, to: r.dn, mine: r.src === uid, give: JSON.parse(r.give), want: JSON.parse(r.want),
-  status: r.status, note: r.note, t: r.t, done: r.done });
-route('GET', '/api/trades', async ({ db, u }) => {
-  const rows = await all(db, `SELECT t.*, us.name AS sn, ud.name AS dn FROM trades t JOIN users us ON us.id = t.src JOIN users ud ON ud.id = t.dst
-    WHERE (t.src = ? OR t.dst = ?) AND (t.status = 'open' OR t.done > ?) ORDER BY t.id DESC LIMIT 80`, u.id, u.id, Date.now() - 14 * 864e5);
-  return { trades: rows.map(r => tradeOut(r, u.id)) };
-});
-route('POST', '/api/trades', async ({ db, u, body }) => {
-  const o = await userByName(db, body.to);
+/* Tausch (1:1, gleiche Seltenheit, nur unter Freunden) */
+const swapOut = (r, uid) => {
+  const mine = r.src === uid;
+  const act = (r.dst === uid && r.status === 'requested') ? 'counter'       // ich soll eine Gegenkarte wählen
+    : (r.src === uid && r.status === 'countered') ? 'decide'                  // ich soll annehmen/ablehnen
+    : (mine ? !r.seen_src : !r.seen_dst) ? 'seen' : null;                     // Ergebnis noch nicht angesehen
+  return { id: r.id, from: r.sn, to: r.dn, mine, other: mine ? r.dn : r.sn, cardSrc: r.card_src, cardDst: r.card_dst, rar: r.rar,
+    status: r.status, t: r.t, upd: r.upd, act };
+};
+const SWAP_SQL = `SELECT s.*, us.name AS sn, ud.name AS dn FROM swaps s JOIN users us ON us.id = s.src JOIN users ud ON ud.id = s.dst`;
+async function needFriend(db, u, name) {
+  const o = await userByName(db, name);
   if (o.id === u.id) fail(400, 'Mit dir selbst tauschen geht nicht');
-  const give = parseItems(body.give || []), want = parseItems(body.want || []);
-  if (!give.length && !want.length) fail(400, 'Das Angebot ist leer');
-  const mine = await colOf(db, u.id), theirs = await colOf(db, o.id);
-  for (const [id, n] of give) if ((mine[id] || 0) < n) fail(409, `Du hast Karte ${String(id).padStart(3, '0')} nicht ${n}×`);
-  for (const [id, n] of want) if ((theirs[id] || 0) < n) fail(409, `${o.name} hat Karte ${String(id).padStart(3, '0')} nicht ${n}×`);
-  const open = await one(db, `SELECT COUNT(*) AS c FROM trades WHERE src = ? AND status = 'open'`, u.id);
-  if (open.c >= 20) fail(429, 'Du hast schon 20 offene Angebote');
-  const note = String(body.note || '').trim().slice(0, 140);
-  const r = await run(db, 'INSERT INTO trades (src, dst, give, want, note, t) VALUES (?, ?, ?, ?, ?, ?)', u.id, o.id, JSON.stringify(give), JSON.stringify(want), note, Date.now());
+  if (await friendship(db, u.id, o.id) !== 'friends') fail(403, 'Tauschen geht nur mit Freunden');
+  return o;
+}
+async function swapsToday(db, a, b) {
+  const r = await one(db, `SELECT COUNT(*) AS c FROM swaps WHERE day = ? AND status IN ('requested', 'countered', 'accepted')
+    AND ((src = ? AND dst = ?) OR (src = ? AND dst = ?))`, berlinDay(), a, b, b, a);
+  return r.c;
+}
+route('GET', '/api/swaps', async ({ db, u }) => {
+  const rows = await all(db, `${SWAP_SQL} WHERE (s.src = ? OR s.dst = ?) AND (s.status IN ('requested', 'countered') OR s.upd > ?
+    OR (s.src = ? AND s.seen_src = 0) OR (s.dst = ? AND s.seen_dst = 0)) ORDER BY s.upd DESC LIMIT 80`, u.id, u.id, Date.now() - 14 * 864e5, u.id, u.id);
+  return { swaps: rows.map(r => swapOut(r, u.id)), perDay: SWAPS_PER_DAY };
+});
+route('GET', '/api/swaps/limit/:name', async ({ db, u, p }) => {
+  const o = await needFriend(db, u, decodeURIComponent(p.name));
+  return { used: await swapsToday(db, u.id, o.id), max: SWAPS_PER_DAY };
+});
+route('POST', '/api/swaps', async ({ db, u, body }) => {
+  const o = await needFriend(db, u, body.to);
+  const card = body.card;
+  if (!cardOk(card)) fail(400, 'Ungültige Karte');
+  const have = await one(db, 'SELECT n FROM col WHERE uid = ? AND card = ?', u.id, card);
+  if (!have || have.n < 1) fail(409, 'Diese Karte hast du nicht');
+  if (await swapsToday(db, u.id, o.id) >= SWAPS_PER_DAY) fail(429, `Mit ${o.name} kannst du heute nicht mehr tauschen (max. ${SWAPS_PER_DAY} pro Tag)`);
+  const now = Date.now();
+  const r = await run(db, 'INSERT INTO swaps (src, dst, card_src, rar, day, t, upd, seen_src, seen_dst) VALUES (?, ?, ?, ?, ?, ?, ?, 1, 0)',
+    u.id, o.id, card, RAR_OF(card), berlinDay(now), now, now);
   return { id: r.meta.last_row_id };
 });
-route('POST', '/api/trades/:id/:act', async ({ db, u, p }) => {
-  const id = parseInt(p.id, 10), act = p.act;
-  const t = await one(db, 'SELECT * FROM trades WHERE id = ?', id);
-  if (!t || (t.src !== u.id && t.dst !== u.id)) fail(404, 'Angebot nicht gefunden');
-  if (t.status !== 'open') fail(409, 'Das Angebot ist nicht mehr offen');
-  const now = Date.now();
-  if (act === 'cancel' || act === 'decline') {
-    if (act === 'cancel' && t.src !== u.id) fail(403, 'Nur der Absender kann zurückziehen');
-    if (act === 'decline' && t.dst !== u.id) fail(403, 'Nur der Empfänger kann ablehnen');
-    await run(db, `UPDATE trades SET status = ?, done = ? WHERE id = ? AND status = 'open'`, act === 'cancel' ? 'cancelled' : 'declined', now, id);
-    return { status: act === 'cancel' ? 'cancelled' : 'declined' };
+route('POST', '/api/swaps/:id/:act', async ({ db, u, p, body }) => {
+  const id = parseInt(p.id, 10), act = p.act, now = Date.now();
+  const s = await one(db, 'SELECT * FROM swaps WHERE id = ?', id);
+  if (!s || (s.src !== u.id && s.dst !== u.id)) fail(404, 'Tausch nicht gefunden');
+  const setStatus = (st, extra = '') => run(db, `UPDATE swaps SET status = ?, upd = ? ${extra} WHERE id = ? AND status = ?`, st, now, id, s.status);
+  if (act === 'seen') {
+    await run(db, `UPDATE swaps SET ${s.src === u.id ? 'seen_src' : 'seen_dst'} = 1 WHERE id = ?`, id);
+    return { ok: true };
+  }
+  if (act === 'counter') {
+    if (s.dst !== u.id || s.status !== 'requested') fail(409, 'Diese Anfrage ist nicht mehr offen');
+    const card = body.card;
+    if (!cardOk(card) || RAR_OF(card) !== s.rar) fail(400, 'Du kannst nur eine Karte derselben Seltenheit anbieten');
+    const have = await one(db, 'SELECT n FROM col WHERE uid = ? AND card = ?', u.id, card);
+    if (!have || have.n < 1) fail(409, 'Diese Karte hast du nicht');
+    const r = await run(db, `UPDATE swaps SET status = 'countered', card_dst = ?, upd = ?, seen_src = 0, seen_dst = 1 WHERE id = ? AND status = 'requested'`, card, now, id);
+    if (!r.meta.changes) fail(409, 'Diese Anfrage ist nicht mehr offen');
+    return { status: 'countered' };
+  }
+  if (act === 'cancel') {
+    if (s.src !== u.id || s.status !== 'requested') fail(409, 'Zurückziehen geht nur, solange noch nicht geantwortet wurde');
+    await setStatus('cancelled', ', seen_dst = 1');
+    return { status: 'cancelled' };
+  }
+  if (act === 'decline') {
+    if (s.dst === u.id && s.status === 'requested') await setStatus('declined', ', seen_src = 0, seen_dst = 1');
+    else if (s.src === u.id && s.status === 'countered') await setStatus('declined', ', seen_dst = 0, seen_src = 1');
+    else fail(409, 'Hier gibt es nichts mehr abzulehnen');
+    return { status: 'declined' };
   }
   if (act !== 'accept') fail(400, 'Unbekannte Aktion');
-  if (t.dst !== u.id) fail(403, 'Nur der Empfänger kann annehmen');
-  const give = JSON.parse(t.give), want = JSON.parse(t.want);
-  const mv = (from, to, items) => items.flatMap(([card, n]) => [
-    /* Fehlt die Karte (oder zu wenige), schlägt die Sperre fehl → der ganze Tausch wird zurückgerollt */
-    db.prepare('INSERT INTO guard (x) SELECT 1 WHERE NOT EXISTS (SELECT 1 FROM col WHERE uid = ? AND card = ? AND n >= ?)').bind(from, card, n),
-    db.prepare('UPDATE col SET n = n - ? WHERE uid = ? AND card = ?').bind(n, from, card),
-    db.prepare('INSERT INTO col (uid, card, n) VALUES (?, ?, ?) ON CONFLICT (uid, card) DO UPDATE SET n = n + ?').bind(to, card, n, n)
-  ]);
+  if (s.src !== u.id || s.status !== 'countered') fail(409, 'Annehmen geht erst, wenn ein Gegenangebot da ist');
+  const take = (uid, card) => [
+    db.prepare('INSERT INTO guard (x) SELECT 1 WHERE NOT EXISTS (SELECT 1 FROM col WHERE uid = ? AND card = ? AND n >= 1)').bind(uid, card),
+    db.prepare('UPDATE col SET n = n - 1 WHERE uid = ? AND card = ?').bind(uid, card)
+  ];
+  const give = (uid, card) => db.prepare('INSERT INTO col (uid, card, n) VALUES (?, ?, 1) ON CONFLICT (uid, card) DO UPDATE SET n = n + 1').bind(uid, card);
+  await statsOf(db, s.src); await statsOf(db, s.dst);
   try {
     await db.batch([
-      db.prepare(`INSERT INTO guard (x) SELECT 1 WHERE NOT EXISTS (SELECT 1 FROM trades WHERE id = ? AND status = 'open')`).bind(id),
-      db.prepare(`UPDATE trades SET status = 'accepted', done = ? WHERE id = ?`).bind(now, id),
-      ...mv(t.src, t.dst, give), ...mv(t.dst, t.src, want)
+      db.prepare(`INSERT INTO guard (x) SELECT 1 WHERE NOT EXISTS (SELECT 1 FROM swaps WHERE id = ? AND status = 'countered')`).bind(id),
+      db.prepare(`UPDATE swaps SET status = 'accepted', upd = ?, seen_src = 1, seen_dst = 0 WHERE id = ?`).bind(now, id),
+      ...take(s.src, s.card_src), ...take(s.dst, s.card_dst),
+      give(s.dst, s.card_src), give(s.src, s.card_dst),
+      db.prepare('UPDATE stats SET trades = trades + 1 WHERE uid IN (?, ?)').bind(s.src, s.dst)
     ]);
   } catch (e) {
-    await run(db, `UPDATE trades SET status = 'failed', done = ? WHERE id = ? AND status = 'open'`, now, id);
+    await run(db, `UPDATE swaps SET status = 'failed', upd = ?, seen_dst = 0 WHERE id = ? AND status = 'countered'`, now, id);
     fail(409, 'Tausch nicht möglich – eine der Karten ist nicht mehr vorhanden');
   }
   return { status: 'accepted', col: await colOf(db, u.id) };
+});
+
+/* Account zurücksetzen (Passwort nötig). Freunde & Chats bleiben. */
+route('POST', '/api/reset', async ({ db, u, body }) => {
+  if (!(await checkPw(String(body.pw || ''), u.pw))) fail(401, 'Passwort falsch');
+  const now = Date.now();
+  await db.batch([
+    db.prepare('DELETE FROM col WHERE uid = ?').bind(u.id),
+    db.prepare(`UPDATE users SET packs_n = ?, packs_t = ?, bonus = 0, opened = 0, god = 0, showcase = '[]' WHERE id = ?`).bind(MAXP, now, u.id),
+    db.prepare('INSERT INTO stats (uid, pulled, trades) VALUES (?, 0, 0) ON CONFLICT (uid) DO UPDATE SET pulled = 0, trades = 0').bind(u.id),
+    db.prepare(`UPDATE swaps SET status = 'cancelled', upd = ?, seen_src = 1, seen_dst = 1 WHERE (src = ? OR dst = ?) AND status IN ('requested', 'countered')`).bind(now, u.id, u.id)
+  ]);
+  const nu = await one(db, 'SELECT * FROM users WHERE id = ?', u.id);
+  return { me: meOf(nu), col: {}, trophies: trophies(nu, { pulled: 0, trades: 0 }) };
 });
 
 /* Kleine Zusammenfassung für die roten Punkte (alle ~30 s) */
@@ -357,12 +450,13 @@ route('GET', '/api/summary', async ({ db, u }) => {
   const [m, f, t] = await Promise.all([
     one(db, 'SELECT COUNT(*) AS c FROM msgs WHERE dst = ? AND seen = 0', u.id),
     one(db, 'SELECT COUNT(*) AS c FROM friends WHERE b = ? AND ok = 0', u.id),
-    one(db, `SELECT COUNT(*) AS c FROM trades WHERE dst = ? AND status = 'open'`, u.id)
+    one(db, `SELECT COUNT(*) AS c FROM swaps WHERE (dst = ? AND status = 'requested') OR (src = ? AND status = 'countered')
+      OR (src = ? AND seen_src = 0) OR (dst = ? AND seen_dst = 0)`, u.id, u.id, u.id, u.id)
   ]);
   return { unread: m.c, requests: f.c, trades: t.c };
 });
 
-route('GET', '/api/health', async () => ({ ok: true, v: 1 }), true);
+route('GET', '/api/health', async () => ({ ok: true, v: 2 }), true);
 
 /* ---------- Einstieg ---------- */
 function cors(req, env) {

@@ -334,7 +334,7 @@ $('#openBtn').addEventListener('click', startOpen);
 document.querySelectorAll('.sheet').forEach(sh => sh.addEventListener('click', e => { if (e.target.closest('[data-close]')) sh.hidden = true; }));
 $('#setBtn').addEventListener('click', () => {
   $('#optSfx').checked = SET.sfx; $('#optTest').checked = !!S.test; $('#optDemo').checked = demoOn();
-  $('#whoName').textContent = S.name; $('#testRow').hidden = !S.admin;
+  $('#whoName').textContent = S.name; $('#adminRows').hidden = !S.admin;
   $('#settings').hidden = false;
 });
 $('#optSfx').addEventListener('change', e => { SET.sfx = SFX.on = e.target.checked; saveSet(); });
@@ -346,6 +346,17 @@ $('#optTest').addEventListener('change', async e => {
 $('#optDemo').addEventListener('change', e => { SET.demo = e.target.checked; saveSet(); renderHome(); renderAlbum(); });
 $('#optGyro').addEventListener('click', async () => {
   try { await T.enableGyro(); toast('Bewegungssensor aktiv'); } catch { toast('Nicht verfügbar – in der Web-App auf dem iPhone erlauben'); }
+});
+$('#resetOpen').addEventListener('click', () => { $('#rsPw').value = ''; $('#rsErr').textContent = ''; $('#resetSheet').hidden = false; });
+$('#resetForm').addEventListener('submit', async e => {
+  e.preventDefault();
+  const btn = e.target.querySelector('[type=submit]'); btn.disabled = true;
+  try {
+    const r = await API.post('/api/reset', { pw: $('#rsPw').value });
+    setMe(r.me, r.col); S.col = {}; S.trophies = r.trophies;
+    $('#resetSheet').hidden = true; $('#settings').hidden = true; renderHome(); renderAlbum(); toast('Account zurückgesetzt');
+  } catch (err) { $('#rsErr').textContent = err.message; }
+  finally { btn.disabled = false; }
 });
 $('#logoutBtn').addEventListener('click', async () => {
   try { await API.post('/api/logout'); } catch { /* egal */ }
@@ -391,7 +402,7 @@ async function enter() {
   try {
     const r = await API.post(lgMode === 'login' ? '/api/login' : '/api/register', { name, pw });
     API.setToken(r.token, r.me.name);
-    setMe(r.me, r.col); SFX.play('tap');
+    setMe(r.me, r.col); S.trophies = r.trophies; SFX.play('tap');
     startGame();
     if (r.isNew) showGift();
   } catch (e) { $('#lgErr').textContent = e.message; }
@@ -426,7 +437,7 @@ window.G = {
   SFX.on = SET.sfx;
   if (!API.base) { showLogin('Server noch nicht eingerichtet (js/config.js)'); $('#lgGo').disabled = true; return; }
   if (API.token()) {
-    try { const r = await API.get('/api/me'); setMe(r.me, r.col); startGame(); }
+    try { const r = await API.get('/api/me'); setMe(r.me, r.col); S.trophies = r.trophies; startGame(); }
     catch (e) { showLogin(e.status === 401 ? '' : e.message); }
   } else showLogin();
   if ('serviceWorker' in navigator && location.protocol === 'https:') navigator.serviceWorker.register('sw.js').catch(() => {});

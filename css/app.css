@@ -409,3 +409,55 @@ textarea{width:100%;margin-top:10px;border-radius:12px;border:0;background:rgba(
 .chat-in .inp{flex:1;min-height:46px;font-size:16px}
 .chat-in .btn{min-height:46px}
 .row[hidden]{display:none}
+
+/* Einstellungen nach Rolle, Reset */
+#adminRows[hidden]{display:none}
+.danger-row{color:#ff8a8a}
+.btn.danger-solid{background:#ff5a6e;color:#fff}
+.clan-chip{display:inline-block;margin-top:6px;padding:4px 10px;border-radius:99px;font-size:12px;font-weight:700;background:rgba(255,255,255,.08);box-shadow:inset 0 0 0 1px var(--line)}
+.clan-chip.none{color:var(--mut)}
+.tro-load{height:96px}
+
+/* Tausch-Zeilen */
+.swr{display:flex;align-items:center;gap:12px;width:100%;padding:10px 12px;margin-bottom:8px;border:0;border-radius:16px;background:rgba(255,255,255,.04);box-shadow:inset 0 0 0 1px var(--line);color:inherit;text-align:left;cursor:pointer}
+.swr.hot{background:linear-gradient(90deg,rgba(255,111,174,.12),rgba(95,210,255,.08));box-shadow:inset 0 0 0 1px rgba(255,255,255,.18)}
+.swr-cards{display:flex;align-items:center;gap:4px;flex:none}
+.swr-cards .tm{width:40px}.swr-cards .tm .card{--cw:40px}
+.tm.q{display:grid;place-items:center;aspect-ratio:63/88;border-radius:6px;border:1.5px dashed rgba(255,255,255,.25);color:var(--mut);font-weight:800}
+.swr-x{font-style:normal;color:var(--mut);font-size:16px}
+.swr-t{flex:1;min-width:0;font-size:15px;line-height:1.3}
+.swr-t small{display:block;color:var(--mut);font-size:12px}
+.sw-offer{display:flex;align-items:center;gap:14px;padding:10px;border-radius:16px;background:rgba(255,255,255,.04);box-shadow:inset 0 0 0 1px var(--line);margin-bottom:8px}
+.sw-offer .tm{width:70px}.sw-offer .tm .card{--cw:70px}
+.sw-pair{display:flex;align-items:center;justify-content:center;gap:12px;margin:8px 0 6px}
+.sw-pair > div{display:grid;justify-items:center;gap:6px}
+.sw-big{width:min(36vw,150px)}.sw-big .card{--cw:100%}
+.sw-big.q{display:grid;place-items:center;aspect-ratio:63/88;border-radius:9%/6.5%;border:2px dashed rgba(255,255,255,.25);color:var(--mut);font:800 40px/1 'Saira',sans-serif}
+.swr-x.big{font-size:28px}
+.sw-sel{display:flex;align-items:center;gap:10px;flex:1;min-width:0}
+.sw-sel .tm{width:40px}.sw-sel .tm .card{--cw:40px}
+.sw-sel span{min-width:0;font-weight:700;font-size:14px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.sw-sel small{display:block;color:var(--mut);font-weight:500}
+.pk-grid .slotc .cnt.one{background:#ff5a6e}
+
+/* Tausch-Animation */
+.swapfx{position:fixed;inset:0;z-index:95;display:grid;place-items:center;overflow:hidden}
+.swapfx[hidden]{display:none}
+.swapfx-bg{position:absolute;inset:0;background:radial-gradient(circle at 50% 45%,#2a1d5e,#05040f 70%);opacity:0;transition:opacity .4s}
+.swapfx.go .swapfx-bg{opacity:1}
+.swapfx-stage{position:relative;width:min(80vw,320px);aspect-ratio:63/88;margin-top:-10vh}
+.sfx-c{position:absolute;inset:0}
+.sfx-c .card{--cw:100%}
+.sfx-out{animation:sfxOut 1.5s cubic-bezier(.5,0,.2,1) forwards}
+.sfx-in{opacity:0;animation:sfxIn 1.6s cubic-bezier(.2,.9,.3,1.1) .35s forwards}
+.sfx-ring{position:absolute;left:50%;top:50%;width:160%;aspect-ratio:1;translate:-50% -50%;border-radius:50%;opacity:0;pointer-events:none;
+  background:conic-gradient(from 0deg,#ff6fae,#ffd36b,#6dffb0,#5fd2ff,#9b7bff,#ff6fae);-webkit-mask:radial-gradient(circle,transparent 52%,#000 54%,#000 58%,transparent 60%);mask:radial-gradient(circle,transparent 52%,#000 54%,#000 58%,transparent 60%);
+  animation:sfxRing 1.2s ease-out 1s forwards}
+@keyframes sfxOut{0%{transform:none}25%{transform:translateY(-4%) scale(1.04) rotate(-3deg)}70%{transform:translate(-70%,-30%) scale(.55) rotate(-28deg);opacity:1}100%{transform:translate(-160%,-60%) scale(.3) rotate(-50deg);opacity:0}}
+@keyframes sfxIn{0%{opacity:0;transform:translate(160%,40%) scale(.3) rotate(40deg)}55%{opacity:1;transform:translate(20%,0) scale(.9) rotate(8deg)}80%{transform:scale(1.08) rotate(-2deg)}100%{opacity:1;transform:none}}
+@keyframes sfxRing{0%{opacity:0;transform:scale(.4)}30%{opacity:1}100%{opacity:0;transform:scale(1.25)}}
+.swapfx-info{position:absolute;left:0;right:0;bottom:calc(9vh + env(safe-area-inset-bottom));display:grid;justify-items:center;gap:6px;text-align:center;padding:0 20px}
+.swapfx-info .rn{font:900 30px/1.05 'Saira Condensed',sans-serif}
+.swapfx-info .rbt{color:transparent;background:var(--rb);-webkit-background-clip:text;background-clip:text}
+.swapfx-info .rl{color:var(--mut)}
+.swapfx-info .btn{margin-top:10px;min-width:180px}

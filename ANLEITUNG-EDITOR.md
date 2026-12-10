@@ -55,3 +55,10 @@ Oben **Pack, Rückseite & App-Icon** – gilt für alle Packs und Karten von Gen
 1. Oben rechts **Spiel testen** öffnet das Spiel lokal – dort siehst du sofort, wie alles wirkt.
 2. Wenn alles passt: GitHub Desktop → **Commit to main** → **Push origin** (⌘ P).
 3. Nach ein paar Minuten ist es auf dem iPhone (App einmal komplett schließen und neu öffnen).
+
+## Editor im Spiel (ohne Terminal, nur Admin)
+- Im Spiel als **Freakmaster** anmelden → **Einstellungen → Karten-Editor öffnen**. Funktioniert auf Mac, iPad und iPhone.
+- Beim ersten Mal pro Gerät fragt der Editor nach einem **GitHub-Schlüssel** (Fine-grained token, nur Repository **Brainrot-TCG**, Recht **Contents: Read and write**). Die Schritte stehen direkt im Editor.
+- Speichern schreibt sofort ins GitHub-Repository (ein Commit pro Speichern). Im Spiel ist es nach ca. 1–10 Minuten.
+- Danach in GitHub Desktop **Fetch origin → Pull origin**, bevor du lokal am Mac weiterarbeitest.
+- Neues App-Icon: Speichern, ein paar Minuten warten, dann die App vom Home-Bildschirm löschen und in Safari neu „Zum Home-Bildschirm“ hinzufügen (iOS übernimmt das Icon nur beim Hinzufügen).

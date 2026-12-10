@@ -10,8 +10,8 @@
 </head>
 <body>
 <header class="bar">
-  <div class="brand"><span class="logo" aria-hidden="true"></span><h1>Karten-Editor</h1><span class="sum" id="sum"></span></div>
-  <nav class="links"><button class="btn small" id="typesBtn" type="button">Kartentypen</button><button class="btn small" id="genBtn" type="button">Pack, Rückseite &amp; App-Icon</button><a href="index.html" target="_blank" rel="noopener">Spiel testen</a><a href="lab.html" target="_blank" rel="noopener">Karten-Labor</a></nav>
+  <div class="brand"><span class="logo" aria-hidden="true"></span><h1>Karten-Editor</h1><span class="mode" id="modeTag"></span><span class="sum" id="sum"></span></div>
+  <nav class="links"><a href="index.html">← Spiel</a><button class="btn small" id="typesBtn" type="button">Kartentypen</button><button class="btn small" id="genBtn" type="button">Pack, Rückseite &amp; App-Icon</button><a href="index.html" target="_blank" rel="noopener">Spiel testen</a><a href="lab.html" target="_blank" rel="noopener">Karten-Labor</a></nav>
 </header>
 
 <div class="app">
@@ -112,6 +112,10 @@
 <input type="file" id="filePick" accept="image/png,image/jpeg,image/webp" hidden>
 <div class="toast" id="toast" role="status"></div>
 
+<div class="gate" id="gate" hidden></div>
+<script src="js/config.js"></script>
+<script src="js/net.js"></script>
+<script src="tools/editor/backend.js"></script>
 <script src="js/card.js"></script>
 <script src="tools/editor/editor.js"></script>
 </body>
