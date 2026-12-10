@@ -1,0 +1,405 @@
+/* Brainrot-TCG – Server (Cloudflare Worker + D1)
+   Accounts, Spielstand, Packs (Ziehen auf dem Server), Profil mit Vitrine, Freunde, Chats, Tausch.
+   Alles über JSON unter /api/…; Anmeldung per "Authorization: Bearer <token>". */
+
+const ADMIN_NAME = 'Freakmaster';            // reservierter Admin-Account (Passwort steht NUR als Secret bei Cloudflare)
+const PERIOD = 6 * 3600 * 1000, MAXP = 4, GIFT = 20;
+const PBKDF2_ITER = 20000;                   // passt in das 10-ms-Rechenlimit des Gratis-Tarifs
+const SESSION_DAYS = 120;
+const ORIGINS = ['https://tradingcardgame-brainrot.github.io', 'http://localhost:8777', 'http://127.0.0.1:8777'];
+
+/* Karten-Nummern je Seltenheit (fest laut GDD, identisch mit data/cards.json) */
+const RANGE = { p1: [1, 40], p2: [41, 60], p3: [61, 90], p4: [91, 105], s1: [106, 120], s2: [121, 130], s3: [131, 138], s4: [139, 143], s5: [144, 145], x1: [146, 155], x2: [156, 160], x3: [161, 162] };
+const TOTAL = 162;
+const RATES = {
+  s13: [['p1', 75], ['p2', 25]],
+  s4: [['p1', 20], ['p2', 25.66], ['p3', 33.47], ['p4', 10], ['s1', 5], ['s2', 2], ['s3', 1], ['s4', .27], ['s5', .1], ['x1', 2], ['x2', .4], ['x3', .1]],
+  s5: [['p3', 16.53], ['p4', 40], ['s1', 20], ['s2', 8], ['s3', 4], ['s4', 1.07], ['s5', .4], ['x1', 8], ['x2', 1.6], ['x3', .4]],
+  g15: [['s1', 55], ['s2', 20], ['s3', 8], ['s4', 2], ['s5', .5], ['x1', 11], ['x2', 3], ['x3', .5]],
+  g69: [['s2', 40], ['s3', 25], ['s4', 10], ['s5', 2], ['x1', 15], ['x2', 6], ['x3', 2]],
+  g10: [['s3', 25], ['s4', 20], ['s5', 19], ['x1', 10], ['x2', 7], ['x3', 19]]
+};
+const GOD_CHANCE = .002;
+
+const SCHEMA = [
+  `CREATE TABLE IF NOT EXISTS users (id INTEGER PRIMARY KEY, name TEXT NOT NULL UNIQUE COLLATE NOCASE, pw TEXT NOT NULL,
+    admin INTEGER NOT NULL DEFAULT 0, test INTEGER NOT NULL DEFAULT 0, created INTEGER NOT NULL,
+    packs_n INTEGER NOT NULL, packs_t INTEGER NOT NULL, bonus INTEGER NOT NULL DEFAULT 0,
+    opened INTEGER NOT NULL DEFAULT 0, god INTEGER NOT NULL DEFAULT 0, showcase TEXT NOT NULL DEFAULT '[]',
+    fails INTEGER NOT NULL DEFAULT 0, lock_until INTEGER NOT NULL DEFAULT 0)`,
+  `CREATE TABLE IF NOT EXISTS sessions (th TEXT PRIMARY KEY, uid INTEGER NOT NULL, expires INTEGER NOT NULL)`,
+  `CREATE TABLE IF NOT EXISTS col (uid INTEGER NOT NULL, card INTEGER NOT NULL, n INTEGER NOT NULL CHECK (n >= 0), PRIMARY KEY (uid, card))`,
+  `CREATE TABLE IF NOT EXISTS friends (a INTEGER NOT NULL, b INTEGER NOT NULL, ok INTEGER NOT NULL DEFAULT 0, t INTEGER NOT NULL, PRIMARY KEY (a, b))`,
+  `CREATE TABLE IF NOT EXISTS msgs (id INTEGER PRIMARY KEY, src INTEGER NOT NULL, dst INTEGER NOT NULL, body TEXT NOT NULL, t INTEGER NOT NULL, seen INTEGER NOT NULL DEFAULT 0)`,
+  `CREATE INDEX IF NOT EXISTS msgs_pair ON msgs (src, dst, id)`,
+  `CREATE INDEX IF NOT EXISTS msgs_unseen ON msgs (dst, seen)`,
+  `CREATE TABLE IF NOT EXISTS trades (id INTEGER PRIMARY KEY, src INTEGER NOT NULL, dst INTEGER NOT NULL, give TEXT NOT NULL, want TEXT NOT NULL,
+    status TEXT NOT NULL DEFAULT 'open', note TEXT NOT NULL DEFAULT '', t INTEGER NOT NULL, done INTEGER NOT NULL DEFAULT 0)`,
+  `CREATE INDEX IF NOT EXISTS trades_dst ON trades (dst, status)`,
+  `CREATE INDEX IF NOT EXISTS trades_src ON trades (src, status)`,
+  /* Sperre für den Tausch: Einfügen schlägt immer fehl → ganzer Tausch wird zurückgerollt */
+  `CREATE TABLE IF NOT EXISTS guard (x INTEGER CHECK (x = 0))`
+];
+let schemaReady = false;
+
+/* ---------- Hilfen ---------- */
+class Fail extends Error { constructor(status, msg) { super(msg); this.status = status; } }
+const fail = (status, msg) => { throw new Fail(status, msg); };
+const enc = new TextEncoder();
+const hex = buf => [...new Uint8Array(buf)].map(b => b.toString(16).padStart(2, '0')).join('');
+const unhex = h => new Uint8Array(h.match(/../g).map(x => parseInt(x, 16)));
+const sha256 = async s => hex(await crypto.subtle.digest('SHA-256', enc.encode(s)));
+async function hashPw(pw, saltHex) {
+  const salt = saltHex ? unhex(saltHex) : crypto.getRandomValues(new Uint8Array(16));
+  const key = await crypto.subtle.importKey('raw', enc.encode(pw), 'PBKDF2', false, ['deriveBits']);
+  const bits = await crypto.subtle.deriveBits({ name: 'PBKDF2', hash: 'SHA-256', salt, iterations: PBKDF2_ITER }, key, 256);
+  return `pbkdf2$${PBKDF2_ITER}$${hex(salt)}$${hex(bits)}`;
+}
+async function checkPw(pw, stored) {
+  const [, it, salt, h] = stored.split('$');
+  const key = await crypto.subtle.importKey('raw', enc.encode(pw), 'PBKDF2', false, ['deriveBits']);
+  const bits = hex(await crypto.subtle.deriveBits({ name: 'PBKDF2', hash: 'SHA-256', salt: unhex(salt), iterations: +it }, key, 256));
+  let d = bits.length ^ h.length; for (let i = 0; i < bits.length; i++) d |= bits.charCodeAt(i) ^ h.charCodeAt(i);
+  return d === 0;
+}
+const validName = n => typeof n === 'string' && /^[\p{L}\p{N} _.\-]{2,16}$/u.test(n) && n.trim() === n && !/\s{2}/.test(n);
+const cardOk = id => Number.isInteger(id) && id >= 1 && id <= TOTAL;
+const parseItems = arr => {
+  if (!Array.isArray(arr) || arr.length > 20) fail(400, 'Ungültige Kartenliste');
+  const m = new Map();
+  for (const it of arr) {
+    const [id, n] = Array.isArray(it) ? it : [it, 1];
+    if (!cardOk(id) || !Number.isInteger(n) || n < 1 || n > 99) fail(400, 'Ungültige Karte im Angebot');
+    m.set(id, (m.get(id) || 0) + n);
+  }
+  return [...m.entries()];
+};
+
+/* ---------- Packs ---------- */
+function pick(table) {
+  let r = Math.random() * table.reduce((a, [, w]) => a + w, 0);
+  for (const [k, w] of table) if ((r -= w) <= 0) return k;
+  return table[table.length - 1][0];
+}
+const cardOf = rar => { const [a, b] = RANGE[rar]; return a + Math.floor(Math.random() * (b - a + 1)); };
+function roll() {
+  const god = Math.random() < GOD_CHANCE;
+  const rars = god
+    ? [...Array(5)].map(() => pick(RATES.g15)).concat([...Array(4)].map(() => pick(RATES.g69)), [pick(RATES.g10)])
+    : [pick(RATES.s13), pick(RATES.s13), pick(RATES.s13), pick(RATES.s4), pick(RATES.s5)];
+  return { god, ids: rars.map(cardOf) };
+}
+function tick(u, now) {
+  if (u.packs_n >= MAXP) { u.packs_t = now; return; }
+  const gained = Math.floor((now - u.packs_t) / PERIOD);
+  if (gained > 0) { u.packs_n = Math.min(MAXP, u.packs_n + gained); u.packs_t = u.packs_n >= MAXP ? now : u.packs_t + gained * PERIOD; }
+}
+const meOf = u => ({
+  name: u.name, admin: !!u.admin, test: !!(u.admin && u.test), created: u.created,
+  packs: { n: u.packs_n, t: u.packs_t }, bonus: u.bonus, opened: u.opened, god: u.god,
+  showcase: JSON.parse(u.showcase || '[]'), period: PERIOD, max: MAXP
+});
+
+/* ---------- Datenbank ---------- */
+const one = (db, sql, ...a) => db.prepare(sql).bind(...a).first();
+const all = async (db, sql, ...a) => (await db.prepare(sql).bind(...a).all()).results || [];
+const run = (db, sql, ...a) => db.prepare(sql).bind(...a).run();
+async function ensureSchema(db) {
+  if (schemaReady) return;
+  await db.batch(SCHEMA.map(s => db.prepare(s)));
+  schemaReady = true;
+}
+async function userByName(db, name) {
+  const u = await one(db, 'SELECT * FROM users WHERE name = ?', String(name || '').trim());
+  if (!u) fail(404, `Spieler „${String(name || '').slice(0, 20)}“ gibt es nicht`);
+  return u;
+}
+async function colOf(db, uid) {
+  const rows = await all(db, 'SELECT card, n FROM col WHERE uid = ? AND n > 0', uid);
+  const o = {}; rows.forEach(r => { o[r.card] = r.n; }); return o;
+}
+async function friendship(db, a, b) {
+  const r = await one(db, 'SELECT a, b, ok FROM friends WHERE (a = ? AND b = ?) OR (a = ? AND b = ?)', a, b, b, a);
+  if (!r) return 'none';
+  if (r.ok) return 'friends';
+  return r.a === a ? 'outgoing' : 'incoming';
+}
+async function newSession(db, uid) {
+  const token = hex(crypto.getRandomValues(new Uint8Array(32)));
+  const now = Date.now();
+  await db.batch([
+    db.prepare('INSERT INTO sessions (th, uid, expires) VALUES (?, ?, ?)').bind(await sha256(token), uid, now + SESSION_DAYS * 864e5),
+    db.prepare('DELETE FROM sessions WHERE expires < ?').bind(now)
+  ]);
+  return token;
+}
+async function auth(db, req) {
+  const m = /^Bearer ([0-9a-f]{64})$/.exec(req.headers.get('Authorization') || '');
+  if (!m) fail(401, 'Bitte anmelden');
+  const s = await one(db, 'SELECT uid, expires FROM sessions WHERE th = ?', await sha256(m[1]));
+  if (!s || s.expires < Date.now()) fail(401, 'Sitzung abgelaufen – bitte neu anmelden');
+  const u = await one(db, 'SELECT * FROM users WHERE id = ?', s.uid);
+  if (!u) fail(401, 'Account nicht gefunden');
+  return u;
+}
+
+/* ---------- Routen ---------- */
+const routes = [];
+const route = (method, path, fn, open = false) => routes.push({ method, re: new RegExp('^' + path.replace(/:(\w+)/g, '(?<$1>[^/]+)') + '$'), fn, open });
+
+route('POST', '/api/register', async ({ db, body, env }) => {
+  const name = String(body.name || '').trim(), pw = String(body.pw || '');
+  if (!validName(name)) fail(400, 'Name: 2–16 Zeichen, nur Buchstaben, Zahlen, Leerzeichen, _ . -');
+  if (pw.length < 6 || pw.length > 128) fail(400, 'Passwort: mindestens 6 Zeichen');
+  let admin = 0;
+  if (name.toLowerCase() === ADMIN_NAME.toLowerCase()) {
+    if (!env.ADMIN_PASSWORD || pw !== env.ADMIN_PASSWORD) fail(403, 'Dieser Name ist reserviert');
+    admin = 1;
+  }
+  if (await one(db, 'SELECT id FROM users WHERE name = ?', name)) fail(409, 'Den Namen gibt es schon');
+  const now = Date.now();
+  const r = await run(db, 'INSERT INTO users (name, pw, admin, created, packs_n, packs_t, bonus) VALUES (?, ?, ?, ?, ?, ?, ?)',
+    name, await hashPw(pw), admin, now, MAXP, now, GIFT);
+  const u = await one(db, 'SELECT * FROM users WHERE id = ?', r.meta.last_row_id);
+  return { token: await newSession(db, u.id), me: meOf(u), col: {}, isNew: true };
+}, true);
+
+route('POST', '/api/login', async ({ db, body }) => {
+  const name = String(body.name || '').trim(), pw = String(body.pw || '');
+  const u = await one(db, 'SELECT * FROM users WHERE name = ?', name);
+  const now = Date.now();
+  if (!u) fail(401, 'Name oder Passwort falsch');
+  if (u.lock_until > now) fail(429, `Zu viele Versuche – in ${Math.ceil((u.lock_until - now) / 60000)} Min. nochmal`);
+  if (!(await checkPw(pw, u.pw))) {
+    const f = u.fails + 1;
+    await run(db, 'UPDATE users SET fails = ?, lock_until = ? WHERE id = ?', f >= 8 ? 0 : f, f >= 8 ? now + 10 * 60000 : 0, u.id);
+    fail(401, 'Name oder Passwort falsch');
+  }
+  if (u.fails) await run(db, 'UPDATE users SET fails = 0 WHERE id = ?', u.id);
+  tick(u, now);
+  return { token: await newSession(db, u.id), me: meOf(u), col: await colOf(db, u.id) };
+}, true);
+
+route('POST', '/api/logout', async ({ db, req }) => {
+  const m = /^Bearer ([0-9a-f]{64})$/.exec(req.headers.get('Authorization') || '');
+  if (m) await run(db, 'DELETE FROM sessions WHERE th = ?', await sha256(m[1]));
+  return { ok: true };
+}, true);
+
+route('GET', '/api/me', async ({ db, u }) => { tick(u, Date.now()); return { me: meOf(u), col: await colOf(db, u.id) }; });
+
+route('POST', '/api/settings', async ({ db, u, body }) => {
+  if ('test' in body) { if (!u.admin) fail(403, 'Nur für Admins'); u.test = body.test ? 1 : 0; await run(db, 'UPDATE users SET test = ? WHERE id = ?', u.test, u.id); }
+  tick(u, Date.now()); return { me: meOf(u) };
+});
+
+route('POST', '/api/open', async ({ db, u }) => {
+  const now = Date.now(); tick(u, now);
+  const test = u.admin && u.test;
+  if (!test) {
+    if (u.packs_n > 0) { if (u.packs_n >= MAXP) u.packs_t = now; u.packs_n--; }
+    else if (u.bonus > 0) u.bonus--;
+    else fail(409, 'Gerade kein Pack verfügbar');
+  }
+  const { god, ids } = roll();
+  const uniq = [...new Set(ids)];
+  const have = await all(db, `SELECT card, n FROM col WHERE uid = ? AND card IN (${uniq.map(() => '?').join(',')})`, u.id, ...uniq);
+  const owned = new Set(have.filter(r => r.n > 0).map(r => r.card));
+  const pulls = ids.map(id => { const isNew = !owned.has(id); owned.add(id); return { id, isNew }; });
+  u.opened++; if (god) u.god++;
+  await db.batch([
+    db.prepare('UPDATE users SET packs_n = ?, packs_t = ?, bonus = ?, opened = ?, god = ? WHERE id = ?').bind(u.packs_n, u.packs_t, u.bonus, u.opened, u.god, u.id),
+    ...ids.map(id => db.prepare('INSERT INTO col (uid, card, n) VALUES (?, ?, 1) ON CONFLICT (uid, card) DO UPDATE SET n = n + 1').bind(u.id, id))
+  ]);
+  return { god, pulls, me: meOf(u) };
+});
+
+route('POST', '/api/showcase', async ({ db, u, body }) => {
+  const ids = Array.isArray(body.ids) ? body.ids.slice(0, 9) : [];
+  while (ids.length < 9) ids.push(null);
+  const col = await colOf(db, u.id);
+  const clean = ids.map(id => (cardOk(id) && col[id] > 0 ? id : null));
+  await run(db, 'UPDATE users SET showcase = ? WHERE id = ?', JSON.stringify(clean), u.id);
+  return { showcase: clean };
+});
+
+route('GET', '/api/user/:name', async ({ db, u, p }) => {
+  const o = await userByName(db, decodeURIComponent(p.name));
+  const col = await colOf(db, o.id);
+  const sc = JSON.parse(o.showcase || '[]').map(id => (id && col[id] > 0 ? id : null));
+  return { name: o.name, created: o.created, opened: o.opened, god: o.god, own: Object.keys(col).length, total: TOTAL,
+    showcase: sc, admin: !!o.admin, rel: o.id === u.id ? 'me' : await friendship(db, u.id, o.id) };
+});
+
+route('GET', '/api/user/:name/col', async ({ db, p }) => {
+  const o = await userByName(db, decodeURIComponent(p.name));
+  return { name: o.name, col: await colOf(db, o.id) };
+});
+
+/* Freunde */
+route('GET', '/api/friends', async ({ db, u }) => {
+  const rows = await all(db, `SELECT f.a, f.b, f.ok, ua.name AS an, ub.name AS bn FROM friends f
+    JOIN users ua ON ua.id = f.a JOIN users ub ON ub.id = f.b WHERE f.a = ? OR f.b = ?`, u.id, u.id);
+  const unread = await all(db, 'SELECT src, COUNT(*) AS c FROM msgs WHERE dst = ? AND seen = 0 GROUP BY src', u.id);
+  const un = Object.fromEntries(unread.map(r => [r.src, r.c]));
+  const friends = [], incoming = [], outgoing = [];
+  for (const r of rows) {
+    const other = r.a === u.id ? { id: r.b, name: r.bn } : { id: r.a, name: r.an };
+    if (r.ok) friends.push({ name: other.name, unread: un[other.id] || 0 });
+    else (r.a === u.id ? outgoing : incoming).push(other.name);
+  }
+  friends.sort((a, b) => b.unread - a.unread || a.name.localeCompare(b.name));
+  return { friends, incoming, outgoing };
+});
+route('POST', '/api/friends/add', async ({ db, u, body }) => {
+  const o = await userByName(db, body.name);
+  if (o.id === u.id) fail(400, 'Das bist du selbst');
+  const rel = await friendship(db, u.id, o.id);
+  if (rel === 'friends') return { rel };
+  if (rel === 'outgoing') return { rel };
+  if (rel === 'incoming') { await run(db, 'UPDATE friends SET ok = 1 WHERE a = ? AND b = ?', o.id, u.id); return { rel: 'friends' }; }
+  await run(db, 'INSERT INTO friends (a, b, ok, t) VALUES (?, ?, 0, ?)', u.id, o.id, Date.now());
+  return { rel: 'outgoing' };
+});
+route('POST', '/api/friends/accept', async ({ db, u, body }) => {
+  const o = await userByName(db, body.name);
+  const r = await run(db, 'UPDATE friends SET ok = 1 WHERE a = ? AND b = ? AND ok = 0', o.id, u.id);
+  if (!r.meta.changes) fail(404, 'Keine offene Anfrage');
+  return { rel: 'friends' };
+});
+route('POST', '/api/friends/remove', async ({ db, u, body }) => {
+  const o = await userByName(db, body.name);
+  await run(db, 'DELETE FROM friends WHERE (a = ? AND b = ?) OR (a = ? AND b = ?)', u.id, o.id, o.id, u.id);
+  return { rel: 'none' };
+});
+
+/* Chats (nur unter Freunden) */
+route('GET', '/api/chat/:name', async ({ db, u, p, url }) => {
+  const o = await userByName(db, decodeURIComponent(p.name));
+  if (await friendship(db, u.id, o.id) !== 'friends') fail(403, 'Chatten geht nur mit Freunden');
+  const after = Math.max(0, parseInt(url.searchParams.get('after') || '0', 10) || 0);
+  const rows = after
+    ? await all(db, `SELECT id, src, body, t FROM msgs WHERE id > ? AND ((src = ? AND dst = ?) OR (src = ? AND dst = ?)) ORDER BY id LIMIT 100`, after, u.id, o.id, o.id, u.id)
+    : (await all(db, `SELECT id, src, body, t FROM msgs WHERE (src = ? AND dst = ?) OR (src = ? AND dst = ?) ORDER BY id DESC LIMIT 60`, u.id, o.id, o.id, u.id)).reverse();
+  if (rows.some(r => r.src === o.id)) await run(db, 'UPDATE msgs SET seen = 1 WHERE src = ? AND dst = ? AND seen = 0', o.id, u.id);
+  return { name: o.name, msgs: rows.map(r => ({ id: r.id, me: r.src === u.id, body: r.body, t: r.t })) };
+});
+route('POST', '/api/chat/:name', async ({ db, u, p, body }) => {
+  const o = await userByName(db, decodeURIComponent(p.name));
+  if (await friendship(db, u.id, o.id) !== 'friends') fail(403, 'Chatten geht nur mit Freunden');
+  const text = String(body.body || '').trim().slice(0, 500);
+  if (!text) fail(400, 'Leere Nachricht');
+  const now = Date.now();
+  const recent = await one(db, 'SELECT COUNT(*) AS c FROM msgs WHERE src = ? AND t > ?', u.id, now - 60000);
+  if (recent.c >= 30) fail(429, 'Zu viele Nachrichten – kurz warten');
+  const r = await run(db, 'INSERT INTO msgs (src, dst, body, t) VALUES (?, ?, ?, ?)', u.id, o.id, text, now);
+  return { msg: { id: r.meta.last_row_id, me: true, body: text, t: now } };
+});
+
+/* Tausch */
+const tradeOut = (r, uid) => ({ id: r.id, from: r.sn, to: r.dn, mine: r.src === uid, give: JSON.parse(r.give), want: JSON.parse(r.want),
+  status: r.status, note: r.note, t: r.t, done: r.done });
+route('GET', '/api/trades', async ({ db, u }) => {
+  const rows = await all(db, `SELECT t.*, us.name AS sn, ud.name AS dn FROM trades t JOIN users us ON us.id = t.src JOIN users ud ON ud.id = t.dst
+    WHERE (t.src = ? OR t.dst = ?) AND (t.status = 'open' OR t.done > ?) ORDER BY t.id DESC LIMIT 80`, u.id, u.id, Date.now() - 14 * 864e5);
+  return { trades: rows.map(r => tradeOut(r, u.id)) };
+});
+route('POST', '/api/trades', async ({ db, u, body }) => {
+  const o = await userByName(db, body.to);
+  if (o.id === u.id) fail(400, 'Mit dir selbst tauschen geht nicht');
+  const give = parseItems(body.give || []), want = parseItems(body.want || []);
+  if (!give.length && !want.length) fail(400, 'Das Angebot ist leer');
+  const mine = await colOf(db, u.id), theirs = await colOf(db, o.id);
+  for (const [id, n] of give) if ((mine[id] || 0) < n) fail(409, `Du hast Karte ${String(id).padStart(3, '0')} nicht ${n}×`);
+  for (const [id, n] of want) if ((theirs[id] || 0) < n) fail(409, `${o.name} hat Karte ${String(id).padStart(3, '0')} nicht ${n}×`);
+  const open = await one(db, `SELECT COUNT(*) AS c FROM trades WHERE src = ? AND status = 'open'`, u.id);
+  if (open.c >= 20) fail(429, 'Du hast schon 20 offene Angebote');
+  const note = String(body.note || '').trim().slice(0, 140);
+  const r = await run(db, 'INSERT INTO trades (src, dst, give, want, note, t) VALUES (?, ?, ?, ?, ?, ?)', u.id, o.id, JSON.stringify(give), JSON.stringify(want), note, Date.now());
+  return { id: r.meta.last_row_id };
+});
+route('POST', '/api/trades/:id/:act', async ({ db, u, p }) => {
+  const id = parseInt(p.id, 10), act = p.act;
+  const t = await one(db, 'SELECT * FROM trades WHERE id = ?', id);
+  if (!t || (t.src !== u.id && t.dst !== u.id)) fail(404, 'Angebot nicht gefunden');
+  if (t.status !== 'open') fail(409, 'Das Angebot ist nicht mehr offen');
+  const now = Date.now();
+  if (act === 'cancel' || act === 'decline') {
+    if (act === 'cancel' && t.src !== u.id) fail(403, 'Nur der Absender kann zurückziehen');
+    if (act === 'decline' && t.dst !== u.id) fail(403, 'Nur der Empfänger kann ablehnen');
+    await run(db, `UPDATE trades SET status = ?, done = ? WHERE id = ? AND status = 'open'`, act === 'cancel' ? 'cancelled' : 'declined', now, id);
+    return { status: act === 'cancel' ? 'cancelled' : 'declined' };
+  }
+  if (act !== 'accept') fail(400, 'Unbekannte Aktion');
+  if (t.dst !== u.id) fail(403, 'Nur der Empfänger kann annehmen');
+  const give = JSON.parse(t.give), want = JSON.parse(t.want);
+  const mv = (from, to, items) => items.flatMap(([card, n]) => [
+    /* Fehlt die Karte (oder zu wenige), schlägt die Sperre fehl → der ganze Tausch wird zurückgerollt */
+    db.prepare('INSERT INTO guard (x) SELECT 1 WHERE NOT EXISTS (SELECT 1 FROM col WHERE uid = ? AND card = ? AND n >= ?)').bind(from, card, n),
+    db.prepare('UPDATE col SET n = n - ? WHERE uid = ? AND card = ?').bind(n, from, card),
+    db.prepare('INSERT INTO col (uid, card, n) VALUES (?, ?, ?) ON CONFLICT (uid, card) DO UPDATE SET n = n + ?').bind(to, card, n, n)
+  ]);
+  try {
+    await db.batch([
+      db.prepare(`INSERT INTO guard (x) SELECT 1 WHERE NOT EXISTS (SELECT 1 FROM trades WHERE id = ? AND status = 'open')`).bind(id),
+      db.prepare(`UPDATE trades SET status = 'accepted', done = ? WHERE id = ?`).bind(now, id),
+      ...mv(t.src, t.dst, give), ...mv(t.dst, t.src, want)
+    ]);
+  } catch (e) {
+    await run(db, `UPDATE trades SET status = 'failed', done = ? WHERE id = ? AND status = 'open'`, now, id);
+    fail(409, 'Tausch nicht möglich – eine der Karten ist nicht mehr vorhanden');
+  }
+  return { status: 'accepted', col: await colOf(db, u.id) };
+});
+
+/* Kleine Zusammenfassung für die roten Punkte (alle ~30 s) */
+route('GET', '/api/summary', async ({ db, u }) => {
+  const [m, f, t] = await Promise.all([
+    one(db, 'SELECT COUNT(*) AS c FROM msgs WHERE dst = ? AND seen = 0', u.id),
+    one(db, 'SELECT COUNT(*) AS c FROM friends WHERE b = ? AND ok = 0', u.id),
+    one(db, `SELECT COUNT(*) AS c FROM trades WHERE dst = ? AND status = 'open'`, u.id)
+  ]);
+  return { unread: m.c, requests: f.c, trades: t.c };
+});
+
+route('GET', '/api/health', async () => ({ ok: true, v: 1 }), true);
+
+/* ---------- Einstieg ---------- */
+function cors(req, env) {
+  const o = req.headers.get('Origin') || '';
+  const extra = String(env.EXTRA_ORIGINS || '').split(',').map(s => s.trim()).filter(Boolean);
+  const ok = ORIGINS.includes(o) || extra.includes(o);
+  return ok ? { 'Access-Control-Allow-Origin': o, 'Vary': 'Origin', 'Access-Control-Allow-Headers': 'Content-Type, Authorization', 'Access-Control-Allow-Methods': 'GET, POST, OPTIONS', 'Access-Control-Max-Age': '86400' } : { 'Vary': 'Origin' };
+}
+const json = (status, obj, h) => new Response(JSON.stringify(obj), { status, headers: { 'Content-Type': 'application/json; charset=utf-8', 'Cache-Control': 'no-store', ...h } });
+
+export default {
+  async fetch(req, env) {
+    const h = cors(req, env);
+    if (req.method === 'OPTIONS') return new Response(null, { status: 204, headers: h });
+    const url = new URL(req.url);
+    try {
+      if (!env.DB) fail(500, 'Datenbank fehlt (D1-Binding "DB")');
+      const db = env.DB;
+      await ensureSchema(db);
+      for (const r of routes) {
+        if (r.method !== req.method) continue;
+        const m = r.re.exec(url.pathname); if (!m) continue;
+        let body = {};
+        if (req.method === 'POST') {
+          const txt = await req.text();
+          if (txt.length > 20000) fail(413, 'Anfrage zu groß');
+          try { body = txt ? JSON.parse(txt) : {}; } catch { fail(400, 'Ungültige Daten'); }
+        }
+        const u = r.open ? null : await auth(db, req);
+        return json(200, await r.fn({ db, env, req, url, body, u, p: m.groups || {} }), h);
+      }
+      if (url.pathname === '/' || url.pathname === '') return json(200, { name: 'Brainrot-TCG Server', ok: true }, h);
+      fail(404, 'Unbekannte Adresse');
+    } catch (e) {
+      if (e instanceof Fail) return json(e.status, { error: e.message }, h);
+      console.error(e);
+      return json(500, { error: 'Serverfehler' }, h);
+    }
+  }
+};
