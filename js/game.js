@@ -38,7 +38,15 @@ const avail = () => S.test ? Infinity : (tick(), S.packs.n + S.bonus);
 /* ---------- Hilfen ---------- */
 const toast = m => { const t = $('#toast'); t.textContent = m; t.classList.add('on'); clearTimeout(toast.h); toast.h = setTimeout(() => t.classList.remove('on'), 2400); };
 const wait = ms => new Promise(r => setTimeout(r, ms));
-const draw = (c, cls = '') => { const v = T.demoView(c, demoOn()); return T.render(c, { img: v.img, fx: v.fx, cls }); };
+/* Kleine Karten (mini) nutzen Vorschaubilder (img.t, ca. 640 px) statt der großen Artworks – spart viel Speicher auf dem iPhone.
+   Version 1.21: erst nur für den Admin (THUMBS), nach Freigabe für alle. */
+const THUMBS = () => !!(S && S.admin);
+const draw = (c, cls = '') => {
+  const v = T.demoView(c, demoOn());
+  let img = v.img;
+  if (THUMBS() && c.img && c.img.t && img === c.img && /\bmini\b/.test(cls)) img = { ...c.img, ...c.img.t };
+  return T.render(c, { img, fx: v.fx, cls });
+};
 const rarName = c => `${T.DNAME[T.design(c)]} · ${T.RAR[c.rarity].label}`;
 const cname = c => c.name || `Karte ${T.pad(c.id)}`;
 const fmt = ms => { const s = Math.max(0, Math.ceil(ms / 1000)); return [Math.floor(s / 3600), Math.floor(s / 60) % 60, s % 60].map(n => String(n).padStart(2, '0')).join(':'); };
@@ -382,8 +390,9 @@ let betaLoaded = false;
 function loadBeta() {
   if (betaLoaded) return; betaLoaded = true;
   const v = Date.now();
-  const l = document.createElement('link'); l.rel = 'stylesheet'; l.href = `css/beta.css?v=${v}`; document.head.appendChild(l);
-  const sc = document.createElement('script'); sc.src = `js/beta/beta.js?v=${v}`; document.body.appendChild(sc);
+  const dir = S.admin ? 'next' : 'beta'; // Admin testet die nächste Version (js/next, css/next.css), alle anderen bekommen die freigegebene (js/beta)
+  const l = document.createElement('link'); l.rel = 'stylesheet'; l.href = `css/${dir}.css?v=${v}`; document.head.appendChild(l);
+  const sc = document.createElement('script'); sc.src = `js/${dir}/beta.js?v=${v}`; document.body.appendChild(sc);
 }
 function setLgMode(m) {
   lgMode = m;
