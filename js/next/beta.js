@@ -4,7 +4,7 @@
 (function () {
   const $ = s => document.querySelector(s);
   const T = window.TCG, esc = T.esc;
-  const VERSION = '1.21';
+  const VERSION = '1.22';
   const SELF = (document.currentScript && document.currentScript.src) || '';
   const busy = (b, on) => { if (b) { b.disabled = on; b.classList.toggle('busy', on); } };
   async function act(btn, fn) { busy(btn, true); try { return await fn(); } catch (e) { G.toast(e.message); return null; } finally { busy(btn, false); } }

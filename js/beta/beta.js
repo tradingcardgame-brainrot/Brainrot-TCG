@@ -4,7 +4,7 @@
 (function () {
   const $ = s => document.querySelector(s);
   const T = window.TCG, esc = T.esc;
-  const VERSION = '1.21';
+  const VERSION = '1.22';
   const SELF = (document.currentScript && document.currentScript.src) || '';
   const busy = (b, on) => { if (b) { b.disabled = on; b.classList.toggle('busy', on); } };
   async function act(btn, fn) { busy(btn, true); try { return await fn(); } catch (e) { G.toast(e.message); return null; } finally { busy(btn, false); } }
@@ -202,7 +202,7 @@
     crop = null; renderAvPick(); sh.hidden = false;
   }
   function renderAvPick() {
-    const list = G.cards.filter(c => G.S.col[c.id] > 0 && artOf(c.id)).sort((a, b) => b.id - a.id);
+    const list = G.allCards.filter(c => G.S.col[c.id] > 0 && artOf(c.id)).sort((a, b) => b.id - a.id);
     $('#avBody').innerHTML = `<p class="hint-s">Wähle das Artwork einer deiner Karten. Danach kannst du den Ausschnitt verschieben und zoomen.</p>
       ${AV[G.S.name] ? '<div class="pk-acts"><button class="btn" type="button" id="avDel">Profilbild entfernen</button></div>' : ''}
       <div class="alb-grid pk-grid" id="avGrid">${list.length ? list.map(c => `<button class="slotc" type="button" data-pick="${c.id}" aria-label="${esc(G.cname(c))}">${G.draw(c, 'mini')}</button>`).join('')
@@ -263,7 +263,7 @@
 
   /* Module der Version 1.20 nacheinander laden */
   const base = SELF.replace(/beta\.js(\?.*)?$/, ''), v = (SELF.split('?')[1] || '');
-  const mods = ['coins', 'market', 'clan'];
+  const mods = ['coins', 'market', 'clan', 'grading'];
   (function next() {
     const m = mods.shift();
     if (!m) { API.get('/api/me').then(() => { refreshAll(); }).catch(() => {}); maybeInstallHint(); BETA.ready && BETA.ready.forEach(f => f()); return; }
