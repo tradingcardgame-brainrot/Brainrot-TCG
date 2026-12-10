@@ -41,11 +41,28 @@
   .x-blend .card *,.x-blend .card *::before,.x-blend .card *::after{mix-blend-mode:normal!important}
   .x-shadow .c-rot{box-shadow:none!important}
   .x-cutfx .L-cut img{filter:none!important;animation:none!important}
+  /* Umgebungen wie im Spiel */
+  .env{display:flex;gap:6px;flex-wrap:wrap;margin:0 0 10px}
+  .env button{min-height:40px;padding:0 12px;border:0;border-radius:10px;background:rgba(255,255,255,.1);color:inherit;font:600 14px 'Saira',sans-serif}
+  .env button[aria-pressed=true]{background:#ffd66b;color:#1a1000}
+  .fx-sheet{position:relative;height:560px;border-radius:18px;overflow:hidden;display:grid;align-items:end}
+  .fx-bg{position:absolute;inset:0;display:flex;flex-wrap:wrap;gap:8px;padding:8px;opacity:.9}
+  .fx-bg .card{--cw:110px}
+  .fx-scrim{position:absolute;inset:0;background:rgba(3,3,12,.7);-webkit-backdrop-filter:blur(10px);backdrop-filter:blur(10px)}
+  .fx-panel{position:relative;max-height:520px;overflow:auto;background:linear-gradient(180deg,#17152f,#0b0a1c);border-radius:26px 26px 0 0;padding:20px;display:grid;place-items:center}
+  .fx-panel .card{--cw:min(70vw,300px)}
+  .fx-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(98px,1fr));gap:14px 10px;max-height:560px;overflow:auto;padding:4px}
+  .fx-grid .cell{content-visibility:auto;contain-intrinsic-size:auto 150px}
+  .fx-grid .card{--cw:100%}
+  .y-noblur .fx-scrim{-webkit-backdrop-filter:none!important;backdrop-filter:none!important;background:rgba(3,3,12,.88)}
+  .y-noscroll .fx-panel{overflow:visible!important;max-height:none!important}
+  .y-nocv .fx-grid .cell{content-visibility:visible!important}
 </style>
 </head>
 <body>
 <h1>Effekt-Test</h1>
-<p><a href="index.html" style="color:#ffd66b">← Zurück zum Spiel</a></p><p>Karte wählen. Flackert sie? Dann einen Schalter nach dem anderen antippen, bis das Flackern weg ist. Danach „Ergebnis kopieren“ und an Freakmaster schicken.</p>
+<p><a href="index.html" style="color:#ffd66b">← Zurück zum Spiel</a></p><p>Oben die Umgebung wählen (wie im Spiel), dann die Karte. Flackert sie? Dann einen Schalter nach dem anderen antippen, bis das Flackern weg ist. Danach „Ergebnis kopieren“ und an Freakmaster schicken.</p>
+<div class="env" id="env"><button type="button" data-e="free" aria-pressed="true">Frei</button><button type="button" data-e="sheet">Wie große Ansicht im Spiel</button><button type="button" data-e="grid">Wie Album im Spiel</button></div>
 <div class="pick" id="pick"></div>
 <div class="stage" id="stage"></div>
 <div class="acts"><button type="button" id="still">Bewegung: an</button><button type="button" id="copy">Ergebnis kopieren</button></div>
@@ -63,6 +80,7 @@
     ['spark', 'Funkel-Sterne aus', ''], ['orb', 'Aufsteigende Lichtpunkte aus', ''], ['glare', 'Glanzlicht aus', ''],
     ['relief', 'Gold-Relief-Maske aus', 'nur Gold-Karten'], ['reliefglow', 'Relief-Kanten aus', 'nur Gold-Karten'],
     ['cutfx', 'Leuchten um die Figur aus', ''], ['blur', 'Unschärfe hinter dem Text aus', 'EX-Karten'],
+    ['y-noblur', 'Unschärfe hinter dem Fenster aus', 'nur bei „Wie große Ansicht“'], ['y-noscroll', 'Fenster nicht scrollbar', 'nur bei „Wie große Ansicht“'], ['y-nocv', 'Album: alle Karten sofort zeichnen', 'nur bei „Wie Album“'],
     ['perf', 'Sparmodus wie im Spiel an', 'nur sichtbare Karten bewegen (im Spiel seit 10.12. aus)'],
     ['blend', 'Alle Überblend-Effekte normal', 'sieht anders aus – nur zum Eingrenzen'], ['shadow', 'Schatten unter der Karte aus', '']
   ];
@@ -70,26 +88,33 @@
   const cards = (await (await fetch('data/cards.json', { cache: 'no-store' })).json()).cards;
   const byD = {}; cards.forEach(c => { const d = T.design(c); (byD[d] ||= []).push(c); });
   const LIST = [['gold', 'Gold ★★★★★'], ['shiny3', 'Shiny ✦✦✦'], ['shiny2', 'Shiny ✦✦'], ['rainbow', 'Rainbow ★★★'], ['altex', 'Alt Art EX ★★★★'], ['shiny1', 'Shiny ✦']];
-  let cur = LIST[0][0], idx = 0, still = false;
+  let cur = LIST[0][0], idx = 0, still = false, env = 'free';
   $('#pick').innerHTML = LIST.filter(([d]) => byD[d]).map(([d, n]) => `<button type="button" data-d="${d}" aria-pressed="${d === cur}">${n}</button>`).join('') + '<button type="button" id="nextc">andere Karte</button>';
   $('#tg').innerHTML = SW.map(([k, n, s]) => `<label><input type="checkbox" data-k="${k}"><span>${n}${s ? `<small>${s}</small>` : ''}</span></label>`).join('');
   function show() {
     const c = byD[cur][idx % byD[cur].length];
-    $('#stage').innerHTML = T.render(c, { cls: 'gyro' });
-    const el = $('#stage .card'); if (!still) T.tilt(el, { idle: true });
+    if (env === 'sheet') {
+      const bg = cards.filter(x => x.img && (x.img.art || x.img.cut)).slice(0, 12).map(x => T.render(x, { cls: 'mini' })).join('');
+      $('#stage').innerHTML = `<div class="fx-sheet"><div class="fx-bg">${bg}</div><div class="fx-scrim"></div><div class="fx-panel">${T.render(c, { cls: 'gyro' })}<p style="height:60px"></p></div></div>`;
+    } else if (env === 'grid') {
+      const list = [...byD[cur], ...cards.filter(x => x.img && (x.img.art || x.img.cut)).slice(0, 40)];
+      $('#stage').innerHTML = `<div class="fx-grid">${list.map(x => `<div class="cell">${T.render(x, { cls: 'mini' })}</div>`).join('')}</div>`;
+    } else $('#stage').innerHTML = T.render(c, { cls: 'gyro' });
+    const el = $('#stage .fx-panel .card, #stage > .card'); if (el && !still) T.tilt(el, { idle: true });
     report();
   }
   function report() {
     const on = [...document.querySelectorAll('#tg input:checked')].map(i => SW.find(s => s[0] === i.dataset.k)[1]);
     const c = byD[cur][idx % byD[cur].length];
-    $('#out').textContent = `Gerät: ${navigator.userAgent}\nKarte: Nr. ${c.id} (${cur})\nAusgeschaltet: ${on.length ? on.join(', ') : 'nichts'}`;
+    $('#out').textContent = `Gerät: ${navigator.userAgent}\nKarte: Nr. ${c.id} (${cur})\nUmgebung: ${env}\nAusgeschaltet: ${on.length ? on.join(', ') : 'nichts'}`;
   }
   $('#pick').addEventListener('click', e => {
     if (e.target.id === 'nextc') { idx++; show(); return; }
     const b = e.target.closest('[data-d]'); if (!b) return; cur = b.dataset.d; idx = 0;
     document.querySelectorAll('#pick [data-d]').forEach(x => x.setAttribute('aria-pressed', x === b)); show();
   });
-  $('#tg').addEventListener('change', e => { const k = e.target.dataset.k; if (k === 'perf') { document.documentElement.classList.toggle('perf', e.target.checked); show(); } else document.body.classList.toggle('x-' + k, e.target.checked); report(); });
+  $('#env').addEventListener('click', e => { const b = e.target.closest('[data-e]'); if (!b) return; env = b.dataset.e; document.querySelectorAll('#env button').forEach(x => x.setAttribute('aria-pressed', x === b)); show(); });
+  $('#tg').addEventListener('change', e => { const k = e.target.dataset.k; if (k.startsWith('y-')) { document.body.classList.toggle(k, e.target.checked); report(); return; } if (k === 'perf') { document.documentElement.classList.toggle('perf', e.target.checked); show(); } else document.body.classList.toggle('x-' + k, e.target.checked); report(); });
   $('#still').addEventListener('click', () => { still = !still; $('#still').textContent = 'Bewegung: ' + (still ? 'aus' : 'an'); show(); });
   $('#copy').addEventListener('click', async () => { try { await navigator.clipboard.writeText($('#out').textContent); $('#copy').textContent = 'Kopiert ✓'; } catch { $('#copy').textContent = 'Bitte Text unten markieren'; } });
   show();
