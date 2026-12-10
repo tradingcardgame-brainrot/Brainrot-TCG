@@ -22,7 +22,12 @@ function setMe(me, col) {
   PERIOD = me.period || PERIOD; MAXP = me.max || MAXP;
   window.G && G.onMe && G.onMe();
 }
-let cards = [], byRar = {}, byId = new Map();
+let cards = [], byRar = {}, byId = new Map(), allCards = [];
+/* Sonderkarten (eigene Nummer im Spielstand, zählen im Album als Grundkarte): 1093 = 093 als Ultra-Shiny */
+const SPECIAL = { 1093: { base: 93, rarity: 'x3' } }, SP_OF = { 93: 1093 };
+const spOwned = (c, col = S.col) => SP_OF[c.id] && col[SP_OF[c.id]] > 0;
+const cnt = (c, col = S.col) => (col[c.id] || 0) + (SP_OF[c.id] ? (col[SP_OF[c.id]] || 0) : 0);
+const face = (c, col = S.col) => spOwned(c, col) ? byId.get(SP_OF[c.id]) : c;
 let PACK = { name: 'GEN 1', subtitle: 'Booster · 5 Karten', cover: null, back: null };
 const demoOn = () => SET.demo === null ? !cards.some(T.hasOwn) : SET.demo;
 
@@ -94,7 +99,7 @@ function renderHome() {
   $('#bonus').hidden = test || !bonus;
   $('#bonus').innerHTML = `<b>+${bonus}</b> Bonus-Pack${bonus === 1 ? '' : 's'}`;
   $('#openBtn').disabled = !(test || n > 0 || bonus > 0);
-  const own = cards.filter(c => S.col[c.id] > 0).length;
+  const own = cards.filter(c => cnt(c) > 0).length;
   $('#stats').textContent = `Sammlung ${own} / ${cards.length} · ${S.opened} Packs geöffnet`;
   window.G && G.onHome && G.onHome();
 }
@@ -108,29 +113,29 @@ function mountHomePack() {
 let albFilter = 'all';
 const AF = [['all', 'Alle'], ['own', 'Gesammelt'], ['miss', 'Fehlt'], ['p', '◆ Punkte'], ['s', '★ Sterne'], ['x', '✦ Shiny']];
 function renderAlbum() {
-  const own = cards.filter(c => S.col[c.id] > 0), pct = cards.length ? Math.floor(own.length / cards.length * 100) : 0;
+  const own = cards.filter(c => cnt(c) > 0), pct = cards.length ? Math.floor(own.length / cards.length * 100) : 0;
   $('#albRing').style.setProperty('--p', pct); $('#albPct').textContent = pct + ' %';
   $('#albSum').textContent = `${own.length} von ${cards.length} Karten gesammelt`;
   const lad = [['p', 'Punkte', 'linear-gradient(90deg,#bfc6d6,#fff)'], ['s', 'Sterne', 'linear-gradient(90deg,#e2a93a,#fff0b0)'], ['x', 'Shiny', 'linear-gradient(90deg,#ff6fae,#ffd36b,#6dffb0,#5fd2ff,#9b7bff)']];
   $('#albLad').innerHTML = lad.map(([k, l, c]) => {
-    const all = cards.filter(x => x.rarity[0] === k), got = all.filter(x => S.col[x.id] > 0).length;
+    const all = cards.filter(x => x.rarity[0] === k), got = all.filter(x => cnt(x) > 0).length;
     return `<div class="lad"><span>${l}</span><span class="bar"><b style="--w:${all.length ? got / all.length * 100 : 0}%;--c:${c}"></b></span><span>${got}/${all.length}</span></div>`;
   }).join('');
   $('#albChips').innerHTML = AF.map(([k, l]) => `<button class="chip" type="button" data-f="${k}" aria-pressed="${k === albFilter}">${l}</button>`).join('');
-  const list = cards.filter(c => albFilter === 'all' || (albFilter === 'own' ? S.col[c.id] > 0 : albFilter === 'miss' ? !(S.col[c.id] > 0) : c.rarity[0] === albFilter));
+  const list = cards.filter(c => albFilter === 'all' || (albFilter === 'own' ? cnt(c) > 0 : albFilter === 'miss' ? !(cnt(c) > 0) : c.rarity[0] === albFilter));
   const sym = r => { const R = T.RAR[r]; return (R.lad === 'p' ? '◆' : R.lad === 's' ? '★' : '✦').repeat(R.n); };
-  $('#albGrid').innerHTML = list.map(c => S.col[c.id] > 0
-    ? `<button class="slotc" type="button" data-id="${c.id}" aria-label="${T.esc(cname(c))} ansehen">${draw(c, 'mini')}${S.col[c.id] > 1 ? `<span class="cnt">×${S.col[c.id]}</span>` : ''}</button>`
+  $('#albGrid').innerHTML = list.map(c => cnt(c) > 0
+    ? `<button class="slotc" type="button" data-id="${face(c).id}" aria-label="${T.esc(cname(c))} ansehen">${draw(face(c), 'mini')}${cnt(c) > 1 ? `<span class="cnt">×${cnt(c)}</span>` : ''}</button>`
     : `<div class="slotc"><div class="miss"><span class="q">?</span><span class="mn">${T.pad(c.id)}</span><span class="mr">${sym(c.rarity)}</span></div></div>`).join('')
     || '<p style="color:var(--mut)">Hier ist noch nichts.</p>';
 }
 
 /* ---------- Karte groß ---------- */
 function openViewer(id) {
-  const c = cards.find(x => x.id === id); if (!c) return;
+  const c = byId.get(id); if (!c) return;
   $('#vStage').innerHTML = draw(c, 'gyro'); T.tilt($('#vStage .card'), { idle: true });
   $('#vName').textContent = cname(c);
-  $('#vMeta').textContent = `Nr. ${T.pad(c.id)} · ${rarName(c)} · ${S.col[c.id] || 0}× gesammelt`;
+  $('#vMeta').textContent = `Nr. ${T.pad(c.base || c.id)} · ${rarName(c)}${c.base ? ' · Sonderkarte' : ''} · ${S.col[c.id] || 0}× gesammelt`;
   $('#viewer').hidden = false;
 }
 
@@ -444,7 +449,7 @@ API.onAuthLost = msg => { if (S) { S = null; showLogin(msg); } };
 
 /* Für js/online.js (Profil, Freunde, Chats, Tausch) */
 window.G = {
-  get S() { return S; }, get cards() { return cards; }, get byId() { return byId; }, setMe, draw, toast, openViewer, cname, rarName, demoOn,
+  get S() { return S; }, get cards() { return cards; }, get allCards() { return allCards; }, get byId() { return byId; }, face, cnt, setMe, draw, toast, openViewer, cname, rarName, demoOn,
   renderHome, renderAlbum, startOpen, packHTML, avail, get opening() { return !!OP || opening; }
 };
 
@@ -456,6 +461,8 @@ window.G = {
   catch { toast('Kartendaten konnten nicht geladen werden'); return; }
   try { const r = await fetch('data/pack.json', { cache: 'no-store' }); if (r.ok) PACK = { ...PACK, ...(await r.json()) }; } catch { /* Standard-Pack */ }
   byRar = {}; byId = new Map(); cards.forEach(c => { (byRar[c.rarity] ||= []).push(c); byId.set(c.id, c); });
+  allCards = [...cards];
+  for (const [id, sp] of Object.entries(SPECIAL)) { const b = byId.get(sp.base); if (b) { const v = { ...b, id: +id, base: sp.base, rarity: sp.rarity, special: true }; byId.set(v.id, v); allCards.push(v); } }
   SFX.on = SET.sfx;
   if (!API.base) { showLogin('Server noch nicht eingerichtet (js/config.js)'); $('#lgGo').disabled = true; return; }
   if (API.token()) {

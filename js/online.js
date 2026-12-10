@@ -59,7 +59,7 @@ $('#profBody').addEventListener('submit', e => {
 });
 function openPicker() {
   const S = G.S, used = new Set((S.showcase || []).filter(Boolean));
-  const list = G.cards.filter(c => S.col[c.id] > 0).sort((a, b) => b.id - a.id);
+  const list = (G.allCards || G.cards).filter(c => S.col[c.id] > 0).sort((a, b) => b.id - a.id);
   $('#pkGrid').innerHTML = list.length ? list.map(c => `<button class="slotc ${used.has(c.id) ? 'used' : ''}" type="button" data-id="${c.id}" aria-label="${esc(G.cname(c))}">${G.draw(c, 'mini')}</button>`).join('')
     : '<p class="empty-note">Du hast noch keine Karten – öffne erst ein paar Packs.</p>';
   open('#pickSheet');
@@ -248,7 +248,7 @@ function renderSwap() {
   const b = $('#trBody'), P = SWP;
   if (P.mode === 'new') {
     const left = P.limit.max - P.limit.used;
-    const list = G.cards.filter(c => G.S.col[c.id] > 0 && (P.filt === 'all' || c.rarity[0] === P.filt)).sort((a, x) => x.id - a.id);
+    const list = (G.allCards || G.cards).filter(c => G.S.col[c.id] > 0 && (P.filt === 'all' || c.rarity[0] === P.filt)).sort((a, x) => x.id - a.id);
     b.innerHTML = `<p class="hint-s">Wähle die Karte, die du anbietest. ${esc(P.to)} sucht dann eine Karte <b>derselben Seltenheit</b> aus. Heute noch <b>${left}</b> von ${P.limit.max} Tauschen mit ${esc(P.to)}.</p>
       <div class="chips">${FILT.map(([k, l]) => `<button class="chip" type="button" data-f="${k}" aria-pressed="${k === P.filt}">${l}</button>`).join('')}</div>
       ${grid(list, P.pick)}
@@ -258,7 +258,7 @@ function renderSwap() {
   }
   const s = P.s, offered = s.mine ? s.cardSrc : s.cardSrc;
   if (P.mode === 'counter') {
-    const list = G.cards.filter(c => G.S.col[c.id] > 0 && c.rarity === s.rar).sort((a, x) => x.id - a.id);
+    const list = (G.allCards || G.cards).filter(c => G.S.col[c.id] > 0 && c.rarity === s.rar).sort((a, x) => x.id - a.id);
     b.innerHTML = `<div class="sw-offer">${mini(offered)}<div><b>${esc(s.other)}</b> bietet dir<br><span class="muted">${esc(G.cname(card(offered)))} · ${rarLabel(s.rar)}</span></div></div>
       <p class="hint-s">Wähle deine Karte derselben Seltenheit, die du dafür gibst:</p>${grid(list, P.pick)}
       <div class="tr-send"><button class="btn" type="button" id="swNo">Ablehnen</button><button class="btn prime" type="button" id="swGo" ${P.pick ? '' : 'disabled'}>Gegenangebot senden</button></div>`;

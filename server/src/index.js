@@ -20,7 +20,10 @@ const RATES = {
   g10: [['s3', 25], ['s4', 20], ['s5', 19], ['x1', 10], ['x2', 7], ['x3', 19]]
 };
 const GOD_CHANCE = .002;
-const RAR_OF = id => Object.keys(RANGE).find(k => id >= RANGE[k][0] && id <= RANGE[k][1]);
+/* Sonderkarten: eigene Nummer im Spielstand, zählen im Album als ihre Grundkarte. 1093 = 093 als Ultra-Shiny (ab 1.22, zuerst nur Admin) */
+const SPECIAL = { 1093: { base: 93, rar: 'x3' } };
+const BASE_SQL = col => `CASE ${Object.entries(SPECIAL).map(([id, v]) => `WHEN ${col} = ${id} THEN ${v.base}`).join(' ')} ELSE ${col} END`;
+const RAR_OF = id => SPECIAL[id] ? SPECIAL[id].rar : Object.keys(RANGE).find(k => id >= RANGE[k][0] && id <= RANGE[k][1]);
 const SWAPS_PER_DAY = 5;                     // Tausche pro Tag mit derselben Person
 const TIERS = ['Pappe', 'Bronze', 'Silber', 'Titan', 'Gold', 'Roségold', 'Chrom', 'Rainbow', 'Shiny', 'Iced out'];
 const QUARTER = 91.3125 * 864e5;             // 3 Monate
@@ -30,7 +33,7 @@ const on = (u, f) => RELEASED.has(f) || !!u.admin;
 const beta = (u, f) => { if (!on(u, f)) fail(403, 'Diese Funktion ist noch nicht freigegeben'); };
 /* Gewichtung für die Seltenheits-Rangliste (grob: wie selten pro Pack) */
 const RARE_W = { p1: 1, p2: 2, p3: 4, p4: 4, s1: 16, s2: 40, s3: 80, s4: 300, s5: 800, x1: 40, x2: 200, x3: 1000 };
-const RARE_SQL = 'CASE ' + Object.entries(RANGE).map(([k, [a, b]]) => `WHEN c.card BETWEEN ${a} AND ${b} THEN ${RARE_W[k]}`).join(' ') + ' ELSE 0 END';
+const RARE_SQL = 'CASE ' + Object.entries(SPECIAL).map(([id, v]) => `WHEN c.card = ${id} THEN ${RARE_W[v.rar]} `).join('') + Object.entries(RANGE).map(([k, [a, b]]) => `WHEN c.card BETWEEN ${a} AND ${b} THEN ${RARE_W[k]}`).join(' ') + ' ELSE 0 END';
 const berlinDay = (t = Date.now()) => new Date(t).toLocaleDateString('sv-SE', { timeZone: 'Europe/Berlin' });
 
 const SCHEMA = [
@@ -106,7 +109,7 @@ async function checkPw(pw, stored) {
   return d === 0;
 }
 const validName = n => typeof n === 'string' && /^[\p{L}\p{N} _.\-]{2,16}$/u.test(n) && n.trim() === n && !/\s{2}/.test(n);
-const cardOk = id => Number.isInteger(id) && id >= 1 && id <= TOTAL;
+const cardOk = id => Number.isInteger(id) && ((id >= 1 && id <= TOTAL) || !!SPECIAL[id]);
 const parseItems = arr => {
   if (!Array.isArray(arr) || arr.length > 20) fail(400, 'Ungültige Kartenliste');
   const m = new Map();
@@ -125,12 +128,21 @@ function pick(table) {
   return table[table.length - 1][0];
 }
 const cardOf = rar => { const [a, b] = RANGE[rar]; return a + Math.floor(Math.random() * (b - a + 1)); };
-function roll() {
+/* 1.22: Karte 093 nur noch 1 von 10.000 Packs – und dann als Ultra-Shiny (1093). Gewicht innerhalb ◆◆◆◆:
+   P(◆◆◆◆ je Pack) = 10 % (Slot 4) + 40 % (Slot 5) = 0,5 → 0,5 · w / (14 + w) = 1/10.000 → w = 14 · 0,0002 / 0,9998 */
+const W93 = 14 * 0.0002 / 0.9998;
+const cardOf122 = rar => {
+  if (rar !== 'p4') return cardOf(rar);
+  let r = Math.random() * (14 + W93);
+  for (let id = RANGE.p4[0]; id <= RANGE.p4[1]; id++) { if (id === 93) { if ((r -= W93) < 0) return 1093; continue; } if ((r -= 1) < 0) return id; }
+  return RANGE.p4[1];
+};
+function roll(u) {
   const god = Math.random() < GOD_CHANCE;
   const rars = god
     ? [...Array(5)].map(() => pick(RATES.g15)).concat([...Array(4)].map(() => pick(RATES.g69)), [pick(RATES.g10)])
     : [pick(RATES.s13), pick(RATES.s13), pick(RATES.s13), pick(RATES.s4), pick(RATES.s5)];
-  return { god, ids: rars.map(cardOf) };
+  return { god, ids: rars.map(u && on(u, 'c93') ? cardOf122 : cardOf) };
 }
 function tick(u, now) {
   if (u.packs_n >= MAXP) { u.packs_t = now; return; }
@@ -291,7 +303,7 @@ route('POST', '/api/open', async ({ db, u }) => {
 });
 /* Pack ziehen und in die Sammlung legen (u ist bereits um das verbrauchte Pack verringert) */
 async function openPack(db, u, extra = []) {
-  const { god, ids } = roll();
+  const { god, ids } = roll(u);
   const uniq = [...new Set(ids)];
   const have = await all(db, `SELECT card, n FROM col WHERE uid = ? AND card IN (${uniq.map(() => '?').join(',')})`, u.id, ...uniq);
   const owned = new Set(have.filter(r => r.n > 0).map(r => r.card));
@@ -326,7 +338,7 @@ route('GET', '/api/user/:name', async ({ db, u, p }) => {
   const o = await userByName(db, decodeURIComponent(p.name));
   const col = await colOf(db, o.id);
   const sc = JSON.parse(o.showcase || '[]').map(id => (id && col[id] > 0 ? id : null));
-  return { name: o.name, created: o.created, opened: o.opened, god: o.god, own: Object.keys(col).length, total: TOTAL,
+  return { name: o.name, created: o.created, opened: o.opened, god: o.god, own: new Set(Object.keys(col).map(k => (SPECIAL[k] ? SPECIAL[k].base : +k))).size, total: TOTAL,
     showcase: sc, admin: !!o.admin, rel: o.id === u.id ? 'me' : await friendship(db, u.id, o.id), trophies: trophies(o, await statsOf(db, o.id)), clan: on(u, 'clans') ? ((await clanOfUser(db, o.id)) || {}).name || null : null,
     avatar: await avatarOf(db, o.id) };
 });
@@ -544,7 +556,7 @@ route('POST', '/api/avatar', async ({ db, u, body }) => {
 });
 /* Ranglisten: global oder nur Freunde */
 const LB = {
-  cards: { n: 'Karten', sql: `SELECT u.id, u.name, COALESCE(SUM(c.n), 0) AS v, COUNT(c.card) AS sub FROM users u LEFT JOIN col c ON c.uid = u.id AND c.n > 0` },
+  cards: { n: 'Karten', sql: `SELECT u.id, u.name, COALESCE(SUM(c.n), 0) AS v, COUNT(DISTINCT ${BASE_SQL('c.card')}) AS sub FROM users u LEFT JOIN col c ON c.uid = u.id AND c.n > 0` },
   packs: { n: 'Packs', sql: `SELECT u.id, u.name, u.opened AS v, NULL AS sub FROM users u` },
   trades: { n: 'Tausche', sql: `SELECT u.id, u.name, COALESCE(s.trades, 0) AS v, NULL AS sub FROM users u LEFT JOIN stats s ON s.uid = u.id` },
   rare: { n: 'Seltenheit', sql: `SELECT u.id, u.name, COALESCE(SUM(c.n * (${RARE_SQL})), 0) AS v, NULL AS sub FROM users u LEFT JOIN col c ON c.uid = u.id AND c.n > 0` },
@@ -646,7 +658,7 @@ route('POST', '/api/pack/buy', async ({ db, u }) => {
 /* ---------- Aufgaben ---------- */
 async function milestoneValues(db, u) {
   const [st, us, dex, x3] = await Promise.all([statsOf(db, u.id), one(db, 'SELECT sales, donated FROM ustat WHERE uid = ?', u.id),
-    one(db, 'SELECT COUNT(*) AS c FROM col WHERE uid = ? AND n > 0', u.id), one(db, 'SELECT COUNT(*) AS c FROM col WHERE uid = ? AND n > 0 AND card BETWEEN ? AND ?', u.id, RANGE.x3[0], RANGE.x3[1])]);
+    one(db, `SELECT COUNT(DISTINCT ${BASE_SQL('card')}) AS c FROM col WHERE uid = ? AND n > 0`, u.id), one(db, `SELECT COUNT(*) AS c FROM col WHERE uid = ? AND n > 0 AND (card BETWEEN ? AND ? OR card IN (${Object.keys(SPECIAL).filter(k => SPECIAL[k].rar === 'x3').join(',') || 0}))`, u.id, RANGE.x3[0], RANGE.x3[1])]);
   return { opened: u.opened, dex: dex.c, trades: st.trades, sales: us ? us.sales : 0, donated: us ? us.donated : 0, god: u.god, x3: x3.c ? 1 : 0 };
 }
 async function tasksOf(db, u) {
@@ -717,7 +729,7 @@ route('GET', '/api/market', async ({ db, u, url }) => {
   const q = url.searchParams, now = Date.now();
   const where = [`l.status = 'open'`, 'l.ends > ?'], args = [now];
   const rars = (q.get('rar') || '').split(',').filter(r => RANGE[r]);
-  if (rars.length) where.push('(' + rars.map(r => `l.card BETWEEN ${RANGE[r][0]} AND ${RANGE[r][1]}`).join(' OR ') + ')');
+  if (rars.length) where.push('(' + rars.map(r => `l.card BETWEEN ${RANGE[r][0]} AND ${RANGE[r][1]}` + Object.keys(SPECIAL).filter(k => SPECIAL[k].rar === r).map(k => ` OR l.card = ${k}`).join('')).join(' OR ') + ')');
   const ids = (q.get('cards') || '').split(',').map(Number).filter(cardOk).slice(0, 200);
   if (q.has('cards')) where.push(ids.length ? `l.card IN (${ids.join(',')})` : '0');
   if (q.get('missing') === '1') { where.push('l.card NOT IN (SELECT card FROM col WHERE uid = ? AND n > 0)'); args.push(u.id); }
@@ -843,7 +855,7 @@ function clanPacks(c, t = Date.now()) {
 const CT_STEPS = { cards: 100, dex: 16, packs: 60, donated: 40 };
 async function clanTrophies(db, c) {
   const [sum, rank] = await Promise.all([
-    one(db, 'SELECT COALESCE(SUM(n), 0) AS n, COUNT(CASE WHEN n > 0 THEN 1 END) AS dex FROM ccol WHERE cid = ?', c.id),
+    one(db, `SELECT COALESCE(SUM(n), 0) AS n, COUNT(DISTINCT CASE WHEN n > 0 THEN ${BASE_SQL('card')} END) AS dex FROM ccol WHERE cid = ?`, c.id),
     one(db, `SELECT COUNT(*) + 1 AS r FROM clans cl WHERE ${CLAN_RATING} > (SELECT COALESCE(SUM(c.n * (${RARE_SQL})), 0) FROM ccol c WHERE c.cid = ?)`, c.id)]);
   const mk = (k, n, value, step, unit) => { const tier = Math.min(10, Math.floor(value / step)); return { k, n, tier, value, next: tier < 10 ? (tier + 1) * step : null, unit }; };
   const rating = await one(db, `SELECT COALESCE(SUM(c.n * (${RARE_SQL})), 0) AS v FROM ccol c WHERE c.cid = ?`, c.id);
@@ -861,7 +873,7 @@ async function clanView(db, c, viewer) {
   const [members, rating, sum, log] = await Promise.all([
     all(db, `SELECT u.name, u.admin, m.role, m.joined, m.dday, m.dn, (SELECT c FROM wallet w WHERE w.uid = u.id) AS coins FROM cmembers m JOIN users u ON u.id = m.uid WHERE m.cid = ? ORDER BY m.role = 'leader' DESC, m.joined ASC`, c.id),
     one(db, `SELECT COALESCE(SUM(c.n * (${RARE_SQL})), 0) AS v FROM ccol c WHERE c.cid = ?`, c.id),
-    one(db, 'SELECT COALESCE(SUM(n), 0) AS n, COUNT(CASE WHEN n > 0 THEN 1 END) AS dex FROM ccol WHERE cid = ?', c.id),
+    one(db, `SELECT COALESCE(SUM(n), 0) AS n, COUNT(DISTINCT CASE WHEN n > 0 THEN ${BASE_SQL('card')} END) AS dex FROM ccol WHERE cid = ?`, c.id),
     all(db, 'SELECT l.kind, l.data, l.t, u.name FROM clog l LEFT JOIN users u ON u.id = l.uid WHERE l.cid = ? ORDER BY l.id DESC LIMIT 30', c.id)]);
   const day = berlinDay(), av = await avatarsOf(db, (await all(db, 'SELECT uid FROM cmembers WHERE cid = ?', c.id)).map(r => r.uid));
   const leader = members.find(m => m.role === 'leader');
@@ -1018,7 +1030,7 @@ route('POST', '/api/clan/pack', async ({ db, u }) => {
   if (pk.avail < 1) fail(409, pk.nextIn ? 'Gerade kein Clan-Pack bereit' : 'Alle Clan-Packs für heute sind geöffnet');
   const r = await run(db, 'UPDATE clans SET pday = ?, pn = ?, popened = popened + 1 WHERE id = ? AND pday = ? AND pn = ?', pk.day, pk.used + 1, c.id, c.pday, c.pn);
   if (!r.meta.changes) fail(409, 'Jemand aus deinem Clan war schneller – versuch es noch mal');
-  const { god, ids } = roll();
+  const { god, ids } = roll(u);
   const uniq = [...new Set(ids)];
   const have = await all(db, `SELECT card, n FROM ccol WHERE cid = ? AND card IN (${uniq.map(() => '?').join(',')})`, c.id, ...uniq);
   const owned = new Set(have.filter(x => x.n > 0).map(x => x.card));

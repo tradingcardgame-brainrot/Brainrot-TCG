@@ -241,7 +241,7 @@
   function donateSheet() {
     const sh = B.sheet('clDonSheet');
     const mine = D.clan.members.find(m => m.name === G.S.name) || { donatedToday: 0 }, rest = D.donatePerDay - mine.donatedToday;
-    const own = G.cards.filter(c => G.S.col[c.id] > 0).sort((a, b) => (G.S.col[b.id] > 1) - (G.S.col[a.id] > 1) || b.id - a.id);
+    const own = G.allCards.filter(c => G.S.col[c.id] > 0).sort((a, b) => (G.S.col[b.id] > 1) - (G.S.col[a.id] > 1) || b.id - a.id);
     sh.body.innerHTML = `<h3>Karte spenden</h3><p class="hint-s">${rest > 0 ? `Heute noch <b>${rest}</b> Spende${rest > 1 ? 'n' : ''}. Die Karte geht dauerhaft ins Clan-Inventar und zählt für das Clan-Rating.` : 'Du hast heute schon 2 Karten gespendet – morgen wieder.'}</p>
       ${rest > 0 ? `<div class="alb-grid pk-grid">${own.map(c => `<button class="slotc" type="button" data-don="${c.id}" aria-label="${esc(G.cname(c))} spenden">${G.draw(c, 'mini')}<span class="cnt">×${G.S.col[c.id]}</span></button>`).join('') || '<p class="empty-note">Du hast noch keine Karten.</p>'}</div>` : ''}`;
     sh.hidden = false;
@@ -259,12 +259,12 @@
     const sh = B.sheet('clInvSheet');
     sh.body.innerHTML = '<p class="loading">Lädt …</p>'; sh.hidden = false;
     let r; try { r = await API.get(`/api/clans/${cid}/col`); } catch (e) { sh.body.innerHTML = `<p class="empty-note">${esc(e.message)}</p>`; return; }
-    const col = r.col, got = G.cards.filter(c => col[c.id] > 0), total = Object.values(col).reduce((a, n) => a + n, 0);
+    const col = r.col, got = G.cards.filter(c => G.cnt(c, col) > 0), total = Object.values(col).reduce((a, n) => a + n, 0);
     let f = 'own';
     const draw = () => {
-      const list = G.cards.filter(c => f === 'all' || (f === 'own' ? col[c.id] > 0 : !(col[c.id] > 0)));
-      sh.body.querySelector('#ciGrid').innerHTML = list.map(c => col[c.id] > 0
-        ? `<button class="slotc" type="button" data-card="${c.id}">${G.draw(c, 'mini')}${col[c.id] > 1 ? `<span class="cnt">×${col[c.id]}</span>` : ''}</button>`
+      const list = G.cards.filter(c => f === 'all' || (f === 'own' ? G.cnt(c, col) > 0 : !(G.cnt(c, col) > 0)));
+      sh.body.querySelector('#ciGrid').innerHTML = list.map(c => G.cnt(c, col) > 0
+        ? `<button class="slotc" type="button" data-card="${G.face(c, col).id}">${G.draw(G.face(c, col), 'mini')}${G.cnt(c, col) > 1 ? `<span class="cnt">×${G.cnt(c, col)}</span>` : ''}</button>`
         : `<div class="slotc"><div class="miss"><span class="q">?</span><span class="mn">${T.pad(c.id)}</span><span class="mr">${B.sym(c.rarity)}</span></div></div>`).join('') || '<p class="empty-note">Noch leer.</p>';
     };
     sh.body.innerHTML = `<div class="rk-head"><h2>Clan-Inventar</h2></div><p class="hint-s">${esc(name)} · ${fmtN(total)} Karten · ${got.length} von ${G.cards.length} verschieden</p>

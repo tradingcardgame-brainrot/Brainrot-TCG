@@ -124,7 +124,7 @@
 
   function artHTML(c, d, img, fx) {
     const has = img.art || img.cut || img.bg;
-    if (!has) return `${d === 'rainbow' ? '<div class="rbg"></div>' : ''}<div class="ph">${ti(c.type)}<span>Artwork ${pad(c.id)}</span></div>`;
+    if (!has) return `${d === 'rainbow' ? '<div class="rbg"></div>' : ''}<div class="ph">${ti(c.type)}<span>Artwork ${pad(c.base || c.id)}</span></div>`;
     let h = '';
     const tn = tintOf(fx), flt = tn ? tn.T.f(tn.a) : '';
     if (d === 'gold') {
@@ -155,13 +155,13 @@
     const atks = atkList.map(a => a
       ? `<div class="atk"><span class="cost">${(a.cost && a.cost.length ? a.cost : [c.type]).map(x => ti(x)).join('')}</span><span class="an fit">${esc(a.name)}</span><span class="ad">${esc(a.dmg)}</span></div>`
       : `<div class="atk empty"><span class="cost">${ti(c.type)}</span><span class="an">Attacke</span><span class="ad">–</span></div>`).join('');
-    const strip = L === 'win' ? `<div class="strip fit">${c.flavor ? esc(c.flavor) : `Nr. ${pad(c.id)} · ${t.n}-Typ · ${DNAME[d]}`}</div>` : '';
+    const strip = L === 'win' ? `<div class="strip fit">${c.flavor ? esc(c.flavor) : `Nr. ${pad(c.base || c.id)} · ${t.n}-Typ · ${DNAME[d]}`}</div>` : '';
     const ui = `<div class="top">${L === 'ex' ? '<span class="chrome t" style="top:auto;bottom:0"></span>' : ''}
         <div class="hd"><span class="nm fit" style="--fk:${nmk}">${nm}</span>${EXD.has(d) ? '<span class="exb">EX</span>' : ''}<span class="hp"><small>KP</small>${hp}</span>${ti(c.type, 'big')}</div>
         <div class="sub fit">${STAGE[c.stage] || 'Basis'} · ${t.n}</div></div>
       ${L === 'win' ? art + strip : ''}
       <div class="bot">${L === 'ex' ? '<span class="chrome t"></span>' : ''}<div class="atks">${atks}</div>
-        <div class="ft">${rsym(c.rarity)}<span class="il fit">Illustr. ${c.illustrator ? esc(c.illustrator) : '–'}</span><span class="no">G1 · ${pad(c.id)}/162</span></div></div>`;
+        <div class="ft">${rsym(c.rarity)}<span class="il fit">Illustr. ${c.illustrator ? esc(c.illustrator) : '–'}</span><span class="no">G1 · ${pad(c.base || c.id)}/162</span></div></div>`;
     const spark = d === 'gold' ? sparks(c.id, 12) : d === 'fullex' ? sparks(c.id, 14) : d === 'shiny2' ? sparks(c.id, 20) : d === 'shiny3' ? sparks(c.id, 28) : '';
     return `<div class="card d-${d} L-${L} ${opt.cls || ''}" data-id="${c.id}" style="--a:${t.a};--b:${t.b};--foil:${fx.foil};--gl:${fx.glitter};--par:${fx.depth}">
       ${d === 'shiny3' || d === 'gold' ? orbs(c.id) : ''}

@@ -41,7 +41,7 @@
     if (F.miss) p.set('missing', '1');
     if (F.q) {
       const q = F.q.toLowerCase(), num = parseInt(q.replace(/^#/, ''), 10);
-      const ids = G.cards.filter(c => (c.name || '').toLowerCase().includes(q) || (num && c.id === num)).map(c => c.id).slice(0, 200);
+      const ids = G.allCards.filter(c => (c.name || '').toLowerCase().includes(q) || (num && (c.base || c.id) === num)).map(c => c.id).slice(0, 200);
       p.set('cards', ids.join(','));
     }
     $('#mkRow').classList.add('loading');
@@ -113,7 +113,7 @@
     const acts = l.mine ? `<p class="mk-own">Das ist dein Angebot${l.offers ? ` · ${l.offers} Gebot${l.offers > 1 ? 'e' : ''} – unter „Meine“ annehmen oder ablehnen` : ''}</p>`
       : `<div class="mk-btns"><button class="cta mk-buy ${isArmed ? 'armed' : ''}" type="button" id="mkBuy">${isArmed ? 'Sicher? ' : 'Direkt kaufen · '}${B.amount(l.price)}</button>
          ${l.my ? `<button class="btn" type="button" id="mkOfferCancel">Dein Gebot ${B.amount(l.my)} zurückziehen</button>` : l.price > 1 ? '<button class="btn" type="button" id="mkOffer">Angebot machen</button>' : ''}</div>`;
-    $('#mkInfo').innerHTML = `<div class="mk-name"><h3>${esc(cname(l.card))}</h3><span>Nr. ${T.pad(l.card)} · ${rarTxt(l.card)}</span></div>
+    $('#mkInfo').innerHTML = `<div class="mk-name"><h3>${esc(cname(l.card))}</h3><span>Nr. ${T.pad(B.cardOf(l.card).base || l.card)} · ${rarTxt(l.card)}</span></div>
       <div class="mk-stats">
         <div><small>Preis</small><b>${B.amount(l.price)}</b></div>
         <div><small>Endet in</small><b>${left(ends)}</b></div>
@@ -171,7 +171,7 @@
     const sh = B.sheet('mkSellSheet');
     sh.hidden = false;
     if (preset) { sellForm(preset); return; }
-    const own = G.cards.filter(c => G.S.col[c.id] > 0);
+    const own = G.allCards.filter(c => G.S.col[c.id] > 0);
     const list = (sellF === 'dupe' ? own.filter(c => G.S.col[c.id] > 1) : own).sort((a, b) => b.id - a.id);
     sh.body.innerHTML = `<h3>Karte verkaufen</h3>
       <div class="seg sm"><button type="button" data-sf="dupe" aria-selected="${sellF === 'dupe'}">Doppelte</button><button type="button" data-sf="all" aria-selected="${sellF === 'all'}">Alle</button></div>
@@ -187,7 +187,7 @@
     const n = G.S.col[id] || 0;
     sh.body.innerHTML = `<h3>Karte verkaufen</h3>
       <div class="mk-sellc">${draw(id, '')}</div>
-      <div class="mk-name c"><h3>${esc(cname(id))}</h3><span>Nr. ${T.pad(id)} · ${rarTxt(id)} · du hast ${n}×</span></div>
+      <div class="mk-name c"><h3>${esc(cname(id))}</h3><span>Nr. ${T.pad(B.cardOf(id).base || id)} · ${rarTxt(id)} · du hast ${n}×</span></div>
       <p class="mk-ref" id="slRef"></p>
       <label class="fldl" for="slPrice">Preis (Freakcoins)</label>
       <div class="mk-price"><span>${B.coin()}</span><input class="inp" id="slPrice" type="number" inputmode="numeric" min="1" max="10000000" step="1" placeholder="z. B. 500"></div>

@@ -202,7 +202,7 @@
     crop = null; renderAvPick(); sh.hidden = false;
   }
   function renderAvPick() {
-    const list = G.cards.filter(c => G.S.col[c.id] > 0 && artOf(c.id)).sort((a, b) => b.id - a.id);
+    const list = G.allCards.filter(c => G.S.col[c.id] > 0 && artOf(c.id)).sort((a, b) => b.id - a.id);
     $('#avBody').innerHTML = `<p class="hint-s">Wähle das Artwork einer deiner Karten. Danach kannst du den Ausschnitt verschieben und zoomen.</p>
       ${AV[G.S.name] ? '<div class="pk-acts"><button class="btn" type="button" id="avDel">Profilbild entfernen</button></div>' : ''}
       <div class="alb-grid pk-grid" id="avGrid">${list.length ? list.map(c => `<button class="slotc" type="button" data-pick="${c.id}" aria-label="${esc(G.cname(c))}">${G.draw(c, 'mini')}</button>`).join('')
