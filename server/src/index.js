@@ -302,25 +302,33 @@ route('POST', '/api/open', async ({ db, u }) => {
 });
 /* Pack ziehen und in die Sammlung legen (u ist bereits um das verbrauchte Pack verringert) */
 async function openPack(db, u, extra = []) {
-  const { god, ids } = roll(u);
-  const uniq = [...new Set(ids)];
-  const have = await all(db, `SELECT card, n FROM col WHERE uid = ? AND card IN (${uniq.map(() => '?').join(',')})`, u.id, ...uniq);
+  const r = await openPacks(db, u, 1, extra);
+  const { god, pulls } = r.packs[0]; delete r.packs;
+  return { god, pulls, ...r };
+}
+/* n Packs auf einmal ziehen – alles in einem Datenbank-Schritt (entweder alle oder keins) */
+async function openPacks(db, u, n, extra = []) {
+  const rolls = [...Array(n)].map(() => roll(u));
+  const have = await all(db, 'SELECT card, n FROM col WHERE uid = ?', u.id);
   const owned = new Set(have.filter(r => r.n > 0).map(r => r.card));
-  const pulls = ids.map(id => { const isNew = !owned.has(id); owned.add(id); return { id, isNew }; });
-  u.opened++; if (god) u.god++;
+  const packs = rolls.map(({ god, ids }) => ({ god, pulls: ids.map(id => { const isNew = !owned.has(id); owned.add(id); return { id, isNew }; }) }));
+  const ids = rolls.flatMap(r => r.ids), cnt = new Map();
+  ids.forEach(id => cnt.set(id, (cnt.get(id) || 0) + 1));
+  u.opened += n; u.god += rolls.filter(r => r.god).length;
+  const now = Date.now();
   await db.batch([
     ...extra,
     db.prepare('UPDATE users SET packs_n = ?, packs_t = ?, bonus = ?, opened = ?, god = ? WHERE id = ?').bind(u.packs_n, u.packs_t, u.bonus, u.opened, u.god, u.id),
-    ...ids.map(id => db.prepare('INSERT INTO col (uid, card, n) VALUES (?, ?, 1) ON CONFLICT (uid, card) DO UPDATE SET n = n + 1').bind(u.id, id)),
-    ...uniq.map(id => db.prepare('INSERT OR IGNORE INTO firstpull (uid, card, t) VALUES (?, ?, ?)').bind(u.id, id, Date.now()))
+    ...[...cnt].map(([id, k]) => db.prepare('INSERT INTO col (uid, card, n) VALUES (?, ?, ?) ON CONFLICT (uid, card) DO UPDATE SET n = n + excluded.n').bind(u.id, id, k)),
+    ...[...cnt.keys()].map(id => db.prepare('INSERT OR IGNORE INTO firstpull (uid, card, t) VALUES (?, ?, ?)').bind(u.id, id, now))
   ]);
   await statsOf(db, u.id);
   await run(db, 'UPDATE stats SET pulled = pulled + ? WHERE uid = ?', ids.length, u.id);
-  const out = { god, pulls, me: meOf(u) };
+  const out = { packs, me: meOf(u) };
   if (on(u, 'coins')) { // ab 1.20: +50 Freakcoins je Pack, Tagesaufgabe, Clan-Wochenaufgabe
     await ensureWallet(db, u.id);
-    await db.batch([credit(db, u.id, COIN_PER_PACK), bumpTask(db, u.id, 'pack', 1), ...await clanBump(db, u.id, 'mpacks', 1)]);
-    out.coins = await coinsOf(db, u); out.earned = COIN_PER_PACK;
+    await db.batch([credit(db, u.id, COIN_PER_PACK * n), bumpTask(db, u.id, 'pack', n), ...await clanBump(db, u.id, 'mpacks', n)]);
+    out.coins = await coinsOf(db, u); out.earned = COIN_PER_PACK * n;
   }
   return out;
 }
@@ -594,7 +602,7 @@ route('GET', '/api/leaderboard', async ({ db, u, url }) => {
 });
 
 /* ---------- Ab hier: Version 1.20 (erst nur Admin) – Freakcoins, Aufgaben, Markt, Clans ---------- */
-const COIN_START = 500, COIN_PER_PACK = 50, PACK_PRICE = 500, CLAN_PRICE = 5000, CLAN_MAX = 20, DONATE_PER_DAY = 2, CLAN_PACKS = 12;
+const COIN_START = 500, COIN_PER_PACK = 50, PACK_PRICE = 500, PACK10_PRICE = 4500, CLAN_PRICE = 5000, CLAN_MAX = 20, DONATE_PER_DAY = 2, CLAN_PACKS = 12;
 const FEE = 0.05, MAX_LISTINGS = 10, MAX_PRICE = 10000000, DURATIONS = [12, 24, 48, 72, 168];
 /* Tagesaufgaben – zusammen 1.000 Freakcoins pro Tag */
 const DAILY = [
@@ -650,7 +658,7 @@ async function pay(db, u, n, stmts, what = 'Nicht genug Freakcoins') {
 const ustat = (db, uid, col, n = 1) => db.prepare(`INSERT INTO ustat (uid, ${col}) VALUES (?, ?) ON CONFLICT (uid) DO UPDATE SET ${col} = ${col} + excluded.${col}`).bind(uid, n);
 const bumpTask = (db, uid, ev, n = 1) => db.prepare('INSERT INTO taskp (uid, day, k, n) VALUES (?, ?, ?, ?) ON CONFLICT (uid, day, k) DO UPDATE SET n = n + excluded.n').bind(uid, berlinDay(), ev, n);
 
-route('GET', '/api/wallet', async ({ db, u }) => { beta(u, 'coins'); await ensureWallet(db, u.id); return { coins: await coinsOf(db, u), packPrice: PACK_PRICE }; });
+route('GET', '/api/wallet', async ({ db, u }) => { beta(u, 'coins'); await ensureWallet(db, u.id); return { coins: await coinsOf(db, u), packPrice: PACK_PRICE, pack10Price: PACK10_PRICE }; });
 route('POST', '/api/pack/buy', async ({ db, u }) => {
   beta(u, 'coins');
   tick(u, Date.now());
@@ -660,6 +668,19 @@ route('POST', '/api/pack/buy', async ({ db, u }) => {
   extra.push(ustat(db, u.id, 'bought'));
   try { return { ...(await openPack(db, u, extra)), paid: PACK_PRICE }; }
   catch (e) { if (lowCoins(e)) fail(409, `Ein Pack kostet ${PACK_PRICE} Freakcoins`); throw e; }
+});
+
+/* 10 Packs auf einmal für 4.500 (seit 10.12.2026 für alle) */
+route('POST', '/api/pack/buy10', async ({ db, u }) => {
+  beta(u, 'coins');
+  tick(u, Date.now());
+  if (!(u.admin && u.test) && (u.packs_n > 0 || u.bonus > 0)) fail(409, 'Öffne zuerst deine kostenlosen Packs');
+  const what = `10 Packs kosten ${PACK10_PRICE.toLocaleString('de-DE')} Freakcoins`;
+  await needCoins(db, u, PACK10_PRICE, what);
+  const extra = u.admin ? [] : [debit(db, u.id, PACK10_PRICE)];
+  extra.push(ustat(db, u.id, 'bought', 10));
+  try { return { ...(await openPacks(db, u, 10, extra)), paid: PACK10_PRICE }; }
+  catch (e) { if (lowCoins(e)) fail(409, what); throw e; }
 });
 
 /* ---------- Aufgaben ---------- */
@@ -1110,7 +1131,7 @@ function gInfo(r, now = Date.now()) {
 async function gradedOf(db, u) {
   const now = Date.now();
   await run(db, `UPDATE graded SET status = 'done' WHERE uid = ? AND status = 'grading' AND ready <= ?`, u.id, now);
-  return (await all(db, 'SELECT * FROM graded WHERE uid = ? ORDER BY id DESC LIMIT 300', u.id)).map(r => gInfo(r, now));
+  return (await all(db, 'SELECT * FROM graded WHERE uid = ? ORDER BY id DESC LIMIT 1000', u.id)).map(r => gInfo(r, now));
 }
 route('GET', '/api/grading', async ({ db, u }) => {
   beta(u, 'grading');
@@ -1132,8 +1153,52 @@ route('POST', '/api/grading', async ({ db, u, body }) => {
 });
 route('POST', '/api/grading/seen', async ({ db, u, body }) => {
   beta(u, 'grading');
+  if (Array.isArray(body.ids)) { const ids = body.ids.filter(Number.isInteger).slice(0, 1000); if (ids.length) await run(db, `UPDATE graded SET seen = 1 WHERE uid = ? AND ready <= ? AND id IN (${ids.join(',')})`, u.id, Date.now()); return { ok: true }; }
   await run(db, `UPDATE graded SET seen = 1 WHERE uid = ? AND id = ? AND ready <= ?`, u.id, body.id, Date.now());
   return { ok: true };
+});
+/* Massen-Grading (erst nur Admin): alle Doppelten, alle Karten oder alle einer Seltenheit – 10 % Rabatt auf die Summe */
+const MASS_OFF = 0.9, MASS_MAX = 500;
+async function massPlan(db, u, body) {
+  const mode = body.mode, rar = body.rar, dupes = !!body.dupes;
+  if (!['dupes', 'all', 'rar'].includes(mode)) fail(400, 'Ungültige Auswahl');
+  if (mode === 'rar' && !GRADE_PRICE[rar]) fail(400, 'Ungültige Seltenheit');
+  const rows = await all(db, 'SELECT card, n FROM col WHERE uid = ? AND n > 0', u.id);
+  const items = [];
+  for (const { card, n } of rows) {
+    if (!cardOk(card)) continue;
+    const r = RAR_OF(card);
+    if (mode === 'rar' && r !== rar) continue;
+    const k = mode === 'dupes' || (mode === 'rar' && dupes) ? n - 1 : n;
+    if (k > 0) items.push({ card, k, unit: Math.round((GRADE_PRICE[r] || 10000) * MASS_OFF) });
+  }
+  const n = items.reduce((a, x) => a + x.k, 0), price = items.reduce((a, x) => a + x.k * x.unit, 0);
+  const full = items.reduce((a, x) => a + x.k * (GRADE_PRICE[RAR_OF(x.card)] || 10000), 0);
+  return { items, n, price, full, gone: items.filter(x => rows.find(r => r.card === x.card).n === x.k).length };
+}
+route('POST', '/api/grading/mass', async ({ db, u, body }) => {
+  beta(u, 'mgrade'); beta(u, 'grading');
+  const plan = await massPlan(db, u, body);
+  const info = { n: plan.n, price: plan.price, full: plan.full, gone: plan.gone, max: MASS_MAX };
+  if (body.preview) return info;
+  if (!plan.n) fail(409, 'Keine passenden Karten');
+  if (plan.n > MASS_MAX) fail(409, `Höchstens ${MASS_MAX} Karten auf einmal`);
+  if (Number.isInteger(body.expect) && body.expect !== plan.price) fail(409, 'Deine Sammlung hat sich gerade geändert – bitte noch mal prüfen');
+  const now = Date.now();
+  const fps = new Map((await all(db, 'SELECT card, t FROM firstpull WHERE uid = ?', u.id)).map(r => [r.card, r.t]));
+  const yearOf = t => +new Date(t).toLocaleDateString('sv-SE', { timeZone: 'Europe/Berlin' }).slice(0, 4);
+  const stmts = [];
+  // Karten abziehen: n darf nie unter 0 fallen (CHECK) → sonst scheitert alles
+  for (let i = 0; i < plan.items.length; i += 30) {
+    const ch = plan.items.slice(i, i + 30);
+    stmts.push(db.prepare(`UPDATE col SET n = n - CASE card ${ch.map(x => `WHEN ${x.card | 0} THEN ${x.k | 0}`).join(' ')} END WHERE uid = ? AND card IN (${ch.map(x => x.card | 0).join(',')})`).bind(u.id));
+  }
+  // Hüllen anlegen (alle Werte sind vom Server erzeugte ganze Zahlen)
+  const vals = plan.items.flatMap(x => [...Array(x.k)].map(() =>
+    `(${u.id | 0}, ${x.card | 0}, ${rollGrade()}, ${Math.floor(Math.random() * 2147483647)}, ${yearOf(fps.get(x.card) || u.created)}, ${now}, ${now + GRADE_MS}, ${u.admin ? 0 : x.unit})`));
+  for (let i = 0; i < vals.length; i += 200) stmts.push(db.prepare(`INSERT INTO graded (uid, card, grade, seed, year, t, ready, price) VALUES ${vals.slice(i, i + 200).join(',')}`));
+  await pay(db, u, plan.price, stmts, `Dieses Massen-Grading kostet ${plan.price.toLocaleString('de-DE')} Freakcoins`);
+  return { ok: true, ...info, list: await gradedOf(db, u), coins: await coinsOf(db, u), col: await colOf(db, u.id), now: Date.now() };
 });
 async function listGraded(db, u, body) {
   beta(u, 'grading');

@@ -461,3 +461,16 @@ textarea{width:100%;margin-top:10px;border-radius:12px;border:0;background:rgba(
 .swapfx-info .rbt{color:transparent;background:var(--rb);-webkit-background-clip:text;background-clip:text}
 .swapfx-info .rl{color:var(--mut)}
 .swapfx-info .btn{margin-top:10px;min-width:180px}
+
+/* ---------- 10 Packs auf einmal (seit 10.12.2026) ---------- */
+.mpk{display:grid;grid-template-columns:repeat(5,auto);gap:5vw 2vw;justify-content:center;align-content:center;cursor:pointer;margin-top:-6vh}
+.mpk .pack{--pw:min(16vw,104px,calc(19svh * .6));rotate:calc(var(--r,0) * 1deg);translate:0 calc(var(--y,0) * 1px);animation:bob 3.2s ease-in-out infinite;animation-delay:var(--d,0s)}
+.mpk .pack .p-rot{filter:drop-shadow(0 2.5cqw 5cqw rgba(0,0,0,.55))}
+.mpk .pack.torn{animation:none}
+.mpk .pack.godp{filter:drop-shadow(0 0 4px #ffe08a) drop-shadow(0 0 14px rgba(255,190,70,.85))}
+.mpk .pack.godp.torn .p-body::before{background:radial-gradient(closest-side,#fff,rgba(255,215,110,.95) 35%,transparent)}
+.mpk .pack.out{animation:packout .65s cubic-bezier(.5,0,.8,.4) forwards}
+.op.multi .op-count{font-size:16px}
+.op.multi .op-stage{z-index:1}
+.sum.multi{grid-template-columns:repeat(5,minmax(0,1fr));gap:12px 7px;align-content:start;align-self:start;margin-top:calc(60px + env(safe-area-inset-top));padding:10px 0 16px;max-height:calc(100svh - 210px - env(safe-area-inset-top) - env(safe-area-inset-bottom))}
+.sum.multi .si .newb{font-size:9px;top:-7px;padding:2px 6px}

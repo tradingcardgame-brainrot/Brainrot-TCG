@@ -113,15 +113,107 @@
   function renderGr() {
     const el = $('#grView'); if (!el || el.hidden) return;
     const pend = LIST.filter(g => g.status === 'grading'), done = LIST.filter(g => g.status !== 'grading');
-    el.innerHTML = `<div class="gr-head"><h2>Gradings</h2><p>Karte im Album antippen → „Graden“. Nach ${PR ? PR.minutes : 3} Minuten kommt sie mit Note in einer Hülle zurück.</p></div>
+    el.innerHTML = `<div class="gr-head"><h2>Gradings</h2><p>Karte im Album antippen → „Graden“. Nach ${PR ? PR.minutes : 3} Minuten kommt sie mit Note in einer Hülle zurück.</p>${G.S.admin && PR ? `<button class="btn wide gr-mass" type="button" id="grMass">Massen-Grading <small>−10 %</small></button>` : ''}</div>
       ${pend.length ? '<div class="sec-h"><h3>Im Grading</h3></div>' + pend.map(g => `<div class="gr-pend"><span class="gr-pc">${G.draw(B.cardOf(g.card), 'mini')}</span>
         <div><b>${esc(G.cname(B.cardOf(g.card)))}</b><small>wird gerade geprüft …</small><span class="gr-bar"><i style="width:${Math.max(2, 100 - (g.ready - now()) / ((PR ? PR.minutes : 3) * 600))}%"></i></span></div>
         <span class="gr-left" data-left="${g.id}">${left(g.ready - now())}</span></div>`).join('') : ''}
-      <div class="sec-h"><h3>Sammlung</h3><span>${done.length}</span></div>
-      ${done.length ? `<div class="gr-grid">${done.map(g => `<button class="gr-item" type="button" data-slab="${g.id}">${slab(g, 'mini')}${g.status === 'listed' ? '<span class="gr-tag">auf dem Markt</span>' : !g.seen ? '<span class="gr-tag new">NEU</span>' : ''}</button>`).join('')}</div>`
+      <div class="sec-h"><h3>Sammlung</h3><span>${groups(done).length} Karten · ${done.length} Hüllen</span></div>
+      ${done.length ? `<div class="gr-grid">${groups(done).map(({ best, list }) => `<button class="gr-item" type="button" data-gcard="${best.card}">${slab(best, 'mini')}${list.some(g => !g.seen) ? '<span class="gr-tag new">NEU</span>' : best.status === 'listed' ? '<span class="gr-tag">auf dem Markt</span>' : ''}${list.length > 1 ? `<span class="gr-cnt">×${list.length}</span>` : ''}</button>`).join('')}</div>`
         : '<p class="empty-note">Noch keine gegradeten Karten.</p>'}`;
   }
-  $('#grView').addEventListener('click', e => { const b = e.target.closest('[data-slab]'); if (b) openSlab('g' + b.dataset.slab); });
+  $('#grView').addEventListener('click', e => {
+    if (e.target.closest('#grMass')) { SFX.play('tap'); massSheet(); return; }
+    const gc = e.target.closest('[data-gcard]'); if (gc) { SFX.play('tap'); openGroup(+gc.dataset.gcard); return; }
+    const b = e.target.closest('[data-slab]'); if (b) openSlab('g' + b.dataset.slab);
+  });
+  /* gegradete Karten je Karte zusammenfassen – Reihenfolge wie im Album, die beste Note vorne */
+  const byGrade = (a, b) => b.grade - a.grade || (a.status === 'done' ? 0 : 1) - (b.status === 'done' ? 0 : 1) || b.id - a.id;
+  function groups(done) {
+    const m = new Map();
+    done.forEach(g => { if (!m.has(g.card)) m.set(g.card, []); m.get(g.card).push(g); });
+    return [...m].map(([card, list]) => { list.sort(byGrade); return { card, list, best: list[0], c: B.cardOf(card) }; })
+      .sort((a, b) => ((a.c && (a.c.base || a.c.id)) || a.card) - ((b.c && (b.c.base || b.c.id)) || b.card) || a.card - b.card);
+  }
+  /* Karte antippen: beste Hülle groß, Note auswählen, alle anderen Hüllen dieser Karte sehen */
+  function openGroup(card, selId) {
+    const list = LIST.filter(g => g.card === card && g.status !== 'grading').sort(byGrade); if (!list.length) return;
+    let sel = list.find(g => g.id === selId) || list[0];
+    const sh = B.sheet('slabSheet'), c = B.cardOf(card);
+    const grades = [...new Set(list.map(g => g.grade))];
+    const gl = gr => gr === 11 ? 'AWL' : gr;
+    function render() {
+      sh.body.innerHTML = `<div class="sl-stage">${slab(sel, 'big')}</div>
+        <h3 class="sl-title">${esc(G.cname(c))}</h3><p class="sl-sub">${sel.grade === 11 ? '<b class="awl-t">ALL WHITE LABEL</b> · perfekte 10' : `Note ${sel.grade} · ${WORD[sel.grade]}`} · gezogen ${sel.year}</p>
+        ${list.length > 1 ? `<div class="gr-pick"><span class="gr-pl">Note</span>${grades.map(gr => { const n = list.filter(g => g.grade === gr).length; return `<button type="button" class="gr-gch${gr === 11 ? ' awl' : ''}" data-grade="${gr}" aria-pressed="${sel.grade === gr}">${gl(gr)}${n > 1 ? `<small>×${n}</small>` : ''}</button>`; }).join('')}</div>
+          <div class="gr-strip">${list.map(g => `<button type="button" class="gr-si" data-pick="${g.id}" aria-pressed="${g.id === sel.id}">${slab(g, 'mini')}<span>${gl(g.grade)}${g.status === 'listed' ? ' · Markt' : ''}</span></button>`).join('')}</div>` : ''}
+        ${sel.status === 'done' ? `<div class="sl-acts"><button class="btn" type="button" id="slVit">In die Vitrine</button><button class="btn prime" type="button" id="slSell">Auf den Markt</button></div>` : sel.status === 'listed' ? '<p class="hint-s">Diese Hülle steht gerade auf dem Markt.</p>' : ''}`;
+      const el = sh.body.querySelector('.sl-stage .slab'); T.tilt(el, { idle: true, strength: .7 });
+      if ($('#slVit')) $('#slVit').onclick = () => vitSlot(sel);
+      if ($('#slSell')) $('#slSell').onclick = () => sellForm(sel);
+      const cur = sh.body.querySelector('.gr-si[aria-pressed="true"]'); if (cur) cur.scrollIntoView({ block: 'nearest', inline: 'center' });
+    }
+    sh.body.onclick = e => {
+      const gb = e.target.closest('[data-grade]'), pk = e.target.closest('[data-pick]');
+      if (gb) { const gr = +gb.dataset.grade; if (sel.grade !== gr) { sel = list.find(g => g.grade === gr); SFX.play('tap'); render(); } }
+      else if (pk) { const g = list.find(x => x.id === +pk.dataset.pick); if (g && g !== sel) { sel = g; SFX.play('tap'); render(); } }
+    };
+    sh.hidden = false; render();
+  }
+
+  /* ---------- Massen-Grading (erst nur Admin): alle Doppelten / alle Karten / eine Seltenheit, 10 % Rabatt ---------- */
+  const MASS_OFF = 0.9;
+  function massSheet() {
+    const sh = B.sheet('grMassSheet', '');
+    let mode = 'dupes', rar = null, dupes = false, arm = 0;
+    const RARS = Object.keys(PR.prices);
+    const own = () => Object.entries(G.S.col).map(([id, n]) => ({ c: B.cardOf(+id), n })).filter(x => x.c && x.n > 0);
+    const rarCnt = r => own().filter(x => x.c.rarity === r).reduce((a, x) => a + x.n, 0);
+    function calc() {
+      let n = 0, full = 0, price = 0, gone = 0;
+      own().forEach(({ c, n: have }) => {
+        if (mode === 'rar' && c.rarity !== rar) return;
+        const k = mode === 'dupes' || (mode === 'rar' && dupes) ? have - 1 : have; if (k <= 0) return;
+        const p = PR.prices[c.rarity] || 10000;
+        n += k; full += k * p; price += k * Math.round(p * MASS_OFF); if (k === have) gone++;
+      });
+      return { n, full, price, gone };
+    }
+    function render() {
+      if (mode === 'rar' && !rar) rar = RARS.find(r => rarCnt(r) > 0) || null;
+      const x = calc(), armed = Date.now() - arm < 4000;
+      sh.body.innerHTML = `<h3>Massen-Grading</h3>
+        <p class="gr-mp">Viele Karten auf einmal einschicken – <b>10 % günstiger</b> als einzeln.</p>
+        <div class="seg gr-mseg">${[['dupes', 'Alle Doppelten'], ['rar', 'Seltenheit'], ['all', 'Alle Karten']].map(([m, t]) => `<button type="button" data-m="${m}" aria-selected="${mode === m}">${t}</button>`).join('')}</div>
+        ${mode === 'rar' ? `<div class="gr-rars">${RARS.filter(r => rarCnt(r) > 0).map(r => `<button type="button" data-r="${r}" aria-pressed="${r === rar}"><span>${B.sym(r)}</span><small>${rarCnt(r)}×</small></button>`).join('') || '<p class="empty-note">Keine Karten.</p>'}</div>
+          <label class="row gr-dup"><span>Nur Doppelte<small>Von jeder Karte bleibt eine im Album</small></span><input type="checkbox" class="tgl" id="grDup"${dupes ? ' checked' : ''}></label>` : ''}
+        <div class="gr-mtot"><div><b>${fmtN(x.n)}</b><small>Karte${x.n === 1 ? '' : 'n'}</small></div>
+          <div class="gr-mprice">${x.full ? `<s>${fmtN(x.full)}</s>` : ''}<span>${B.amount(x.price)}</span></div></div>
+        ${x.gone ? `<div class="mk-warn"><b>${x.gone} Karte${x.gone === 1 ? '' : 'n'} fehlen danach im Album</b> – davon hast du nur die, die eingeschickt werden.</div>` : ''}
+        ${x.n > 500 ? '<div class="mk-warn">Höchstens 500 Karten auf einmal.</div>' : ''}
+        <p class="gr-mnote">Alle sind ${PR.minutes} Minuten weg und kommen dann einzeln benotet in Hüllen zurück.</p>
+        <p class="err" id="grMErr"></p>
+        <button class="btn wide prime${armed ? ' armed' : ''}" type="button" id="grMGo"${!x.n || x.n > 500 ? ' disabled' : ''}>${armed ? `Sicher? ${fmtN(x.n)} Karten für ${fmtN(x.price)} einschicken` : x.n ? `${fmtN(x.n)} Karte${x.n === 1 ? '' : 'n'} einschicken` : 'Keine passenden Karten'}</button>`;
+    }
+    sh.body.onclick = async e => {
+      const m = e.target.closest('[data-m]'), r = e.target.closest('[data-r]');
+      if (m) { mode = m.dataset.m; arm = 0; SFX.play('tap'); render(); return; }
+      if (r) { rar = r.dataset.r; arm = 0; SFX.play('tap'); render(); return; }
+      if (!e.target.closest('#grMGo')) return;
+      const x = calc();
+      if (!x.n) return;
+      if (!B.canPay(x.price)) { $('#grMErr').textContent = 'Nicht genug Freakcoins'; return; }
+      if (Date.now() - arm > 4000) { arm = Date.now(); SFX.play('tap'); render(); return; }
+      arm = 0;
+      const res = await B.act($('#grMGo'), () => API.post('/api/grading/mass', { mode, rar, dupes, expect: x.price }));
+      if (res) {
+        G.S.col = res.col; B.setCoins(res.coins); LIST = res.list; skew = Date.now() - res.now; LIST.forEach(g => { GC[g.id] = g; });
+        sh.hidden = true; G.toast(`${fmtN(res.n)} Karten eingeschickt – fertig in ${PR.minutes} Minuten`); SFX.play('whoosh');
+        G.renderAlbum && G.renderAlbum(); renderGr(); badge();
+      }
+    };
+    sh.body.onchange = e => { if (e.target.id === 'grDup') { dupes = e.target.checked; arm = 0; render(); } };
+    render(); sh.hidden = false;
+  }
   const origView = G.onView;
   G.onView = v => { origView && origView(v); };
   document.querySelector('.tabs').addEventListener('click', e => { const b = e.target.closest('button[data-v]'); if (b && b.dataset.v === 'album' && view === 'graded') load(); });
@@ -130,7 +222,7 @@
   function openSlab(gid) {
     const g = GC[+String(gid).slice(1)]; if (!g) return;
     const mine = LIST.find(x => x.id === g.id);
-    const sh = B.sheet('slabSheet');
+    const sh = B.sheet('slabSheet'); sh.body.onclick = null;
     const c = B.cardOf(g.card);
     sh.body.innerHTML = `<div class="sl-stage">${slab(g, 'big')}</div>
       <h3 class="sl-title">${esc(G.cname(c))}</h3><p class="sl-sub">${g.grade === 11 ? '<b class="awl-t">ALL WHITE LABEL</b> · perfekte 10' : `Note ${g.grade} · ${WORD[g.grade]}`} · gezogen ${g.year}</p>
@@ -213,6 +305,8 @@
   function maybeReveal() {
     if (revealing || G.opening) return;
     const g = LIST.find(x => x.status === 'done' && !x.seen && x.grade); if (!g) return;
+    const many = LIST.filter(x => x.status === 'done' && !x.seen && x.grade);
+    if (many.length >= 3) { massReveal(many); return; }
     revealing = true;
     const sh = B.sheet('grReveal', 'gr-rev');
     sh.body.innerHTML = `<p class="gr-rk">Grading fertig</p><div class="gr-rstage"><div class="gr-drop">${slab(g, 'big')}</div></div>
@@ -231,6 +325,35 @@
       T.tilt(el, { idle: true, strength: .6 });
     }, 1300);
     const done = () => { revealing = false; API.post('/api/grading/seen', { id: g.id }).catch(() => {}); g.seen = true; badge(); renderGr(); setTimeout(maybeReveal, 400); };
+    $('#grOk').onclick = () => { sh.hidden = true; done(); };
+    sh.onclose = done;
+  }
+
+  /* viele Ergebnisse auf einmal aufdecken (nach Massen-Grading) */
+  function massReveal(list) {
+    revealing = true;
+    const sh = B.sheet('grReveal', 'gr-rev');
+    const sorted = [...list].sort((a, b) => b.grade - a.grade || b.id - a.id), shown = sorted.slice(0, 120);
+    const awl = sorted.filter(g => g.grade === 11).length, tens = sorted.filter(g => g.grade === 10).length, nines = sorted.filter(g => g.grade === 9).length;
+    const avg = (sorted.reduce((a, g) => a + Math.min(g.grade, 10), 0) / sorted.length).toFixed(1).replace('.', ',');
+    sh.body.innerHTML = `<p class="gr-rk">${sorted.length} Gradings fertig</p>
+      <div class="gr-mgrid">${shown.map((g, i) => `<span class="gr-mi" style="--i:${Math.min(i, 30)}">${slab(g, 'mini')}</span>`).join('')}</div>
+      ${sorted.length > shown.length ? `<p class="gr-mnote">… und ${sorted.length - shown.length} weitere unter Album → Gradings</p>` : ''}
+      <p class="gr-rres">${awl ? `<b class="awl-t">${awl}× ALL WHITE LABEL</b><br>` : ''}${tens ? `<b>${tens}× 10</b> · ` : ''}${nines ? `${nines}× 9 · ` : ''}Durchschnitt ${avg}</p>
+      <button class="btn wide prime" type="button" id="grOk">Weiter</button>`;
+    sh.hidden = false;
+    setTimeout(() => {
+      const top = sh.body.querySelector('.gr-mi .slab');
+      if (awl) { SFX.play('god'); try { FX.rain('rainbow', 160); } catch { /* egal */ } if (top) burst(top, 'white', 120); }
+      else if (tens || nines) { SFX.play('reveal3'); if (top) burst(top, 'gold', 90); }
+      else SFX.play('reveal2');
+    }, 500);
+    let closed = false;
+    const done = () => {
+      if (closed) return; closed = true; revealing = false;
+      const ids = sorted.map(g => g.id); API.post('/api/grading/seen', { ids }).catch(() => {});
+      sorted.forEach(g => { g.seen = true; }); badge(); renderGr(); setTimeout(maybeReveal, 400);
+    };
     $('#grOk').onclick = () => { sh.hidden = true; done(); };
     sh.onclose = done;
   }

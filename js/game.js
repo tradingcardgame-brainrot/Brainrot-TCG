@@ -160,12 +160,15 @@ async function startOpen(src) {
   catch (e) { opening = false; renderHome(); toast(e.message); return; }
   opening = false;
   if (res.me) setMe(res.me);
-  const pulls = res.pulls.map(p => ({ c: byId.get(p.id) || { id: p.id, rarity: 'p1', name: '', img: {} }, isNew: p.isNew }));
+  /* mehrere Packs auf einmal (10er-Kauf): res.packs = [{ god, pulls }] */
+  const packs = Array.isArray(res.packs) ? res.packs : [{ god: res.god, pulls: res.pulls }], multi = Array.isArray(res.packs) ? packs.length : 0;
+  const pulls = packs.flatMap((pk, k) => pk.pulls.map((p, j) => ({ c: byId.get(p.id) || { id: p.id, rarity: 'p1', name: '', img: {} }, isNew: p.isNew, k, j, n: pk.pulls.length, god: !!pk.god })));
   if (!(src && src.noCol)) pulls.forEach(p => { S.col[p.c.id] = (S.col[p.c.id] || 0) + 1; });
-  OP = { god: res.god, pulls, i: 0, phase: 'tear', src, res };
+  OP = { god: multi ? false : res.god, multi, packs, gods: packs.filter(p => p.god).length, pulls, i: 0, phase: 'tear', src, res };
   window.G && G.onPack && G.onPack(res, src);
-  op.hidden = false; op.className = 'op' + (OP.god ? ' god' : '');
+  op.hidden = false; op.className = 'op' + (OP.god ? ' god' : '') + (multi ? ' multi' : '');
   $('#opCount').textContent = ''; $('#opSkip').hidden = true;
+  if (multi) { startMulti(); renderHome(); return; }
   stage.innerHTML = packHTML();
   setInfo('<span class="hint">Zum Öffnen über die obere Kante wischen</span><br><button class="tearbtn" type="button" id="tearBtn">Aufreißen</button>');
   SFX.play('whoosh');
@@ -175,6 +178,47 @@ async function startOpen(src) {
   bindTear(pack);
   $('#tearBtn').addEventListener('click', e => { e.stopPropagation(); autoTear(pack); });
   renderHome();
+}
+/* 10er-Kauf: alle Packs auf einmal zeigen und zusammen aufreißen */
+function startMulti() {
+  stage.innerHTML = `<div class="mpk">${OP.packs.map((pk, i) => packHTML('mp').replace('class="pack ', `style="--r:${((i % 5) - 2) * 3};--y:${Math.abs((i % 5) - 2) * 6};--d:${-i * .37}s" class="pack `)).join('')}</div>`;
+  setInfo(`<span class="hint">${OP.multi} Packs · tippen, um alle aufzureißen</span><br><button class="tearbtn" type="button" id="tearBtn">Alle aufreißen</button>`);
+  SFX.play('whoosh');
+  stage.querySelectorAll('.pack').forEach((p, i) => p.animate([{ transform: 'translateY(50vh) scale(.5)', opacity: 0 }, { transform: 'none', opacity: 1 }], { duration: 520, delay: i * 55, easing: 'cubic-bezier(.2,.9,.3,1.15)', fill: 'backwards' }));
+  setTimeout(() => { if (OP?.phase === 'tear') SFX.play('swipe'); }, 300);
+  stage.querySelector('.mpk').addEventListener('click', tearAll);
+  $('#tearBtn').addEventListener('click', e => { e.stopPropagation(); tearAll(); });
+}
+async function tearAll() {
+  if (OP?.phase !== 'tear') return;
+  OP.phase = 'auto'; setInfo('');
+  const packs = [...stage.querySelectorAll('.pack')];
+  packs.forEach(p => { p.classList.remove('idle'); p.classList.add('tearing'); p.style.setProperty('--dirx', 1); });
+  for (let i = 1; i <= 12; i++) {
+    packs.forEach(p => p.style.setProperty('--tear', i / 12)); SFX.play('tick', i / 12);
+    if (i % 4 === 0) packs.forEach(p => { const r = p.getBoundingClientRect(); FX.sparks(r.left + r.width * i / 12, r.top + r.height * .13, 1); });
+    await wait(28);
+  }
+  for (let k = 0; k < packs.length; k++) {
+    const p = packs[k], god = OP.packs[k] && OP.packs[k].god, r = p.getBoundingClientRect();
+    p.classList.remove('tearing'); p.classList.add('torn'); if (god) p.classList.add('godp');
+    FX.burst(r.left + r.width / 2, r.top + r.height * .13, { n: god ? 30 : 12, pal: god ? 'gold' : 'white', speed: god ? 8 : 5, life: [.3, .8] });
+    if (k % 2 === 0) SFX.play('tear');
+    await wait(70);
+  }
+  flash(); shake();
+  if (OP.gods) {
+    await wait(350); SFX.play('god'); FX.rain('gold', 120);
+    op.classList.add('rays'); op.style.setProperty('--rc', 'rgba(255,214,110,.3)');
+    setInfo(`<span class="rn gdt">GOD PACK${OP.gods > 1 ? ' ×' + OP.gods : ''}</span><span class="rl">${OP.gods > 1 ? 'Mehrere God Packs dabei!' : 'Ein God Pack ist dabei!'}</span>`);
+    await wait(1700);
+  } else await wait(700);
+  packs.forEach((p, i) => { p.style.animationDelay = `${i * 40}ms`; p.classList.add('out'); });
+  SFX.play('whoosh');
+  await wait(1000);
+  op.classList.remove('rays'); setInfo('');
+  OP.phase = 'cards'; $('#opSkip').hidden = false;
+  showCard();
 }
 function bindTear(pack) {
   let st = null, lastTick = 0;
@@ -225,7 +269,8 @@ async function finishTear(pack) {
 function showCard() {
   const p = OP.pulls[OP.i];
   OP.revealed = false;
-  $('#opCount').textContent = `${OP.i + 1} / ${OP.pulls.length}`;
+  $('#opCount').textContent = OP.multi ? `Pack ${p.k + 1}/${OP.multi} · ${p.j + 1}/${p.n}` : `${OP.i + 1} / ${OP.pulls.length}`;
+  if (OP.multi) op.classList.toggle('god', p.god);
   stage.innerHTML = `<div class="flip enter">${backHTML(p.c)}</div>`;
   SFX.play('swipe');
   const t = TIER[p.c.rarity];
@@ -302,11 +347,13 @@ async function next(dir = 1) {
 }
 function summary() {
   OP.phase = 'sum'; $('#opSkip').hidden = true; $('#opCount').textContent = '';
-  op.classList.remove('dim', 'dim2', 'rays');
+  op.classList.remove('dim', 'dim2', 'rays'); if (OP.multi) op.classList.remove('god');
   const best = OP.pulls.reduce((a, p) => Math.max(a, TIER[p.c.rarity]), 0);
   const left = OP.src ? 0 : avail();
-  stage.innerHTML = `<div class="sum ${OP.pulls.length > 5 ? 'ten' : ''}">${OP.pulls.map((p, i) =>
-    `<button class="si" type="button" data-id="${p.c.id}" style="--i:${i}" aria-label="${T.esc(cname(p.c))} ansehen">${draw(p.c, 'mini')}${p.isNew ? '<span class="newb">NEU</span>' : ''}</button>`).join('')}</div>`;
+  /* beim 10er-Kauf: beste Karten zuerst */
+  const list = OP.multi ? [...OP.pulls].sort((a, b) => TIER[b.c.rarity] - TIER[a.c.rarity] || b.isNew - a.isNew) : OP.pulls;
+  stage.innerHTML = `<div class="sum ${OP.multi ? 'multi' : OP.pulls.length > 5 ? 'ten' : ''}">${list.map((p, i) =>
+    `<button class="si" type="button" data-id="${p.c.id}" style="--i:${OP.multi ? Math.min(i, 30) * .45 : i}" aria-label="${T.esc(cname(p.c))} ansehen">${draw(p.c, 'mini')}${p.isNew ? '<span class="newb">NEU</span>' : ''}</button>`).join('')}</div>`;
   const nNew = OP.pulls.filter(p => p.isNew).length;
   setInfo(`<span class="rl">${OP.src && OP.src.sumText ? OP.src.sumText(nNew) : nNew ? `${nNew} neue Karte${nNew > 1 ? 'n' : ''} im Album` : 'Keine neuen Karten diesmal'}</span>
     <div class="sumbar"><button class="btn prime" type="button" id="doneBtn">Fertig</button>${left > 0 ? '<button class="btn" type="button" id="againBtn">Nächstes Pack</button>' : ''}</div>`);

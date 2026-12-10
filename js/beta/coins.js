@@ -1,7 +1,7 @@
 /* 1.20 Beta – Freakcoins (Anzeige oben rechts, Pack kaufen) und Aufgaben (im Home-Bereich). Nur Admin. */
 (function () {
   const B = window.BETA, $ = B.$, esc = B.esc, fmtN = B.fmtN;
-  const PACK_PRICE = 500;
+  const PACK_PRICE = 500, PACK10_PRICE = 4500;
 
   /* ---------- Freakcoin-Symbol: Münze mit verstörtem Gesicht (Vektor) ---------- */
   if (!document.getElementById('fcDefs')) document.body.insertAdjacentHTML('afterbegin', `<svg id="fcDefs" width="0" height="0" style="position:absolute" aria-hidden="true"><defs>
@@ -58,15 +58,39 @@
     const sh = B.sheet('fcSheet', '');
     sh.body.innerHTML = `<div class="fc-hero">${B.coin('xl')}<div><h3>Freakcoins</h3><p class="fc-bal">${COINS ? (COINS.inf ? '∞ <small>Admin</small>' : fmtN(COINS.c)) : '…'}</p></div></div>
       <div class="fc-grid"><div><h4>Verdienen</h4><ul><li>+50 für jedes geöffnete Pack</li><li>Tagesaufgaben: bis 1.000 am Tag</li><li>Meilensteine: 5.000 und mehr</li><li>Clan-Aufgaben jede Woche</li><li>Karten auf dem Markt verkaufen</li></ul></div>
-      <div><h4>Ausgeben</h4><ul><li>Pack kaufen: 500 (wenn die Gratis-Packs weg sind)</li><li>Clan gründen: 5.000</li><li>Karten auf dem Markt kaufen</li></ul></div></div>
+      <div><h4>Ausgeben</h4><ul><li>Pack kaufen: 500 (wenn die Gratis-Packs weg sind)</li><li>10 Packs auf einmal: 4.500</li><li>Clan gründen: 5.000</li><li>Karten auf dem Markt kaufen</li></ul></div></div>
       <button class="btn wide prime" type="button" id="fcTasks">Zu den Aufgaben</button>`;
     sh.hidden = false;
     $('#fcTasks').onclick = () => { sh.hidden = true; openTasks(); };
   });
 
   /* ---------- Pack mit Freakcoins kaufen ---------- */
-  let buyArm = 0;
+  let buyArm = 0, buyArm10 = 0;
   function renderBuy() {
+    renderBuy1(); renderBuy10();
+  }
+  /* 10 Packs auf einmal für 4.500 */
+  function renderBuy10() {
+    if (!$('#v-home') || !G.S || !$('#buyBtn')) return;
+    let b = $('#buy10Btn');
+    if (!b) {
+      $('#buyBtn').insertAdjacentHTML('afterend', `<button class="cta buy ten" id="buy10Btn" type="button" hidden></button>`);
+      b = $('#buy10Btn');
+      b.addEventListener('click', () => {
+        if (G.opening) return;
+        if (!canPay(PACK10_PRICE)) { G.toast('Nicht genug Freakcoins – 10 Packs kosten 4.500'); return; }
+        if (Date.now() - buyArm10 > 3000) { buyArm10 = Date.now(); buyArm = 0; renderBuy(); SFX.play('tap'); return; }
+        buyArm10 = 0; renderBuy();
+        G.startOpen({ fetch: () => API.post('/api/pack/buy10'), sumText: n => `10 gekaufte Packs · ${n ? `${n} neue Karte${n > 1 ? 'n' : ''}` : 'keine neuen Karten'}` });
+      });
+    }
+    b.hidden = $('#buyBtn').hidden;
+    const armed = Date.now() - buyArm10 < 3000, key = armed ? 'a' : 'n';
+    if (b.dataset.k !== key) { b.dataset.k = key; b.innerHTML = armed ? `Sicher? ${amount(PACK10_PRICE)} bezahlen` : `10 Packs kaufen · ${amount(PACK10_PRICE)} <small>−10 %</small>`; }
+    b.classList.toggle('armed', armed);
+    b.classList.toggle('poor', !canPay(PACK10_PRICE));
+  }
+  function renderBuy1() {
     const hv = $('#v-home'); if (!hv || !G.S) return;
     let b = $('#buyBtn');
     if (!b) {
@@ -75,7 +99,7 @@
       b.addEventListener('click', () => {
         if (G.opening) return;
         if (!canPay(PACK_PRICE)) { G.toast('Nicht genug Freakcoins – ein Pack kostet 500'); return; }
-        if (Date.now() - buyArm > 3000) { buyArm = Date.now(); renderBuy(); SFX.play('tap'); return; }
+        if (Date.now() - buyArm > 3000) { buyArm = Date.now(); buyArm10 = 0; renderBuy(); SFX.play('tap'); return; }
         buyArm = 0; renderBuy();
         G.startOpen({ fetch: () => API.post('/api/pack/buy'), sumText: n => `Gekauftes Pack · ${n ? `${n} neue Karte${n > 1 ? 'n' : ''}` : 'keine neuen Karten'}` });
       });
@@ -89,7 +113,7 @@
     b.classList.toggle('armed', armed);
     b.classList.toggle('poor', !canPay(PACK_PRICE));
   }
-  setInterval(() => { if (buyArm && Date.now() - buyArm >= 3000) { buyArm = 0; renderBuy(); } }, 500);
+  setInterval(() => { if (buyArm && Date.now() - buyArm >= 3000) { buyArm = 0; renderBuy(); } if (buyArm10 && Date.now() - buyArm10 >= 3000) { buyArm10 = 0; renderBuy(); } }, 500);
 
   /* ---------- Aufgaben ---------- */
   let TK = null, tseg = 'daily';
