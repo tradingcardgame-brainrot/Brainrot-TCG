@@ -436,3 +436,9 @@ textarea.inp{min-height:84px;padding:12px;resize:vertical;font:inherit}
 .gr-si{flex:none;width:84px;border:0;background:none;padding:4px;border-radius:12px;cursor:pointer;color:var(--mut);scroll-snap-align:center;opacity:.6;transition:opacity .2s}
 .gr-si[aria-pressed="true"]{opacity:1;background:rgba(255,255,255,.08);box-shadow:inset 0 0 0 2px rgba(255,255,255,.6);color:var(--ink)}
 .gr-si span{display:block;margin-top:4px;font:800 13px/1 'Saira Condensed',sans-serif;text-align:center}
+
+/* ---------- Sortieren (Album + Gradings, erst nur Admin) ---------- */
+.sortrow{display:flex;align-items:center;gap:6px;overflow-x:auto;margin:2px 0 8px;padding-bottom:2px;scrollbar-width:none}
+.sortrow::-webkit-scrollbar{display:none}
+.sortrow>span{flex:none;color:var(--mut);font-size:13px;font-weight:700;margin-right:2px}
+.sortrow .chip{flex:none}

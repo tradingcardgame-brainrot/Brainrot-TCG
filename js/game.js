@@ -122,7 +122,8 @@ function renderAlbum() {
     return `<div class="lad"><span>${l}</span><span class="bar"><b style="--w:${all.length ? got / all.length * 100 : 0}%;--c:${c}"></b></span><span>${got}/${all.length}</span></div>`;
   }).join('');
   $('#albChips').innerHTML = AF.map(([k, l]) => `<button class="chip" type="button" data-f="${k}" aria-pressed="${k === albFilter}">${l}</button>`).join('');
-  const list = cards.filter(c => albFilter === 'all' || (albFilter === 'own' ? cnt(c) > 0 : albFilter === 'miss' ? !(cnt(c) > 0) : c.rarity[0] === albFilter));
+  let list = cards.filter(c => albFilter === 'all' || (albFilter === 'own' ? cnt(c) > 0 : albFilter === 'miss' ? !(cnt(c) > 0) : c.rarity[0] === albFilter));
+  if (window.ALB_SORT) list = window.ALB_SORT(list); // Sortierung (Beta-Modul, z. B. nach Seltenheit)
   const sym = r => { const R = T.RAR[r]; return (R.lad === 'p' ? '◆' : R.lad === 's' ? '★' : '✦').repeat(R.n); };
   $('#albGrid').innerHTML = list.map(c => cnt(c) > 0
     ? `<button class="slotc" type="button" data-id="${face(c).id}" aria-label="${T.esc(cname(c))} ansehen">${draw(face(c), 'mini')}${cnt(c) > 1 ? `<span class="cnt">×${cnt(c)}</span>` : ''}</button>`
