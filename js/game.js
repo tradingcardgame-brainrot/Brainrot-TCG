@@ -170,16 +170,68 @@ async function startOpen(src) {
   window.G && G.onPack && G.onPack(res, src);
   op.hidden = false; op.className = 'op' + (OP.god ? ' god' : '') + (multi ? ' multi' : '');
   $('#opCount').textContent = ''; $('#opSkip').hidden = true;
-  if (multi) { startMulti(); renderHome(); return; }
+  if (multi && !V2()) { startMulti(); renderHome(); return; }
+  if (multi) { OP.k = 0; OP.god = !!packs[0].god; op.classList.toggle('god', OP.god); }
+  showPack();
+  renderHome();
+}
+/* ab 1.23 (Test): Öffnen wie bei Pokémon – Kartenstapel nach oben wegwischen, 10er-Packs nacheinander */
+const V2 = () => !!window.OPEN_V2;
+function showPack() {
+  OP.phase = 'tear';
   stage.innerHTML = packHTML();
-  setInfo('<span class="hint">Zum Öffnen über die obere Kante wischen</span><br><button class="tearbtn" type="button" id="tearBtn">Aufreißen</button>');
+  if (OP.multi) { $('#opCount').textContent = `Pack ${OP.k + 1}/${OP.multi}`; $('#opSkip').hidden = false; }
+  setInfo(`<span class="hint">${OP.multi ? `Pack ${OP.k + 1} von ${OP.multi} · ` : ''}Zum Öffnen über die obere Kante wischen</span><br><button class="tearbtn" type="button" id="tearBtn">Aufreißen</button>`);
   SFX.play('whoosh');
   const pack = stage.querySelector('.pack');
   pack.animate([{ transform: 'translateY(40vh) scale(.7)', opacity: 0 }, { transform: 'none', opacity: 1 }], { duration: 520, easing: 'cubic-bezier(.2,.9,.3,1.15)' });
   T.tilt(pack, { idle: true, strength: .45 });
   bindTear(pack);
   $('#tearBtn').addEventListener('click', e => { e.stopPropagation(); autoTear(pack); });
-  renderHome();
+}
+function startStack() {
+  OP.phase = 'stack'; OP.si = 0; OP.stack = OP.multi ? OP.pulls.filter(p => p.k === OP.k) : OP.pulls;
+  $('#opSkip').hidden = false;
+  renderStack();
+}
+function renderStack() {
+  const L = OP.stack, i = OP.si, p = L[i], t = TIER[p.c.rarity];
+  op.classList.remove('dim', 'dim2', 'rays');
+  $('#opCount').textContent = OP.multi ? `Pack ${OP.k + 1}/${OP.multi} · ${i + 1}/${L.length}` : `${i + 1} / ${L.length}`;
+  const behind = L.slice(i + 1, i + 3).map((q, j) => `<div class="stk-c stk-b" style="--j:${j + 1}">${draw(q.c, 'mini')}</div>`).reverse().join('');
+  stage.innerHTML = `<div class="stk">${behind}<div class="stk-c stk-top arrive" style="--j:0">${draw(p.c, 'gyro')}${p.isNew ? '<span class="newb">NEU</span>' : ''}</div></div>`;
+  const top = stage.querySelector('.stk-top'), cardEl = top.querySelector('.card');
+  if (cardEl) T.tilt(cardEl, { idle: t >= 1 });
+  const rb = GLOW[p.c.rarity] === 'rb', gold = p.c.rarity === 's5', pal = rb ? 'rainbow' : 'gold', cls = rb ? 'rbt' : t >= 2 ? 'gdt' : '';
+  setInfo(`<span class="rn ${cls}">${T.esc(cname(p.c))}</span><span class="rl">${rarName(p.c)}${p.isNew ? ' · neu im Album' : ''}</span><span class="hint" style="display:block;margin-top:8px">${i + 1 < L.length ? 'Nach oben wischen für die nächste Karte' : 'Nach oben wischen'}</span>`);
+  // Seltene Karten: Effekte, sobald sie oben auf dem Stapel liegen
+  op.style.setProperty('--rc', rb ? 'rgba(200,150,255,.26)' : gold ? 'rgba(255,214,110,.3)' : 'rgba(255,235,180,.2)');
+  const [x, y] = center();
+  if (t >= 2) op.classList.add(t >= 4 ? 'dim2' : 'dim');
+  if (t >= 3) op.classList.add('rays');
+  if (t === 1) { SFX.play('reveal2'); FX.burst(x, y, { n: 30, pal: p.c.rarity === 'p4' ? 'silver' : 'blue', speed: 8 }); }
+  else if (t === 2) { flash(); SFX.play('reveal3'); FX.burst(x, y, { n: 70, pal, speed: 11 }); }
+  else if (t === 3) { flash(); shake(); SFX.play('reveal3'); SFX.play('impact'); FX.burst(x, y, { n: 110, pal, speed: 14 }); }
+  else if (t >= 4) { flash(); shake(); SFX.play('reveal4'); FX.burst(x, y, { n: 140, pal, speed: 17 }); setTimeout(() => FX.rain(pal, 70), 250); }
+  else SFX.play('swipe');
+  OP.busy = false;
+}
+async function takeTop(dy = 0) {
+  if (!OP || OP.phase !== 'stack' || OP.busy) return;
+  OP.busy = true;
+  const top = stage.querySelector('.stk-top');
+  SFX.play('swipe');
+  if (top) { top.classList.remove('arrive'); top.style.transition = 'transform .34s cubic-bezier(.4,0,.9,.6),opacity .34s'; top.style.transform = `translateY(calc(${Math.min(0, dy)}px - 110vh)) rotate(${(Math.random() - .5) * 14}deg)`; top.style.opacity = '0'; }
+  stage.querySelectorAll('.stk-b').forEach(b => b.classList.add('up'));
+  await wait(300);
+  OP.si++;
+  if (OP.si < OP.stack.length) renderStack();
+  else afterPack();
+}
+function afterPack() {
+  OP.busy = false; op.classList.remove('dim', 'dim2', 'rays');
+  if (OP.multi && OP.k < OP.multi - 1) { OP.k++; OP.god = !!OP.packs[OP.k].god; op.classList.toggle('god', OP.god); showPack(); }
+  else summary();
 }
 /* 10er-Kauf: alle Packs auf einmal zeigen und zusammen aufreißen */
 function startMulti() {
@@ -265,6 +317,7 @@ async function finishTear(pack) {
   pack.classList.add('out'); SFX.play('whoosh');
   await wait(560);
   op.classList.remove('rays');
+  if (V2()) { startStack(); return; }
   OP.phase = 'cards'; $('#opSkip').hidden = false;
   showCard();
 }
@@ -363,12 +416,30 @@ function summary() {
 }
 function closeOpen() { const d = OP && OP.src && OP.src.done, r = OP && OP.res; op.hidden = true; stage.innerHTML = ''; OP = null; FX.clear(); renderHome(); if (!$('#v-album').hidden) renderAlbum(); if (d) d(r); }
 async function skipAll() {
-  if (!OP || OP.phase !== 'cards' || OP.busy) return;
-  summary();
+  if (!OP || OP.busy) return;
+  if (OP.phase === 'cards' || (V2() && (OP.phase === 'stack' || (OP.multi && OP.phase === 'tear')))) summary();
 }
 
 /* Eingaben im Opening */
-let down = null;
+let down = null, sdn = null;
+stage.addEventListener('pointerdown', e => {
+  if (OP?.phase !== 'stack' || OP.busy) return;
+  const top = stage.querySelector('.stk-top'); if (!top) return;
+  sdn = { x: e.clientX, y: e.clientY, t: performance.now(), top };
+});
+stage.addEventListener('pointermove', e => {
+  if (!sdn || OP?.phase !== 'stack') return;
+  const dy = Math.min(0, e.clientY - sdn.y), dx = (e.clientX - sdn.x) * .35;
+  if (dy < -6) { sdn.top.classList.remove('arrive'); sdn.top.style.transition = 'none'; sdn.top.style.transform = `translate(${dx}px,${dy}px) rotate(${dx * .05}deg)`; }
+});
+const sup = e => {
+  if (!sdn) return; const d = sdn; sdn = null;
+  if (OP?.phase !== 'stack') return;
+  const dy = e.clientY - d.y, dx = e.clientX - d.x, dt = performance.now() - d.t, dist = Math.hypot(dx, dy);
+  if (dy < -70 || (dy < -30 && dt < 300) || dist < 12) takeTop(dy);
+  else { d.top.style.transition = 'transform .3s cubic-bezier(.2,.9,.3,1.2)'; d.top.style.transform = ''; }
+};
+stage.addEventListener('pointerup', sup); stage.addEventListener('pointercancel', sup);
 stage.addEventListener('pointerdown', e => { if (OP?.phase === 'cards') down = { x: e.clientX, y: e.clientY, t: performance.now() }; });
 stage.addEventListener('pointerup', e => {
   if (!OP || OP.phase !== 'cards' || !down) return;

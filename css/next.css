@@ -466,3 +466,31 @@ textarea.inp{min-height:84px;padding:12px;resize:vertical;font:inherit}
 .L img.fi{transition:opacity .35s ease}
 .L img.fi:not(.in){opacity:0;animation:fiShow .01s 3s forwards}
 @keyframes fiShow{to{opacity:1}}
+
+/* ============ 1.23 (Test): moderner schwarzer Look, App-Icon, X bleibt oben ============ */
+:root{--bg:#000}
+body{background:#000}
+.sky{background:radial-gradient(900px 520px at 50% -10%,rgba(255,255,255,.07),transparent 70%),#000}
+.sky::after{display:none}
+.panel{background:linear-gradient(180deg,#1a1a1d,#0e0e10)}
+.scrim{background:rgba(0,0,0,.72)}
+.op-bg{background:radial-gradient(70% 55% at 50% 45%,#26262b,#0b0b0d 70%,#000)}
+.op.god .op-bg{background:radial-gradient(70% 55% at 50% 45%,#6e4f14,#1d1405 70%,#000)}
+.tabs{background:rgba(18,18,20,.86)}
+/* Logo = App-Icon im Rahmen */
+.logo{clip-path:none;width:32px;height:32px;border-radius:9px;background:url(../icons/icon-192.png) center/cover #ffe14a;
+  box-shadow:0 0 0 1.5px rgba(255,255,255,.85),0 0 0 3px rgba(0,0,0,.9),0 0 0 4px rgba(255,255,255,.18),0 4px 12px rgba(0,0,0,.6)}
+/* Schließen-X bleibt beim Scrollen oben rechts */
+.panel > .x{position:sticky;top:12px;display:grid;place-items:center;margin:-10px calc(12px - max(20px,4vw)) -34px auto;align-self:flex-end;
+  background:rgba(44,44,50,.92);box-shadow:0 2px 10px rgba(0,0,0,.5),inset 0 0 0 1px rgba(255,255,255,.1);-webkit-backdrop-filter:blur(8px);backdrop-filter:blur(8px)}
+
+/* ---------- Öffnen wie bei Pokémon: Kartenstapel (1.23 Test) ---------- */
+.stk{display:grid;place-items:center;touch-action:none}
+.stk-c{grid-area:1/1;position:relative;transform:translateY(calc(var(--j) * 16px)) scale(calc(1 - var(--j) * .045));transition:transform .3s cubic-bezier(.2,.9,.3,1.1),filter .3s}
+.stk-c .card{--cw:min(74vw,330px,calc(58svh * .716))}
+.stk-b{filter:brightness(calc(1 - var(--j) * .28))}
+.stk-b.up{transform:translateY(calc((var(--j) - 1) * 16px)) scale(calc(1 - (var(--j) - 1) * .045));filter:none}
+.stk-top{will-change:transform}
+.stk-top.arrive{animation:stkIn .3s cubic-bezier(.2,.9,.3,1.15)}
+@keyframes stkIn{from{transform:translateY(16px) scale(.955)}}
+#v-home .cta.buy.ten small{white-space:nowrap}
