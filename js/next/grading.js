@@ -102,7 +102,7 @@
     const pend = LIST.filter(g => g.status === 'grading');
     if (!pend.length) return;
     if (pend.some(g => g.ready <= now())) load();
-    else document.querySelectorAll('[data-left]').forEach(el => { const g = GC[+el.dataset.left]; if (g) { el.textContent = left(g.ready - now()); const bar = el.closest('.gr-pend') && el.closest('.gr-pend').querySelector('.gr-bar i'); if (bar) bar.style.width = (100 - (g.ready - now()) / (PR.minutes * 600)) + '%'; } });
+    else document.querySelectorAll('[data-ready]').forEach(el => { const r = +el.dataset.ready; el.textContent = left(r - now()); const p = el.closest('.gr-pend'), bar = p && p.querySelector('.gr-bar i'); if (bar) bar.style.width = Math.max(2, 100 - (r - now()) / (PR.minutes * 600)) + '%'; });
   }, 1000);
 
   /* ---------- Album: Umschalter Album | Gradings ---------- */
@@ -142,14 +142,23 @@
     const h = TILE.get(+b.dataset.gcard); if (h != null) { b.innerHTML = h; b.classList.remove('lazy'); }
   }), { rootMargin: '600px 0px' }) : null;
   function clearGr() { const el = $('#grView'); if (el && el.innerHTML) { if (tileIO) tileIO.disconnect(); el.innerHTML = ''; TILE.clear(); } }
+  function batches(pend) {
+    const out = [];
+    [...pend].sort((x, y) => x.ready - y.ready || x.id - y.id).forEach(g => { const l = out[out.length - 1]; if (l && Math.abs(g.ready - l.ready) <= 2000) l.list.push(g); else out.push({ ready: g.ready, list: [g] }); });
+    return out;
+  }
   function renderGr() {
     const el = $('#grView'); if (!el || el.hidden || $('#v-album').hidden) { clearGr(); return; }
     if (tileIO) tileIO.disconnect(); TILE.clear();
     const pend = LIST.filter(g => g.status === 'grading'), done = LIST.filter(g => g.status !== 'grading');
     el.innerHTML = `<div class="gr-head"><h2>Gradings</h2><p>Karte im Album antippen → „Graden“. Nach ${PR ? PR.minutes : 3} Minuten kommt sie mit Note in einer Hülle zurück.</p>${PR ? `<button class="btn wide gr-mass" type="button" id="grMass">Massen-Grading <small>−10 %</small></button>` : ''}</div>
-      ${pend.length ? '<div class="sec-h"><h3>Im Grading</h3></div>' + pend.map(g => `<div class="gr-pend"><span class="gr-pc">${G.draw(B.cardOf(g.card), 'mini')}</span>
-        <div><b>${esc(G.cname(B.cardOf(g.card)))}</b><small>wird gerade geprüft …</small><span class="gr-bar"><i style="width:${Math.max(2, 100 - (g.ready - now()) / ((PR ? PR.minutes : 3) * 600))}%"></i></span></div>
-        <span class="gr-left" data-left="${g.id}">${left(g.ready - now())}</span></div>`).join('') : ''}
+      ${pend.length ? `<div class="sec-h"><h3>Im Grading</h3><span>${fmtN(pend.length)} Karte${pend.length === 1 ? '' : 'n'}</span></div>` + batches(pend).map(b => {
+        const c0 = B.cardOf(b.list[0].card), n = b.list.length, mins = PR ? PR.minutes : 3;
+        const rars = n > 1 ? Object.entries(b.list.reduce((a, g) => { const r = (B.cardOf(g.card) || {}).rarity; if (r) a[r] = (a[r] || 0) + 1; return a; }, {})).sort((x, y) => RANK.indexOf(y[0]) - RANK.indexOf(x[0])).slice(0, 4).map(([r, k]) => `${B.sym(r)} ${k}`).join(' · ') : '';
+        return `<div class="gr-pend${n > 1 ? ' gr-batch' : ''}"><span class="gr-pc">${b.list.slice(0, n > 1 ? 3 : 1).map((g, k) => `<span class="gr-pk" style="--k:${k}">${G.draw(B.cardOf(g.card), 'mini')}</span>`).join('')}</span>
+        <div><b>${n > 1 ? `${fmtN(n)} Karten` : esc(G.cname(c0))}</b><small>${n > 1 ? rars : 'wird gerade geprüft …'}</small><span class="gr-bar"><i style="width:${Math.max(2, 100 - (b.ready - now()) / (mins * 600))}%"></i></span></div>
+        <span class="gr-left" data-ready="${b.ready}">${left(b.ready - now())}</span></div>`;
+      }).join('') : ''}
       <div class="sec-h"><h3>Sammlung</h3><span>${groups(done).length} Karten · ${done.length} Hüllen</span></div>
       ${done.length ? `<div class="gr-grid">${groups(done).map(({ best, list }) => { TILE.set(best.card, `${slab(best, 'mini')}${list.some(g => !g.seen) ? '<span class="gr-tag new">NEU</span>' : best.status === 'listed' ? '<span class="gr-tag">auf dem Markt</span>' : ''}${list.length > 1 ? `<span class="gr-cnt">×${list.length}</span>` : ''}`);
         return `<button class="gr-item lazy" type="button" data-gcard="${best.card}"></button>`; }).join('')}</div>`

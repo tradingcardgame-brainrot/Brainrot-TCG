@@ -454,3 +454,10 @@ textarea.inp{min-height:84px;padding:12px;resize:vertical;font:inherit}
 .slab.mini{perspective:none}
 /* Kacheln, die noch nicht gezeichnet sind, halten ihren Platz */
 .gr-item.lazy{display:block;width:100%;aspect-ratio:70/112;border-radius:14px;background:rgba(255,255,255,.04);box-shadow:inset 0 0 0 1px var(--line)}
+
+/* ---------- Warteschlange gebündelt (erst nur Admin + Tester) ---------- */
+.gr-pc{position:relative}
+.gr-batch .gr-pc{width:68px;height:73px}
+.gr-batch .gr-pk{position:absolute;top:0;left:calc(var(--k) * 8px);width:52px;transform:rotate(calc((var(--k) - 1) * 6deg));z-index:calc(3 - var(--k))}
+.gr-batch .gr-pk .card{--cw:52px}
+.gr-batch b{font:800 19px/1.1 'Saira Condensed',sans-serif}
