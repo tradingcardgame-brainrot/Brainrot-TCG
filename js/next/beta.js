@@ -257,6 +257,10 @@
   $('#bInstall').addEventListener('click', () => { $('#settings').hidden = true; installSheet(true); });
   $('#bAvatar').addEventListener('click', () => { $('#settings').hidden = true; avatarSheet(); });
 
+  // Für alle: Effekt-Test (zum Eingrenzen von flackernden Karten-Effekten)
+  const resetBtn = $('#resetOpen');
+  if (resetBtn && !$('#fxTestRow')) resetBtn.insertAdjacentHTML('beforebegin', `<a class="row btnrow" id="fxTestRow" href="fxtest.html">Karten flackern? Effekt-Test öffnen<small>Effekte einzeln ausschalten und das Ergebnis an den Admin schicken</small></a>`);
+
   /* Module der Version 1.20 nacheinander laden */
   const base = SELF.replace(/beta\.js(\?.*)?$/, ''), v = (SELF.split('?')[1] || '');
   const mods = ['coins', 'market', 'clan'];
