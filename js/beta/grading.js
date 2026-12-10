@@ -12,17 +12,21 @@
 
   /* ---------- Gebrauchsspuren (deterministisch je Karte) ---------- */
   const rng = seed => { let a = seed >>> 0 || 1; return () => { a = (a + 0x6D2B79F5) | 0; let t = Math.imul(a ^ (a >>> 15), 1 | a); t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t; return ((t ^ (t >>> 14)) >>> 0) / 4294967296; }; };
+  /* Spuren als zwei fertige Bilder statt ~100 Einzelteilen (spart viel Akku/Leistung): Ebene 1 dunkelt ab (multiply), Ebene 2 liegt normal drüber */
+  const WEAR = new Map();
+  const svgUrl = (inner, defs = '') => `url("data:image/svg+xml,${encodeURIComponent(`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 63 88" preserveAspectRatio="none">${defs}${inner}</svg>`)}")`;
   function wear(grade, seed) {
     if (grade >= 10) return '';
-    const R = rng(seed), s = (10 - grade) / 9, W = 63, H = 88, f = n => n.toFixed(2), id = 'w' + seed;
-    let o = '';
+    const key = grade + ':' + seed; if (WEAR.has(key)) return WEAR.get(key);
+    const R = rng(seed), s = (10 - grade) / 9, W = 63, H = 88, f = n => n.toFixed(2);
+    let m = '', o = '';
     // Verfärbung / ausgeblichen
-    o += `<rect width="${W}" height="${H}" fill="#c9a24e" opacity="${f(s * .26)}" style="mix-blend-mode:multiply"/>`;
-    o += `<rect width="${W}" height="${H}" fill="#fff" opacity="${f(s * .16)}" style="mix-blend-mode:screen"/>`;
+    m += `<rect width="${W}" height="${H}" fill="#c9a24e" opacity="${f(s * .26)}"/>`;
+    o += `<rect width="${W}" height="${H}" fill="#fff" opacity="${f(s * .16)}"/>`;
     // Flecken
     if (grade <= 4) for (let i = 0, n = grade <= 2 ? 3 : grade <= 3 ? 2 : 1; i < n; i++) {
       const x = 8 + R() * 47, y = 10 + R() * 68, r = 5 + R() * 10;
-      o += `<circle cx="${f(x)}" cy="${f(y)}" r="${f(r)}" fill="url(#${id}st)" opacity="${f(.5 + s * .4)}" style="mix-blend-mode:multiply"/>`;
+      m += `<circle cx="${f(x)}" cy="${f(y)}" r="${f(r)}" fill="url(#st)" opacity="${f(.5 + s * .4)}"/>`;
     }
     // Kratzer
     for (let i = 0, n = Math.round(1 + s * 14); i < n; i++) {
@@ -45,12 +49,14 @@
     // Ecken rund gestoßen
     if (s > .3) [[0, 0], [W, 0], [0, H], [W, H]].forEach(([x, y]) => { if (R() < .4 + s * .6) o += `<circle cx="${x}" cy="${y}" r="${f(1.2 + s * 3.2)}" fill="#efe9dc" opacity="${f(.6 + s * .3)}"/>`; });
     // Schmutz
-    if (grade <= 3) for (let i = 0; i < 60 * s; i++) o += `<circle cx="${f(R() * W)}" cy="${f(R() * H)}" r="${f(.15 + R() * .4)}" fill="#3b2a12" opacity="${f(.2 + R() * .4)}"/>`;
+    if (grade <= 3) for (let i = 0; i < 60 * s; i++) m += `<circle cx="${f(R() * W)}" cy="${f(R() * H)}" r="${f(.15 + R() * .4)}" fill="#3b2a12" opacity="${f(.2 + R() * .4)}"/>`;
     // abgerissene Ecke
     if (grade === 1) { const c = Math.floor(R() * 4), sx = c % 2 ? W : 0, sy = c > 1 ? H : 0, dx = c % 2 ? -1 : 1, dy = c > 1 ? -1 : 1, a = 7 + R() * 5;
       o += `<path d="M${sx} ${sy}h${dx * a}l${-dx * a * .35} ${dy * a * .3}l${-dx * a * .25} ${dy * a * .4}l${-dx * a * .4} ${dy * a * .3}z" fill="#0c0b18"/>`
         + `<path d="M${sx + dx * a} ${sy}l${-dx * a * .35} ${dy * a * .3}l${-dx * a * .25} ${dy * a * .4}l${-dx * a * .4} ${dy * a * .3}" stroke="#f4f1e8" stroke-width=".6" fill="none"/>`; }
-    return `<svg viewBox="0 0 ${W} ${H}" preserveAspectRatio="none" aria-hidden="true"><defs><radialGradient id="${id}st"><stop offset="0" stop-color="#8a5a1a" stop-opacity=".55"/><stop offset=".7" stop-color="#a07030" stop-opacity=".25"/><stop offset="1" stop-color="#a07030" stop-opacity="0"/></radialGradient></defs>${o}</svg>`;
+    const defs = '<defs><radialGradient id="st"><stop offset="0" stop-color="#8a5a1a" stop-opacity=".55"/><stop offset=".7" stop-color="#a07030" stop-opacity=".25"/><stop offset="1" stop-color="#a07030" stop-opacity="0"/></radialGradient></defs>';
+    const html = `<i class="w-m" style='background-image:${svgUrl(m, defs)}'></i><i class="w-n" style='background-image:${svgUrl(o)}'></i>`;
+    WEAR.set(key, html); return html;
   }
 
   /* ---------- Hülle (Slab) ---------- */
@@ -103,23 +109,52 @@
   const av = $('#v-album');
   av.insertAdjacentHTML('afterbegin', `<div class="seg" id="albSeg"><button type="button" data-av="album" aria-selected="true">Album</button><button type="button" data-av="graded" aria-selected="false">Gradings<i class="cnt" hidden></i></button></div>`);
   av.insertAdjacentHTML('beforeend', '<div id="grView" hidden></div>');
+
+  /* ---------- Sortieren: Nummer / seltenste zuerst / häufigste zuerst (Album + Gradings) ---------- */
+  const RANK = ['p1', 'p2', 'p3', 'p4', 's1', 'x1', 's2', 's3', 'x2', 's4', 's5', 'x3']; // wie die Grading-Preise: je seltener, desto weiter hinten
+  const rk = c => { const i = RANK.indexOf(c && c.rarity); return i < 0 ? 0 : i; };
+  const num = c => (c && (c.base || c.id)) || 0;
+  let sortMode = 'nr'; try { sortMode = localStorage.getItem('tcg.sort') || 'nr'; } catch { /* egal */ }
+  const cmp = (a, b) => sortMode === 'grade' ? num(a) - num(b) : sortMode === 'rare' ? rk(b) - rk(a) || num(a) - num(b) : sortMode === 'common' ? rk(a) - rk(b) || num(a) - num(b) : num(a) - num(b);
+  window.ALB_SORT = list => sortMode === 'nr' || sortMode === 'grade' ? list : [...list].sort(cmp);
+  const sortBar = () => { const el = $('#albSort'); if (!el) return; const gb = el.querySelector('[data-s="grade"]'); gb.hidden = view !== 'graded';
+    const eff = view !== 'graded' && sortMode === 'grade' ? 'nr' : sortMode; el.querySelectorAll('[data-s]').forEach(x => x.setAttribute('aria-pressed', x.dataset.s === eff)); };
+  $('#albSeg').insertAdjacentHTML('afterend', `<div class="sortrow" id="albSort"><span>Sortieren</span>${[['grade', 'Beste Note'], ['nr', 'Nummer'], ['rare', 'Seltenste zuerst'], ['common', 'Häufigste zuerst']].map(([k, t]) => `<button class="chip" type="button" data-s="${k}" aria-pressed="${k === sortMode}">${t}</button>`).join('')}</div>`);
+  $('#albSort').addEventListener('click', e => {
+    const b = e.target.closest('[data-s]'); if (!b || b.dataset.s === sortMode) return;
+    sortMode = b.dataset.s; try { localStorage.setItem('tcg.sort', sortMode); } catch { /* egal */ }
+    SFX.play('tap'); sortBar();
+    G.renderAlbum(); renderGr();
+  });
+  sortBar();
   $('#albSeg').addEventListener('click', e => { const b = e.target.closest('[data-av]'); if (!b) return; view = b.dataset.av; SFX.play('tap'); applyView(); if (view === 'graded') load(); });
   function applyView() {
     $('#albSeg').querySelectorAll('button').forEach(b => b.setAttribute('aria-selected', b.dataset.av === view));
     ['.alb-head', '#albLad', '#albChips', '#albGrid'].forEach(s => { const el = av.querySelector(s); if (el) el.hidden = view !== 'album'; });
     $('#grView').hidden = view !== 'graded';
-    if (view === 'graded') renderGr();
+    sortBar();
+    if (view === 'graded') renderGr(); else clearGr();
   }
+  /* Leistung: Kacheln erst zeichnen, wenn sie in die Nähe des Bildschirms kommen; Ansicht beim Verlassen leeren */
+  const TILE = new Map();
+  const tileIO = 'IntersectionObserver' in window ? new IntersectionObserver(es => es.forEach(e => {
+    if (!e.isIntersecting) return; const b = e.target; tileIO.unobserve(b);
+    const h = TILE.get(+b.dataset.gcard); if (h != null) { b.innerHTML = h; b.classList.remove('lazy'); }
+  }), { rootMargin: '600px 0px' }) : null;
+  function clearGr() { const el = $('#grView'); if (el && el.innerHTML) { if (tileIO) tileIO.disconnect(); el.innerHTML = ''; TILE.clear(); } }
   function renderGr() {
-    const el = $('#grView'); if (!el || el.hidden) return;
+    const el = $('#grView'); if (!el || el.hidden || $('#v-album').hidden) { clearGr(); return; }
+    if (tileIO) tileIO.disconnect(); TILE.clear();
     const pend = LIST.filter(g => g.status === 'grading'), done = LIST.filter(g => g.status !== 'grading');
     el.innerHTML = `<div class="gr-head"><h2>Gradings</h2><p>Karte im Album antippen → „Graden“. Nach ${PR ? PR.minutes : 3} Minuten kommt sie mit Note in einer Hülle zurück.</p>${PR ? `<button class="btn wide gr-mass" type="button" id="grMass">Massen-Grading <small>−10 %</small></button>` : ''}</div>
       ${pend.length ? '<div class="sec-h"><h3>Im Grading</h3></div>' + pend.map(g => `<div class="gr-pend"><span class="gr-pc">${G.draw(B.cardOf(g.card), 'mini')}</span>
         <div><b>${esc(G.cname(B.cardOf(g.card)))}</b><small>wird gerade geprüft …</small><span class="gr-bar"><i style="width:${Math.max(2, 100 - (g.ready - now()) / ((PR ? PR.minutes : 3) * 600))}%"></i></span></div>
         <span class="gr-left" data-left="${g.id}">${left(g.ready - now())}</span></div>`).join('') : ''}
       <div class="sec-h"><h3>Sammlung</h3><span>${groups(done).length} Karten · ${done.length} Hüllen</span></div>
-      ${done.length ? `<div class="gr-grid">${groups(done).map(({ best, list }) => `<button class="gr-item" type="button" data-gcard="${best.card}">${slab(best, 'mini')}${list.some(g => !g.seen) ? '<span class="gr-tag new">NEU</span>' : best.status === 'listed' ? '<span class="gr-tag">auf dem Markt</span>' : ''}${list.length > 1 ? `<span class="gr-cnt">×${list.length}</span>` : ''}</button>`).join('')}</div>`
+      ${done.length ? `<div class="gr-grid">${groups(done).map(({ best, list }) => { TILE.set(best.card, `${slab(best, 'mini')}${list.some(g => !g.seen) ? '<span class="gr-tag new">NEU</span>' : best.status === 'listed' ? '<span class="gr-tag">auf dem Markt</span>' : ''}${list.length > 1 ? `<span class="gr-cnt">×${list.length}</span>` : ''}`);
+        return `<button class="gr-item lazy" type="button" data-gcard="${best.card}"></button>`; }).join('')}</div>`
         : '<p class="empty-note">Noch keine gegradeten Karten.</p>'}`;
+    el.querySelectorAll('.gr-item.lazy').forEach(b => { if (tileIO) tileIO.observe(b); else { b.innerHTML = TILE.get(+b.dataset.gcard) || ''; b.classList.remove('lazy'); } });
   }
   $('#grView').addEventListener('click', e => {
     if (e.target.closest('#grMass')) { SFX.play('tap'); massSheet(); return; }
@@ -132,7 +167,7 @@
     const m = new Map();
     done.forEach(g => { if (!m.has(g.card)) m.set(g.card, []); m.get(g.card).push(g); });
     return [...m].map(([card, list]) => { list.sort(byGrade); return { card, list, best: list[0], c: B.cardOf(card) }; })
-      .sort((a, b) => ((a.c && (a.c.base || a.c.id)) || a.card) - ((b.c && (b.c.base || b.c.id)) || b.card) || a.card - b.card);
+      .sort((a, b) => (sortMode === 'grade' ? b.best.grade - a.best.grade || b.list.length - a.list.length : 0) || cmp(a.c, b.c) || a.card - b.card);
   }
   /* Karte antippen: beste Hülle groß, Note auswählen, alle anderen Hüllen dieser Karte sehen */
   function openGroup(card, selId) {
@@ -216,7 +251,7 @@
   }
   const origView = G.onView;
   G.onView = v => { origView && origView(v); };
-  document.querySelector('.tabs').addEventListener('click', e => { const b = e.target.closest('button[data-v]'); if (b && b.dataset.v === 'album' && view === 'graded') load(); });
+  document.querySelector('.tabs').addEventListener('click', e => { const b = e.target.closest('button[data-v]'); if (!b) return; if (b.dataset.v === 'album' && view === 'graded') load(); else if (b.dataset.v !== 'album') setTimeout(clearGr, 0); });
 
   /* ---------- Hülle groß ansehen ---------- */
   function openSlab(gid) {
