@@ -13,7 +13,7 @@ Kosten: Gratis-Tarif von Cloudflare (Workers + D1-Datenbank), keine Kreditkarte 
    - Deploy command: `npx wrangler deploy` (Standard)
    - Branch: **main**
 4. Speichern & bereitstellen. Die Datenbank „brainrot-tcg“ wird beim ersten Deploy automatisch angelegt.
-5. Die Adresse des Workers notieren, z. B. `https://brainrot-tcg.DEINNAME.workers.dev`.
+5. Die Adresse des Workers notieren, aktuell `https://brainrot-tcg.brainrotgame.workers.dev`.
    Test: Adresse im Browser öffnen → `{"name":"Brainrot-TCG Server","ok":true}`.
 
 Falls die Bezeichnungen im Dashboard anders aussehen: Screenshot an Claude schicken.
@@ -28,7 +28,7 @@ Workers & Pages → **brainrot-tcg** → **Settings** → **Variables and Secret
 Nur wer sich als **Freakmaster** mit genau diesem Passwort registriert, wird Admin. Das Passwort steht nirgends im (öffentlichen) Code.
 
 ## 3. Adresse ins Spiel eintragen
-In `js/config.js`: `window.TCG_API = 'https://brainrot-tcg.DEINNAME.workers.dev';`
+In `js/config.js`: `window.TCG_API = 'https://brainrot-tcg.brainrotgame.workers.dev';`
 (Macht Claude, sobald du die Adresse schickst.)
 
 ## Wartung
