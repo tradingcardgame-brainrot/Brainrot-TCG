@@ -120,8 +120,10 @@
     return h;
   }
   const tintOf = fx => { const t = fx.tint || {}, T = TINTS[t.f], a = Math.max(0, Math.min(100, +t.a || 0)) / 100; return T && a > 0 ? { T, a } : null; };
-  const lay = (kind, src, f, cls = '', flt = '') =>
-    `<div class="L L-${kind} ${cls}" style="--z:${f.z};--ox:${f.x};--oy:${f.y}${flt ? `;filter:${flt}` : ''}"><img src="${attr(src)}" alt="" draggable="false" decoding="async"></div>`;
+  /* o (optional, ab 1.23): { q: Mini-Vorschau als Platzhalter (Daten-URL), lazy: erst laden, wenn in der Nähe, fi: sanft einblenden } */
+  const lay = (kind, src, f, cls = '', flt = '', o = null) =>
+    `<div class="L L-${kind} ${cls}" style="--z:${f.z};--ox:${f.x};--oy:${f.y}${flt ? `;filter:${flt}` : ''}"><img src="${attr(src)}" alt="" draggable="false" decoding="async"${o && o.lazy ? ' loading="lazy"' : ''}${o && o.fi ? ' class="fi"' : ''}${o && o.q ? ` style="background:url('${o.q}') center/cover no-repeat"` : ''}></div>`;
+  const lo = (img, kind) => img.o ? { q: img.o.q && img.o.q[kind], lazy: img.o.lazy, fi: kind === 'cut' && img.o.fi } : null;
 
   function artHTML(c, d, img, fx) {
     const has = img.art || img.cut || img.bg;
@@ -134,11 +136,11 @@
     }
     if (d === 'rainbow') h += '<div class="rbg"></div>';
     if (d === 'shiny1' || d === 'shiny2') h += '<div class="field"></div>';
-    if (img.bg && d !== 'rainbow' && d !== 'shiny2') h += lay('bg', img.bg, fx.bg, '', flt);
-    if (img.art && !(img.cut && (d === 'rainbow' || d === 'shiny2'))) h += lay('art', img.art, fx.art, '', flt);
+    if (img.bg && d !== 'rainbow' && d !== 'shiny2') h += lay('bg', img.bg, fx.bg, '', flt, lo(img, 'bg'));
+    if (img.art && !(img.cut && (d === 'rainbow' || d === 'shiny2'))) h += lay('art', img.art, fx.art, '', flt, lo(img, 'art'));
     if (img.cut) {
-      if (d === 'shiny2') h += lay('cut', img.cut, fx.cut, 'contour');
-      h += lay('cut', img.cut, fx.cut, '', flt);
+      if (d === 'shiny2') h += lay('cut', img.cut, fx.cut, 'contour', '', lo(img, 'cut'));
+      h += lay('cut', img.cut, fx.cut, '', flt, lo(img, 'cut'));
     }
     if (tn && tn.T.o) h += `<div class="c-tint" style="background:${tn.T.o[0]};mix-blend-mode:${tn.T.o[1]};opacity:${(tn.T.o[2] * tn.a).toFixed(3)}"></div>`;
     return h;

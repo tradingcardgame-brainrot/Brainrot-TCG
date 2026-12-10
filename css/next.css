@@ -461,3 +461,8 @@ textarea.inp{min-height:84px;padding:12px;resize:vertical;font:inherit}
 .gr-batch .gr-pk{position:absolute;top:0;left:calc(var(--k) * 8px);width:52px;transform:rotate(calc((var(--k) - 1) * 6deg));z-index:calc(3 - var(--k))}
 .gr-batch .gr-pk .card{--cw:52px}
 .gr-batch b{font:800 19px/1.1 'Saira Condensed',sans-serif}
+
+/* ---------- Bilder ohne Reinpoppen (erst nur Admin + Tester) ---------- */
+.L img.fi{transition:opacity .35s ease}
+.L img.fi:not(.in){opacity:0;animation:fiShow .01s 3s forwards}
+@keyframes fiShow{to{opacity:1}}

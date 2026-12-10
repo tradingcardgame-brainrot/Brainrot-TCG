@@ -50,6 +50,7 @@ const draw = (c, cls = '') => {
   const v = T.demoView(c, demoOn());
   let img = v.img;
   if (THUMBS() && c.img && c.img.t && img === c.img && /\bmini\b/.test(cls)) img = { ...c.img, ...c.img.t };
+  if (window.IMG_HOOK && v.img === c.img) img = window.IMG_HOOK(c, img, cls); // ab 1.23 (Test): kleinere Bilder + Vorschau-Platzhalter
   return T.render(c, { img, fx: v.fx, cls });
 };
 const rarName = c => `${T.DNAME[T.design(c)]} · ${T.RAR[c.rarity].label}`;
