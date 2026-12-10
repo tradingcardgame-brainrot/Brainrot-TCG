@@ -4,7 +4,7 @@
 (function () {
   const $ = s => document.querySelector(s);
   const T = window.TCG, esc = T.esc;
-  const VERSION = '1.20 Beta';
+  const VERSION = '1.20';
   const SELF = (document.currentScript && document.currentScript.src) || '';
   const busy = (b, on) => { if (b) { b.disabled = on; b.classList.toggle('busy', on); } };
   async function act(btn, fn) { busy(btn, true); try { return await fn(); } catch (e) { G.toast(e.message); return null; } finally { busy(btn, false); } }
@@ -237,7 +237,7 @@
   if (homeBtn && homeBtn.lastChild.nodeType === 3) homeBtn.lastChild.textContent = 'Home';
   // Einstellungen: Beta-Bereich
   const rows = $('#adminRows');
-  if (rows && !$('#betaRows')) rows.insertAdjacentHTML('afterbegin', `<div id="betaRows"><h4>Neue Version ${VERSION} <small class="muted">nur für dich sichtbar</small></h4>
+  if (rows && !$('#betaRows')) rows.insertAdjacentHTML('afterbegin', `<div id="betaRows"><h4>Version ${VERSION}</h4>
     <button class="row btnrow" type="button" id="bInstall">Hinweis „Als App installieren“ zeigen</button>
     <button class="row btnrow" type="button" id="bAvatar">Profilbild ändern<small>Ausschnitt aus einer deiner Karten</small></button></div>`);
   $('#bInstall').addEventListener('click', () => { $('#settings').hidden = true; installSheet(true); });

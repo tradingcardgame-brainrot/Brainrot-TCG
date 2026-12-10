@@ -375,9 +375,9 @@ function startGame() {
   if (!started) { started = true; mountHomePack(); setInterval(() => { if (S && !$('#v-home').hidden && !OP) renderHome(); }, 1000); }
   renderHome(); if (!$('#v-album').hidden) renderAlbum();
   window.G && G.onStart && G.onStart();
-  if (S.admin) loadBeta();
+  loadBeta(); // 1.10 + 1.20 seit 10.12.2026 für alle freigegeben
 }
-/* Neue Version (Beta) – wird nur für den Admin geladen. Für alle anderen bleibt Version 1.00 unverändert. */
+/* Version 1.10 + 1.20 (js/beta, css/beta.css) – seit 10.12.2026 für alle. Neue Beta-Funktionen künftig wieder nur für den Admin. */
 let betaLoaded = false;
 function loadBeta() {
   if (betaLoaded) return; betaLoaded = true;
