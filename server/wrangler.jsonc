@@ -1,0 +1,12 @@
+{
+  // Cloudflare Worker für Brainrot-TCG (Accounts, Packs, Freunde, Chats, Tausch)
+  "$schema": "node_modules/wrangler/config-schema.json",
+  "name": "brainrot-tcg",
+  "main": "src/index.js",
+  "compatibility_date": "2026-11-01",
+  "workers_dev": true,
+  "d1_databases": [
+    { "binding": "DB", "database_name": "brainrot-tcg", "database_id": "7a0a0125-20a8-4377-b14f-95bc6d64ab7b" }
+  ],
+  "observability": { "enabled": true }
+}
