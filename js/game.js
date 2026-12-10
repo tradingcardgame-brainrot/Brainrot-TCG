@@ -40,7 +40,7 @@ const toast = m => { const t = $('#toast'); t.textContent = m; t.classList.add('
 const wait = ms => new Promise(r => setTimeout(r, ms));
 /* Kleine Karten (mini) nutzen Vorschaubilder (img.t, ca. 640 px) statt der großen Artworks – spart viel Speicher auf dem iPhone.
    Version 1.21: erst nur für den Admin (THUMBS), nach Freigabe für alle. */
-const THUMBS = () => !!(S && S.admin);
+const THUMBS = () => !!S; // 1.21 seit 10.12.2026 für alle freigegeben
 const draw = (c, cls = '') => {
   const v = T.demoView(c, demoOn());
   let img = v.img;

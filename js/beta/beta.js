@@ -4,7 +4,7 @@
 (function () {
   const $ = s => document.querySelector(s);
   const T = window.TCG, esc = T.esc;
-  const VERSION = '1.20';
+  const VERSION = '1.21';
   const SELF = (document.currentScript && document.currentScript.src) || '';
   const busy = (b, on) => { if (b) { b.disabled = on; b.classList.toggle('busy', on); } };
   async function act(btn, fn) { busy(btn, true); try { return await fn(); } catch (e) { G.toast(e.message); return null; } finally { busy(btn, false); } }
@@ -40,9 +40,23 @@
         <div class="panel ${cls}" role="dialog" aria-modal="true"><button class="x" type="button" data-close aria-label="Schließen">×</button><div class="sh-body"></div></div></div>`);
       sh = document.getElementById(id);
       sh.addEventListener('click', e => { if (e.target.closest('[data-close]')) { sh.hidden = true; sh.onclose && sh.onclose(); } });
+      // 1.21: Inhalt beim Schließen leeren – große Kartenbilder sonst im Speicher (iPhone stürzt sonst ab)
+      new MutationObserver(() => { if (sh.hidden) { clearTimeout(sh._clr); sh._clr = setTimeout(() => { if (sh.hidden) sh.querySelector('.sh-body').innerHTML = ''; }, 400); } })
+        .observe(sh, { attributes: true, attributeFilter: ['hidden'] });
     }
     sh.body = sh.querySelector('.sh-body');
     return sh;
+  }
+  /* 1.21: Sparmodus für Karten-Effekte (siehe css/next.css und js/card.js) */
+  document.documentElement.classList.add('perf');
+  const opEl = document.getElementById('op');
+  if (opEl) {
+    let tOp = 0;
+    new MutationObserver(() => {
+      clearTimeout(tOp);
+      if (opEl.hidden) { document.documentElement.classList.remove('op-open'); T.resume && T.resume(); }
+      else tOp = setTimeout(() => { if (!opEl.hidden) document.documentElement.classList.add('op-open'); }, 450); // erst wenn das Opening ganz eingeblendet ist
+    }).observe(opEl, { attributes: true, attributeFilter: ['hidden'] });
   }
   const BETA = window.BETA = { VERSION, av: (name, cls) => avImg(AV[name], cls, name), AV, act, esc, fmtN, sym, cardOf, sheet, $ };
 

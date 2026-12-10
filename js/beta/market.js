@@ -53,6 +53,9 @@
     renderRow();
   }
   B.loadMarket = load;
+  /* 1.21: Nur die Karte in der Mitte und ihre direkten Nachbarn werden wirklich gezeichnet.
+     Vorher waren alle Karten gleichzeitig im Speicher (große Bilder + 3D) → Absturz auf dem iPhone. */
+  const WIN = 2;
   function renderRow() {
     const row = $('#mkRow');
     if (!LIST.length) {
@@ -60,24 +63,35 @@
       $('#mkInfo').innerHTML = ''; return;
     }
     row.innerHTML = LIST.map((l, i) => `<button class="mk-item" type="button" data-i="${i}" aria-label="${esc(cname(l.card))}, ${fmtN(l.price)} Freakcoins">
-      <span class="mk-card">${draw(l.card, 'mini')}</span>
+      <span class="mk-card"><span class="mk-ph">${B.sym(B.cardOf(l.card).rarity)}</span></span>
       <span class="mk-tag">${B.coin('sm')}${fmtN(l.price)}</span>${l.mine ? '<span class="mk-mine">Deine</span>' : ''}${!(G.S.col[l.card] > 0) && !l.mine ? '<span class="mk-new">Fehlt dir</span>' : ''}</button>`).join('');
-    requestAnimationFrame(() => { scrollTo(cur, false); layout(); renderInfo(); });
+    requestAnimationFrame(() => { scrollTo(cur, false); layout(true); renderInfo(); });
+  }
+  function hydrate() {
+    const items = $('#mkRow').children;
+    for (let i = 0; i < items.length; i++) {
+      const it = items[i]; if (!it.classList.contains('mk-item')) continue;
+      const want = Math.abs(i - cur) > WIN ? 'ph' : i === cur ? 'full' : 'mini', box = it.firstElementChild;
+      if (box.dataset.s === want) continue;
+      box.dataset.s = want;
+      const l = LIST[i];
+      box.innerHTML = want === 'ph' ? `<span class="mk-ph">${B.sym(B.cardOf(l.card).rarity)}</span>` : draw(l.card, want === 'full' ? '' : 'mini');
+    }
   }
   function scrollTo(i, smooth = true) {
     const row = $('#mkRow'), it = row.children[i]; if (!it || !it.classList.contains('mk-item')) return;
     row.scrollTo({ left: it.offsetLeft - (row.clientWidth - it.offsetWidth) / 2, behavior: smooth ? 'smooth' : 'auto' });
   }
-  function layout() {
-    const row = $('#mkRow'), mid = row.scrollLeft + row.clientWidth / 2; let best = 0, bd = 1e9;
+  function layout(force) {
+    const row = $('#mkRow'), mid = row.scrollLeft + row.clientWidth / 2; let best = cur, bd = 1e9;
     [...row.children].forEach((it, i) => {
       if (!it.classList.contains('mk-item')) return;
       const c = it.offsetLeft + it.offsetWidth / 2, d = (c - mid) / it.offsetWidth;
-      const a = Math.min(1, Math.abs(d));
-      it.style.setProperty('--d', a.toFixed(3)); it.style.setProperty('--s', Math.sign(d)); it.style.zIndex = 100 - Math.round(a * 50);
+      if (Math.abs(i - cur) <= WIN + 2) { const a = Math.min(1, Math.abs(d)); it.style.setProperty('--d', a.toFixed(3)); it.style.setProperty('--s', Math.sign(d)); }
+      else it.style.setProperty('--d', 1);
       if (Math.abs(d) < bd) { bd = Math.abs(d); best = i; }
     });
-    if (best !== cur) { cur = best; armed = 0; renderInfo(); SFX.play('tick', .3); }
+    if (best !== cur || force) { const moved = best !== cur; cur = best; armed = 0; hydrate(); renderInfo(); if (moved) SFX.play('tick', .3); }
   }
   let raf = 0;
   $('#mkRow').addEventListener('scroll', () => { if (!raf) raf = requestAnimationFrame(() => { raf = 0; layout(); }); }, { passive: true });
@@ -86,7 +100,11 @@
     const i = +it.dataset.i; if (i !== cur) { scrollTo(i); return; }
     G.openViewer(LIST[i].card);
   });
-  window.addEventListener('resize', () => { if (!$('#v-market').hidden && LIST.length) { scrollTo(cur, false); layout(); } });
+  window.addEventListener('resize', () => { if (!$('#v-market').hidden && LIST.length) { scrollTo(cur, false); layout(true); } });
+  // Markt verlassen → Karten aus dem Speicher werfen
+  document.querySelector('.tabs').addEventListener('click', e => {
+    const b = e.target.closest('button[data-v]'); if (b && b.dataset.v !== 'market') { $('#mkRow').innerHTML = ''; $('#mkInfo').innerHTML = ''; }
+  });
 
   function renderInfo() {
     const l = LIST[cur]; if (!l) { $('#mkInfo').innerHTML = ''; return; }

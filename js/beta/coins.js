@@ -84,7 +84,8 @@
     $('#openBtn').hidden = !free;
     b.hidden = free;
     const armed = Date.now() - buyArm < 3000;
-    b.innerHTML = armed ? `Sicher? ${amount(PACK_PRICE)} bezahlen` : `Pack kaufen · ${amount(PACK_PRICE)}`;
+    const key = armed ? 'a' : 'n';
+    if (b.dataset.k !== key) { b.dataset.k = key; b.innerHTML = armed ? `Sicher? ${amount(PACK_PRICE)} bezahlen` : `Pack kaufen · ${amount(PACK_PRICE)}`; }
     b.classList.toggle('armed', armed);
     b.classList.toggle('poor', !canPay(PACK_PRICE));
   }

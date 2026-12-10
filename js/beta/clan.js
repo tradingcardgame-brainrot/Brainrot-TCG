@@ -74,7 +74,7 @@
     T.tilt(sh.body.querySelector('.ctro'), { idle: true, strength: 1 });
     if (tier >= 5) SFX.play('reveal2');
   }
-  const mountTro = root => root.querySelectorAll('.ctro').forEach(el => { if (!el._t) T.tilt(el, { idle: true, strength: .9 }); });
+  const mountTro = root => root.querySelectorAll('.ctro').forEach(el => { if (!el._t) T.tilt(el, { idle: false, strength: .9 }); }); // 1.21: kein Dauer-Wackeln in der Liste (spart Akku/Speicher)
 
   /* ---------- Daten ---------- */
   let D = null, tick = 0;
