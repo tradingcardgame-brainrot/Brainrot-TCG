@@ -88,6 +88,7 @@ function renderHome() {
   $('#openBtn').disabled = !(test || n > 0 || bonus > 0);
   const own = cards.filter(c => S.col[c.id] > 0).length;
   $('#stats').textContent = `Sammlung ${own} / ${cards.length} · ${S.opened} Packs geöffnet`;
+  window.G && G.onHome && G.onHome();
 }
 function mountHomePack() {
   $('#homePack').innerHTML = packHTML('idle-bob');
@@ -134,19 +135,22 @@ function shake() { stage.classList.remove('shake'); void stage.offsetWidth; stag
 function center() { const r = stage.getBoundingClientRect(); return [r.left + r.width / 2, r.top + r.height / 2]; }
 
 let opening = false;
-async function startOpen() {
+/* src (optional, ab 1.20 für Admin-Beta): { fetch: () => Antwort, noCol: Karten nicht in die eigene Sammlung, sumText(nNew), done(res) } */
+async function startOpen(src) {
   if (OP || opening) return;
+  if (src instanceof Event) src = null;
   SFX.unlock();
-  if (!(S.test || avail() > 0)) { toast('Gerade kein Pack verfügbar'); return; }
+  if (!src && !(S.test || avail() > 0)) { toast('Gerade kein Pack verfügbar'); return; }
   opening = true; $('#openBtn').disabled = true;
   let res;
-  try { res = await API.post('/api/open'); }
+  try { res = src ? await src.fetch() : await API.post('/api/open'); }
   catch (e) { opening = false; renderHome(); toast(e.message); return; }
   opening = false;
-  setMe(res.me);
+  if (res.me) setMe(res.me);
   const pulls = res.pulls.map(p => ({ c: byId.get(p.id) || { id: p.id, rarity: 'p1', name: '', img: {} }, isNew: p.isNew }));
-  pulls.forEach(p => { S.col[p.c.id] = (S.col[p.c.id] || 0) + 1; });
-  OP = { god: res.god, pulls, i: 0, phase: 'tear' };
+  if (!(src && src.noCol)) pulls.forEach(p => { S.col[p.c.id] = (S.col[p.c.id] || 0) + 1; });
+  OP = { god: res.god, pulls, i: 0, phase: 'tear', src, res };
+  window.G && G.onPack && G.onPack(res, src);
   op.hidden = false; op.className = 'op' + (OP.god ? ' god' : '');
   $('#opCount').textContent = ''; $('#opSkip').hidden = true;
   stage.innerHTML = packHTML();
@@ -287,15 +291,15 @@ function summary() {
   OP.phase = 'sum'; $('#opSkip').hidden = true; $('#opCount').textContent = '';
   op.classList.remove('dim', 'dim2', 'rays');
   const best = OP.pulls.reduce((a, p) => Math.max(a, TIER[p.c.rarity]), 0);
-  const left = avail();
+  const left = OP.src ? 0 : avail();
   stage.innerHTML = `<div class="sum ${OP.pulls.length > 5 ? 'ten' : ''}">${OP.pulls.map((p, i) =>
     `<button class="si" type="button" data-id="${p.c.id}" style="--i:${i}" aria-label="${T.esc(cname(p.c))} ansehen">${draw(p.c, 'mini')}${p.isNew ? '<span class="newb">NEU</span>' : ''}</button>`).join('')}</div>`;
   const nNew = OP.pulls.filter(p => p.isNew).length;
-  setInfo(`<span class="rl">${nNew ? `${nNew} neue Karte${nNew > 1 ? 'n' : ''} im Album` : 'Keine neuen Karten diesmal'}</span>
+  setInfo(`<span class="rl">${OP.src && OP.src.sumText ? OP.src.sumText(nNew) : nNew ? `${nNew} neue Karte${nNew > 1 ? 'n' : ''} im Album` : 'Keine neuen Karten diesmal'}</span>
     <div class="sumbar"><button class="btn prime" type="button" id="doneBtn">Fertig</button>${left > 0 ? '<button class="btn" type="button" id="againBtn">Nächstes Pack</button>' : ''}</div>`);
   if (best >= 2) SFX.play('reveal2');
 }
-function closeOpen() { op.hidden = true; stage.innerHTML = ''; OP = null; FX.clear(); renderHome(); if (!$('#v-album').hidden) renderAlbum(); }
+function closeOpen() { const d = OP && OP.src && OP.src.done, r = OP && OP.res; op.hidden = true; stage.innerHTML = ''; OP = null; FX.clear(); renderHome(); if (!$('#v-album').hidden) renderAlbum(); if (d) d(r); }
 async function skipAll() {
   if (!OP || OP.phase !== 'cards' || OP.busy) return;
   summary();
@@ -432,7 +436,7 @@ API.onAuthLost = msg => { if (S) { S = null; showLogin(msg); } };
 /* Für js/online.js (Profil, Freunde, Chats, Tausch) */
 window.G = {
   get S() { return S; }, get cards() { return cards; }, get byId() { return byId; }, setMe, draw, toast, openViewer, cname, rarName, demoOn,
-  renderHome, renderAlbum
+  renderHome, renderAlbum, startOpen, packHTML, avail, get opening() { return !!OP || opening; }
 };
 
 /* ---------- Start ---------- */

@@ -1,0 +1,317 @@
+/* 1.20 Beta – Clans (unter Freunde → Clan): gründen, beitreten, spenden, Clan-Packs, Inventar, Aufgaben, Trophäen. Nur Admin. */
+(function () {
+  const B = window.BETA, $ = B.$, esc = B.esc, fmtN = B.fmtN, T = window.TCG;
+  const CLAN_PRICE = 5000;
+  const left = ms => { const s = Math.max(0, Math.floor(ms / 1000)); return [Math.floor(s / 3600), Math.floor(s / 60) % 60, s % 60].map(n => String(n).padStart(2, '0')).join(':'); };
+  const ago = t => { const m = Math.round((Date.now() - t) / 60000); return m < 1 ? 'gerade eben' : m < 60 ? `vor ${m} Min.` : m < 1440 ? `vor ${Math.round(m / 60)} Std.` : `vor ${Math.round(m / 1440)} Tg.`; };
+  const burst = (el, pal = 'gold') => { try { const r = el.getBoundingClientRect(); FX.burst(r.left + r.width / 2, r.top + r.height / 2, { n: 60, pal, speed: 10 }); } catch { /* egal */ } };
+  const avatar = (n, cls = '') => B.av(n, cls) || `<span class="av ${cls}">${esc([...n][0].toUpperCase())}</span>`;
+
+  /* ---------- Wappen aus dem Clan-Namen ---------- */
+  const hash = s => [...String(s)].reduce((a, c) => (a * 31 + c.charCodeAt(0)) >>> 0, 7);
+  const PAL = [['#ff6fae', '#7a1d4f'], ['#5fd2ff', '#123f7a'], ['#ffd36b', '#7a4a06'], ['#6dffb0', '#0f5a3a'], ['#9b7bff', '#2e1a7a'], ['#ff8a5c', '#6e230c'], ['#e2e8f0', '#334155'], ['#ff5f5f', '#5c0f12']];
+  B.crest = (name, size = '') => {
+    const h = hash(name), [a, b] = PAL[h % PAL.length], ini = [...String(name).replace(/[^\p{L}\p{N}]/gu, '')].slice(0, 2).join('').toUpperCase() || '?';
+    const pat = h % 3 === 0 ? `<path d="M50 6v100" stroke="${b}" stroke-opacity=".25" stroke-width="16"/>` : h % 3 === 1 ? `<path d="M6 40h88" stroke="${b}" stroke-opacity=".25" stroke-width="14"/>` : `<path d="M10 10 90 90M90 10 10 90" stroke="${b}" stroke-opacity=".2" stroke-width="10"/>`;
+    return `<span class="crest ${size}"><svg viewBox="0 0 100 110" aria-hidden="true"><defs><linearGradient id="cg${h}" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="${a}"/><stop offset="1" stop-color="${b}"/></linearGradient>
+      <clipPath id="cc${h}"><path d="M50 4 92 16v34c0 28-18 48-42 56C26 98 8 78 8 50V16z"/></clipPath></defs>
+      <path d="M50 4 92 16v34c0 28-18 48-42 56C26 98 8 78 8 50V16z" fill="url(#cg${h})" stroke="#fff" stroke-opacity=".85" stroke-width="4"/>
+      <g clip-path="url(#cc${h})">${pat}</g>
+      <text x="50" y="${ini.length > 1 ? 66 : 70}" text-anchor="middle" font-family="Saira Condensed, sans-serif" font-weight="900" font-size="${ini.length > 1 ? 38 : 48}" fill="#fff" stroke="${b}" stroke-width="2" paint-order="stroke">${esc(ini)}</text></svg></span>`;
+  };
+
+  /* ---------- Clan-Trophäen: größer, mehr Tiefe, Lorbeer, Edelstein, Strahlen ---------- */
+  const MAT = ['locked', 'pappe', 'bronze', 'silber', 'titan', 'gold', 'rose', 'chrom', 'rainbow', 'shiny', 'iced'];
+  const TN = ['Noch keine', 'Pappe', 'Bronze', 'Silber', 'Titan', 'Gold', 'Roségold', 'Chrom', 'Rainbow', 'Shiny', 'Iced out'];
+  const CINFO = { rank: 'Je höher euer Platz in der Clan-Rangliste (Rating), desto besser. Platz 1 wird erst Iced out, wenn es mindestens 10 Clans gibt.', cards: 'Steigt alle 100 Karten im Clan-Inventar.', dex: 'Steigt alle 16 verschiedenen Karten im Clan-Inventar.',
+    packs: 'Steigt alle 60 geöffneten Clan-Packs.', donated: 'Steigt alle 40 Spenden der Mitglieder.' };
+  const CICON = { rank: '<path d="M12 2l2.6 6.2 6.4.5-4.9 4.2 1.5 6.3L12 16l-5.6 3.2 1.5-6.3L3 8.7l6.4-.5z"/>', cards: '<path d="M6 4.5h8.5a1.5 1.5 0 0 1 1.5 1.5v12.5a1.5 1.5 0 0 1-1.5 1.5H6a1.5 1.5 0 0 1-1.5-1.5V6A1.5 1.5 0 0 1 6 4.5zm11.5 2.2 2 .6a1.5 1.5 0 0 1 1 1.8l-3 10.9z"/>',
+    dex: '<path d="M4 4h7v16H4zm9 0h7v16h-7z"/>', packs: '<path d="M7 2.5h10l1.2 2-1.2 2v13l1.2 2-1.2 2H7l-1.2-2 1.2-2v-13l-1.2-2z"/>', donated: '<path d="M4 10h16v4H4zm1 4h14v7H5zm7-4v11M12 10c-2-4-6-5-6-2s4 2 6 2c2 0 6 1 6-2s-4-2-6 2z"/>' };
+  const SHIELD = 'M50 30 78 38v22c0 18-12 31-28 36-16-5-28-18-28-36V38z';
+  const LAUREL = (() => { let p = ''; const cx = 50, cy = 64, r = 40;
+    for (let i = 0; i < 8; i++) { const a = (112 + i * 16) * Math.PI / 180, out = i % 2 ? 3 : -1;
+      const x = cx + Math.cos(a) * (r + out), y = cy + Math.sin(a) * (r + out), rot = (a * 180 / Math.PI + 90 + (i % 2 ? 25 : -25)).toFixed(0);
+      p += `<ellipse cx="${x.toFixed(1)}" cy="${y.toFixed(1)}" rx="6.5" ry="2.8" transform="rotate(${rot} ${x.toFixed(1)} ${y.toFixed(1)})"/>`;
+      p += `<ellipse cx="${(100 - x).toFixed(1)}" cy="${y.toFixed(1)}" rx="6.5" ry="2.8" transform="rotate(${180 - rot} ${(100 - x).toFixed(1)} ${y.toFixed(1)})"/>`; }
+    return p + `<path d="M35 101Q10 86 10 60M65 101Q90 86 90 60" fill="none" stroke="currentColor" stroke-width="1.6"/>`; })();
+  const PED = 'M30 112h40l5 9H25zM18 121h64l4 11H14zM10 132h80v8a3 3 0 0 1-3 3H13a3 3 0 0 1-3-3z';
+  const CROWN = 'M30 22l7 8 6-12 7 10 7-10 6 12 7-8-3 14H33z';
+  const CMASK = `url('data:image/svg+xml,${encodeURIComponent(`<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 146'><path d='${SHIELD}'/><path d='${PED}'/><path d='M42 94h16v18H42z'/></svg>`).replace(/'/g, '%27')}')`;
+  B.clanTrophy = (t, size = 'sm') => {
+    const tier = t.tier || 0, m = MAT[tier], f = `url(#m-${m})`;
+    if (window.TROPHY && !document.getElementById('troDefs')) TROPHY.html({ k: 'x', n: '', tier: 0 }); // Farbverläufe sicherstellen
+    const label = t.k === 'rank' ? (tier ? `Platz ${t.value}` : '—') : tier ? TN[tier] : '—';
+    const depth = [6, 4.5, 3, 1.5].map(z => `<svg class="ct-d" style="--z:-${z}px" viewBox="0 0 100 146" aria-hidden="true"><path d="${PED}" fill="#000" fill-opacity=".5"/><path d="${SHIELD}" fill="#000" fill-opacity=".5"/><path d="M42 96h16v16H42z" fill="#000" fill-opacity=".5"/></svg>`).join('');
+    return `<button class="ctro ctro-${size} mat-${m}" type="button" data-ct="${t.k}" aria-label="${esc(t.n)}: ${label}">
+      <span class="ct-rot">
+        ${tier >= 5 ? '<span class="ct-rays"></span>' : ''}<span class="ct-aura"></span>
+        ${depth}
+        <svg class="ct-body" viewBox="0 0 100 146" aria-hidden="true">
+          <g fill="${f}" stroke="${f}" opacity="${tier ? 1 : .6}" style="color:transparent">${LAUREL.replace('currentColor', f)}</g>
+          <path d="M42 94h16v18H42z" fill="${f}"/><path d="M42 94h4v18h-4z" fill="#fff" fill-opacity=".3"/>
+          <path d="${PED}" fill="${f}"/><path d="M18 121h64v2.5H18zM10 132h80v2.5H10z" fill="#fff" fill-opacity=".35"/>
+          <path d="${SHIELD}" fill="${f}" stroke="#fff" stroke-opacity=".55" stroke-width="2"/>
+          <path d="M50 36 72 42v18c0 14-9 25-22 29z" fill="#000" fill-opacity=".12"/>
+          ${tier >= 3 ? `<path d="${CROWN}" fill="${f}" stroke="#fff" stroke-opacity=".5" stroke-width="1.2"/><circle cx="50" cy="20" r="3" fill="#fff" fill-opacity=".9"/>` : ''}
+          <path d="M27 40c0 10 1 22 7 32" fill="none" stroke="#fff" stroke-opacity=".6" stroke-width="2.5" stroke-linecap="round"/>
+        </svg>
+        <span class="ct-shine" style="-webkit-mask-image:${CMASK};mask-image:${CMASK}"></span>
+        <span class="ct-gem ${tier >= 6 ? 'on' : ''}"></span>
+        <span class="ct-emb"><svg viewBox="0 0 24 24" aria-hidden="true">${tier ? (CICON[t.k] || CICON.cards) : '<path d="M7 10V7a5 5 0 0 1 10 0v3h1.5v10h-13V10zm2 0h6V7a3 3 0 0 0-6 0z"/>'}</svg></span>
+        ${tier >= 8 ? `<span class="ct-orbit">${'<i></i>'.repeat(tier >= 10 ? 10 : 6)}</span>` : ''}
+      </span>
+      ${size === 'sm' ? `<span class="tro-l">${label}</span><span class="tro-c">${esc(t.n)}</span>` : ''}</button>`;
+  };
+  function openClanTrophy(t) {
+    const sh = B.sheet('ctSheet', 'tro-panel');
+    const tier = t.tier || 0;
+    let prog;
+    if (t.k === 'rank') prog = `<p class="tro-desc">${t.value ? `Aktuell Platz ${t.value} der Clan-Rangliste` : ''}</p>`;
+    else if (t.next) { const prev = t.next / (tier + 1) * tier, pct = Math.max(0, Math.min(100, (t.value - prev) / (t.next - prev) * 100)); prog = `<div class="tro-prog"><b style="width:${pct.toFixed(1)}%"></b></div><p class="tro-desc">${fmtN(t.value)} / ${fmtN(t.next)} ${t.unit} bis <strong>${TN[tier + 1]}</strong></p>`; }
+    else prog = `<p class="tro-desc">Höchste Stufe erreicht · ${fmtN(t.value)} ${t.unit}</p>`;
+    sh.body.innerHTML = `<div class="tro-stage ct-stage">${B.clanTrophy(t, 'lg')}</div><h3>${esc(t.n)}</h3><p class="tro-tier mat-${MAT[tier]}">Clan-Trophäe · ${t.k === 'rank' && tier ? 'Platz ' + t.value : TN[tier]}</p>${prog}<p class="tro-info">${CINFO[t.k] || ''}</p>`;
+    sh.hidden = false;
+    T.tilt(sh.body.querySelector('.ctro'), { idle: true, strength: 1 });
+    if (tier >= 5) SFX.play('reveal2');
+  }
+  const mountTro = root => root.querySelectorAll('.ctro').forEach(el => { if (!el._t) T.tilt(el, { idle: true, strength: .9 }); });
+
+  /* ---------- Daten ---------- */
+  let D = null, tick = 0;
+  async function refresh() {
+    try { D = await API.get('/api/clan'); } catch (e) { D = { error: e.message }; }
+    G.S.clan = D && D.clan ? { id: D.clan.id, name: D.clan.name } : null;
+    if (D.coins) B.setCoins(D.coins);
+    const body = $('#socBody'); if (body && !$('#v-social').hidden && body.dataset.clan === '1') render(body);
+  }
+  B.clan = body => { body.dataset.clan = '1'; if (!D) { body.innerHTML = '<p class="loading">Lädt …</p>'; refresh(); return; } render(body); refresh(); };
+  B.gotoClan = () => { document.querySelector('.tabs button[data-v="social"]').click(); setTimeout(() => { const b = document.querySelector('#segBar [data-s="clan"]'); b && b.click(); }, 50); };
+  // andere Segmente: Markierung entfernen
+  $('#segBar').addEventListener('click', e => { const b = e.target.closest('[data-s]'); if (b && b.dataset.s !== 'clan') $('#socBody').dataset.clan = ''; });
+
+  function render(body) {
+    if (D.error) { body.innerHTML = `<p class="empty-note">${esc(D.error)}</p>`; return; }
+    body.innerHTML = D.clan ? inClan() : noClan();
+    mountTro(body);
+    body.onclick = onClick; body.onsubmit = onSubmit;
+    if (D.clan) loadClanTasks(); else loadList();
+  }
+  function noClan() {
+    const inv = D.invites.length ? `<div class="sec-h"><h3>Einladungen</h3><span>${D.invites.length}</span></div>` + D.invites.map(i => `<div class="li cl-li">${B.crest(i.name, 'sm')}<button class="li-n" type="button" data-show="${i.cid}">${esc(i.name)}<small>${i.members}/20 Mitglieder</small></button>
+      <button class="btn small prime" type="button" data-inv="${i.cid}:accept">Beitreten</button><button class="btn small" type="button" data-inv="${i.cid}:decline">Ablehnen</button></div>`).join('') : '';
+    const req = D.requests.length ? `<p class="hint-s">Beitrittsanfrage gesendet an: ${D.requests.map(r => `<b>${esc(r.name)}</b> <button class="linkish" type="button" data-reqc="${r.cid}">zurückziehen</button>`).join(', ')}</p>` : '';
+    return `<div class="cl-hero"><div class="cl-hero-ic">${B.crest('Clan', 'lg')}</div><h3>Werde Teil eines Clans</h3>
+      <p>Sammelt gemeinsam Karten: 12 Clan-Packs am Tag, bis zu 2 Spenden pro Mitglied und Tag, Clan-Aufgaben mit Freakcoins für alle und eine eigene Rangliste.</p>
+      <button class="cta" type="button" id="clCreate">Clan gründen · ${B.amount(CLAN_PRICE)}</button></div>
+      ${inv}${req}
+      <div class="sec-h"><h3>Clans finden</h3></div>
+      <form class="find" id="clFind"><input class="inp" id="clQ" maxlength="20" autocomplete="off" spellcheck="false" placeholder="Clan-Name" aria-label="Clan suchen"><button class="btn" type="submit">Suchen</button></form>
+      <div id="clList"><p class="loading">Lädt …</p></div>`;
+  }
+  async function loadList(q = '') {
+    const el = $('#clList'); if (!el) return;
+    let r; try { r = await API.get('/api/clans' + (q ? '?q=' + encodeURIComponent(q) : '')); } catch (e) { el.innerHTML = `<p class="empty-note">${esc(e.message)}</p>`; return; }
+    const reqd = new Set((D.requests || []).map(x => x.cid));
+    el.innerHTML = r.clans.length ? r.clans.map(c => `<div class="li cl-li">${B.crest(c.name, 'sm')}<button class="li-n" type="button" data-show="${c.id}">${esc(c.name)}<small>${c.members}/${r.max} · Rating ${fmtN(c.rating)} · ${c.open ? 'offen' : 'nur Einladung'}</small></button>
+      ${c.members >= r.max ? '<span class="muted">voll</span>' : reqd.has(c.id) ? '<span class="muted">angefragt</span>' : `<button class="btn small ${c.open ? 'prime' : ''}" type="button" data-join="${c.id}">${c.open ? 'Beitreten' : 'Anfragen'}</button>`}</div>`).join('')
+      : `<p class="empty-note">${q ? 'Kein Clan mit diesem Namen.' : 'Noch gibt es keine Clans – gründe den ersten!'}</p>`;
+  }
+  function inClan() {
+    const c = D.clan, lead = D.role === 'leader', me = G.S.name, mine = c.members.find(m => m.name === me) || { donatedToday: 0 };
+    const pk = c.packs, dots = [...Array(pk.total)].map((_, i) => `<i class="${i < pk.used ? 'used' : i < pk.slots ? 'ready' : ''}"></i>`).join('');
+    return `<div class="cl-card">
+        <div class="cl-head">${B.crest(c.name, 'lg')}<div><h2>${esc(c.name)}</h2><p>${esc(c.descr || 'Keine Beschreibung')}</p>
+          <span class="pill">${c.open ? 'Offen für alle' : 'Nur mit Einladung'}</span> <span class="pill">${c.members.length}/${c.max} Mitglieder</span></div></div>
+        <div class="ph-stats cl-stats"><div><b>${fmtN(c.rating)}</b><span>Rating</span></div><div><b>${fmtN(c.cards)}</b><span>Karten</span></div><div><b>${c.dex}</b><span>verschieden</span></div></div>
+      </div>
+      <div class="cl-packs">
+        <div class="cl-pk-art">${G.packHTML('cl-mini')}</div>
+        <div class="cl-pk-t"><h3>Clan-Packs</h3><p><b>${pk.avail}</b> bereit · heute ${pk.used}/${pk.total} geöffnet</p>
+          <p class="muted" id="clNext">${pk.nextIn ? 'Nächstes in ' + left(pk.nextIn - (Date.now() - D._t)) : 'Morgen ab 00:00 wieder'}</p><div class="cl-dots">${dots}</div></div>
+        <button class="cta" type="button" id="clPack" ${pk.avail ? '' : 'disabled'}>Öffnen</button>
+      </div>
+      <p class="hint-s">Clan-Packs teilen sich alle Mitglieder: alle 2 Stunden kommt eins dazu. Die Karten landen im Clan-Inventar, nicht bei dir.</p>
+      <div class="cl-row2">
+        <button class="cl-tile" type="button" id="clDonate"><span class="cl-tile-ic">🎁</span><b>Karte spenden</b><small>heute ${mine.donatedToday}/${D.donatePerDay}</small></button>
+        <button class="cl-tile" type="button" id="clInv"><span class="cl-tile-ic">🗃</span><b>Clan-Inventar</b><small>${fmtN(c.cards)} Karten · ${c.dex}/162</small></button>
+      </div>
+      <div class="sec-h"><h3>Clan-Trophäen</h3></div>
+      <div class="tro-row ct-row">${c.trophies.map(t => B.clanTrophy(t, 'sm')).join('')}</div>
+      <div class="sec-h"><h3>Clan-Aufgaben</h3><button class="linkish" type="button" id="clTasks">alle Aufgaben ›</button></div>
+      <div id="clTaskBox"><p class="loading">Lädt …</p></div>
+      <div class="cl-season"><span>🏆</span><div><b>Saison</b><small>${esc(c.season.text)} – je nach Platz in der Clan-Rangliste gibt es dann Freakcoins.</small></div></div>
+      <div class="sec-h"><h3>Mitglieder</h3><span>${c.members.length}/${c.max}</span></div>
+      ${lead && D.joinRequests && D.joinRequests.length ? `<div class="cl-reqs"><h4>Beitrittsanfragen</h4>${D.joinRequests.map(r => `<div class="li">${avatar(r.name)}<button class="li-n" type="button" data-u="${esc(r.name)}">${esc(r.name)}</button>
+        <button class="btn small prime" type="button" data-req="${esc(r.name)}:accept">Aufnehmen</button><button class="btn small" type="button" data-req="${esc(r.name)}:decline">Ablehnen</button></div>`).join('')}</div>` : ''}
+      ${c.members.map(m => `<div class="li cl-mem">${avatar(m.name)}<button class="li-n" type="button" data-u="${esc(m.name)}">${esc(m.name)}${m.role === 'leader' ? ' <span class="crown" title="Leiter">👑</span>' : ''}<small>${m.coins === null ? '∞' : fmtN(m.coins)} Freakcoins · heute ${m.donatedToday} gespendet</small></button>
+        ${lead && m.name !== me ? `<button class="btn small danger" type="button" data-kick="${esc(m.name)}">Entfernen</button>` : ''}</div>`).join('')}
+      ${lead ? `<form class="find" id="clInvite"><input class="inp" id="clInvIn" maxlength="16" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="Spieler einladen" aria-label="Spieler einladen"><button class="btn prime" type="submit">Einladen</button></form>
+        ${D.invited && D.invited.length ? `<p class="hint-s">Eingeladen: ${D.invited.map(i => esc(i.name)).join(', ')}</p>` : ''}` : ''}
+      <div class="sec-h"><h3>Aktivität</h3></div>
+      <div class="cl-log">${c.log.length ? c.log.map(logRow).join('') : '<p class="empty-note">Noch nichts passiert.</p>'}</div>
+      <div class="cl-foot">${lead ? '<button class="btn" type="button" id="clEdit">Clan bearbeiten</button>' : ''}<button class="btn danger" type="button" id="clLeave">Clan verlassen</button></div>`;
+  }
+  function logRow(l) {
+    const n = l.name ? `<b>${esc(l.name)}</b>` : 'Jemand';
+    const txt = l.kind === 'donate' ? `${n} hat <button class="linkish" type="button" data-card="${l.data.card}">${esc(G.cname(B.cardOf(l.data.card)))}</button> gespendet`
+      : l.kind === 'pack' ? `${n} hat ein Clan-Pack geöffnet${l.data.god ? ' – <b class="gdt">GOD PACK</b>' : ''}${(() => { const best = (l.data.ids || []).map(B.cardOf).sort((a, b) => rank(b.rarity) - rank(a.rarity))[0]; return best ? ` · bestes: <button class="linkish" type="button" data-card="${best.id}">${esc(G.cname(best))}</button> ${B.sym(best.rarity)}` : ''; })()}`
+      : l.kind === 'join' ? `${n} ist beigetreten` : l.kind === 'leave' ? `${n} hat den Clan verlassen` : l.kind === 'kick' ? `${n} wurde entfernt` : l.kind === 'leader' ? `${n} ist jetzt Leiter` : l.kind === 'create' ? `${n} hat den Clan gegründet` : n;
+    return `<div class="cl-lg"><span>${txt}</span><small>${ago(l.t)}</small></div>`;
+  }
+  const RK = ['p1', 'p2', 'p3', 'p4', 's1', 'x1', 's2', 's3', 'x2', 's4', 's5', 'x3'], rank = r => RK.indexOf(r);
+
+  async function loadClanTasks() {
+    const box = $('#clTaskBox'); if (!box) return;
+    let t; try { t = await API.get('/api/tasks'); } catch { return; }
+    if (!t.clan) { box.innerHTML = ''; return; }
+    box.innerHTML = t.clan.list.map(x => { const pct = Math.min(100, x.have / x.goal * 100);
+      return `<div class="tk ${x.claimed ? 'claimed' : x.done ? 'ready' : ''}"><span class="tk-ic">🛡</span><span class="tk-m"><b>${esc(x.n)}</b><span class="tk-bar"><i style="width:${pct}%"></i></span><small>${fmtN(x.have)} / ${fmtN(x.goal)}</small></span>
+        <span class="tk-r">${B.amount(x.r)}${x.claimed ? '<span class="tk-done">✓</span>' : x.late ? '<span class="muted">zu spät</span>' : x.done ? `<button class="btn small prime" type="button" data-claim="c:${x.k}">Abholen</button>` : ''}</span></div>`; }).join('');
+  }
+
+  async function onClick(e) {
+    const t = e.target.closest('button'); if (!t) return;
+    const ds = t.dataset;
+    if (t.id === 'clCreate') return createSheet();
+    if (t.id === 'clPack') return openPack(t);
+    if (t.id === 'clDonate') return donateSheet();
+    if (t.id === 'clInv') return invSheet(D.clan.id, D.clan.name);
+    if (t.id === 'clTasks') return B.openTasks && B.openTasks('clan');
+    if (t.id === 'clEdit') return createSheet(true);
+    if (t.id === 'clLeave') {
+      const lead = D.role === 'leader', alone = D.clan.members.length === 1;
+      if (!confirm(alone ? 'Du bist das letzte Mitglied – der Clan wird dabei aufgelöst und das Inventar gelöscht. Wirklich verlassen?' : lead ? 'Clan verlassen? Das älteste Mitglied wird neuer Leiter.' : 'Clan wirklich verlassen? Deine Spenden bleiben im Clan.')) return;
+      if (await B.act(t, () => API.post('/api/clan/leave'))) { G.toast(alone ? 'Clan aufgelöst' : 'Du hast den Clan verlassen'); refresh(); }
+      return;
+    }
+    if (ds.claim) { const r = await B.act(t, () => API.post('/api/tasks/claim', { k: ds.claim })); if (r) { B.setCoins(r.coins); SFX.play('reveal2'); burst(t); loadClanTasks(); B.poll(); } return; }
+    if (ds.show) return B.showClan(+ds.show);
+    if (ds.card) return G.openViewer(+ds.card);
+    if (ds.u) return G.showUser(ds.u);
+    if (ds.ct) { const tr = D.clan.trophies.find(x => x.k === ds.ct); if (tr) openClanTrophy(tr); return; }
+    if (ds.join) { const r = await B.act(t, () => API.post('/api/clan/join', { id: +ds.join })); if (r) { G.toast(r.joined ? 'Willkommen im Clan!' : 'Anfrage gesendet'); if (r.joined) SFX.play('reveal2'); refresh(); } return; }
+    if (ds.reqc) { if (await B.act(t, () => API.post('/api/clan/request/cancel', { id: +ds.reqc }))) refresh(); return; }
+    if (ds.inv) { const [cid, act] = ds.inv.split(':'); const r = await B.act(t, () => API.post(`/api/clan/invite/${cid}/${act}`)); if (r) { G.toast(act === 'accept' ? 'Willkommen im Clan!' : 'Einladung abgelehnt'); refresh(); B.poll(); } return; }
+    if (ds.req) { const [n, act] = ds.req.split(':'); if (await B.act(t, () => API.post(`/api/clan/request/${encodeURIComponent(n)}/${act}`))) { G.toast(act === 'accept' ? `${n} ist jetzt im Clan` : 'Anfrage abgelehnt'); refresh(); B.poll(); } return; }
+    if (ds.kick) { if (!confirm(`${ds.kick} aus dem Clan entfernen?`)) return; if (await B.act(t, () => API.post('/api/clan/kick', { name: ds.kick }))) { G.toast(`${ds.kick} wurde entfernt`); refresh(); } return; }
+  }
+  async function onSubmit(e) {
+    e.preventDefault();
+    if (e.target.id === 'clFind') loadList($('#clQ').value.trim());
+    if (e.target.id === 'clInvite') {
+      const n = $('#clInvIn').value.trim(); if (!n) return;
+      if (await B.act(e.target.querySelector('button'), () => API.post('/api/clan/invite', { name: n }))) { G.toast(`${n} ist eingeladen`); refresh(); }
+    }
+  }
+
+  /* Clan-Pack: gleiche Animation wie normale Packs, Karten gehen ins Clan-Inventar */
+  function openPack() {
+    G.startOpen({ fetch: () => API.post('/api/clan/pack'), noCol: true,
+      sumText: n => `Clan-Pack · ${n ? `${n} neue Karte${n > 1 ? 'n' : ''} für das Clan-Inventar` : 'alles schon im Clan-Inventar'}`,
+      done: () => { refresh(); B.loadTasks && B.loadTasks(); B.poll(); } });
+  }
+
+  /* Gründen / Bearbeiten */
+  function createSheet(edit) {
+    const sh = B.sheet('clCreateSheet', '');
+    const c = edit ? D.clan : { name: '', descr: '', open: true };
+    sh.body.innerHTML = `<h3>${edit ? 'Clan bearbeiten' : 'Clan gründen'}</h3>
+      <div class="cl-prev" id="ccPrev">${B.crest(c.name || 'Clan', 'lg')}</div>
+      <label class="fldl" for="ccName">Clan-Name</label><input class="inp" id="ccName" maxlength="20" value="${esc(c.name)}" placeholder="3–20 Zeichen" autocomplete="off">
+      <label class="fldl" for="ccDesc">Beschreibung</label><textarea class="inp" id="ccDesc" maxlength="200" rows="3" placeholder="Worum geht es in eurem Clan?">${esc(c.descr || '')}</textarea>
+      <label class="fldl">Beitritt</label>
+      <div class="seg sm" id="ccOpen"><button type="button" data-o="1" aria-selected="${!!c.open}">Offen für alle</button><button type="button" data-o="0" aria-selected="${!c.open}">Nur mit Einladung</button></div>
+      ${edit ? '' : `<p class="hint-s">Gründen kostet ${B.amount(CLAN_PRICE)}. Bis zu 20 Spieler können beitreten.</p>`}
+      <p class="err" id="ccErr"></p>
+      <button class="btn wide prime" type="button" id="ccGo">${edit ? 'Speichern' : `Für ${fmtN(CLAN_PRICE)} gründen`}</button>`;
+    sh.hidden = false;
+    let open = !!c.open;
+    $('#ccName').oninput = e => { $('#ccPrev').innerHTML = B.crest(e.target.value.trim() || 'Clan', 'lg'); };
+    $('#ccOpen').onclick = e => { const b = e.target.closest('[data-o]'); if (!b) return; open = b.dataset.o === '1'; $('#ccOpen').querySelectorAll('button').forEach(x => x.setAttribute('aria-selected', x === b)); };
+    $('#ccGo').onclick = async () => {
+      const name = $('#ccName').value.trim().replace(/\s+/g, ' ');
+      if ([...name].length < 3) { $('#ccErr').textContent = 'Der Name braucht mindestens 3 Zeichen'; return; }
+      if (!edit && !B.canPay(CLAN_PRICE)) { $('#ccErr').textContent = `Du brauchst ${fmtN(CLAN_PRICE)} Freakcoins`; return; }
+      const r = await B.act($('#ccGo'), () => API.post(edit ? '/api/clan/edit' : '/api/clan/create', { name, descr: $('#ccDesc').value, open }));
+      if (r) { sh.hidden = true; if (r.coins) B.setCoins(r.coins); G.toast(edit ? 'Gespeichert' : `Clan „${name}“ gegründet!`); if (!edit) { SFX.play('reveal3'); try { FX.rain('gold', 80); } catch { /* egal */ } } refresh(); }
+    };
+  }
+
+  /* Spenden */
+  function donateSheet() {
+    const sh = B.sheet('clDonSheet');
+    const mine = D.clan.members.find(m => m.name === G.S.name) || { donatedToday: 0 }, rest = D.donatePerDay - mine.donatedToday;
+    const own = G.cards.filter(c => G.S.col[c.id] > 0).sort((a, b) => (G.S.col[b.id] > 1) - (G.S.col[a.id] > 1) || b.id - a.id);
+    sh.body.innerHTML = `<h3>Karte spenden</h3><p class="hint-s">${rest > 0 ? `Heute noch <b>${rest}</b> Spende${rest > 1 ? 'n' : ''}. Die Karte geht dauerhaft ins Clan-Inventar und zählt für das Clan-Rating.` : 'Du hast heute schon 2 Karten gespendet – morgen wieder.'}</p>
+      ${rest > 0 ? `<div class="alb-grid pk-grid">${own.map(c => `<button class="slotc" type="button" data-don="${c.id}" aria-label="${esc(G.cname(c))} spenden">${G.draw(c, 'mini')}<span class="cnt">×${G.S.col[c.id]}</span></button>`).join('') || '<p class="empty-note">Du hast noch keine Karten.</p>'}</div>` : ''}`;
+    sh.hidden = false;
+    sh.body.onclick = async e => {
+      const b = e.target.closest('[data-don]'); if (!b) return;
+      const id = +b.dataset.don, c = B.cardOf(id);
+      if (!confirm(`${G.cname(c)} (${B.sym(c.rarity)}) an den Clan spenden?${G.S.col[id] <= 1 ? '\nDas ist deine einzige Karte davon.' : ''}`)) return;
+      const r = await B.act(b, () => API.post('/api/clan/donate', { card: id }));
+      if (r) { G.S.col = r.col; sh.hidden = true; G.toast('Danke für die Spende!'); SFX.play('reveal2'); burst($('#clDonate') || b); refresh(); B.loadTasks && B.loadTasks(); }
+    };
+  }
+
+  /* Inventar */
+  async function invSheet(cid, name) {
+    const sh = B.sheet('clInvSheet');
+    sh.body.innerHTML = '<p class="loading">Lädt …</p>'; sh.hidden = false;
+    let r; try { r = await API.get(`/api/clans/${cid}/col`); } catch (e) { sh.body.innerHTML = `<p class="empty-note">${esc(e.message)}</p>`; return; }
+    const col = r.col, got = G.cards.filter(c => col[c.id] > 0), total = Object.values(col).reduce((a, n) => a + n, 0);
+    let f = 'own';
+    const draw = () => {
+      const list = G.cards.filter(c => f === 'all' || (f === 'own' ? col[c.id] > 0 : !(col[c.id] > 0)));
+      sh.body.querySelector('#ciGrid').innerHTML = list.map(c => col[c.id] > 0
+        ? `<button class="slotc" type="button" data-card="${c.id}">${G.draw(c, 'mini')}${col[c.id] > 1 ? `<span class="cnt">×${col[c.id]}</span>` : ''}</button>`
+        : `<div class="slotc"><div class="miss"><span class="q">?</span><span class="mn">${T.pad(c.id)}</span><span class="mr">${B.sym(c.rarity)}</span></div></div>`).join('') || '<p class="empty-note">Noch leer.</p>';
+    };
+    sh.body.innerHTML = `<div class="rk-head"><h2>Clan-Inventar</h2></div><p class="hint-s">${esc(name)} · ${fmtN(total)} Karten · ${got.length} von ${G.cards.length} verschieden</p>
+      <div class="chips"><button class="chip" type="button" data-cf="own" aria-pressed="true">Im Clan</button><button class="chip" type="button" data-cf="miss" aria-pressed="false">Fehlt</button><button class="chip" type="button" data-cf="all" aria-pressed="false">Alle</button></div>
+      <div class="alb-grid" id="ciGrid"></div>`;
+    draw();
+    sh.body.onclick = e => {
+      const c = e.target.closest('[data-cf]'); if (c) { f = c.dataset.cf; sh.body.querySelectorAll('[data-cf]').forEach(x => x.setAttribute('aria-pressed', x === c)); draw(); return; }
+      const v = e.target.closest('[data-card]'); if (v) G.openViewer(+v.dataset.card);
+    };
+  }
+
+  /* Fremden Clan ansehen (aus Rangliste / Suche) */
+  B.showClan = async id => {
+    const sh = B.sheet('clShowSheet');
+    sh.body.innerHTML = '<p class="loading">Lädt …</p>'; sh.hidden = false;
+    let r; try { r = await API.get('/api/clans/' + id); } catch (e) { sh.body.innerHTML = `<p class="empty-note">${esc(e.message)}</p>`; return; }
+    const c = r.clan;
+    const btn = r.member ? '<p class="hint-s">Das ist dein Clan.</p>' : r.inClan ? '<p class="hint-s">Du bist schon in einem anderen Clan.</p>'
+      : r.req === 'request' ? '<p class="hint-s">Anfrage gesendet.</p>' : c.members.length >= c.max ? '<p class="hint-s">Der Clan ist voll.</p>'
+      : `<button class="btn wide prime" type="button" data-join2="${c.id}">${c.open || r.req === 'invite' ? 'Beitreten' : 'Beitritt anfragen'}</button>`;
+    sh.body.innerHTML = `<div class="cl-head">${B.crest(c.name, 'lg')}<div><h2>${esc(c.name)}</h2><p>${esc(c.descr || 'Keine Beschreibung')}</p>
+      <span class="pill">${c.open ? 'Offen für alle' : 'Nur mit Einladung'}</span> <span class="pill">${c.members.length}/${c.max}</span></div></div>
+      <div class="ph-stats cl-stats"><div><b>${fmtN(c.rating)}</b><span>Rating</span></div><div><b>${fmtN(c.cards)}</b><span>Karten</span></div><div><b>${c.dex}</b><span>verschieden</span></div></div>
+      ${btn}
+      <div class="sec-h"><h3>Clan-Trophäen</h3></div><div class="tro-row ct-row">${c.trophies.map(t => B.clanTrophy(t, 'sm')).join('')}</div>
+      <div class="sec-h"><h3>Mitglieder</h3><span>${c.members.length}</span></div>
+      ${c.members.map(m => `<div class="li">${avatar(m.name)}<button class="li-n" type="button" data-u="${esc(m.name)}">${esc(m.name)}${m.role === 'leader' ? ' <span class="crown">👑</span>' : ''}</button></div>`).join('')}
+      <button class="btn wide" type="button" data-inv2="${c.id}">Clan-Inventar ansehen</button>`;
+    mountTro(sh.body);
+    sh.body.onclick = async e => {
+      const t = e.target.closest('button'); if (!t) return;
+      if (t.dataset.u) { sh.hidden = true; G.showUser(t.dataset.u); return; }
+      if (t.dataset.ct) { const tr = c.trophies.find(x => x.k === t.dataset.ct); if (tr) openClanTrophy(tr); return; }
+      if (t.dataset.inv2) { invSheet(c.id, c.name); return; }
+      if (t.dataset.join2) { const x = await B.act(t, () => API.post('/api/clan/join', { id: c.id })); if (x) { G.toast(x.joined ? 'Willkommen im Clan!' : 'Anfrage gesendet'); sh.hidden = true; refresh(); } }
+    };
+  };
+
+  /* Uhr für das nächste Clan-Pack */
+  setInterval(() => {
+    const el = $('#clNext'); if (!el || !D || !D.clan || !D.clan.packs.nextIn) return;
+    const ms = D.clan.packs.nextIn - (Date.now() - D._t);
+    if (ms <= 0) { if (++tick % 5 === 1) refresh(); return; }
+    el.textContent = 'Nächstes in ' + left(ms);
+  }, 1000);
+  // Zeitstempel der Antwort merken
+  const og = API.get;
+  API.get = async p => { const r = await og(p); if (p === '/api/clan') r._t = Date.now(); return r; };
+})();

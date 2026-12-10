@@ -37,9 +37,10 @@ function profHead(p) {
 function renderProfile() {
   const S = G.S; if (!S) return;
   const own = Object.keys(S.col).filter(k => S.col[k] > 0).length;
-  $('#profBody').innerHTML = profHead({ name: S.name, admin: S.admin, created: S.created, own, opened: S.opened, god: S.god, trophies: S.trophies, clan: null })
+  $('#profBody').innerHTML = profHead({ name: S.name, admin: S.admin, created: S.created, own, opened: S.opened, god: S.god, trophies: S.trophies, clan: S.clan ? S.clan.name : null })
     + `<div class="sec-h"><h3>Vitrine</h3><span>Deine besten Karten · tippe auf einen Platz</span></div>`
     + vitrine((S.showcase || []).map(id => (id && S.col[id] > 0 ? id : null)), true)
+    + (window.BETA && BETA.profExtra ? BETA.profExtra() : '')
     + `<form class="find" id="findForm"><input class="inp" id="findIn" maxlength="16" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="Spieler suchen …" aria-label="Spieler suchen"><button class="btn" type="submit">Ansehen</button></form>`;
   TROPHY.mount($('#profBody'));
 }
@@ -157,6 +158,7 @@ function renderSocial() {
     body.innerHTML = `<p class="hint-s">Tauschen geht mit Freunden: immer 1 Karte gegen 1 Karte derselben Seltenheit, höchstens 5 Tausche pro Tag mit derselben Person.</p>`
       + `<div class="sec-h"><h3>Offen</h3><span>${open.length}</span></div>` + (open.map(s => swapRow(s, true)).join('') || '<p class="empty-note">Keine offenen Tausche. Starte einen bei „Freunde“ → „Tauschen“.</p>')
       + (done.length ? `<div class="sec-h"><h3>Verlauf</h3></div>` + done.map(s => swapRow(s, true)).join('') : '');
+  } else if (window.BETA && BETA.clan) { BETA.clan(body);
   } else {
     body.innerHTML = `<div class="clan"><div class="clan-ic" aria-hidden="true"></div><h3>Clans kommen bald</h3><p>Hier kannst du später einem Clan beitreten oder einen gründen – mit gemeinsamer Vitrine und Clan-Chat.</p></div>`;
   }

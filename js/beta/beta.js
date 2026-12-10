@@ -1,9 +1,11 @@
-/* Version 1.10 (Beta) – wird nur für den Admin geladen (siehe loadBeta in js/game.js).
-   Inhalt: Hinweis „Als App installieren“, Rangliste (global + Freunde), Profilbild aus eigenen Karten. */
+/* Beta (1.10 + 1.20) – wird nur für den Admin geladen (siehe loadBeta in js/game.js).
+   1.10: Hinweis „Als App installieren“, Ranglisten, Profilbild aus eigenen Karten.
+   1.20: Freakcoins + Aufgaben (coins.js), Markt (market.js), Clans (clan.js). */
 (function () {
   const $ = s => document.querySelector(s);
   const T = window.TCG, esc = T.esc;
-  const VERSION = '1.10 Beta';
+  const VERSION = '1.20 Beta';
+  const SELF = (document.currentScript && document.currentScript.src) || '';
   const busy = (b, on) => { if (b) { b.disabled = on; b.classList.toggle('busy', on); } };
   async function act(btn, fn) { busy(btn, true); try { return await fn(); } catch (e) { G.toast(e.message); return null; } finally { busy(btn, false); } }
 
@@ -13,10 +15,11 @@
   API.get = async p => {
     const r = await origGet(p);
     try {
-      if (p === '/api/me' && G.S) AV[G.S.name] = r.avatar || null;
+      if (p === '/api/me' && G.S) { AV[G.S.name] = r.avatar || null; if ('clan' in r) G.S.clan = r.clan; if (r.coins && BETA.setCoins) BETA.setCoins(r.coins); }
       if (/^\/api\/user\/[^/]+$/.test(p) && r.name) AV[r.name] = r.avatar || null;
       if (p === '/api/friends' && r.avatars) Object.assign(AV, r.avatars);
       if (p.startsWith('/api/leaderboard')) r.rows.forEach(x => { AV[x.name] = x.avatar || null; });
+      if (p === '/api/clan' && r.clan) r.clan.members.forEach(m => { AV[m.name] = m.avatar || null; });
     } catch { /* egal */ }
     return r;
   };
@@ -26,7 +29,22 @@
     if (!src) return null;
     return `<span class="av av-img ${cls}"><img src="${esc(src)}" alt="" draggable="false" style="--ax:${av.x}%;--ay:${av.y}%;--az:${av.z}"></span>`;
   }
-  const BETA = window.BETA = { av: (name, cls) => avImg(AV[name], cls, name) };
+  const fmtN = n => Number(n || 0).toLocaleString('de-DE');
+  const sym = r => { const R = T.RAR[r]; return R ? (R.lad === 'p' ? '◆' : R.lad === 's' ? '★' : '✦').repeat(R.n) : ''; };
+  const cardOf = id => G.byId.get(id) || { id, rarity: 'p1', name: '', img: {} };
+  /* Sheet (Bottom-Panel) bei Bedarf anlegen */
+  function sheet(id, cls = 'tall') {
+    let sh = document.getElementById(id);
+    if (!sh) {
+      document.body.insertAdjacentHTML('beforeend', `<div class="sheet" id="${id}" hidden><div class="scrim" data-close></div>
+        <div class="panel ${cls}" role="dialog" aria-modal="true"><button class="x" type="button" data-close aria-label="Schließen">×</button><div class="sh-body"></div></div></div>`);
+      sh = document.getElementById(id);
+      sh.addEventListener('click', e => { if (e.target.closest('[data-close]')) { sh.hidden = true; sh.onclose && sh.onclose(); } });
+    }
+    sh.body = sh.querySelector('.sh-body');
+    return sh;
+  }
+  const BETA = window.BETA = { VERSION, av: (name, cls) => avImg(AV[name], cls, name), AV, act, esc, fmtN, sym, cardOf, sheet, $ };
 
   /* ============ Einmaliger Hinweis: Als App installieren ============ */
   const ua = navigator.userAgent;
@@ -87,52 +105,74 @@
     setTimeout(() => { if ($('#gift') && !$('#gift').hidden) { const w = setInterval(() => { if ($('#gift').hidden) { clearInterval(w); installSheet(); } }, 500); } else installSheet(); }, 900);
   }
 
-  /* ============ Rangliste ============ */
-  const CATS = [['cards', 'Karten'], ['packs', 'Packs'], ['trades', 'Tausche'], ['rare', 'Seltenheit'], ['god', 'God Packs']];
-  let rk = { cat: 'cards', scope: 'global', data: null };
-  function mountRankTab() {
-    if ($('#v-rank')) return;
-    document.querySelector('main').insertAdjacentHTML('beforeend', `<section class="view" id="v-rank" hidden>
-      <div class="rk-head"><h2>Rangliste</h2><span class="beta-tag">${VERSION}</span></div>
-      <div class="seg" id="rkScope"><button type="button" data-sc="global" aria-selected="true">Global</button><button type="button" data-sc="friends" aria-selected="false">Freunde</button></div>
-      <div class="chips" id="rkCats"></div><div id="rkBody"></div></section>`);
-    const prof = document.querySelector('.tabs button[data-v="profile"]');
-    prof.insertAdjacentHTML('beforebegin', `<button type="button" data-v="rank"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 4h6v17H9zM2.5 10h5.5v11H2.5zM16 13h5.5v8H16z"/></svg>Rangliste</button>`);
-    $('#rkScope').addEventListener('click', e => { const b = e.target.closest('[data-sc]'); if (!b) return; rk.scope = b.dataset.sc; SFX.play('tap'); loadRank(); });
-    $('#rkCats').addEventListener('click', e => { const b = e.target.closest('[data-cat]'); if (!b) return; rk.cat = b.dataset.cat; SFX.play('tap'); loadRank(); });
-    $('#rkBody').addEventListener('click', async e => {
-      const add = e.target.closest('[data-add]'), acc = e.target.closest('[data-acc]'), u = e.target.closest('[data-u]'), info = e.target.closest('[data-info]');
+  /* ============ Ranglisten (im Profil) ============ */
+  const CATS = [['cards', 'Karten'], ['coins', 'Freakcoins'], ['packs', 'Packs'], ['trades', 'Tausche'], ['rare', 'Seltenheit'], ['god', 'God Packs']];
+  const CCATS = [['rating', 'Clan-Rating'], ['cards', 'Karten'], ['coins', 'Freakcoins']];
+  let rk = { who: 'players', cat: 'cards', ccat: 'rating', scope: 'global', data: null };
+  function openRank(who) {
+    const sh = sheet('rkSheet');
+    if (who) rk.who = who;
+    sh.body.innerHTML = `<div class="rk-head"><h2>Ranglisten</h2></div>
+      <div class="seg" id="rkWho"><button type="button" data-who="players">Spieler</button><button type="button" data-who="clans">Clans</button></div>
+      <div class="seg sm" id="rkScope"><button type="button" data-sc="global">Global</button><button type="button" data-sc="friends">Freunde</button></div>
+      <div class="chips" id="rkCats"></div><div id="rkBody"></div>`;
+    sh.hidden = false;
+    sh.body.onclick = async e => {
+      const w = e.target.closest('[data-who]'); if (w) { rk.who = w.dataset.who; SFX.play('tap'); loadRank(); return; }
+      const sc = e.target.closest('[data-sc]'); if (sc) { rk.scope = sc.dataset.sc; SFX.play('tap'); loadRank(); return; }
+      const c = e.target.closest('[data-cat]'); if (c) { if (rk.who === 'clans') rk.ccat = c.dataset.cat; else rk.cat = c.dataset.cat; SFX.play('tap'); loadRank(); return; }
+      const add = e.target.closest('[data-add]'), acc = e.target.closest('[data-acc]'), u = e.target.closest('[data-u]'), info = e.target.closest('[data-info]'), cl = e.target.closest('[data-clan]');
       if (add) { if (await act(add, () => API.post('/api/friends/add', { name: add.dataset.add }))) { G.toast(`Anfrage an ${add.dataset.add} gesendet`); loadRank(); } return; }
-      if (acc) { if (await act(acc, () => API.post('/api/friends/accept', { name: acc.dataset.acc }))) { G.toast(`Ihr seid jetzt Freunde`); loadRank(); } return; }
-      if (info) { const w = rk.data && rk.data.weights; if (w) G.toast('Punkte je Karte: ◆1 ◆◆2 ◆◆◆4 ◆◆◆◆4 ★16 ★★40 ★★★80 ★★★★300 ★★★★★800 ✦40 ✦✦200 ✦✦✦1000'); return; }
+      if (acc) { if (await act(acc, () => API.post('/api/friends/accept', { name: acc.dataset.acc }))) { G.toast('Ihr seid jetzt Freunde'); loadRank(); } return; }
+      if (info) { G.toast('Punkte je Karte: ◆1 ◆◆2 ◆◆◆4 ◆◆◆◆4 ★16 ★★40 ★★★80 ★★★★300 ★★★★★800 ✦40 ✦✦200 ✦✦✦1000'); return; }
+      if (cl) { BETA.showClan && BETA.showClan(+cl.dataset.clan); return; }
       if (u) G.showUser(u.dataset.u);
-    });
+    };
+    loadRank();
   }
   async function loadRank() {
-    $('#rkScope').querySelectorAll('button').forEach(b => b.setAttribute('aria-selected', b.dataset.sc === rk.scope));
-    $('#rkCats').innerHTML = CATS.map(([k, n]) => `<button class="chip" type="button" data-cat="${k}" aria-pressed="${k === rk.cat}">${n}</button>`).join('');
+    const sh = $('#rkSheet'); if (!sh) return;
+    const pl = rk.who === 'players';
+    sh.querySelectorAll('#rkWho button').forEach(b => b.setAttribute('aria-selected', b.dataset.who === rk.who));
+    sh.querySelectorAll('#rkScope button').forEach(b => b.setAttribute('aria-selected', b.dataset.sc === rk.scope));
+    $('#rkScope').hidden = !pl;
+    $('#rkCats').innerHTML = (pl ? CATS : CCATS).map(([k, n]) => `<button class="chip" type="button" data-cat="${k}" aria-pressed="${k === (pl ? rk.cat : rk.ccat)}">${n}</button>`).join('');
     $('#rkBody').innerHTML = '<p class="loading">Lädt …</p>';
-    try { rk.data = await API.get(`/api/leaderboard?cat=${rk.cat}&scope=${rk.scope}`); } catch (e) { $('#rkBody').innerHTML = `<p class="empty-note">${esc(e.message)}</p>`; return; }
+    try { rk.data = await API.get(pl ? `/api/leaderboard?cat=${rk.cat}&scope=${rk.scope}` : `/api/clans/leaderboard/${rk.ccat}`); rk.data.who = rk.who; }
+    catch (e) { $('#rkBody').innerHTML = `<p class="empty-note">${esc(e.message)}</p>`; return; }
     renderRank();
   }
-  const fmtN = n => Number(n).toLocaleString('de-DE');
+  const coinV = n => `<span class="fcv">${BETA.coin ? BETA.coin('sm') : ''}${fmtN(n)}</span>`;
   const val = (r, cat) => cat === 'cards' ? `${fmtN(r.v)}<small>${r.sub} verschieden</small>` : cat === 'rare' ? `${fmtN(r.v)}<small>Punkte</small>`
-    : cat === 'packs' ? `${fmtN(r.v)}<small>Packs</small>` : cat === 'trades' ? `${fmtN(r.v)}<small>Tausche</small>` : `${fmtN(r.v)}<small>God Packs</small>`;
+    : cat === 'packs' ? `${fmtN(r.v)}<small>Packs</small>` : cat === 'trades' ? `${fmtN(r.v)}<small>Tausche</small>` : cat === 'coins' ? `${coinV(r.v)}<small>Freakcoins</small>` : `${fmtN(r.v)}<small>God Packs</small>`;
+  const cval = (r, cat) => cat === 'rating' ? `${fmtN(r.v)}<small>Rating</small>` : cat === 'cards' ? `${fmtN(r.v)}<small>Karten</small>` : `${coinV(r.v)}<small>Freakcoins</small>`;
   function renderRank() {
     const d = rk.data, me = G.S.name;
+    if (d.who === 'clans') {
+      $('#rkBody').innerHTML = (d.cat === 'rating' ? '<button class="rk-info" type="button" data-info>Wie wird das Clan-Rating berechnet?</button>' : '')
+        + (d.rows.length ? d.rows.map(r => `<div class="rk-row ${r.mine ? 'me' : ''} ${r.rank <= 3 ? 'top' + r.rank : ''}"><span class="rk-pos">${r.rank}</span>
+          <button class="rk-who" type="button" data-clan="${r.id}">${BETA.crest ? BETA.crest(r.name, 'sm') : ''}<span class="rk-n">${esc(r.name)}<small>${r.members}/20 Mitglieder · ${r.open ? 'offen' : 'nur Einladung'}</small></span></button>
+          <span class="rk-v">${cval(r, d.cat)}</span></div>`).join('') : '<p class="empty-note">Noch keine Clans. Gründe den ersten unter Freunde → Clan.</p>');
+      return;
+    }
     const row = r => {
       const btn = r.rel === 'none' ? `<button class="btn small prime" type="button" data-add="${esc(r.name)}" aria-label="${esc(r.name)} als Freund hinzufügen">+ Freund</button>`
         : r.rel === 'incoming' ? `<button class="btn small" type="button" data-acc="${esc(r.name)}">Annehmen</button>`
         : r.rel === 'outgoing' ? '<span class="muted">gesendet</span>' : '';
       return `<div class="rk-row ${r.rel === 'me' ? 'me' : ''} ${r.rank <= 3 ? 'top' + r.rank : ''}"><span class="rk-pos">${r.rank}</span>
-        <button class="rk-who" type="button" data-u="${esc(r.name)}">${(window.BETA.av(r.name, '') || `<span class="av">${esc([...r.name][0].toUpperCase())}</span>`)}<span class="rk-n">${esc(r.name)}</span></button>
+        <button class="rk-who" type="button" data-u="${esc(r.name)}">${(BETA.av(r.name, '') || `<span class="av">${esc([...r.name][0].toUpperCase())}</span>`)}<span class="rk-n">${esc(r.name)}</span></button>
         <span class="rk-v">${val(r, d.cat)}</span>${btn}</div>`;
     };
     const inList = d.rows.some(r => r.name === me);
     $('#rkBody').innerHTML = (d.cat === 'rare' ? `<button class="rk-info" type="button" data-info>Wie werden Seltenheits-Punkte berechnet?</button>` : '')
+      + (d.cat === 'coins' && G.S.admin ? '<p class="hint-s">Admin-Accounts (unendlich Freakcoins) stehen nicht in dieser Liste.</p>' : '')
       + (d.rows.length ? d.rows.map(row).join('') : `<p class="empty-note">${d.scope === 'friends' ? 'Noch keine Freunde in der Rangliste.' : 'Noch keine Einträge.'}</p>`)
-      + (!inList ? `<div class="rk-row me sticky"><span class="rk-pos">${d.me.rank}</span><span class="rk-who">${window.BETA.av(me, '') || `<span class="av">${esc([...me][0].toUpperCase())}</span>`}<span class="rk-n">Du</span></span><span class="rk-v">${val({ v: d.me.v, sub: '–' }, d.cat)}</span></div>` : '');
+      + (!inList && !(d.cat === 'coins' && G.S.admin) ? `<div class="rk-row me sticky"><span class="rk-pos">${d.me.rank}</span><span class="rk-who">${BETA.av(me, '') || `<span class="av">${esc([...me][0].toUpperCase())}</span>`}<span class="rk-n">Du</span></span><span class="rk-v">${val({ v: d.me.v, sub: '–' }, d.cat)}</span></div>` : '');
   }
+  BETA.openRank = openRank;
+  BETA.profExtra = () => `<div class="sec-h"><h3>Ranglisten</h3></div><div class="rk-links">
+    <button class="rk-link" type="button" data-rank="players"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 4h6v17H9zM2.5 10h5.5v11H2.5zM16 13h5.5v8H16z"/></svg><span>Spieler<small>Karten, Freakcoins, Packs …</small></span></button>
+    <button class="rk-link" type="button" data-rank="clans"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2 4 5v6c0 5 3.4 9.4 8 11 4.6-1.6 8-6 8-11V5z"/></svg><span>Clans<small>Rating, Karten, Freakcoins</small></span></button></div>`;
 
   /* ============ Profilbild wählen und zuschneiden ============ */
   let crop = null;
@@ -184,12 +224,17 @@
       if (r) { AV[G.S.name] = r.avatar; $('#avSheet').hidden = true; G.toast('Profilbild gespeichert'); refreshAll(); }
     }
   });
-  function refreshAll() { if (!$('#v-profile').hidden) G.renderProfile(); if (!$('#v-social').hidden) G.renderSocial(); if ($('#v-rank') && !$('#v-rank').hidden && rk.data) renderRank(); }
+  function refreshAll() { if (!$('#v-profile').hidden) G.renderProfile(); if (!$('#v-social').hidden) G.renderSocial(); if ($('#rkSheet') && !$('#rkSheet').hidden && rk.data) renderRank(); }
+  BETA.refreshAll = refreshAll;
 
   /* ============ Einhängen ============ */
-  const origView = G.onView;
-  G.onView = v => { if (v === 'rank') { loadRank(); return; } origView && origView(v); };
-  $('#profBody').addEventListener('click', e => { if (e.target.closest('.ph-head .av')) { e.stopPropagation(); avatarSheet(); } }, true);
+  $('#profBody').addEventListener('click', e => {
+    if (e.target.closest('.ph-head .av')) { e.stopPropagation(); avatarSheet(); return; }
+    const r = e.target.closest('[data-rank]'); if (r) { e.stopPropagation(); SFX.play('tap'); openRank(r.dataset.rank); }
+  }, true);
+  // Navigation (nur Admin-Beta): Home · Album · Markt · Freunde · Profil
+  const homeBtn = document.querySelector('.tabs button[data-v="home"]');
+  if (homeBtn && homeBtn.lastChild.nodeType === 3) homeBtn.lastChild.textContent = 'Home';
   // Einstellungen: Beta-Bereich
   const rows = $('#adminRows');
   if (rows && !$('#betaRows')) rows.insertAdjacentHTML('afterbegin', `<div id="betaRows"><h4>Neue Version ${VERSION} <small class="muted">nur für dich sichtbar</small></h4>
@@ -198,7 +243,12 @@
   $('#bInstall').addEventListener('click', () => { $('#settings').hidden = true; installSheet(true); });
   $('#bAvatar').addEventListener('click', () => { $('#settings').hidden = true; avatarSheet(); });
 
-  mountRankTab();
-  API.get('/api/me').then(() => { refreshAll(); }).catch(() => {});
-  maybeInstallHint();
+  /* Module der Version 1.20 nacheinander laden */
+  const base = SELF.replace(/beta\.js(\?.*)?$/, ''), v = (SELF.split('?')[1] || '');
+  const mods = ['coins', 'market', 'clan'];
+  (function next() {
+    const m = mods.shift();
+    if (!m) { API.get('/api/me').then(() => { refreshAll(); }).catch(() => {}); maybeInstallHint(); BETA.ready && BETA.ready.forEach(f => f()); return; }
+    const sc = document.createElement('script'); sc.src = `${base}${m}.js?${v}`; sc.onload = next; sc.onerror = next; document.body.appendChild(sc);
+  })();
 })();

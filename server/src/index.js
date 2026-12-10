@@ -26,7 +26,8 @@ const TIERS = ['Pappe', 'Bronze', 'Silber', 'Titan', 'Gold', 'Roségold', 'Chrom
 const QUARTER = 91.3125 * 864e5;             // 3 Monate
 /* Versionen: Version 1.00 ist live. Neue Funktionen gelten nur für den Admin, bis sie hier freigegeben werden. */
 const RELEASED = new Set([]); // z. B. 'leaderboard', 'avatar', 'flags'
-const beta = (u, f) => { if (!RELEASED.has(f) && !u.admin) fail(403, 'Diese Funktion ist noch nicht freigegeben'); };
+const on = (u, f) => RELEASED.has(f) || !!u.admin;
+const beta = (u, f) => { if (!on(u, f)) fail(403, 'Diese Funktion ist noch nicht freigegeben'); };
 /* Gewichtung für die Seltenheits-Rangliste (grob: wie selten pro Pack) */
 const RARE_W = { p1: 1, p2: 2, p3: 4, p4: 4, s1: 16, s2: 40, s3: 80, s4: 300, s5: 800, x1: 40, x2: 200, x3: 1000 };
 const RARE_SQL = 'CASE ' + Object.entries(RANGE).map(([k, [a, b]]) => `WHEN c.card BETWEEN ${a} AND ${b} THEN ${RARE_W[k]}`).join(' ') + ' ELSE 0 END';
@@ -57,6 +58,28 @@ const SCHEMA = [
   `CREATE INDEX IF NOT EXISTS swaps_src ON swaps (src, status)`,
   `CREATE TABLE IF NOT EXISTS profile (uid INTEGER PRIMARY KEY, avatar TEXT)`,
   `CREATE TABLE IF NOT EXISTS flags (uid INTEGER NOT NULL, k TEXT NOT NULL, t INTEGER NOT NULL, PRIMARY KEY (uid, k))`,
+  /* Version 1.20: Freakcoins, Aufgaben, Markt, Clans */
+  `CREATE TABLE IF NOT EXISTS wallet (uid INTEGER PRIMARY KEY, c INTEGER NOT NULL CHECK (c >= 0), t INTEGER NOT NULL)`,
+  `CREATE TABLE IF NOT EXISTS ustat (uid INTEGER PRIMARY KEY, sales INTEGER NOT NULL DEFAULT 0, buys INTEGER NOT NULL DEFAULT 0, donated INTEGER NOT NULL DEFAULT 0, cpacks INTEGER NOT NULL DEFAULT 0, bought INTEGER NOT NULL DEFAULT 0)`,
+  `CREATE TABLE IF NOT EXISTS taskp (uid INTEGER NOT NULL, day TEXT NOT NULL, k TEXT NOT NULL, n INTEGER NOT NULL, PRIMARY KEY (uid, day, k))`,
+  `CREATE TABLE IF NOT EXISTS claims (uid INTEGER NOT NULL, k TEXT NOT NULL, t INTEGER NOT NULL, PRIMARY KEY (uid, k))`,
+  `CREATE TABLE IF NOT EXISTS listings (id INTEGER PRIMARY KEY, seller INTEGER NOT NULL, card INTEGER NOT NULL, price INTEGER NOT NULL, t INTEGER NOT NULL, ends INTEGER NOT NULL,
+    status TEXT NOT NULL DEFAULT 'open', buyer INTEGER, final INTEGER, upd INTEGER NOT NULL, seen_s INTEGER NOT NULL DEFAULT 1)`,
+  `CREATE INDEX IF NOT EXISTS listings_st ON listings (status, ends)`,
+  `CREATE INDEX IF NOT EXISTS listings_seller ON listings (seller, status)`,
+  `CREATE TABLE IF NOT EXISTS offers (id INTEGER PRIMARY KEY, lid INTEGER NOT NULL, buyer INTEGER NOT NULL, amount INTEGER NOT NULL, paid INTEGER NOT NULL DEFAULT 1,
+    t INTEGER NOT NULL, status TEXT NOT NULL DEFAULT 'open', upd INTEGER NOT NULL, seen_b INTEGER NOT NULL DEFAULT 1, seen_s INTEGER NOT NULL DEFAULT 0)`,
+  `CREATE INDEX IF NOT EXISTS offers_lid ON offers (lid, status)`,
+  `CREATE INDEX IF NOT EXISTS offers_buyer ON offers (buyer, status)`,
+  `CREATE TABLE IF NOT EXISTS clans (id INTEGER PRIMARY KEY, name TEXT NOT NULL UNIQUE COLLATE NOCASE, descr TEXT NOT NULL DEFAULT '', open INTEGER NOT NULL DEFAULT 1,
+    created INTEGER NOT NULL, pday TEXT NOT NULL DEFAULT '', pn INTEGER NOT NULL DEFAULT 0, popened INTEGER NOT NULL DEFAULT 0, donated INTEGER NOT NULL DEFAULT 0, god INTEGER NOT NULL DEFAULT 0)`,
+  `CREATE TABLE IF NOT EXISTS cmembers (uid INTEGER PRIMARY KEY, cid INTEGER NOT NULL, role TEXT NOT NULL DEFAULT 'member', joined INTEGER NOT NULL, dday TEXT NOT NULL DEFAULT '', dn INTEGER NOT NULL DEFAULT 0)`,
+  `CREATE INDEX IF NOT EXISTS cmembers_cid ON cmembers (cid)`,
+  `CREATE TABLE IF NOT EXISTS ccol (cid INTEGER NOT NULL, card INTEGER NOT NULL, n INTEGER NOT NULL CHECK (n >= 0), PRIMARY KEY (cid, card))`,
+  `CREATE TABLE IF NOT EXISTS creq (cid INTEGER NOT NULL, uid INTEGER NOT NULL, kind TEXT NOT NULL, t INTEGER NOT NULL, PRIMARY KEY (cid, uid))`,
+  `CREATE TABLE IF NOT EXISTS clog (id INTEGER PRIMARY KEY, cid INTEGER NOT NULL, uid INTEGER, kind TEXT NOT NULL, data TEXT NOT NULL DEFAULT '', t INTEGER NOT NULL)`,
+  `CREATE INDEX IF NOT EXISTS clog_cid ON clog (cid, id)`,
+  `CREATE TABLE IF NOT EXISTS cweek (cid INTEGER NOT NULL, wk TEXT NOT NULL, k TEXT NOT NULL, n INTEGER NOT NULL DEFAULT 0, done INTEGER NOT NULL DEFAULT 0, PRIMARY KEY (cid, wk, k))`,
   /* Sperre für den Tausch: Einfügen schlägt immer fehl → ganzer Tausch wird zurückgerollt */
   `CREATE TABLE IF NOT EXISTS guard (x INTEGER CHECK (x = 0))`
 ];
@@ -242,7 +265,14 @@ route('POST', '/api/logout', async ({ db, req }) => {
   return { ok: true };
 }, true);
 
-route('GET', '/api/me', async ({ db, u }) => { tick(u, Date.now()); return { me: meOf(u), col: await colOf(db, u.id), trophies: trophies(u, await statsOf(db, u.id)), avatar: await avatarOf(db, u.id) }; });
+route('GET', '/api/me', async ({ db, u }) => {
+  tick(u, Date.now());
+  await settleMarket(db); // abgelaufene Markt-Angebote zurückgeben (betrifft nur, wer etwas gelistet hat)
+  const out = { me: meOf(u), col: await colOf(db, u.id), trophies: trophies(u, await statsOf(db, u.id)), avatar: await avatarOf(db, u.id) };
+  if (on(u, 'coins')) { await ensureWallet(db, u.id); await run(db, `INSERT OR IGNORE INTO taskp (uid, day, k, n) VALUES (?, ?, 'login', 1)`, u.id, berlinDay()); out.coins = await coinsOf(db, u); }
+  if (on(u, 'clans')) { const c = await clanOfUser(db, u.id); out.clan = c ? { id: c.id, name: c.name } : null; }
+  return out;
+});
 
 route('POST', '/api/settings', async ({ db, u, body }) => {
   if ('test' in body) { if (!u.admin) fail(403, 'Nur für Admins'); u.test = body.test ? 1 : 0; await run(db, 'UPDATE users SET test = ? WHERE id = ?', u.test, u.id); }
@@ -257,6 +287,10 @@ route('POST', '/api/open', async ({ db, u }) => {
     else if (u.bonus > 0) u.bonus--;
     else fail(409, 'Gerade kein Pack verfügbar');
   }
+  return openPack(db, u);
+});
+/* Pack ziehen und in die Sammlung legen (u ist bereits um das verbrauchte Pack verringert) */
+async function openPack(db, u, extra = []) {
   const { god, ids } = roll();
   const uniq = [...new Set(ids)];
   const have = await all(db, `SELECT card, n FROM col WHERE uid = ? AND card IN (${uniq.map(() => '?').join(',')})`, u.id, ...uniq);
@@ -264,13 +298,20 @@ route('POST', '/api/open', async ({ db, u }) => {
   const pulls = ids.map(id => { const isNew = !owned.has(id); owned.add(id); return { id, isNew }; });
   u.opened++; if (god) u.god++;
   await db.batch([
+    ...extra,
     db.prepare('UPDATE users SET packs_n = ?, packs_t = ?, bonus = ?, opened = ?, god = ? WHERE id = ?').bind(u.packs_n, u.packs_t, u.bonus, u.opened, u.god, u.id),
     ...ids.map(id => db.prepare('INSERT INTO col (uid, card, n) VALUES (?, ?, 1) ON CONFLICT (uid, card) DO UPDATE SET n = n + 1').bind(u.id, id))
   ]);
   await statsOf(db, u.id);
   await run(db, 'UPDATE stats SET pulled = pulled + ? WHERE uid = ?', ids.length, u.id);
-  return { god, pulls, me: meOf(u) };
-});
+  const out = { god, pulls, me: meOf(u) };
+  if (on(u, 'coins')) { // ab 1.20: +50 Freakcoins je Pack, Tagesaufgabe, Clan-Wochenaufgabe
+    await ensureWallet(db, u.id);
+    await db.batch([credit(db, u.id, COIN_PER_PACK), bumpTask(db, u.id, 'pack', 1), ...await clanBump(db, u.id, 'mpacks', 1)]);
+    out.coins = await coinsOf(db, u); out.earned = COIN_PER_PACK;
+  }
+  return out;
+}
 
 route('POST', '/api/showcase', async ({ db, u, body }) => {
   const ids = Array.isArray(body.ids) ? body.ids.slice(0, 9) : [];
@@ -286,7 +327,7 @@ route('GET', '/api/user/:name', async ({ db, u, p }) => {
   const col = await colOf(db, o.id);
   const sc = JSON.parse(o.showcase || '[]').map(id => (id && col[id] > 0 ? id : null));
   return { name: o.name, created: o.created, opened: o.opened, god: o.god, own: Object.keys(col).length, total: TOTAL,
-    showcase: sc, admin: !!o.admin, rel: o.id === u.id ? 'me' : await friendship(db, u.id, o.id), trophies: trophies(o, await statsOf(db, o.id)), clan: null,
+    showcase: sc, admin: !!o.admin, rel: o.id === u.id ? 'me' : await friendship(db, u.id, o.id), trophies: trophies(o, await statsOf(db, o.id)), clan: on(u, 'clans') ? ((await clanOfUser(db, o.id)) || {}).name || null : null,
     avatar: await avatarOf(db, o.id) };
 });
 
@@ -442,7 +483,8 @@ route('POST', '/api/swaps/:id/:act', async ({ db, u, p, body }) => {
       db.prepare(`UPDATE swaps SET status = 'accepted', upd = ?, seen_src = 1, seen_dst = 0 WHERE id = ?`).bind(now, id),
       ...take(s.src, s.card_src), ...take(s.dst, s.card_dst),
       give(s.dst, s.card_src), give(s.src, s.card_dst),
-      db.prepare('UPDATE stats SET trades = trades + 1 WHERE uid IN (?, ?)').bind(s.src, s.dst)
+      db.prepare('UPDATE stats SET trades = trades + 1 WHERE uid IN (?, ?)').bind(s.src, s.dst),
+      bumpTask(db, s.src, 'swap', 1), bumpTask(db, s.dst, 'swap', 1)
     ]);
   } catch (e) {
     await run(db, `UPDATE swaps SET status = 'failed', upd = ?, seen_dst = 0 WHERE id = ? AND status = 'countered'`, now, id);
@@ -506,7 +548,8 @@ const LB = {
   packs: { n: 'Packs', sql: `SELECT u.id, u.name, u.opened AS v, NULL AS sub FROM users u` },
   trades: { n: 'Tausche', sql: `SELECT u.id, u.name, COALESCE(s.trades, 0) AS v, NULL AS sub FROM users u LEFT JOIN stats s ON s.uid = u.id` },
   rare: { n: 'Seltenheit', sql: `SELECT u.id, u.name, COALESCE(SUM(c.n * (${RARE_SQL})), 0) AS v, NULL AS sub FROM users u LEFT JOIN col c ON c.uid = u.id AND c.n > 0` },
-  god: { n: 'God Packs', sql: `SELECT u.id, u.name, u.god AS v, NULL AS sub FROM users u` }
+  god: { n: 'God Packs', sql: `SELECT u.id, u.name, u.god AS v, NULL AS sub FROM users u` },
+  coins: { n: 'Freakcoins', sql: `SELECT u.id, u.name, COALESCE(w.c, 500) AS v, NULL AS sub FROM users u LEFT JOIN wallet w ON w.uid = u.id`, cond: 'u.admin = 0', need: 'coins' }
 };
 route('GET', '/api/leaderboard', async ({ db, u, url }) => {
   beta(u, 'leaderboard');
@@ -514,7 +557,9 @@ route('GET', '/api/leaderboard', async ({ db, u, url }) => {
   const friendsOnly = url.searchParams.get('scope') === 'friends';
   const L = LB[cat];
   const grouped = /JOIN col/.test(L.sql);
-  const where = friendsOnly ? ` WHERE u.id = ? OR u.id IN (SELECT CASE WHEN a = ? THEN b ELSE a END FROM friends WHERE ok = 1 AND (a = ? OR b = ?))` : '';
+  if (L.need) beta(u, L.need);
+  const conds = [L.cond, friendsOnly && `(u.id = ? OR u.id IN (SELECT CASE WHEN a = ? THEN b ELSE a END FROM friends WHERE ok = 1 AND (a = ? OR b = ?)))`].filter(Boolean);
+  const where = conds.length ? ' WHERE ' + conds.join(' AND ') : '';
   const args = friendsOnly ? [u.id, u.id, u.id, u.id] : [];
   const base = `${L.sql}${where}${grouped ? ' GROUP BY u.id' : ''}`;
   const rows = await all(db, `${base} ORDER BY v DESC, u.created ASC LIMIT 50`, ...args);
@@ -529,7 +574,497 @@ route('GET', '/api/leaderboard', async ({ db, u, url }) => {
   return { cat, scope: friendsOnly ? 'friends' : 'global', rows: out, me: { rank: ahead.c + 1, v: myV }, weights: cat === 'rare' ? RARE_W : undefined };
 });
 
-route('GET', '/api/health', async () => ({ ok: true, v: 3 }), true);
+/* ---------- Ab hier: Version 1.20 (erst nur Admin) – Freakcoins, Aufgaben, Markt, Clans ---------- */
+const COIN_START = 500, COIN_PER_PACK = 50, PACK_PRICE = 500, CLAN_PRICE = 5000, CLAN_MAX = 20, DONATE_PER_DAY = 2, CLAN_PACKS = 12;
+const FEE = 0.05, MAX_LISTINGS = 10, MAX_PRICE = 10000000, DURATIONS = [12, 24, 48, 72, 168];
+/* Tagesaufgaben – zusammen 1.000 Freakcoins pro Tag */
+const DAILY = [
+  { k: 'login', ev: 'login', n: 'Einloggen', goal: 1, r: 100 },
+  { k: 'pack2', ev: 'pack', n: '2 Packs öffnen', goal: 2, r: 150 },
+  { k: 'pack4', ev: 'pack', n: '4 Packs öffnen', goal: 4, r: 200 },
+  { k: 'swap', ev: 'swap', n: '1 Tausch abschließen', goal: 1, r: 150 },
+  { k: 'list', ev: 'list', n: '1 Karte auf den Markt stellen', goal: 1, r: 100 },
+  { k: 'deal', ev: 'deal', n: '1 Karte auf dem Markt kaufen oder verkaufen', goal: 1, r: 150 },
+  { k: 'clan', ev: 'clan', n: '1 Karte spenden oder 1 Clan-Pack öffnen', goal: 1, r: 150 }
+];
+/* Meilensteine – schwer, 5.000+ */
+const MILES = [
+  { k: 'p100', src: 'opened', n: '100 Packs öffnen', goal: 100, r: 5000 },
+  { k: 'p500', src: 'opened', n: '500 Packs öffnen', goal: 500, r: 15000 },
+  { k: 'c100', src: 'dex', n: '100 verschiedene Karten sammeln', goal: 100, r: 7500 },
+  { k: 'c162', src: 'dex', n: 'Das ganze Album sammeln (162)', goal: 162, r: 25000 },
+  { k: 't50', src: 'trades', n: '50 Tausche abschließen', goal: 50, r: 7500 },
+  { k: 's25', src: 'sales', n: '25 Karten auf dem Markt verkaufen', goal: 25, r: 7500 },
+  { k: 'd50', src: 'donated', n: '50 Karten an deinen Clan spenden', goal: 50, r: 5000 },
+  { k: 'god', src: 'god', n: 'Ein God Pack ziehen', goal: 1, r: 10000 },
+  { k: 'x3', src: 'x3', n: 'Eine ✦✦✦ Karte besitzen', goal: 1, r: 10000 }
+];
+/* Clan-Wochenaufgaben – Belohnung für jedes Mitglied */
+const CWEEK = [
+  { k: 'cpacks', n: '40 Clan-Packs öffnen', goal: 40, r: 500 },
+  { k: 'donate', n: '30 Karten an den Clan spenden', goal: 30, r: 500 },
+  { k: 'mpacks', n: 'Gemeinsam 150 eigene Packs öffnen', goal: 150, r: 750 }
+];
+const berlinParts = (t = Date.now()) => {
+  const p = Object.fromEntries(new Intl.DateTimeFormat('en-GB', { timeZone: 'Europe/Berlin', hourCycle: 'h23', year: 'numeric', month: '2-digit', day: '2-digit', hour: '2-digit', minute: '2-digit', second: '2-digit', weekday: 'short' }).formatToParts(t).map(x => [x.type, x.value]));
+  return { day: `${p.year}-${p.month}-${p.day}`, h: +p.hour, m: +p.minute, s: +p.second, wd: ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'].indexOf(p.weekday) };
+};
+const weekKey = (t = Date.now()) => berlinParts(t - berlinParts(t).wd * 864e5).day; // Montag der Woche
+const nextWeekIn = (t = Date.now()) => { const b = berlinParts(t); return ((7 - b.wd) * 86400 - (b.h * 3600 + b.m * 60 + b.s)) * 1000; };
+
+/* Freakcoins */
+const ensureWallet = (db, uid) => run(db, 'INSERT OR IGNORE INTO wallet (uid, c, t) VALUES (?, ?, ?)', uid, COIN_START, Date.now());
+const credit = (db, uid, n) => db.prepare('UPDATE wallet SET c = c + ? WHERE uid = ?').bind(n, uid);
+const debit = (db, uid, n) => db.prepare('UPDATE wallet SET c = c - ? WHERE uid = ?').bind(n, uid); // CHECK (c >= 0) → ganzer Batch scheitert
+async function coinsOf(db, u) { if (u.admin) return { c: null, inf: true }; const r = await one(db, 'SELECT c FROM wallet WHERE uid = ?', u.id); return { c: r ? r.c : COIN_START, inf: false }; }
+const lowCoins = e => /c >= 0/.test(String(e && e.message));
+async function needCoins(db, u, n, what = 'Nicht genug Freakcoins') {
+  if (u.admin) return;
+  await ensureWallet(db, u.id);
+  const r = await one(db, 'SELECT c FROM wallet WHERE uid = ?', u.id); if (!r || r.c < n) fail(409, what);
+}
+async function pay(db, u, n, stmts, what = 'Nicht genug Freakcoins') {
+  await needCoins(db, u, n, what);
+  if (!u.admin) stmts.unshift(debit(db, u.id, n));
+  try { await db.batch(stmts); } catch (e) { if (lowCoins(e)) fail(409, what); fail(409, 'Das ging gerade nicht – bitte noch mal versuchen'); }
+}
+const ustat = (db, uid, col, n = 1) => db.prepare(`INSERT INTO ustat (uid, ${col}) VALUES (?, ?) ON CONFLICT (uid) DO UPDATE SET ${col} = ${col} + excluded.${col}`).bind(uid, n);
+const bumpTask = (db, uid, ev, n = 1) => db.prepare('INSERT INTO taskp (uid, day, k, n) VALUES (?, ?, ?, ?) ON CONFLICT (uid, day, k) DO UPDATE SET n = n + excluded.n').bind(uid, berlinDay(), ev, n);
+
+route('GET', '/api/wallet', async ({ db, u }) => { beta(u, 'coins'); await ensureWallet(db, u.id); return { coins: await coinsOf(db, u), packPrice: PACK_PRICE }; });
+route('POST', '/api/pack/buy', async ({ db, u }) => {
+  beta(u, 'coins');
+  tick(u, Date.now());
+  if (!(u.admin && u.test) && (u.packs_n > 0 || u.bonus > 0)) fail(409, 'Öffne zuerst deine kostenlosen Packs');
+  await needCoins(db, u, PACK_PRICE, `Ein Pack kostet ${PACK_PRICE} Freakcoins`);
+  const extra = u.admin ? [] : [debit(db, u.id, PACK_PRICE)];
+  extra.push(ustat(db, u.id, 'bought'));
+  try { return { ...(await openPack(db, u, extra)), paid: PACK_PRICE }; }
+  catch (e) { if (lowCoins(e)) fail(409, `Ein Pack kostet ${PACK_PRICE} Freakcoins`); throw e; }
+});
+
+/* ---------- Aufgaben ---------- */
+async function milestoneValues(db, u) {
+  const [st, us, dex, x3] = await Promise.all([statsOf(db, u.id), one(db, 'SELECT sales, donated FROM ustat WHERE uid = ?', u.id),
+    one(db, 'SELECT COUNT(*) AS c FROM col WHERE uid = ? AND n > 0', u.id), one(db, 'SELECT COUNT(*) AS c FROM col WHERE uid = ? AND n > 0 AND card BETWEEN ? AND ?', u.id, RANGE.x3[0], RANGE.x3[1])]);
+  return { opened: u.opened, dex: dex.c, trades: st.trades, sales: us ? us.sales : 0, donated: us ? us.donated : 0, god: u.god, x3: x3.c ? 1 : 0 };
+}
+async function tasksOf(db, u) {
+  const day = berlinDay();
+  const [prog, cl] = await Promise.all([all(db, 'SELECT k, n FROM taskp WHERE uid = ? AND day = ?', u.id, day), all(db, 'SELECT k FROM claims WHERE uid = ?', u.id)]);
+  const P = Object.fromEntries(prog.map(r => [r.k, r.n])), C = new Set(cl.map(r => r.k));
+  const daily = DAILY.map(d => ({ k: d.k, n: d.n, goal: d.goal, have: Math.min(d.goal, P[d.ev] || 0), r: d.r, claimed: C.has(`d:${day}:${d.k}`) }));
+  const mv = await milestoneValues(db, u);
+  const miles = MILES.map(m => ({ k: m.k, n: m.n, goal: m.goal, have: Math.min(m.goal, mv[m.src] || 0), r: m.r, claimed: C.has(`m:${m.k}`) }));
+  let clan = null;
+  const mem = await one(db, 'SELECT * FROM cmembers WHERE uid = ?', u.id);
+  if (mem) {
+    const wk = weekKey(), rows = await all(db, 'SELECT k, n, done FROM cweek WHERE cid = ? AND wk = ?', mem.cid, wk);
+    const W = Object.fromEntries(rows.map(r => [r.k, r]));
+    clan = { wk, endsIn: nextWeekIn(), list: CWEEK.map(c => { const w = W[c.k] || { n: 0, done: 0 }; return { k: c.k, n: c.n, goal: c.goal, have: Math.min(c.goal, w.n), r: c.r, done: !!w.done,
+      claimed: C.has(`c:${mem.cid}:${wk}:${c.k}`), late: !!w.done && mem.joined > w.done }; }) };
+  }
+  const resetIn = (() => { const b = berlinParts(); return ((24 - b.h) * 3600 - b.m * 60 - b.s) * 1000; })();
+  return { day, resetIn, daily, miles, clan };
+}
+route('GET', '/api/tasks', async ({ db, u }) => { beta(u, 'coins'); await ensureWallet(db, u.id); return tasksOf(db, u); });
+route('POST', '/api/tasks/claim', async ({ db, u, body }) => {
+  beta(u, 'coins');
+  const k = String(body.k || ''); const t = await tasksOf(db, u);
+  let item, key;
+  if (k.startsWith('d:')) { item = t.daily.find(x => x.k === k.slice(2)); key = `d:${t.day}:${k.slice(2)}`; }
+  else if (k.startsWith('m:')) { item = t.miles.find(x => x.k === k.slice(2)); key = `m:${k.slice(2)}`; }
+  else if (k.startsWith('c:') && t.clan) { item = t.clan.list.find(x => x.k === k.slice(2)); if (item && item.late) fail(409, 'Du bist erst nach Abschluss dieser Aufgabe beigetreten'); const mem = await one(db, 'SELECT cid FROM cmembers WHERE uid = ?', u.id); key = `c:${mem.cid}:${t.clan.wk}:${k.slice(2)}`; }
+  if (!item) fail(404, 'Aufgabe nicht gefunden');
+  if (item.have < item.goal) fail(409, 'Noch nicht geschafft');
+  await ensureWallet(db, u.id);
+  try { await db.batch([db.prepare('INSERT INTO claims (uid, k, t) VALUES (?, ?, ?)').bind(u.id, key, Date.now()), credit(db, u.id, item.r)]); }
+  catch { fail(409, 'Schon abgeholt'); }
+  return { ok: true, reward: item.r, coins: await coinsOf(db, u), tasks: await tasksOf(db, u) };
+});
+
+/* ---------- Markt (nur Spieler untereinander, nur Freakcoins) ---------- */
+const refundStmts = (db, lid, now) => [
+  db.prepare(`UPDATE wallet SET c = c + (SELECT COALESCE(SUM(o.amount), 0) FROM offers o WHERE o.lid = ? AND o.status = 'open' AND o.paid = 1 AND o.buyer = wallet.uid)
+    WHERE uid IN (SELECT buyer FROM offers WHERE lid = ? AND status = 'open' AND paid = 1)`).bind(lid, lid),
+  db.prepare(`UPDATE offers SET status = 'refunded', upd = ?, seen_b = 0 WHERE lid = ? AND status = 'open'`).bind(now, lid)
+];
+const giveCard = (db, uid, card) => db.prepare('INSERT INTO col (uid, card, n) VALUES (?, ?, 1) ON CONFLICT (uid, card) DO UPDATE SET n = n + 1').bind(uid, card);
+const takeCard = (db, uid, card) => [
+  db.prepare('INSERT INTO guard (x) SELECT 1 WHERE NOT EXISTS (SELECT 1 FROM col WHERE uid = ? AND card = ? AND n >= 1)').bind(uid, card),
+  db.prepare('UPDATE col SET n = n - 1 WHERE uid = ? AND card = ?').bind(uid, card)
+];
+const openGuard = (db, lid, now) => db.prepare(`INSERT INTO guard (x) SELECT 1 WHERE NOT EXISTS (SELECT 1 FROM listings WHERE id = ? AND status = 'open' AND ends > ?)`).bind(lid, now);
+let lastSettle = 0;
+async function settleMarket(db, force = false) {
+  const now = Date.now(); if (!force && now - lastSettle < 15000) return; lastSettle = now;
+  const ex = await all(db, `SELECT id, seller, card FROM listings WHERE status = 'open' AND ends <= ? LIMIT 50`, now);
+  for (const l of ex) {
+    try {
+      await db.batch([
+        db.prepare(`INSERT INTO guard (x) SELECT 1 WHERE NOT EXISTS (SELECT 1 FROM listings WHERE id = ? AND status = 'open')`).bind(l.id),
+        ...refundStmts(db, l.id, now),
+        db.prepare(`UPDATE listings SET status = 'expired', upd = ?, seen_s = 0 WHERE id = ?`).bind(now, l.id),
+        giveCard(db, l.seller, l.card)
+      ]);
+    } catch { /* schon erledigt */ }
+  }
+}
+const netOf = price => Math.floor(price * (1 - FEE));
+const intIn = (v, lo, hi) => Number.isInteger(v) && v >= lo && v <= hi;
+route('GET', '/api/market', async ({ db, u, url }) => {
+  beta(u, 'market'); await settleMarket(db, true);
+  const q = url.searchParams, now = Date.now();
+  const where = [`l.status = 'open'`, 'l.ends > ?'], args = [now];
+  const rars = (q.get('rar') || '').split(',').filter(r => RANGE[r]);
+  if (rars.length) where.push('(' + rars.map(r => `l.card BETWEEN ${RANGE[r][0]} AND ${RANGE[r][1]}`).join(' OR ') + ')');
+  const ids = (q.get('cards') || '').split(',').map(Number).filter(cardOk).slice(0, 200);
+  if (q.has('cards')) where.push(ids.length ? `l.card IN (${ids.join(',')})` : '0');
+  if (q.get('missing') === '1') { where.push('l.card NOT IN (SELECT card FROM col WHERE uid = ? AND n > 0)'); args.push(u.id); }
+  if (q.get('max')) { const mx = parseInt(q.get('max'), 10); if (mx > 0) { where.push('l.price <= ?'); args.push(mx); } }
+  const order = { cheap: 'l.price ASC', exp: 'l.ends ASC', rare: `(${RARE_SQL.replace(/c\.card/g, 'l.card')}) DESC, l.price ASC`, new: 'l.id DESC' }[q.get('sort')] || 'l.id DESC';
+  const rows = await all(db, `SELECT l.id, l.card, l.price, l.t, l.ends, us.name AS seller, l.seller = ? AS mine,
+      (SELECT COUNT(*) FROM offers o WHERE o.lid = l.id AND o.status = 'open') AS offers,
+      (SELECT MAX(amount) FROM offers o WHERE o.lid = l.id AND o.status = 'open') AS best,
+      (SELECT amount FROM offers o WHERE o.lid = l.id AND o.status = 'open' AND o.buyer = ?) AS my
+    FROM listings l JOIN users us ON us.id = l.seller WHERE ${where.join(' AND ')} ORDER BY ${order} LIMIT 120`, u.id, u.id, ...args);
+  return { now, fee: FEE, list: rows.map(r => ({ ...r, mine: !!r.mine })), coins: await coinsOf(db, u) };
+});
+route('GET', '/api/market/mine', async ({ db, u }) => {
+  beta(u, 'market'); await settleMarket(db, true);
+  const lists = await all(db, `SELECT l.id, l.card, l.price, l.t, l.ends, l.status, l.final, l.upd, l.seen_s, ub.name AS buyer FROM listings l LEFT JOIN users ub ON ub.id = l.buyer
+    WHERE l.seller = ? AND (l.status = 'open' OR l.upd > ?) ORDER BY l.status = 'open' DESC, l.upd DESC LIMIT 60`, u.id, Date.now() - 14 * 864e5);
+  const lids = lists.filter(l => l.status === 'open').map(l => l.id);
+  const inc = lids.length ? await all(db, `SELECT o.id, o.lid, o.amount, o.t, o.seen_s, ub.name AS buyer FROM offers o JOIN users ub ON ub.id = o.buyer WHERE o.status = 'open' AND o.lid IN (${lids.join(',')}) ORDER BY o.amount DESC`) : [];
+  const mine = await all(db, `SELECT o.id, o.lid, o.amount, o.status, o.t, o.upd, o.seen_b, l.card, l.price, l.ends, l.status AS lstatus, us.name AS seller FROM offers o
+    JOIN listings l ON l.id = o.lid JOIN users us ON us.id = l.seller WHERE o.buyer = ? AND (o.status = 'open' OR o.upd > ?) ORDER BY o.status = 'open' DESC, o.upd DESC LIMIT 60`, u.id, Date.now() - 14 * 864e5);
+  const bought = await all(db, `SELECT l.id, l.card, l.final, l.upd, us.name AS seller FROM listings l JOIN users us ON us.id = l.seller WHERE l.buyer = ? AND l.status = 'sold' ORDER BY l.upd DESC LIMIT 20`, u.id);
+  return { now: Date.now(), fee: FEE, listings: lists.map(l => ({ ...l, offers: inc.filter(o => o.lid === l.id) })), offers: mine, bought, coins: await coinsOf(db, u), max: MAX_LISTINGS };
+});
+route('POST', '/api/market/seen', async ({ db, u }) => {
+  beta(u, 'market');
+  await db.batch([db.prepare('UPDATE listings SET seen_s = 1 WHERE seller = ? AND seen_s = 0').bind(u.id), db.prepare('UPDATE offers SET seen_b = 1 WHERE buyer = ? AND seen_b = 0').bind(u.id),
+    db.prepare(`UPDATE offers SET seen_s = 1 WHERE seen_s = 0 AND lid IN (SELECT id FROM listings WHERE seller = ?)`).bind(u.id)]);
+  return { ok: true };
+});
+route('POST', '/api/market/list', async ({ db, u, body }) => {
+  beta(u, 'market');
+  const card = body.card, price = body.price, hours = body.hours === undefined ? 48 : body.hours;
+  if (!cardOk(card)) fail(400, 'Ungültige Karte');
+  if (!intIn(price, 1, MAX_PRICE)) fail(400, 'Preis: 1 bis 10.000.000 Freakcoins');
+  if (!DURATIONS.includes(hours)) fail(400, 'Ungültige Laufzeit');
+  const cnt = await one(db, `SELECT COUNT(*) AS c FROM listings WHERE seller = ? AND status = 'open'`, u.id);
+  if (cnt.c >= MAX_LISTINGS) fail(409, `Höchstens ${MAX_LISTINGS} Karten gleichzeitig auf dem Markt`);
+  const now = Date.now();
+  try {
+    await db.batch([...takeCard(db, u.id, card),
+      db.prepare('INSERT INTO listings (seller, card, price, t, ends, upd) VALUES (?, ?, ?, ?, ?, ?)').bind(u.id, card, price, now, now + hours * 3600e3, now),
+      bumpTask(db, u.id, 'list', 1)]);
+  } catch { fail(409, 'Diese Karte hast du nicht'); }
+  return { ok: true, col: await colOf(db, u.id) };
+});
+async function listingFor(db, id) { const l = await one(db, 'SELECT * FROM listings WHERE id = ?', id); if (!l) fail(404, 'Angebot nicht gefunden'); return l; }
+async function closeSale(db, u, l, buyerId, price, now, pre) {
+  // pre: Prüfungen/Abbuchungen davor; danach Karte an Käufer, Coins (95 %) an Verkäufer, andere Angebote erstatten
+  await ensureWallet(db, l.seller); await ensureWallet(db, buyerId);
+  const stmts = [...pre, openGuard(db, l.id, now),
+    db.prepare(`UPDATE listings SET status = 'sold', buyer = ?, final = ?, upd = ?, seen_s = 0 WHERE id = ?`).bind(buyerId, price, now, l.id),
+    ...refundStmts(db, l.id, now),
+    credit(db, l.seller, netOf(price)), giveCard(db, buyerId, l.card),
+    ustat(db, l.seller, 'sales'), ustat(db, buyerId, 'buys'), bumpTask(db, l.seller, 'deal'), bumpTask(db, buyerId, 'deal')];
+  try { await db.batch(stmts); }
+  catch (e) { if (lowCoins(e)) fail(409, 'Nicht genug Freakcoins'); fail(409, 'Diese Karte ist nicht mehr zu haben'); }
+}
+route('POST', '/api/market/:id/buy', async ({ db, u, p }) => {
+  beta(u, 'market');
+  const l = await listingFor(db, parseInt(p.id, 10)), now = Date.now();
+  if (l.seller === u.id) fail(409, 'Das ist deine eigene Karte');
+  if (l.status !== 'open' || l.ends <= now) fail(409, 'Diese Karte ist nicht mehr zu haben');
+  // eigenes offenes Angebot wird mit erstattet (refundStmts), daher keine Sonderbehandlung
+  await needCoins(db, u, l.price);
+  await closeSale(db, u, l, u.id, l.price, now, u.admin ? [] : [debit(db, u.id, l.price)]);
+  return { ok: true, card: l.card, coins: await coinsOf(db, u), col: await colOf(db, u.id) };
+});
+route('POST', '/api/market/:id/offer', async ({ db, u, p, body }) => {
+  beta(u, 'market');
+  const l = await listingFor(db, parseInt(p.id, 10)), now = Date.now(), amount = body.amount;
+  if (l.seller === u.id) fail(409, 'Das ist deine eigene Karte');
+  if (l.status !== 'open' || l.ends <= now) fail(409, 'Diese Karte ist nicht mehr zu haben');
+  if (!intIn(amount, 1, l.price - 1)) fail(400, l.price > 1 ? `Angebot: 1 bis ${l.price - 1} – sonst direkt kaufen` : 'Hier geht nur direkt kaufen');
+  if (await one(db, `SELECT id FROM offers WHERE lid = ? AND buyer = ? AND status = 'open'`, l.id, u.id)) fail(409, 'Du hast schon ein Angebot – zieh es erst zurück');
+  await pay(db, u, amount, [openGuard(db, l.id, now),
+    db.prepare('INSERT INTO offers (lid, buyer, amount, paid, t, upd) VALUES (?, ?, ?, ?, ?, ?)').bind(l.id, u.id, amount, u.admin ? 0 : 1, now, now)]);
+  return { ok: true, coins: await coinsOf(db, u) };
+});
+route('POST', '/api/market/offer/:id/:act', async ({ db, u, p }) => {
+  beta(u, 'market');
+  const o = await one(db, 'SELECT * FROM offers WHERE id = ?', parseInt(p.id, 10)); if (!o) fail(404, 'Angebot nicht gefunden');
+  const l = await listingFor(db, o.lid), now = Date.now(), act = p.act;
+  if (o.status !== 'open') fail(409, 'Dieses Angebot ist nicht mehr offen');
+  const refundOne = [db.prepare(`INSERT INTO guard (x) SELECT 1 WHERE NOT EXISTS (SELECT 1 FROM offers WHERE id = ? AND status = 'open')`).bind(o.id),
+    ...(o.paid ? [credit(db, o.buyer, o.amount)] : [])];
+  if (act === 'cancel') {
+    if (o.buyer !== u.id) fail(403, 'Nicht dein Angebot');
+    await db.batch([...refundOne, db.prepare(`UPDATE offers SET status = 'cancelled', upd = ?, seen_s = 1 WHERE id = ?`).bind(now, o.id)]);
+  } else if (act === 'decline') {
+    if (l.seller !== u.id) fail(403, 'Nicht deine Karte');
+    await db.batch([...refundOne, db.prepare(`UPDATE offers SET status = 'declined', upd = ?, seen_b = 0, seen_s = 1 WHERE id = ?`).bind(now, o.id)]);
+  } else if (act === 'accept') {
+    if (l.seller !== u.id) fail(403, 'Nicht deine Karte');
+    if (l.status !== 'open' || l.ends <= now) fail(409, 'Das Angebot ist abgelaufen');
+    // Coins des Käufers sind schon reserviert → dieses Angebot als angenommen markieren (nicht erstatten), Rest erstatten
+    await closeSale(db, u, l, o.buyer, o.amount, now, [
+      db.prepare(`INSERT INTO guard (x) SELECT 1 WHERE NOT EXISTS (SELECT 1 FROM offers WHERE id = ? AND status = 'open')`).bind(o.id),
+      db.prepare(`UPDATE offers SET status = 'accepted', upd = ?, seen_b = 0, seen_s = 1 WHERE id = ?`).bind(now, o.id)]);
+  } else fail(400, 'Unbekannte Aktion');
+  return { ok: true, coins: await coinsOf(db, u) };
+});
+
+/* ---------- Clans ---------- */
+async function clanOfUser(db, uid) { return one(db, 'SELECT c.*, m.role FROM cmembers m JOIN clans c ON c.id = m.cid WHERE m.uid = ?', uid); }
+async function clanBump(db, uid, k, n) {
+  const m = await one(db, 'SELECT cid FROM cmembers WHERE uid = ?', uid); if (!m) return [];
+  return [cweekStmt(db, m.cid, k, n)];
+}
+function cweekStmt(db, cid, k, n) {
+  const def = CWEEK.find(x => x.k === k);
+  return db.prepare(`INSERT INTO cweek (cid, wk, k, n, done) VALUES (?, ?, ?, ?, CASE WHEN ? >= ? THEN ? ELSE 0 END)
+    ON CONFLICT (cid, wk, k) DO UPDATE SET n = n + excluded.n, done = CASE WHEN done = 0 AND n + excluded.n >= ? THEN ? ELSE done END`)
+    .bind(cid, weekKey(), k, n, n, def.goal, Date.now(), def.goal, Date.now());
+}
+const clog = (db, cid, uid, kind, data = '') => db.prepare('INSERT INTO clog (cid, uid, kind, data, t) VALUES (?, ?, ?, ?, ?)').bind(cid, uid, kind, typeof data === 'string' ? data : JSON.stringify(data), Date.now());
+const CLAN_RATING = `(SELECT COALESCE(SUM(c.n * (${RARE_SQL})), 0) FROM ccol c WHERE c.cid = cl.id)`;
+const validClanName = n => typeof n === 'string' && /^[\p{L}\p{N} _.\-!]{3,20}$/u.test(n) && n.trim() === n && !/\s{2}/.test(n);
+function clanPacks(c, t = Date.now()) {
+  const b = berlinParts(t), slots = Math.min(CLAN_PACKS, Math.floor(b.h / 2) + 1), used = c.pday === b.day ? c.pn : 0;
+  const nextIn = b.h >= 22 ? null : ((2 - b.h % 2) * 3600 - b.m * 60 - b.s) * 1000;
+  return { avail: Math.max(0, slots - used), used, slots, total: CLAN_PACKS, nextIn, day: b.day };
+}
+const CT_STEPS = { cards: 100, dex: 16, packs: 60, donated: 40 };
+async function clanTrophies(db, c) {
+  const [sum, rank] = await Promise.all([
+    one(db, 'SELECT COALESCE(SUM(n), 0) AS n, COUNT(CASE WHEN n > 0 THEN 1 END) AS dex FROM ccol WHERE cid = ?', c.id),
+    one(db, `SELECT COUNT(*) + 1 AS r FROM clans cl WHERE ${CLAN_RATING} > (SELECT COALESCE(SUM(c.n * (${RARE_SQL})), 0) FROM ccol c WHERE c.cid = ?)`, c.id)]);
+  const mk = (k, n, value, step, unit) => { const tier = Math.min(10, Math.floor(value / step)); return { k, n, tier, value, next: tier < 10 ? (tier + 1) * step : null, unit }; };
+  const rating = await one(db, `SELECT COALESCE(SUM(c.n * (${RARE_SQL})), 0) AS v FROM ccol c WHERE c.cid = ?`, c.id);
+  const count = await one(db, 'SELECT COUNT(*) AS n FROM clans');
+  return [
+    // Platz 1 ist erst Iced out, wenn es mindestens 10 Clans gibt (sonst wäre der einzige Clan sofort ganz oben)
+    { k: 'rank', n: 'Rangliste', tier: rating.v > 0 ? Math.max(0, Math.min(10, count.n) + 1 - rank.r) : 0, value: rank.r, unit: 'Platz', clans: count.n },
+    mk('cards', 'Schatzkammer', sum.n, CT_STEPS.cards, 'Karten'),
+    mk('dex', 'Sammlung', sum.dex, CT_STEPS.dex, 'verschiedene'),
+    mk('packs', 'Clan-Packs', c.popened, CT_STEPS.packs, 'Packs'),
+    mk('donated', 'Spenden', c.donated, CT_STEPS.donated, 'Spenden')
+  ];
+}
+async function clanView(db, c, viewer) {
+  const [members, rating, sum, log] = await Promise.all([
+    all(db, `SELECT u.name, u.admin, m.role, m.joined, m.dday, m.dn, (SELECT c FROM wallet w WHERE w.uid = u.id) AS coins FROM cmembers m JOIN users u ON u.id = m.uid WHERE m.cid = ? ORDER BY m.role = 'leader' DESC, m.joined ASC`, c.id),
+    one(db, `SELECT COALESCE(SUM(c.n * (${RARE_SQL})), 0) AS v FROM ccol c WHERE c.cid = ?`, c.id),
+    one(db, 'SELECT COALESCE(SUM(n), 0) AS n, COUNT(CASE WHEN n > 0 THEN 1 END) AS dex FROM ccol WHERE cid = ?', c.id),
+    all(db, 'SELECT l.kind, l.data, l.t, u.name FROM clog l LEFT JOIN users u ON u.id = l.uid WHERE l.cid = ? ORDER BY l.id DESC LIMIT 30', c.id)]);
+  const day = berlinDay(), av = await avatarsOf(db, (await all(db, 'SELECT uid FROM cmembers WHERE cid = ?', c.id)).map(r => r.uid));
+  const leader = members.find(m => m.role === 'leader');
+  return { id: c.id, name: c.name, descr: c.descr, open: !!c.open, created: c.created, leader: leader ? leader.name : null, rating: rating.v, cards: sum.n, dex: sum.dex, popened: c.popened, donated: c.donated, max: CLAN_MAX,
+    members: members.map(m => ({ name: m.name, role: m.role, joined: m.joined, donatedToday: m.dday === day ? m.dn : 0, coins: m.admin ? null : (m.coins === null ? COIN_START : m.coins), avatar: av[m.name] || null })),
+    log: log.map(l => ({ kind: l.kind, name: l.name, t: l.t, data: (() => { try { return JSON.parse(l.data); } catch { return l.data; } })() })),
+    trophies: await clanTrophies(db, c), packs: clanPacks(c), season: { active: false, text: 'Die erste Saison startet bald' } };
+}
+async function myClan(db, u, need = true) { const c = await clanOfUser(db, u.id); if (!c && need) fail(409, 'Du bist in keinem Clan'); return c; }
+const needLeader = c => { if (c.role !== 'leader') fail(403, 'Das darf nur der Clan-Leiter'); };
+async function joinClan(db, uid, c, now) {
+  const cnt = await one(db, 'SELECT COUNT(*) AS n FROM cmembers WHERE cid = ?', c.id);
+  if (cnt.n >= CLAN_MAX) fail(409, `Der Clan ist voll (${CLAN_MAX} Mitglieder)`);
+  try { await db.batch([db.prepare(`INSERT INTO cmembers (uid, cid, role, joined) VALUES (?, ?, 'member', ?)`).bind(uid, c.id, now), db.prepare('DELETE FROM creq WHERE uid = ?').bind(uid), clog(db, c.id, uid, 'join')]); }
+  catch { fail(409, 'Du bist schon in einem Clan'); }
+}
+
+route('GET', '/api/clan', async ({ db, u }) => {
+  beta(u, 'clans');
+  const c = await myClan(db, u, false);
+  const invites = await all(db, `SELECT r.cid, cl.name, cl.open, r.t, (SELECT COUNT(*) FROM cmembers m WHERE m.cid = cl.id) AS members FROM creq r JOIN clans cl ON cl.id = r.cid WHERE r.uid = ? AND r.kind = 'invite' ORDER BY r.t DESC`, u.id);
+  const requests = await all(db, `SELECT r.cid, cl.name FROM creq r JOIN clans cl ON cl.id = r.cid WHERE r.uid = ? AND r.kind = 'request'`, u.id);
+  const out = { clan: null, role: null, invites, requests, price: CLAN_PRICE, coins: await coinsOf(db, u), donatePerDay: DONATE_PER_DAY };
+  if (c) {
+    out.clan = await clanView(db, c, u); out.role = c.role;
+    if (c.role === 'leader') out.joinRequests = await all(db, `SELECT u.name, r.t FROM creq r JOIN users u ON u.id = r.uid WHERE r.cid = ? AND r.kind = 'request' ORDER BY r.t`, c.id);
+    out.invited = await all(db, `SELECT u.name, r.t FROM creq r JOIN users u ON u.id = r.uid WHERE r.cid = ? AND r.kind = 'invite' ORDER BY r.t`, c.id);
+  }
+  return out;
+});
+route('GET', '/api/clans', async ({ db, u, url }) => {
+  beta(u, 'clans');
+  const q = (url.searchParams.get('q') || '').trim().slice(0, 20);
+  const rows = await all(db, `SELECT cl.id, cl.name, cl.descr, cl.open, (SELECT COUNT(*) FROM cmembers m WHERE m.cid = cl.id) AS members, ${CLAN_RATING} AS rating
+    FROM clans cl ${q ? 'WHERE cl.name LIKE ?' : ''} ORDER BY rating DESC, cl.id ASC LIMIT 50`, ...(q ? [`%${q.replace(/[%_]/g, '')}%`] : []));
+  return { clans: rows.map(r => ({ ...r, open: !!r.open })), max: CLAN_MAX };
+});
+route('GET', '/api/clans/:id', async ({ db, u, p }) => {
+  beta(u, 'clans');
+  const c = await one(db, 'SELECT * FROM clans WHERE id = ?', parseInt(p.id, 10)); if (!c) fail(404, 'Clan nicht gefunden');
+  const v = await clanView(db, c, u); delete v.log;
+  const mine = await one(db, 'SELECT cid FROM cmembers WHERE uid = ?', u.id), req = await one(db, 'SELECT kind FROM creq WHERE cid = ? AND uid = ?', c.id, u.id);
+  return { clan: v, member: !!mine && mine.cid === c.id, inClan: !!mine, req: req ? req.kind : null };
+});
+route('GET', '/api/clans/:id/col', async ({ db, u, p }) => {
+  beta(u, 'clans');
+  const rows = await all(db, 'SELECT card, n FROM ccol WHERE cid = ? AND n > 0', parseInt(p.id, 10));
+  return { col: Object.fromEntries(rows.map(r => [r.card, r.n])) };
+});
+route('POST', '/api/clan/create', async ({ db, u, body }) => {
+  beta(u, 'clans');
+  const name = String(body.name || '').trim().replace(/\s+/g, ' '), descr = String(body.descr || '').trim().slice(0, 200);
+  if (!validClanName(name)) fail(400, 'Clan-Name: 3–20 Zeichen, nur Buchstaben, Zahlen, Leerzeichen, _ . - !');
+  if (await one(db, 'SELECT uid FROM cmembers WHERE uid = ?', u.id)) fail(409, 'Du bist schon in einem Clan');
+  if (await one(db, 'SELECT id FROM clans WHERE name = ?', name)) fail(409, 'Den Clan-Namen gibt es schon');
+  const now = Date.now();
+  await pay(db, u, CLAN_PRICE, [
+    db.prepare('INSERT INTO clans (name, descr, open, created) VALUES (?, ?, ?, ?)').bind(name, descr, body.open === false ? 0 : 1, now),
+    db.prepare(`INSERT INTO cmembers (uid, cid, role, joined) VALUES (?, last_insert_rowid(), 'leader', ?)`).bind(u.id, now),
+    db.prepare(`DELETE FROM creq WHERE uid = ?`).bind(u.id)
+  ], `Einen Clan zu gründen kostet ${CLAN_PRICE.toLocaleString('de-DE')} Freakcoins`);
+  const c = await clanOfUser(db, u.id);
+  await run(db, 'INSERT INTO clog (cid, uid, kind, data, t) VALUES (?, ?, ?, ?, ?)', c.id, u.id, 'create', '', now);
+  return { ok: true, id: c.id, coins: await coinsOf(db, u) };
+});
+route('POST', '/api/clan/edit', async ({ db, u, body }) => {
+  beta(u, 'clans');
+  const c = await myClan(db, u); needLeader(c);
+  const name = body.name === undefined ? c.name : String(body.name).trim().replace(/\s+/g, ' ');
+  if (!validClanName(name)) fail(400, 'Clan-Name: 3–20 Zeichen, nur Buchstaben, Zahlen, Leerzeichen, _ . - !');
+  if (name.toLowerCase() !== c.name.toLowerCase() && await one(db, 'SELECT id FROM clans WHERE name = ?', name)) fail(409, 'Den Clan-Namen gibt es schon');
+  const descr = body.descr === undefined ? c.descr : String(body.descr).trim().slice(0, 200);
+  const open = body.open === undefined ? c.open : (body.open ? 1 : 0);
+  await run(db, 'UPDATE clans SET name = ?, descr = ?, open = ? WHERE id = ?', name, descr, open, c.id);
+  return { ok: true };
+});
+route('POST', '/api/clan/join', async ({ db, u, body }) => {
+  beta(u, 'clans');
+  const c = await one(db, 'SELECT * FROM clans WHERE id = ?', body.id); if (!c) fail(404, 'Clan nicht gefunden');
+  if (await one(db, 'SELECT uid FROM cmembers WHERE uid = ?', u.id)) fail(409, 'Du bist schon in einem Clan – tritt erst aus');
+  const now = Date.now(), inv = await one(db, `SELECT kind FROM creq WHERE cid = ? AND uid = ?`, c.id, u.id);
+  if (c.open || (inv && inv.kind === 'invite')) { await joinClan(db, u.id, c, now); return { joined: true }; }
+  await run(db, `INSERT INTO creq (cid, uid, kind, t) VALUES (?, ?, 'request', ?) ON CONFLICT (cid, uid) DO NOTHING`, c.id, u.id, now);
+  return { requested: true };
+});
+route('POST', '/api/clan/request/cancel', async ({ db, u, body }) => {
+  beta(u, 'clans');
+  await run(db, `DELETE FROM creq WHERE cid = ? AND uid = ? AND kind = 'request'`, body.id, u.id); return { ok: true };
+});
+route('POST', '/api/clan/invite', async ({ db, u, body }) => {
+  beta(u, 'clans');
+  const c = await myClan(db, u); needLeader(c);
+  const o = await userByName(db, body.name);
+  if (await one(db, 'SELECT uid FROM cmembers WHERE uid = ?', o.id)) fail(409, `${o.name} ist schon in einem Clan`);
+  await run(db, `INSERT INTO creq (cid, uid, kind, t) VALUES (?, ?, 'invite', ?) ON CONFLICT (cid, uid) DO UPDATE SET kind = 'invite', t = excluded.t`, c.id, o.id, Date.now());
+  return { ok: true };
+});
+route('POST', '/api/clan/invite/:cid/:act', async ({ db, u, p }) => {
+  beta(u, 'clans');
+  const cid = parseInt(p.cid, 10), r = await one(db, `SELECT * FROM creq WHERE cid = ? AND uid = ? AND kind = 'invite'`, cid, u.id);
+  if (!r) fail(404, 'Einladung nicht gefunden');
+  if (p.act === 'decline') { await run(db, 'DELETE FROM creq WHERE cid = ? AND uid = ?', cid, u.id); return { ok: true }; }
+  const c = await one(db, 'SELECT * FROM clans WHERE id = ?', cid); if (!c) fail(404, 'Clan gibt es nicht mehr');
+  await joinClan(db, u.id, c, Date.now()); return { joined: true };
+});
+route('POST', '/api/clan/request/:name/:act', async ({ db, u, p }) => {
+  beta(u, 'clans');
+  const c = await myClan(db, u); needLeader(c);
+  const o = await userByName(db, decodeURIComponent(p.name));
+  if (!(await one(db, `SELECT 1 AS x FROM creq WHERE cid = ? AND uid = ? AND kind = 'request'`, c.id, o.id))) fail(404, 'Anfrage nicht gefunden');
+  if (p.act === 'decline') { await run(db, 'DELETE FROM creq WHERE cid = ? AND uid = ?', c.id, o.id); return { ok: true }; }
+  await joinClan(db, o.id, c, Date.now()); return { ok: true };
+});
+async function leaveClan(db, uid, c, kind) {
+  const rest = await all(db, 'SELECT uid FROM cmembers WHERE cid = ? AND uid <> ? ORDER BY joined ASC', c.id, uid);
+  const st = [db.prepare('DELETE FROM cmembers WHERE uid = ?').bind(uid), clog(db, c.id, uid, kind)];
+  if (!rest.length) st.push(db.prepare('DELETE FROM clans WHERE id = ?').bind(c.id), db.prepare('DELETE FROM ccol WHERE cid = ?').bind(c.id), db.prepare('DELETE FROM creq WHERE cid = ?').bind(c.id),
+    db.prepare('DELETE FROM cweek WHERE cid = ?').bind(c.id), db.prepare('DELETE FROM clog WHERE cid = ?').bind(c.id));
+  else if (c.role === 'leader') st.push(db.prepare(`UPDATE cmembers SET role = 'leader' WHERE uid = ?`).bind(rest[0].uid), clog(db, c.id, rest[0].uid, 'leader'));
+  await db.batch(st);
+  return { deleted: !rest.length };
+}
+route('POST', '/api/clan/leave', async ({ db, u }) => { beta(u, 'clans'); const c = await myClan(db, u); return leaveClan(db, u.id, c, 'leave'); });
+route('POST', '/api/clan/kick', async ({ db, u, body }) => {
+  beta(u, 'clans');
+  const c = await myClan(db, u); needLeader(c);
+  const o = await userByName(db, body.name); if (o.id === u.id) fail(400, 'Zum Austreten „Clan verlassen“ nutzen');
+  const m = await one(db, 'SELECT role FROM cmembers WHERE uid = ? AND cid = ?', o.id, c.id); if (!m) fail(404, `${o.name} ist nicht in deinem Clan`);
+  await leaveClan(db, o.id, { ...c, role: 'member' }, 'kick'); return { ok: true };
+});
+route('POST', '/api/clan/donate', async ({ db, u, body }) => {
+  beta(u, 'clans');
+  const c = await myClan(db, u), card = body.card, day = berlinDay();
+  if (!cardOk(card)) fail(400, 'Ungültige Karte');
+  try {
+    await db.batch([
+      db.prepare(`INSERT INTO guard (x) SELECT 1 WHERE NOT EXISTS (SELECT 1 FROM cmembers WHERE uid = ? AND cid = ? AND (dday <> ? OR dn < ?))`).bind(u.id, c.id, day, DONATE_PER_DAY),
+      ...takeCard(db, u.id, card),
+      db.prepare(`UPDATE cmembers SET dn = CASE WHEN dday = ? THEN dn + 1 ELSE 1 END, dday = ? WHERE uid = ?`).bind(day, day, u.id),
+      db.prepare('INSERT INTO ccol (cid, card, n) VALUES (?, ?, 1) ON CONFLICT (cid, card) DO UPDATE SET n = n + 1').bind(c.id, card),
+      db.prepare('UPDATE clans SET donated = donated + 1 WHERE id = ?').bind(c.id),
+      clog(db, c.id, u.id, 'donate', { card }), cweekStmt(db, c.id, 'donate', 1), ustat(db, u.id, 'donated'), bumpTask(db, u.id, 'clan')
+    ]);
+  } catch {
+    const m = await one(db, 'SELECT dday, dn FROM cmembers WHERE uid = ?', u.id);
+    if (m && m.dday === day && m.dn >= DONATE_PER_DAY) fail(409, `Du kannst heute schon ${DONATE_PER_DAY} Karten gespendet – morgen wieder`);
+    fail(409, 'Diese Karte hast du nicht');
+  }
+  return { ok: true, col: await colOf(db, u.id) };
+});
+route('POST', '/api/clan/pack', async ({ db, u }) => {
+  beta(u, 'clans');
+  const c = await myClan(db, u), pk = clanPacks(c);
+  if (pk.avail < 1) fail(409, pk.nextIn ? 'Gerade kein Clan-Pack bereit' : 'Alle Clan-Packs für heute sind geöffnet');
+  const r = await run(db, 'UPDATE clans SET pday = ?, pn = ?, popened = popened + 1 WHERE id = ? AND pday = ? AND pn = ?', pk.day, pk.used + 1, c.id, c.pday, c.pn);
+  if (!r.meta.changes) fail(409, 'Jemand aus deinem Clan war schneller – versuch es noch mal');
+  const { god, ids } = roll();
+  const uniq = [...new Set(ids)];
+  const have = await all(db, `SELECT card, n FROM ccol WHERE cid = ? AND card IN (${uniq.map(() => '?').join(',')})`, c.id, ...uniq);
+  const owned = new Set(have.filter(x => x.n > 0).map(x => x.card));
+  const pulls = ids.map(id => { const isNew = !owned.has(id); owned.add(id); return { id, isNew }; });
+  await db.batch([
+    ...ids.map(id => db.prepare('INSERT INTO ccol (cid, card, n) VALUES (?, ?, 1) ON CONFLICT (cid, card) DO UPDATE SET n = n + 1').bind(c.id, id)),
+    ...(god ? [db.prepare('UPDATE clans SET god = god + 1 WHERE id = ?').bind(c.id)] : []),
+    clog(db, c.id, u.id, 'pack', { ids, god }), cweekStmt(db, c.id, 'cpacks', 1), ustat(db, u.id, 'cpacks'), bumpTask(db, u.id, 'clan')
+  ]);
+  return { god, pulls, clan: true, packs: clanPacks({ ...c, pday: pk.day, pn: pk.used + 1 }) };
+});
+/* Clan-Ranglisten */
+const CLB = {
+  rating: `${CLAN_RATING}`,
+  cards: `(SELECT COALESCE(SUM(n), 0) FROM ccol WHERE cid = cl.id)`,
+  coins: `(SELECT COALESCE(SUM(COALESCE(w.c, ${COIN_START})), 0) FROM cmembers m JOIN users us ON us.id = m.uid LEFT JOIN wallet w ON w.uid = m.uid WHERE m.cid = cl.id AND us.admin = 0)`
+};
+route('GET', '/api/clans/leaderboard/:cat', async ({ db, u, p }) => {
+  beta(u, 'clans');
+  const cat = CLB[p.cat] ? p.cat : 'rating';
+  const rows = await all(db, `SELECT cl.id, cl.name, cl.open, ${CLB[cat]} AS v, (SELECT COUNT(*) FROM cmembers m WHERE m.cid = cl.id) AS members FROM clans cl ORDER BY v DESC, cl.id ASC LIMIT 50`);
+  const mine = await one(db, 'SELECT cid FROM cmembers WHERE uid = ?', u.id);
+  let rank = 0, prev = null;
+  return { cat, rows: rows.map((r, i) => { if (r.v !== prev) { rank = i + 1; prev = r.v; } return { rank, id: r.id, name: r.name, v: r.v, members: r.members, open: !!r.open, mine: !!mine && mine.cid === r.id }; }), weights: cat === 'rating' ? RARE_W : undefined };
+});
+/* Rote Punkte für 1.20 */
+route('GET', '/api/beta/summary', async ({ db, u }) => {
+  beta(u, 'coins');
+  await ensureWallet(db, u.id);
+  const t = await tasksOf(db, u);
+  const claimable = [...t.daily, ...t.miles].filter(x => x.have >= x.goal && !x.claimed).length + (t.clan ? t.clan.list.filter(x => x.done && !x.claimed && !x.late).length : 0);
+  let market = 0, clan = 0;
+  if (on(u, 'market')) {
+    const a = await one(db, `SELECT (SELECT COUNT(*) FROM listings WHERE seller = ? AND seen_s = 0) + (SELECT COUNT(*) FROM offers WHERE buyer = ? AND seen_b = 0)
+      + (SELECT COUNT(*) FROM offers o JOIN listings l ON l.id = o.lid WHERE l.seller = ? AND o.status = 'open' AND o.seen_s = 0) AS n`, u.id, u.id, u.id);
+    market = a.n;
+  }
+  if (on(u, 'clans')) {
+    const c = await clanOfUser(db, u.id);
+    if (c) { clan = clanPacks(c).avail > 0 ? 1 : 0; if (c.role === 'leader') clan += (await one(db, `SELECT COUNT(*) AS n FROM creq WHERE cid = ? AND kind = 'request'`, c.id)).n; }
+    else clan = (await one(db, `SELECT COUNT(*) AS n FROM creq WHERE uid = ? AND kind = 'invite'`, u.id)).n;
+  }
+  return { tasks: claimable, market, clan, coins: await coinsOf(db, u) };
+});
+
+route('GET', '/api/health', async () => ({ ok: true, v: 4 }), true);
 
 /* ---------- Einstieg ---------- */
 function cors(req, env) {
