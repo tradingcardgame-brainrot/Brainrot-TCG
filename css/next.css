@@ -275,3 +275,21 @@ textarea.inp{min-height:84px;padding:12px;resize:vertical;font:inherit}
 @keyframes iceP{50%{opacity:.5}}
 .ct-stage{display:grid;place-items:center;padding:30px 0 16px;min-height:300px}
 @media (prefers-reduced-motion:reduce){.ct-rays,.ct-orbit i,.ct-gem::before,.coinpill.bump .fc,.tc-ready{animation:none}}
+
+/* ============ 1.21: Effekte stabil + Akku sparen (nur mit <html class="perf">) ============ */
+/* Karten haben keine echten 3D-Ebenen (Tiefe ist 2D-Verschiebung) → flach rendern.
+   preserve-3d + mix-blend-mode/backdrop-filter führt auf manchen iPhones zu flackernden oder falschen Effekten. */
+.perf .c-rot{transform-style:flat;will-change:auto}
+.perf .card.tilting .c-rot{will-change:transform}
+/* Regenbogen-Kontur (✦✦): teure Schatten-Kette nur einmal zeichnen, Farbwechsel auf der Ebene darüber – gleiches Ergebnis */
+.perf .L-cut.contour img{animation:none}
+.perf .L-cut.contour{animation:huecw 5s linear infinite}
+.perf .mini .L-cut.contour{animation:none}
+@keyframes huecw{from{filter:hue-rotate(0deg)}to{filter:hue-rotate(360deg)}}
+/* Sternenhimmel: verschieben statt neu malen (vorher ganzer Bildschirm jedes Bild neu gezeichnet) */
+.perf .sky{overflow:hidden}
+.perf .sky::after{inset:0 0 -340px 0;animation:driftT 60s linear infinite}
+@keyframes driftT{to{transform:translateY(-340px)}}
+/* Während des Pack-Openings ist alles dahinter verdeckt → nicht zeichnen */
+.perf.op-open main,.perf.op-open .sky,.perf.op-open .appbar,.perf.op-open .tabs{visibility:hidden}
+@media (prefers-reduced-motion:reduce){.perf .L-cut.contour,.perf .sky::after{animation:none}}

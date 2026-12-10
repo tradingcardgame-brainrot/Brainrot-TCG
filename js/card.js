@@ -254,11 +254,23 @@
      Festhalten + ziehen: Karte folgt dem Finger stark (bis ~30°), hebt sich an und federt beim Loslassen zurück.
      Maus ohne Klick: Karte neigt sich zur Mausposition. */
   const active = new Set(); let raf = 0; let gyro = null;
+  /* Sparmodus (ab 1.21, zuerst nur Admin: <html class="perf">): nur sichtbare Karten bewegen, unveränderte Werte nicht neu setzen,
+     unter dem Pack-Opening nichts bewegen. Sieht gleich aus, kostet aber deutlich weniger Akku. */
+  const PERF = () => document.documentElement.classList.contains('perf');
+  const sleeping = new Set();
+  const io = 'IntersectionObserver' in window ? new IntersectionObserver(es => es.forEach(e => {
+    e.target._vis = e.isIntersecting;
+    if (e.isIntersecting && sleeping.has(e.target)) { sleeping.delete(e.target); wake(e.target); }
+  }), { rootMargin: '60px' }) : null;
+  const covered = el => document.documentElement.classList.contains('op-open') && !el.closest('#op');
+  function resume() { for (const el of [...sleeping]) { if (!el.isConnected) { sleeping.delete(el); continue; } if (el._vis !== false && !covered(el)) { sleeping.delete(el); wake(el); } } }
+  const setv = (el, st, k, v) => { const c = el._tv || (el._tv = {}); if (c[k] !== v) { c[k] = v; st.setProperty(k, v); } };
   const clamp = v => Math.min(1, Math.max(0, v));
   const MAX_X = 26, MAX_Y = 32; // Grad
   function tilt(el, o = {}) {
     const s = { x: .5, y: .5, vx: 0, vy: 0, tx: .5, ty: .5, g: 0, tg: 0, lift: 0, tl: 0, idle: !!o.idle, hold: false, drag: null, k: o.strength ?? 1, t: Math.random() * 6 };
     el._t = s;
+    if (io) io.observe(el);
     el.addEventListener('pointerdown', e => {
       const r = el.getBoundingClientRect();
       s.drag = { x: e.clientX, y: e.clientY, w: r.width, h: r.height, ox: (e.clientX - r.left) / r.width - .5, oy: (e.clientY - r.top) / r.height - .5 };
@@ -287,9 +299,12 @@
   function wake(el) { active.add(el); if (!raf) raf = requestAnimationFrame(loop); }
   function loop() {
     raf = 0;
+    const perf = PERF();
     for (const el of active) {
       const s = el._t;
-      if (!el.isConnected) { active.delete(el); continue; }
+      if (!el.isConnected) { active.delete(el); el.classList.remove('tilting'); continue; }
+      if (perf && !s.drag && (el._vis === false || covered(el))) { active.delete(el); sleeping.add(el); el.classList.remove('tilting'); continue; }
+      if (perf && !el.classList.contains('tilting')) el.classList.add('tilting');
       if (!s.hold && gyro && el.classList.contains('gyro')) { s.tx = gyro.x; s.ty = gyro.y; s.tg = .8; }
       else if (s.idle && !s.hold) { s.t += .011; s.tx = .5 + Math.sin(s.t) * .24; s.ty = .5 + Math.cos(s.t * .77) * .17; s.tg = .6; }
       /* Feder: folgt zügig, schwingt beim Loslassen kurz nach */
@@ -298,6 +313,12 @@
       s.x += s.vx; s.y += s.vy;
       s.g += (s.tg - s.g) * .1; s.lift += (s.tl - s.lift) * .14;
       const px = (s.x - .5) * 2, py = (s.y - .5) * 2, st = el.style;
+      if (perf) {
+        setv(el, st, '--rx', (-py * MAX_X * s.k).toFixed(2) + 'deg'); setv(el, st, '--ry', (px * MAX_Y * s.k).toFixed(2) + 'deg');
+        setv(el, st, '--mx', (s.x * 100).toFixed(1) + '%'); setv(el, st, '--my', (s.y * 100).toFixed(1) + '%');
+        setv(el, st, '--px', px.toFixed(3)); setv(el, st, '--py', py.toFixed(3));
+        setv(el, st, '--hyp', Math.min(1, Math.hypot(px, py)).toFixed(3)); setv(el, st, '--g', s.g.toFixed(3)); setv(el, st, '--lift', s.lift.toFixed(3));
+      } else {
       st.setProperty('--rx', (-py * MAX_X * s.k).toFixed(2) + 'deg');
       st.setProperty('--ry', (px * MAX_Y * s.k).toFixed(2) + 'deg');
       st.setProperty('--mx', (s.x * 100).toFixed(1) + '%');
@@ -306,9 +327,10 @@
       st.setProperty('--hyp', Math.min(1, Math.hypot(px, py)).toFixed(3));
       st.setProperty('--g', s.g.toFixed(3));
       st.setProperty('--lift', s.lift.toFixed(3));
+      }
       const still = Math.abs(s.tx - s.x) < .001 && Math.abs(s.ty - s.y) < .001 && Math.abs(s.vx) + Math.abs(s.vy) < .0008
         && Math.abs(s.tg - s.g) < .005 && Math.abs(s.tl - s.lift) < .005;
-      if (!s.idle && !s.drag && !(gyro && el.classList.contains('gyro')) && still) active.delete(el);
+      if (!s.idle && !s.drag && !(gyro && el.classList.contains('gyro')) && still) { active.delete(el); el.classList.remove('tilting'); }
     }
     if (active.size) raf = requestAnimationFrame(loop);
   }
@@ -318,7 +340,7 @@
     window.addEventListener('deviceorientation', e => {
       if (e.gamma == null) return;
       gyro = { x: clamp(.5 + e.gamma / 50), y: clamp(.5 + (e.beta - 45) / 50) };
-      document.querySelectorAll('.card.gyro').forEach(wake);
+      document.querySelectorAll('.card.gyro').forEach(el => { if (!sleeping.has(el)) wake(el); });
     });
   }
 
@@ -368,5 +390,5 @@
     return { img, fx };
   }
 
-  window.TCG = { TYPES, BUILTIN, GLYPHS, addTypes, loadTypes, fit, RAR, DESIGN, DNAME, LAYOUT, NEEDS, WANTS_CUT, FX0, design, fxOf, render, textures, tilt, enableGyro, pad, esc, hasOwn, demoView, ti, TINTS, TINT_FOR };
+  window.TCG = { resume, TYPES, BUILTIN, GLYPHS, addTypes, loadTypes, fit, RAR, DESIGN, DNAME, LAYOUT, NEEDS, WANTS_CUT, FX0, design, fxOf, render, textures, tilt, enableGyro, pad, esc, hasOwn, demoView, ti, TINTS, TINT_FOR };
 })();

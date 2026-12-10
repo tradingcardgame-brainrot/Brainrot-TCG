@@ -47,6 +47,17 @@
     sh.body = sh.querySelector('.sh-body');
     return sh;
   }
+  /* 1.21: Sparmodus für Karten-Effekte (siehe css/next.css und js/card.js) */
+  document.documentElement.classList.add('perf');
+  const opEl = document.getElementById('op');
+  if (opEl) {
+    let tOp = 0;
+    new MutationObserver(() => {
+      clearTimeout(tOp);
+      if (opEl.hidden) { document.documentElement.classList.remove('op-open'); T.resume && T.resume(); }
+      else tOp = setTimeout(() => { if (!opEl.hidden) document.documentElement.classList.add('op-open'); }, 450); // erst wenn das Opening ganz eingeblendet ist
+    }).observe(opEl, { attributes: true, attributeFilter: ['hidden'] });
+  }
   const BETA = window.BETA = { VERSION, av: (name, cls) => avImg(AV[name], cls, name), AV, act, esc, fmtN, sym, cardOf, sheet, $ };
 
   /* ============ Einmaliger Hinweis: Als App installieren ============ */
