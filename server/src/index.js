@@ -9,7 +9,7 @@ const SESSION_DAYS = 120;
 const ORIGINS = ['https://tradingcardgame-brainrot.github.io', 'http://localhost:8777', 'http://127.0.0.1:8777'];
 
 /* Karten-Nummern je Seltenheit (fest laut GDD, identisch mit data/cards.json) */
-const RANGE = { p1: [1, 40], p2: [41, 60], p3: [61, 90], p4: [91, 105], s1: [106, 120], s2: [121, 130], s3: [131, 138], s4: [139, 143], s5: [144, 145], x1: [146, 155], x2: [156, 160], x3: [161, 162] };
+const RANGE = { p1: [1, 40], p2: [41, 60], p3: [61, 90], p4: [91, 105], s1: [106, 120], s2: [121, 130], s3: [131, 138], s4: [139, 143], s5: [144, 145], x1: [146, 155], x2: [156, 160], x3: [161, 162], x4: [201, 210] }; // x4 = Promo 1 (ab 1.23)
 const TOTAL = 162;                           // höchste Kartennummer
 /* Aus dem Spiel genommene Karten: Nummer bleibt frei („Mythos“), zählt nicht zum Set. 093 entfernt am 10.12.2026 */
 const EXCLUDED = new Set([93]);
@@ -35,7 +35,7 @@ const RELEASED = new Set(['flags', 'avatar', 'leaderboard', 'coins', 'market', '
 const on = (u, f) => RELEASED.has(f) || !!u.admin;
 const beta = (u, f) => { if (!on(u, f)) fail(403, 'Diese Funktion ist noch nicht freigegeben'); };
 /* Gewichtung für die Seltenheits-Rangliste (grob: wie selten pro Pack) */
-const RARE_W = { p1: 1, p2: 2, p3: 4, p4: 4, s1: 16, s2: 40, s3: 80, s4: 300, s5: 800, x1: 40, x2: 200, x3: 1000 };
+const RARE_W = { p1: 1, p2: 2, p3: 4, p4: 4, s1: 16, s2: 40, s3: 80, s4: 300, s5: 800, x1: 40, x2: 200, x3: 1000, x4: 5000 };
 const RARE_SQL = 'CASE ' + Object.entries(SPECIAL).map(([id, v]) => `WHEN c.card = ${id} THEN ${RARE_W[v.rar]} `).join('') + Object.entries(RANGE).map(([k, [a, b]]) => `WHEN c.card BETWEEN ${a} AND ${b} THEN ${RARE_W[k]}`).join(' ') + ' ELSE 0 END';
 const berlinDay = (t = Date.now()) => new Date(t).toLocaleDateString('sv-SE', { timeZone: 'Europe/Berlin' });
 
@@ -92,7 +92,8 @@ const SCHEMA = [
   `CREATE INDEX IF NOT EXISTS graded_uid ON graded (uid, status)`,
   `CREATE TABLE IF NOT EXISTS firstpull (uid INTEGER NOT NULL, card INTEGER NOT NULL, t INTEGER NOT NULL, PRIMARY KEY (uid, card))`,
   /* Sperre für den Tausch: Einfügen schlägt immer fehl → ganzer Tausch wird zurückgerollt */
-  `CREATE TABLE IF NOT EXISTS guard (x INTEGER CHECK (x = 0))`
+  `CREATE TABLE IF NOT EXISTS guard (x INTEGER CHECK (x = 0))`,
+  `CREATE TABLE IF NOT EXISTS poker (id INTEGER PRIMARY KEY, uid INTEGER NOT NULL, lvl INTEGER NOT NULL, b1 TEXT NOT NULL, b2 TEXT NOT NULL, p TEXT, status TEXT NOT NULL DEFAULT 'open', res TEXT, t INTEGER NOT NULL)`
 ];
 let schemaReady = false;
 
@@ -117,7 +118,7 @@ async function checkPw(pw, stored) {
   return d === 0;
 }
 const validName = n => typeof n === 'string' && /^[\p{L}\p{N} _.\-]{2,16}$/u.test(n) && n.trim() === n && !/\s{2}/.test(n);
-const cardOk = id => Number.isInteger(id) && !EXCLUDED.has(id) && ((id >= 1 && id <= TOTAL) || !!SPECIAL[id]);
+const cardOk = id => Number.isInteger(id) && !EXCLUDED.has(id) && ((id >= 1 && id <= TOTAL) || (id >= RANGE.x4[0] && id <= RANGE.x4[1]) || !!SPECIAL[id]);
 const parseItems = arr => {
   if (!Array.isArray(arr) || arr.length > 20) fail(400, 'Ungültige Kartenliste');
   const m = new Map();
@@ -309,6 +310,7 @@ async function openPack(db, u, extra = []) {
 /* n Packs auf einmal ziehen – alles in einem Datenbank-Schritt (entweder alle oder keins) */
 async function openPacks(db, u, n, extra = []) {
   const rolls = [...Array(n)].map(() => roll(u));
+  if (on(u, 'promo')) rolls.forEach(r => { if (Math.random() < 10 / 20000) r.ids[r.ids.length - 1] = cardOf('x4'); }); // je Promo-Karte 1:20.000 pro Pack
   const have = await all(db, 'SELECT card, n FROM col WHERE uid = ?', u.id);
   const owned = new Set(have.filter(r => r.n > 0).map(r => r.card));
   const packs = rolls.map(({ god, ids }) => ({ god, pulls: ids.map(id => { const isNew = !owned.has(id); owned.add(id); return { id, isNew }; }) }));
@@ -353,7 +355,7 @@ route('GET', '/api/user/:name', async ({ db, u, p }) => {
   const gRows = on(u, 'grading') && gIds.length ? await all(db, `SELECT * FROM graded WHERE uid = ? AND status = 'done' AND id IN (${gIds.join(',')})`, o.id) : [];
   const gMap = Object.fromEntries(gRows.map(r => ['g' + r.id, gInfo(r)]));
   const sc = raw.map(id => (typeof id === 'string' ? (gMap[id] ? id : null) : id && col[id] > 0 ? id : null));
-  return { name: o.name, created: o.created, opened: o.opened, god: o.god, own: new Set(Object.keys(col).map(k => (SPECIAL[k] ? SPECIAL[k].base : +k)).filter(k => !EXCLUDED.has(k))).size, total: SET_TOTAL,
+  return { name: o.name, created: o.created, opened: o.opened, god: o.god, own: new Set(Object.keys(col).map(k => (SPECIAL[k] ? SPECIAL[k].base : +k)).filter(k => !EXCLUDED.has(k) && k <= TOTAL)).size, total: SET_TOTAL,
     showcase: sc, admin: !!o.admin, rel: o.id === u.id ? 'me' : await friendship(db, u.id, o.id), trophies: trophies(o, await statsOf(db, o.id)), clan: on(u, 'clans') ? ((await clanOfUser(db, o.id)) || {}).name || null : null,
     avatar: await avatarOf(db, o.id), ...(gRows.length ? { graded: gMap } : {}) };
 });
@@ -686,7 +688,7 @@ route('POST', '/api/pack/buy10', async ({ db, u }) => {
 /* ---------- Aufgaben ---------- */
 async function milestoneValues(db, u) {
   const [st, us, dex, x3] = await Promise.all([statsOf(db, u.id), one(db, 'SELECT sales, donated FROM ustat WHERE uid = ?', u.id),
-    one(db, `SELECT COUNT(DISTINCT ${BASE_SQL('card')}) AS c FROM col WHERE uid = ? AND n > 0`, u.id), one(db, `SELECT COUNT(*) AS c FROM col WHERE uid = ? AND n > 0 AND (card BETWEEN ? AND ? OR card IN (${Object.keys(SPECIAL).filter(k => SPECIAL[k].rar === 'x3').join(',') || 0}))`, u.id, RANGE.x3[0], RANGE.x3[1])]);
+    one(db, `SELECT COUNT(DISTINCT ${BASE_SQL('card')}) AS c FROM col WHERE uid = ? AND n > 0 AND card <= ${TOTAL}`, u.id), one(db, `SELECT COUNT(*) AS c FROM col WHERE uid = ? AND n > 0 AND (card BETWEEN ? AND ? OR card IN (${Object.keys(SPECIAL).filter(k => SPECIAL[k].rar === 'x3').join(',') || 0}))`, u.id, RANGE.x3[0], RANGE.x3[1])]);
   return { opened: u.opened, dex: dex.c, trades: st.trades, sales: us ? us.sales : 0, donated: us ? us.donated : 0, god: u.god, x3: x3.c ? 1 : 0 };
 }
 async function tasksOf(db, u) {
@@ -1119,7 +1121,7 @@ route('GET', '/api/beta/summary', async ({ db, u }) => {
 /* ---------- Ab hier: Version 1.22 (erst nur Admin) – Grading ---------- */
 const GRADE_MS = 3 * 60 * 1000; // 3 Minuten beim Grading
 /* Preis je Seltenheit (Freakcoins): ◆ 10.000 … Gold 100.000 */
-const GRADE_PRICE = { p1: 10000, p2: 12500, p3: 15000, p4: 20000, s1: 25000, x1: 30000, s2: 35000, s3: 50000, x2: 60000, s4: 75000, s5: 100000, x3: 150000 };
+const GRADE_PRICE = { p1: 10000, p2: 12500, p3: 15000, p4: 20000, s1: 25000, x1: 30000, s2: 35000, s3: 50000, x2: 60000, s4: 75000, s5: 100000, x3: 150000, x4: 250000 };
 /* Wahrscheinlichkeit je Note in Promille (Summe 1000). 11 = „All White Label“ (perfekte 10, sehr selten) */
 const GRADE_ODDS = [[11, 1], [10, 20], [9, 60], [8, 160], [7, 220], [6, 220], [5, 170], [4, 80], [3, 40], [2, 20], [1, 9]];
 const rollGrade = () => { let r = Math.random() * 1000; for (const [g, w] of GRADE_ODDS) if ((r -= w) < 0) return g; return 7; };
@@ -1131,7 +1133,7 @@ function gInfo(r, now = Date.now()) {
 async function gradedOf(db, u) {
   const now = Date.now();
   await run(db, `UPDATE graded SET status = 'done' WHERE uid = ? AND status = 'grading' AND ready <= ?`, u.id, now);
-  return (await all(db, 'SELECT * FROM graded WHERE uid = ? ORDER BY id DESC LIMIT 1000', u.id)).map(r => gInfo(r, now));
+  return (await all(db, `SELECT * FROM graded WHERE uid = ? AND status != 'lost' ORDER BY id DESC LIMIT 1000`, u.id)).map(r => gInfo(r, now));
 }
 route('GET', '/api/grading', async ({ db, u }) => {
   beta(u, 'grading');
@@ -1217,6 +1219,122 @@ async function listGraded(db, u, body) {
   await db.batch([db.prepare('INSERT INTO listings (seller, card, price, t, ends, upd) VALUES (?, ?, ?, ?, ?, ?)').bind(u.id, -gid, price, now, now + hours * 3600e3, now), bumpTask(db, u.id, 'list', 1)]);
   return { ok: true, col: await colOf(db, u.id) };
 }
+
+/* ============ 1.23 (erst nur Admin): Casino – Glücksrad, Automat, Poker ============ */
+/* Seltenheitswert (Rang 1–13): ◆=1 … ✦✦✦=12, Promo=13 */
+const RANK = { p1: 1, p2: 2, p3: 3, p4: 4, s1: 5, x1: 6, s2: 7, s3: 8, x2: 9, s4: 10, s5: 11, x3: 12, x4: 13 };
+const rankOf = id => RANK[RAR_OF(id)] || 1;
+const takeN = (db, uid, card, k) => [
+  db.prepare('INSERT INTO guard (x) SELECT 1 WHERE NOT EXISTS (SELECT 1 FROM col WHERE uid = ? AND card = ? AND n >= ?)').bind(uid, card, k),
+  db.prepare('UPDATE col SET n = n - ? WHERE uid = ? AND card = ?').bind(k, uid, card)
+];
+const giveN = (db, uid, card, k = 1) => [
+  db.prepare('INSERT INTO col (uid, card, n) VALUES (?, ?, ?) ON CONFLICT (uid, card) DO UPDATE SET n = n + excluded.n').bind(uid, card, k),
+  db.prepare('INSERT OR IGNORE INTO firstpull (uid, card, t) VALUES (?, ?, ?)').bind(uid, card, Date.now())
+];
+const weighted = list => { let r = Math.random() * list.reduce((a, x) => a + x[1], 0); for (const x of list) if ((r -= x[1]) < 0) return x[0]; return list[list.length - 1][0]; };
+const batchOr = async (db, stmts, msg) => { try { await db.batch(stmts); } catch (e) { if (lowCoins(e)) fail(409, 'Nicht genug Freakcoins'); fail(409, msg); } };
+
+/* Glücksrad: bis zu 5 Karten abgeben, Summe der Seltenheitswerte × Faktor in Freakcoins.
+   Faktor (pro 10.000): ×10.000 = 1 (0,01 %), ×1.000 = 10 (0,1 %), ×100 = 3.000 (30 %), ×0 = 3.000 (30 %), ×10 = Rest (39,89 %) */
+const WHEEL = [[10000, 1], [1000, 10], [100, 3000], [0, 3000], [10, 3989]];
+route('POST', '/api/casino/wheel', async ({ db, u, body }) => {
+  beta(u, 'casino');
+  const ids = Array.isArray(body.cards) ? body.cards : [];
+  if (ids.length < 1 || ids.length > 5 || !ids.every(cardOk)) fail(400, 'Wähle 1 bis 5 Karten');
+  const cnt = new Map(); ids.forEach(id => cnt.set(id, (cnt.get(id) || 0) + 1));
+  const sum = ids.reduce((a, id) => a + rankOf(id), 0), mult = weighted(WHEEL), win = sum * mult;
+  await ensureWallet(db, u.id);
+  const stmts = [...cnt].flatMap(([id, k]) => takeN(db, u.id, id, k));
+  if (win > 0) stmts.push(credit(db, u.id, win));
+  await batchOr(db, stmts, 'Diese Karten hast du nicht (mehr)');
+  return { mult, sum, win, slot: WHEEL.findIndex(w => w[0] === mult), coins: await coinsOf(db, u), col: await colOf(db, u.id) };
+});
+
+/* Kaugummi-Automat: 10.000 pro Zug. 40 % Coins (5.000–50.000), 30 % 2–5 Packs, 29,9 % eine Karte (öfter ★/✦), 0,1 % Promo (je Karte 1:10.000) */
+const GUM_PRICE = 10000;
+const GUM_COINS = [[5000, 20], [7500, 18], [10000, 18], [15000, 15], [20000, 12], [30000, 10], [50000, 7]];
+const GUM_PACKS = [[2, 40], [3, 30], [4, 20], [5, 10]];
+const GUM_RAR = [['p1', 18], ['p2', 16], ['p3', 16], ['p4', 14], ['s1', 11], ['x1', 9], ['s2', 6], ['s3', 4], ['x2', 2.5], ['s4', 1.5], ['s5', 1], ['x3', 1]];
+route('POST', '/api/casino/gum', async ({ db, u }) => {
+  beta(u, 'casino');
+  tick(u, Date.now());
+  await needCoins(db, u, GUM_PRICE, 'Ein Zug kostet 10.000 Freakcoins');
+  const r = Math.random() * 1000;
+  let prize;
+  if (r < 1) prize = { kind: 'card', id: cardOf('x4'), promo: true };
+  else if (r < 400) prize = { kind: 'coins', n: weighted(GUM_COINS) };
+  else if (r < 700) prize = { kind: 'packs', n: weighted(GUM_PACKS) };
+  else prize = { kind: 'card', id: cardOf(weighted(GUM_RAR)) };
+  const stmts = u.admin ? [] : [debit(db, u.id, GUM_PRICE)];
+  if (prize.kind === 'coins') stmts.push(credit(db, u.id, prize.n));
+  if (prize.kind === 'card') { const have = await one(db, 'SELECT n FROM col WHERE uid = ? AND card = ?', u.id, prize.id); prize.isNew = !have || have.n < 1; stmts.push(...giveN(db, u.id, prize.id)); }
+  if (prize.kind === 'packs') { u.bonus += prize.n; stmts.push(db.prepare('UPDATE users SET bonus = ? WHERE id = ?').bind(u.bonus, u.id)); }
+  await batchOr(db, stmts, 'Das ging gerade nicht – bitte noch mal versuchen');
+  return { prize, coins: await coinsOf(db, u), me: meOf(u), col: await colOf(db, u.id) };
+});
+
+/* Poker gegen den Bot: Bot legt eine Karte offen, Spieler legt 2, Bot deckt seine 2. auf – höhere Summe gewinnt.
+   Wert = Seltenheitswert × Note (ohne Grading × 5, All White Label × 11). Verlieren: eine der eigenen Karten abgeben. */
+const POKER = {
+  1: { n: 'Einfach', reward: 500, rars: [['p1', 50], ['p2', 30], ['p3', 15], ['p4', 5]], graded: 0, gr: [5, 5] },
+  2: { n: 'Mittel', reward: 2000, rars: [['p1', 15], ['p2', 20], ['p3', 22], ['p4', 18], ['s1', 12], ['x1', 8], ['s2', 5]], graded: .4, gr: [3, 8] },
+  3: { n: 'Schwer', reward: 10000, rars: [['p3', 12], ['p4', 18], ['s1', 18], ['x1', 15], ['s2', 13], ['s3', 10], ['x2', 8], ['s4', 6]], graded: .65, gr: [5, 9] },
+  4: { n: 'Pro', reward: 50000, rars: [['s1', 8], ['x1', 10], ['s2', 12], ['s3', 14], ['x2', 16], ['s4', 15], ['s5', 12], ['x3', 10], ['x4', 3]], graded: .85, gr: [7, 10] }
+};
+const pval = (card, grade) => rankOf(card) * (grade ? Math.min(grade, 11) : 5);
+const botCard = L => { const card = cardOf(weighted(L.rars)); const grade = Math.random() < L.graded ? L.gr[0] + Math.floor(Math.random() * (L.gr[1] - L.gr[0] + 1)) : 0; return { card, grade, v: pval(card, grade) }; };
+const pokerOut = g => ({ id: g.id, lvl: g.lvl, b1: JSON.parse(g.b1), status: g.status, p: g.p ? JSON.parse(g.p) : null, res: g.res ? JSON.parse(g.res) : null, reward: POKER[g.lvl].reward });
+route('GET', '/api/casino/poker', async ({ db, u }) => {
+  beta(u, 'casino');
+  const g = await one(db, `SELECT * FROM poker WHERE uid = ? AND status IN ('open', 'owed') ORDER BY id DESC LIMIT 1`, u.id);
+  return { game: g ? pokerOut(g) : null, levels: Object.entries(POKER).map(([k, L]) => ({ lvl: +k, n: L.n, reward: L.reward })) };
+});
+route('POST', '/api/casino/poker/start', async ({ db, u, body }) => {
+  beta(u, 'casino');
+  const lvl = +body.lvl; if (!POKER[lvl]) fail(400, 'Ungültige Stufe');
+  const old = await one(db, `SELECT * FROM poker WHERE uid = ? AND status IN ('open', 'owed') ORDER BY id DESC LIMIT 1`, u.id);
+  if (old && old.status === 'owed') fail(409, 'Gib zuerst die Karte aus dem letzten Spiel ab');
+  if (old) await run(db, `UPDATE poker SET status = 'quit' WHERE id = ?`, old.id);
+  const L = POKER[lvl], b1 = botCard(L), b2 = botCard(L);
+  const r = await run(db, 'INSERT INTO poker (uid, lvl, b1, b2, t) VALUES (?, ?, ?, ?, ?)', u.id, lvl, JSON.stringify(b1), JSON.stringify(b2), Date.now());
+  return { game: pokerOut(await one(db, 'SELECT * FROM poker WHERE id = ?', r.meta.last_row_id)) };
+});
+route('POST', '/api/casino/poker/play', async ({ db, u, body }) => {
+  beta(u, 'casino');
+  const g = await one(db, `SELECT * FROM poker WHERE id = ? AND uid = ? AND status = 'open'`, body.game, u.id); if (!g) fail(409, 'Dieses Spiel gibt es nicht mehr');
+  const picks = Array.isArray(body.picks) ? body.picks : []; if (picks.length !== 2) fail(400, 'Lege genau 2 Karten');
+  const mine = [], cnt = new Map(), gids = [];
+  for (const pk of picks) {
+    if (pk && Number.isInteger(pk.g)) {
+      const s = await one(db, `SELECT id, card, grade FROM graded WHERE id = ? AND uid = ? AND status = 'done' AND ready <= ?`, pk.g, u.id, Date.now());
+      if (!s || gids.includes(s.id)) fail(409, 'Diese gegradete Karte hast du nicht'); gids.push(s.id);
+      mine.push({ g: s.id, card: s.card, grade: s.grade, v: pval(s.card, s.grade) });
+    } else if (pk && cardOk(pk.card)) { cnt.set(pk.card, (cnt.get(pk.card) || 0) + 1); mine.push({ card: pk.card, grade: 0, v: pval(pk.card, 0) }); }
+    else fail(400, 'Ungültige Karte');
+  }
+  for (const [id, k] of cnt) { const h = await one(db, 'SELECT n FROM col WHERE uid = ? AND card = ?', u.id, id); if (!h || h.n < k) fail(409, 'Diese Karte hast du nicht (oft genug)'); }
+  const b1 = JSON.parse(g.b1), b2 = JSON.parse(g.b2), my = mine[0].v + mine[1].v, bot = b1.v + b2.v;
+  const result = my > bot ? 'win' : my < bot ? 'lose' : 'draw', reward = result === 'win' ? POKER[g.lvl].reward : 0;
+  const res = { result, my, bot, b2, reward };
+  const stmts = [db.prepare('UPDATE poker SET status = ?, p = ?, res = ? WHERE id = ? AND status = ?').bind(result === 'lose' ? 'owed' : 'done', JSON.stringify(mine), JSON.stringify(res), g.id, 'open')];
+  if (reward) { await ensureWallet(db, u.id); stmts.push(credit(db, u.id, reward)); }
+  await batchOr(db, stmts, 'Das ging gerade nicht – bitte noch mal versuchen');
+  return { ...res, mine, coins: await coinsOf(db, u) };
+});
+route('POST', '/api/casino/poker/forfeit', async ({ db, u, body }) => {
+  beta(u, 'casino');
+  const g = await one(db, `SELECT * FROM poker WHERE id = ? AND uid = ? AND status = 'owed'`, body.game, u.id); if (!g) fail(409, 'Hier ist nichts abzugeben');
+  const mine = JSON.parse(g.p), x = mine[+body.pick]; if (!x) fail(400, 'Wähle eine deiner beiden Karten');
+  const stmts = [db.prepare(`UPDATE poker SET status = 'paid' WHERE id = ? AND status = 'owed'`).bind(g.id)];
+  if (x.g) stmts.push(db.prepare('INSERT INTO guard (x) SELECT 1 WHERE NOT EXISTS (SELECT 1 FROM graded WHERE id = ? AND uid = ? AND status = ?)').bind(x.g, u.id, 'done'),
+    db.prepare(`UPDATE graded SET status = 'lost' WHERE id = ?`).bind(x.g));
+  else stmts.push(...takeN(db, u.id, x.card, 1));
+  await batchOr(db, stmts, 'Diese Karte hast du nicht mehr – wähle die andere');
+  const sc = JSON.parse(u.showcase || '[]'), key = x.g ? 'g' + x.g : x.card;
+  if (x.g && sc.includes(key)) await run(db, 'UPDATE users SET showcase = ? WHERE id = ?', JSON.stringify(sc.map(v => (v === key ? null : v))), u.id);
+  return { ok: true, lost: x, col: await colOf(db, u.id) };
+});
 
 route('GET', '/api/health', async () => ({ ok: true, v: 4 }), true);
 

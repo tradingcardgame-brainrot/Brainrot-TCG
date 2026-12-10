@@ -53,11 +53,12 @@
     s3: { lad: 's', n: 3, label: '3 Sterne' }, s4: { lad: 's', n: 4, label: '4 Sterne' },
     s5: { lad: 's', n: 5, label: '5 Sterne' },
     x1: { lad: 'x', n: 1, label: '1 Shiny-Stern' }, x2: { lad: 'x', n: 2, label: '2 Shiny-Sterne' },
-    x3: { lad: 'x', n: 3, label: '3 Shiny-Sterne' }
+    x3: { lad: 'x', n: 3, label: '3 Shiny-Sterne' },
+    x4: { lad: 'x', n: 4, label: 'Promo · 4 Shiny-Sterne' }
   };
-  const DESIGN = { p1: 'base', p2: 'base', p4: 'ex', s1: 'alt', s2: 'fullex', s3: 'rainbow', s4: 'altex', s5: 'gold', x1: 'shiny1', x2: 'shiny2', x3: 'shiny3' };
-  const DNAME = { base: 'Standard', holo: 'Holo', reverse: 'Reverse Holo', ex: 'EX', alt: 'Alt Art', fullex: 'Full Art EX', rainbow: 'Rainbow EX', altex: 'Alt Art EX', gold: 'Gold', shiny1: 'Shiny', shiny2: 'Shiny EX', shiny3: 'Ultra Rare Shiny EX' };
-  const LAYOUT = { base: 'win', holo: 'win', reverse: 'win', shiny1: 'win', ex: 'ex', alt: 'full', fullex: 'full', rainbow: 'full', altex: 'full', gold: 'full', shiny2: 'full', shiny3: 'full' };
+  const DESIGN = { p1: 'base', p2: 'base', p4: 'ex', s1: 'alt', s2: 'fullex', s3: 'rainbow', s4: 'altex', s5: 'gold', x1: 'shiny1', x2: 'shiny2', x3: 'shiny3', x4: 'rosegold' };
+  const DNAME = { base: 'Standard', holo: 'Holo', reverse: 'Reverse Holo', ex: 'EX', alt: 'Alt Art', fullex: 'Full Art EX', rainbow: 'Rainbow EX', altex: 'Alt Art EX', gold: 'Gold', shiny1: 'Shiny', shiny2: 'Shiny EX', shiny3: 'Ultra Rare Shiny EX', rosegold: 'Promo Roségold' };
+  const LAYOUT = { base: 'win', holo: 'win', reverse: 'win', shiny1: 'win', ex: 'ex', alt: 'full', fullex: 'full', rainbow: 'full', altex: 'full', gold: 'full', shiny2: 'full', shiny3: 'full', rosegold: 'full' };
   const EXD = new Set(['ex', 'fullex', 'rainbow', 'altex', 'shiny2', 'shiny3']);
   const STAGE = { basis: 'Basis', entw1: '1. Entwicklung', entw2: '2. Entwicklung' };
   /* Welche Bilddateien ein Design nutzt + erwartetes Seitenverhältnis (Breite/Höhe) */
@@ -155,8 +156,9 @@
     const nmk = c.name ? Math.min(1, (EXD.has(d) ? 12 : 14.5) / Math.max(1, [...c.name].length)).toFixed(3) : 1;
     const hp = c.hp ? esc(c.hp) : '<span class="empty">–</span>';
     const atkList = (c.attacks && c.attacks.length ? c.attacks : [null, null]).slice(0, 2);
-    const atks = atkList.map(a => a
-      ? `<div class="atk"><span class="cost">${(a.cost && a.cost.length ? a.cost : [c.type]).map(x => ti(x)).join('')}</span><span class="an fit">${esc(a.name)}</span><span class="ad">${esc(a.dmg)}</span></div>`
+    const promo = d === 'rosegold'; // Promo: 1. Attacke ist die Special
+    const atks = atkList.map((a, i) => a
+      ? `<div class="atk${promo && !i ? ' sp' : ''}"><span class="cost">${(a.cost && a.cost.length ? a.cost : [c.type]).map(x => ti(x)).join('')}</span><span class="an fit">${promo && !i ? '<i class="spt">SPECIAL</i>' : ''}${esc(a.name)}</span><span class="ad">${esc(a.dmg)}</span></div>`
       : `<div class="atk empty"><span class="cost">${ti(c.type)}</span><span class="an">Attacke</span><span class="ad">–</span></div>`).join('');
     const strip = L === 'win' ? `<div class="strip fit">${c.flavor ? esc(c.flavor) : `Nr. ${pad(c.base || c.id)} · ${t.n}-Typ · ${DNAME[d]}`}</div>` : '';
     const ui = `<div class="top">${L === 'ex' ? '<span class="chrome t" style="top:auto;bottom:0"></span>' : ''}
@@ -164,10 +166,10 @@
         <div class="sub fit">${STAGE[c.stage] || 'Basis'} · ${t.n}</div></div>
       ${L === 'win' ? art + strip : ''}
       <div class="bot">${L === 'ex' ? '<span class="chrome t"></span>' : ''}<div class="atks">${atks}</div>
-        <div class="ft">${rsym(c.rarity)}<span class="il fit">Illustr. ${c.illustrator ? esc(c.illustrator) : '–'}</span><span class="no">G1 · ${pad(c.base || c.id)}/${SET.total}</span></div></div>`;
-    const spark = d === 'gold' ? sparks(c.id, 12) : d === 'fullex' ? sparks(c.id, 14) : d === 'shiny2' ? sparks(c.id, 20) : d === 'shiny3' ? sparks(c.id, 28) : '';
+        <div class="ft">${rsym(c.rarity)}<span class="il fit">Illustr. ${c.illustrator ? esc(c.illustrator) : '–'}</span><span class="no">${promo ? `P1 · ${String(c.id - 200).padStart(2, '0')}/10` : `G1 · ${pad(c.base || c.id)}/${SET.total}`}</span></div></div>`;
+    const spark = d === 'rosegold' ? sparks(c.id, 34) : d === 'gold' ? sparks(c.id, 12) : d === 'fullex' ? sparks(c.id, 14) : d === 'shiny2' ? sparks(c.id, 20) : d === 'shiny3' ? sparks(c.id, 28) : '';
     return `<div class="card d-${d} L-${L} ${opt.cls || ''}" data-id="${c.id}" style="--a:${t.a};--b:${t.b};--foil:${fx.foil};--gl:${fx.glitter};--par:${fx.depth}">
-      ${d === 'shiny3' || d === 'gold' ? orbs(c.id) : ''}
+      ${d === 'shiny3' || d === 'gold' || d === 'rosegold' ? orbs(c.id) : ''}
       <div class="c-rot"><div class="c-face">
         <div class="c-base"></div><div class="c-foilframe"></div>
         ${L !== 'win' ? art : ''}${d === 'altex' ? '<div class="ring"></div>' : ''}

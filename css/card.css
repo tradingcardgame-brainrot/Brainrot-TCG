@@ -396,3 +396,62 @@
 
 /* Sehr lange Texte: nach maximaler Verkleinerung auf zwei Zeilen umbrechen statt abschneiden */
 .fit.fit-2{white-space:normal; line-height:1; display:-webkit-box; -webkit-box-orient:vertical; -webkit-line-clamp:2; overflow:hidden; overflow-wrap:anywhere}
+
+/* ============ Promo 1 – Roségold (x4, ab 1.23): Metallkarte, gravierte Schrift, irre Glitzerfolie ============ */
+.d-rosegold{--bw:0cqw; --ink:#3b1610; --scrim:transparent}
+.d-rosegold .c-base{
+  background:
+    repeating-linear-gradient(90deg, rgba(255,255,255,.08) 0 .2cqw, rgba(0,0,0,.07) .2cqw .42cqw),
+    radial-gradient(70% 45% at var(--mx) var(--my), rgba(255,238,232,.95), rgba(255,200,190,0) 70%),
+    linear-gradient(130deg,#6e3227,#d4937e 12%,#ffe4da 25%,#e9a995 37%,#a45a47 50%,#f4c3b1 63%,#fff3ed 76%,#d38c77 88%,#7f3d30);
+  background-size:auto, auto, 260% 260%; background-position:0 0, 0 0, var(--mx) var(--my);
+  background-blend-mode:overlay, soft-light, normal}
+.d-rosegold .c-base::before{content:''; position:absolute; inset:0; background:var(--guil) center/100% 100%; mix-blend-mode:multiply; opacity:.26; filter:sepia(1) hue-rotate(-30deg)}
+.d-rosegold .c-base::after{content:''; position:absolute; inset:2.4cqw; border-radius:3.2cqw;
+  box-shadow:inset 0 0 0 .5cqw rgba(255,240,234,.85), inset 0 0 0 1.1cqw rgba(110,46,34,.45), inset .6cqw .7cqw 1.2cqw rgba(90,34,24,.5), inset -.5cqw -.5cqw 1cqw rgba(255,236,228,.6)}
+.d-rosegold .c-art{position:absolute; inset:20cqw 6.4cqw 46cqw; border-radius:2.2cqw; overflow:hidden; z-index:2;
+  background:radial-gradient(120% 90% at 50% 30%,#f2c4b4,#6e3124);
+  box-shadow:0 0 0 .55cqw rgba(255,238,230,.95), 0 0 0 1.2cqw rgba(120,52,38,.55), 0 1.2cqw 2.4cqw rgba(70,24,14,.55)}
+.d-rosegold .c-artfoil{display:block; z-index:3; background:linear-gradient(115deg,#ff6fae,#ffd36b,#6dffb0,#5fd2ff,#9b7bff,#ff6fae,#ffd36b);
+  background-size:300% 300%; background-position:var(--mx) var(--my); mix-blend-mode:color-dodge; opacity:calc(.03 + var(--hyp) * .14)}
+.d-rosegold .top::before,.d-rosegold .bot::before{display:none}
+.d-rosegold .c-ui{inset:0; padding:6.6cqw 7.2cqw 6.6cqw}
+/* gravierte Schrift: dunkel eingeprägt, unten heller Lichtrand */
+.d-rosegold .nm,.d-rosegold .hp,.d-rosegold .ad,.d-rosegold .an,.d-rosegold .sub,.d-rosegold .no,.d-rosegold .il{
+  background:linear-gradient(180deg,#3a130c,#1d0905 55%,#55241a); -webkit-background-clip:text; background-clip:text; color:transparent;
+  filter:drop-shadow(0 .26cqw 0 rgba(255,236,228,.85)) drop-shadow(0 -.1cqw 0 rgba(70,20,10,.5)); text-shadow:none}
+.d-rosegold .hp small{color:#3a130c}
+.d-rosegold .empty{opacity:.45}
+.d-rosegold .ti{background:linear-gradient(160deg,#fff0ea,#d9907a 50%,#6e2f22); box-shadow:0 .25cqw .4cqw rgba(70,24,14,.5), inset 0 .25cqw .2cqw rgba(255,255,255,.7)}
+.d-rosegold .ti svg{fill:#3b1610; filter:drop-shadow(0 .15cqw 0 rgba(255,236,228,.6))}
+.d-rosegold .rs{background:linear-gradient(160deg,#fff4ef,#e08f78 45%,#ff6fae 70%,#7a2f22)}
+.d-rosegold .bot{margin-top:auto; padding:2.6cqw 3.2cqw 2.2cqw; border-radius:2cqw; background:rgba(110,40,28,.14);
+  box-shadow:inset .35cqw .4cqw .7cqw rgba(80,26,16,.45), inset -.3cqw -.3cqw .5cqw rgba(255,238,230,.6)}
+.d-rosegold .atk + .atk{border-top-color:rgba(90,30,18,.3)}
+.d-rosegold .ft{margin-top:2cqw}
+.d-rosegold .exb{display:none}
+.d-rosegold .spt{display:inline-block; margin-right:1.4cqw; padding:.5cqw 1.4cqw .4cqw; border-radius:1cqw; vertical-align:.3cqw;
+  font:900 2.9cqw/1 'Saira Condensed',sans-serif; font-style:normal; letter-spacing:.1em; color:#fff6f2; -webkit-text-fill-color:#fff6f2;
+  background:linear-gradient(120deg,#9e4535,#f2a690 45%,#ffd9cc 55%,#9e4535); box-shadow:inset 0 .2cqw .3cqw rgba(255,255,255,.6), 0 .2cqw .4cqw rgba(70,20,10,.4)}
+.d-rosegold .atk.sp .ad{font-size:1.12em}
+/* irre Glitzerfolie: grobes Roségold-Glitzern + feines Regenbogen-Glitzern + Lichtstreifen */
+.d-rosegold .c-glitter{display:block; mix-blend-mode:color-dodge;
+  background:var(--glitter) 0 0/13cqw 13cqw, var(--glitter) 0 0/31cqw 31cqw;
+  background-position:calc(var(--px) * 7cqw) calc(var(--py) * 7cqw), calc(var(--px) * -4cqw) calc(var(--py) * -4cqw);
+  filter:sepia(1) saturate(3.4) hue-rotate(-38deg) brightness(1.35); opacity:calc((.42 + var(--hyp) * .58) * var(--gl))}
+.d-rosegold .c-bands{display:block; mix-blend-mode:overlay; opacity:.95;
+  background:linear-gradient(115deg, transparent 0 calc(var(--mx) - 20%), rgba(255,236,230,.7) var(--mx), transparent calc(var(--mx) + 20%)),
+    repeating-linear-gradient(115deg, rgba(255,111,174,.0) 0 6cqw, rgba(255,111,174,.18) 8cqw, rgba(255,211,107,.16) 10cqw, rgba(95,210,255,.14) 12cqw, rgba(255,111,174,0) 14cqw);
+  background-size:auto, 200% 200%; background-position:0 0, var(--mx) var(--my)}
+.d-rosegold .c-bands::after{content:''; position:absolute; inset:-30%;
+  background:linear-gradient(115deg, transparent 42%, rgba(255,245,240,.95) 50%, transparent 58%);
+  mix-blend-mode:overlay; animation:sweep 3.8s cubic-bezier(.6,0,.3,1) infinite}
+.d-rosegold .c-spark i{mix-blend-mode:screen; --h:350 !important;
+  background:radial-gradient(circle, #fff 0 8%, rgba(255,214,204,.9) 14%, rgba(255,150,130,0) 44%)}
+.d-rosegold .c-glare{mix-blend-mode:soft-light; opacity:calc(.45 + var(--g) * .55);
+  background:radial-gradient(circle at var(--mx) var(--my), #fff 0%, rgba(255,236,230,.55) 16%, rgba(60,14,6,.4) 78%)}
+.d-rosegold::before{content:''; position:absolute; inset:-4%; z-index:-1; border-radius:9cqw;
+  background:radial-gradient(closest-side, rgba(255,170,150,.85), rgba(255,110,150,.3) 62%, transparent);
+  filter:blur(4.5cqw); animation:gpulse 3.4s ease-in-out infinite}
+.d-rosegold .orb{--h:350 !important}
+.mini.d-rosegold::before{opacity:.35}

@@ -3,8 +3,8 @@
 const $ = s => document.querySelector(s);
 const T = window.TCG;
 /* Pack-Timer, Zieh-Chancen und Sammlung liegen jetzt auf dem Server (server/src/index.js). Hier nur Anzeige. */
-const TIER = { p1: 0, p2: 0, p3: 1, p4: 1, s1: 2, s2: 2, s3: 2, x1: 2, s4: 3, x2: 3, s5: 4, x3: 4 };
-const GLOW = { p3: '#69bcff', p4: '#c6ccff', s1: '#ffd66b', s2: '#ffd66b', s3: '#ffd66b', s4: '#ffcf5a', s5: '#ffc93d', x1: 'rb', x2: 'rb', x3: 'rb' };
+const TIER = { p1: 0, p2: 0, p3: 1, p4: 1, s1: 2, s2: 2, s3: 2, x1: 2, s4: 3, x2: 3, s5: 4, x3: 4, x4: 4 };
+const GLOW = { p3: '#69bcff', p4: '#c6ccff', s1: '#ffd66b', s2: '#ffd66b', s3: '#ffd66b', s4: '#ffcf5a', s5: '#ffc93d', x1: 'rb', x2: 'rb', x3: 'rb', x4: 'rb' };
 
 /* ---------- Spielstand vom Server ---------- */
 const ls = {
@@ -22,7 +22,7 @@ function setMe(me, col) {
   PERIOD = me.period || PERIOD; MAXP = me.max || MAXP;
   window.G && G.onMe && G.onMe();
 }
-let cards = [], byRar = {}, byId = new Map(), allCards = [];
+let cards = [], byRar = {}, byId = new Map(), allCards = [], PROMOS = [];
 /* Sonderkarten (eigene Nummer im Spielstand, zählen im Album als Grundkarte) – derzeit keine */
 const SPECIAL = {}, SP_OF = {};
 const spOwned = (c, col = S.col) => SP_OF[c.id] && col[SP_OF[c.id]] > 0;
@@ -130,6 +130,7 @@ function renderAlbum() {
     ? `<button class="slotc" type="button" data-id="${face(c).id}" aria-label="${T.esc(cname(c))} ansehen">${draw(face(c), 'mini')}${cnt(c) > 1 ? `<span class="cnt">×${cnt(c)}</span>` : ''}</button>`
     : `<div class="slotc"><div class="miss"><span class="q">?</span><span class="mn">${T.pad(c.id)}</span><span class="mr">${sym(c.rarity)}</span></div></div>`).join('')
     || '<p style="color:var(--mut)">Hier ist noch nichts.</p>';
+  if (window.ALB_AFTER) window.ALB_AFTER(); // ab 1.23 (Test): z. B. Promo-Karten unter dem Album
 }
 
 /* ---------- Karte groß ---------- */
@@ -570,19 +571,20 @@ API.onAuthLost = msg => { if (S) { S = null; showLogin(msg); } };
 
 /* Für js/online.js (Profil, Freunde, Chats, Tausch) */
 window.G = {
-  get S() { return S; }, get cards() { return cards; }, get allCards() { return allCards; }, get byId() { return byId; }, face, cnt, setMe, draw, toast, openViewer, cname, rarName, demoOn,
-  renderHome, renderAlbum, startOpen, packHTML, get pack() { return PACK; }, avail, get opening() { return !!OP || opening; }
+  get S() { return S; }, get cards() { return cards; }, get allCards() { return allCards; }, get promos() { return PROMOS; }, get byId() { return byId; }, face, cnt, setMe, draw, toast, openViewer, cname, rarName, demoOn,
+  renderHome, renderAlbum, startOpen, packHTML, backHTML, get pack() { return PACK; }, avail, get opening() { return !!OP || opening; }
 };
 
 /* ---------- Start ---------- */
 (async () => {
   T.textures(); clipPaths();
   await T.loadTypes();
-  try { const d = await (await fetch('data/cards.json', { cache: 'no-store' })).json(); cards = d.cards; T.SET.total = d.total || cards.length; }
+  try { const d = await (await fetch('data/cards.json', { cache: 'no-store' })).json(); cards = d.cards.filter(c => c.rarity !== 'x4'); PROMOS = d.cards.filter(c => c.rarity === 'x4'); T.SET.total = d.total || cards.length; }
   catch { toast('Kartendaten konnten nicht geladen werden'); return; }
   try { const r = await fetch('data/pack.json', { cache: 'no-store' }); if (r.ok) PACK = { ...PACK, ...(await r.json()) }; } catch { /* Standard-Pack */ }
   byRar = {}; byId = new Map(); cards.forEach(c => { (byRar[c.rarity] ||= []).push(c); byId.set(c.id, c); });
-  allCards = [...cards];
+  PROMOS.forEach(c => byId.set(c.id, c)); // Promo-Karten (ab 1.23): nicht im Album-Set, aber überall darstellbar
+  allCards = [...cards, ...PROMOS];
   for (const [id, sp] of Object.entries(SPECIAL)) { const b = byId.get(sp.base); if (b) { const v = { ...b, id: +id, base: sp.base, rarity: sp.rarity, special: true }; byId.set(v.id, v); allCards.push(v); } }
   SFX.on = SET.sfx;
   if (!API.base) { showLogin('Server noch nicht eingerichtet (js/config.js)'); $('#lgGo').disabled = true; return; }
