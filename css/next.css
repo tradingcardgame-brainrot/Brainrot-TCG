@@ -303,6 +303,8 @@ textarea.inp{min-height:84px;padding:12px;resize:vertical;font:inherit}
 .sl-card .card{--cw:100%;--rx:0deg;--ry:0deg;--lift:0;--px:0;--py:0}
 .sl-wear{position:absolute;inset:0;border-radius:4.6%/3.3%;overflow:hidden;pointer-events:none}
 .sl-wear svg{display:block;width:100%;height:100%}
+.sl-wear i{position:absolute;inset:0;background-size:100% 100%;background-repeat:no-repeat}
+.sl-wear .w-m{mix-blend-mode:multiply}
 .sl-glare{position:absolute;inset:0;border-radius:5cqw;pointer-events:none;mix-blend-mode:screen;
   background:linear-gradient(115deg,transparent calc(var(--mx) - 22%),rgba(255,255,255,.28) var(--mx),transparent calc(var(--mx) + 22%));opacity:calc(.35 + var(--g)*.65)}
 .gr-10{--gc:#c8102e}.gr-9{--gc:#b8860b}.gr-8{--gc:#2f6bd8}.gr-7{--gc:#2a8a57}.gr-6{--gc:#6a4bc4}.gr-5{--gc:#6b6f7a}.gr-4,.gr-3{--gc:#8a6a3a}.gr-2,.gr-1{--gc:#5b4630}
@@ -442,3 +444,13 @@ textarea.inp{min-height:84px;padding:12px;resize:vertical;font:inherit}
 .sortrow::-webkit-scrollbar{display:none}
 .sortrow>span{flex:none;color:var(--mut);font-size:13px;font-weight:700;margin-right:2px}
 .sortrow .chip{flex:none}
+
+/* ---------- Leistung/Akku (erst nur Admin + Tester) ---------- */
+/* kleine Hüllen im Raster: kein Glanz-Überblender, keine Dauer-Animationen (sieht im Kleinen gleich aus) */
+.slab.mini .sl-glare{display:none}
+.slab.mini .sl-prism{animation:none;mix-blend-mode:normal;opacity:.35}
+.slab.mini.awl .sl-grade b{animation:none}
+.slab.mini .sl-rot{transform:none}
+.slab.mini{perspective:none}
+/* Kacheln, die noch nicht gezeichnet sind, halten ihren Platz */
+.gr-item.lazy{display:block;width:100%;aspect-ratio:70/112;border-radius:14px;background:rgba(255,255,255,.04);box-shadow:inset 0 0 0 1px var(--line)}
