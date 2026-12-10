@@ -7,6 +7,10 @@
   const burst = (el, pal = 'gold') => { try { const r = el.getBoundingClientRect(); FX.burst(r.left + r.width / 2, r.top + r.height / 2, { n: 50, pal, speed: 9 }); } catch { /* egal */ } };
   const left = ms => { const s = Math.max(0, Math.floor(ms / 1000)), d = Math.floor(s / 86400), h = Math.floor(s % 86400 / 3600), m = Math.floor(s % 3600 / 60); return d ? `${d} T ${h} Std` : h ? `${h} Std ${m} Min` : m ? `${m} Min` : 'gleich'; };
   const draw = (id, cls = '') => G.draw(B.cardOf(id), cls);
+  /* 1.22: gegradete Karten (Angebot card < 0, Infos in l.g) */
+  const cid = l => (l.g ? l.g.card : l.card);
+  const pic = (l, cls = '') => (l.g && B.slab ? B.slab(l.g, cls === 'mini' ? 'mini' : 'mk') : draw(cid(l), cls));
+  const gTxt = l => (l.g ? ` · <b class="mk-gr">Grading ${l.g.grade === 11 ? 'ALL WHITE' : l.g.grade}</b>` : '');
   const cname = id => G.cname(B.cardOf(id));
   const rarTxt = id => { const c = B.cardOf(id); return `${B.sym(c.rarity)} · ${T.DNAME[T.design(c)] || ''}`; };
 
@@ -27,7 +31,7 @@
   </section>`);
 
   let F = { rar: '', q: '', sort: 'new', miss: false }, LIST = [], cur = 0, NOW = Date.now(), skew = 0, armed = 0, qT = 0;
-  $('#mkRar').innerHTML = `<button class="chip" type="button" data-r="" aria-pressed="true">Alle</button>` + RARS.map(r => `<button class="chip" type="button" data-r="${r}" aria-pressed="false">${B.sym(r)}</button>`).join('');
+  $('#mkRar').innerHTML = `<button class="chip" type="button" data-r="" aria-pressed="true">Alle</button><button class="chip" type="button" data-r="graded" aria-pressed="false">Gegradet</button>` + RARS.map(r => `<button class="chip" type="button" data-r="${r}" aria-pressed="false">${B.sym(r)}</button>`).join('');
   $('#mkRar').addEventListener('click', e => { const b = e.target.closest('[data-r]'); if (!b) return; F.rar = b.dataset.r; SFX.play('tap'); $('#mkRar').querySelectorAll('.chip').forEach(x => x.setAttribute('aria-pressed', x === b)); load(); });
   $('#mkSort').addEventListener('change', e => { F.sort = e.target.value; load(); });
   $('#mkMiss').addEventListener('change', e => { F.miss = e.target.checked; load(); });
@@ -37,7 +41,7 @@
 
   async function load() {
     const p = new URLSearchParams({ sort: F.sort });
-    if (F.rar) p.set('rar', F.rar);
+    if (F.rar === 'graded') p.set('graded', '1'); else if (F.rar) p.set('rar', F.rar);
     if (F.miss) p.set('missing', '1');
     if (F.q) {
       const q = F.q.toLowerCase(), num = parseInt(q.replace(/^#/, ''), 10);
@@ -62,9 +66,9 @@
       row.innerHTML = `<div class="mk-empty"><div class="mk-empty-ic">🏷</div><p>${F.q || F.rar || F.miss ? 'Keine passenden Karten auf dem Markt.' : 'Noch keine Karten auf dem Markt. Stell als Erster eine rein!'}</p></div>`;
       $('#mkInfo').innerHTML = ''; return;
     }
-    row.innerHTML = LIST.map((l, i) => `<button class="mk-item" type="button" data-i="${i}" aria-label="${esc(cname(l.card))}, ${fmtN(l.price)} Freakcoins">
-      <span class="mk-card"><span class="mk-ph">${B.sym(B.cardOf(l.card).rarity)}</span></span>
-      <span class="mk-tag">${B.coin('sm')}${fmtN(l.price)}</span>${l.mine ? '<span class="mk-mine">Deine</span>' : ''}${!(G.S.col[l.card] > 0) && !l.mine ? '<span class="mk-new">Fehlt dir</span>' : ''}</button>`).join('');
+    row.innerHTML = LIST.map((l, i) => `<button class="mk-item" type="button" data-i="${i}" aria-label="${esc(cname(cid(l)))}, ${fmtN(l.price)} Freakcoins">
+      <span class="mk-card"><span class="mk-ph">${B.sym(B.cardOf(cid(l)).rarity)}</span></span>
+      <span class="mk-tag">${B.coin('sm')}${fmtN(l.price)}</span>${l.mine ? '<span class="mk-mine">Deine</span>' : ''}${!l.g && !(G.S.col[l.card] > 0) && !l.mine ? '<span class="mk-new">Fehlt dir</span>' : ''}</button>`).join('');
     requestAnimationFrame(() => { scrollTo(cur, false); layout(true); renderInfo(); });
   }
   function hydrate() {
@@ -75,7 +79,7 @@
       if (box.dataset.s === want) continue;
       box.dataset.s = want;
       const l = LIST[i];
-      box.innerHTML = want === 'ph' ? `<span class="mk-ph">${B.sym(B.cardOf(l.card).rarity)}</span>` : draw(l.card, want === 'full' ? '' : 'mini');
+      box.innerHTML = want === 'ph' ? `<span class="mk-ph">${B.sym(B.cardOf(cid(l)).rarity)}</span>` : pic(l, want === 'full' ? '' : 'mini');
     }
   }
   function scrollTo(i, smooth = true) {
@@ -98,7 +102,7 @@
   $('#mkRow').addEventListener('click', e => {
     const it = e.target.closest('.mk-item'); if (!it) return;
     const i = +it.dataset.i; if (i !== cur) { scrollTo(i); return; }
-    G.openViewer(LIST[i].card);
+    if (LIST[i].g && B.openSlab) B.openSlab('g' + LIST[i].g.id); else G.openViewer(LIST[i].card);
   });
   window.addEventListener('resize', () => { if (!$('#v-market').hidden && LIST.length) { scrollTo(cur, false); layout(true); } });
   // Markt verlassen → Karten aus dem Speicher werfen
@@ -108,12 +112,12 @@
 
   function renderInfo() {
     const l = LIST[cur]; if (!l) { $('#mkInfo').innerHTML = ''; return; }
-    const have = G.S.col[l.card] || 0, ends = l.ends - (Date.now() - skew);
+    const have = G.S.col[cid(l)] || 0, ends = l.ends - (Date.now() - skew);
     const isArmed = Date.now() - armed < 3000;
     const acts = l.mine ? `<p class="mk-own">Das ist dein Angebot${l.offers ? ` · ${l.offers} Gebot${l.offers > 1 ? 'e' : ''} – unter „Meine“ annehmen oder ablehnen` : ''}</p>`
       : `<div class="mk-btns"><button class="cta mk-buy ${isArmed ? 'armed' : ''}" type="button" id="mkBuy">${isArmed ? 'Sicher? ' : 'Direkt kaufen · '}${B.amount(l.price)}</button>
          ${l.my ? `<button class="btn" type="button" id="mkOfferCancel">Dein Gebot ${B.amount(l.my)} zurückziehen</button>` : l.price > 1 ? '<button class="btn" type="button" id="mkOffer">Angebot machen</button>' : ''}</div>`;
-    $('#mkInfo').innerHTML = `<div class="mk-name"><h3>${esc(cname(l.card))}</h3><span>Nr. ${T.pad(B.cardOf(l.card).base || l.card)} · ${rarTxt(l.card)}</span></div>
+    $('#mkInfo').innerHTML = `<div class="mk-name"><h3>${esc(cname(cid(l)))}</h3><span>Nr. ${T.pad(B.cardOf(cid(l)).base || cid(l))} · ${rarTxt(cid(l))}${gTxt(l)}</span></div>
       <div class="mk-stats">
         <div><small>Preis</small><b>${B.amount(l.price)}</b></div>
         <div><small>Endet in</small><b>${left(ends)}</b></div>
@@ -134,7 +138,7 @@
       const r = await B.act(t, () => API.post(`/api/market/${l.id}/buy`));
       if (r) {
         G.S.col = r.col; B.setCoins(r.coins); SFX.play('reveal3'); burst($('#mkRow').children[cur] || t);
-        G.toast(`${cname(l.card)} gekauft – liegt in deinem Album`); B.loadTasks && B.loadTasks(); load();
+        G.toast(l.g ? `${cname(cid(l))} (gegradet) gekauft – liegt unter Album → Gradings` : `${cname(cid(l))} gekauft – liegt in deinem Album`); if (l.g && B.loadGrading) B.loadGrading(); B.loadTasks && B.loadTasks(); load();
       } else renderInfo();
     } else if (t.id === 'mkOffer') openOffer(l);
     else if (t.id === 'mkOfferCancel') {
@@ -149,7 +153,7 @@
   function openOffer(l) {
     const sh = B.sheet('mkOfferSheet', '');
     sh.body.innerHTML = `<h3>Angebot machen</h3>
-      <div class="mk-sum"><span class="mk-sumc">${draw(l.card, 'mini')}</span><div><b>${esc(cname(l.card))}</b><small>${rarTxt(l.card)}</small><small>Preis: ${B.amount(l.price)} · von ${esc(l.seller)}</small></div></div>
+      <div class="mk-sum"><span class="mk-sumc">${pic(l, 'mini')}</span><div><b>${esc(cname(cid(l)))}</b><small>${rarTxt(cid(l))}${gTxt(l)}</small><small>Preis: ${B.amount(l.price)} · von ${esc(l.seller)}</small></div></div>
       <label class="fldl" for="ofAmt">Dein Angebot (Freakcoins)</label>
       <div class="mk-price"><span>${B.coin()}</span><input class="inp" id="ofAmt" type="number" inputmode="numeric" min="1" max="${l.price - 1}" step="1" value="${Math.max(1, Math.round(l.price * .8))}"></div>
       <p class="hint-s">Die Freakcoins werden reserviert, bis ${esc(l.seller)} annimmt oder ablehnt. Du kannst dein Gebot jederzeit zurückziehen. Läuft die Karte ab oder kauft sie jemand anderes, bekommst du alles zurück.</p>
@@ -231,7 +235,7 @@
         if (r) { B.setCoins(r.coins); G.toast(act === 'accept' ? 'Verkauft!' : act === 'decline' ? 'Gebot abgelehnt' : 'Gebot zurückgezogen'); if (act === 'accept') { SFX.play('reveal3'); burst(a); } refreshMine(); load(); B.poll(); }
         return;
       }
-      const v = e.target.closest('[data-card]'); if (v) G.openViewer(+v.dataset.card);
+      const v = e.target.closest('[data-card]'); if (v) { const id = +v.dataset.card; if (id < 0 && B.openSlab) B.openSlab('g' + -id); else G.openViewer(id); }
     };
     sh.onclose = () => { load(); B.poll(); };
     refreshMine();
@@ -250,21 +254,21 @@
       body = `<p class="tk-note">${MINE.listings.filter(l => l.status === 'open').length} / ${MINE.max} Karten auf dem Markt · 5 % Gebühr beim Verkauf</p>` + (MINE.listings.length ? MINE.listings.map(l => {
         const st = LST[l.status] || ['', ''];
         const info = l.status === 'open' ? `${B.amount(l.price)} · endet in ${left(l.ends - now)}` : l.status === 'sold' ? `an <b>${esc(l.buyer)}</b> für ${B.amount(l.final)} · du bekamst ${fmtN(net(l.final))}` : 'Karte ist zurück in deiner Sammlung';
-        return `<div class="mk-li ${l.seen_s ? '' : 'hot'}"><button class="mk-lic" type="button" data-card="${l.card}">${draw(l.card, 'mini')}</button>
-          <div class="mk-lim"><b>${esc(cname(l.card))}</b><small>${info}</small>
+        return `<div class="mk-li ${l.seen_s ? '' : 'hot'}"><button class="mk-lic" type="button" data-card="${l.card}">${pic(l, 'mini')}</button>
+          <div class="mk-lim"><b>${esc(cname(cid(l)))}</b><small>${info}</small>
           ${l.offers.length ? `<div class="mk-offs">${l.offers.map(o => `<div class="mk-off ${o.seen_s ? '' : 'hot'}"><span><b>${esc(o.buyer)}</b> bietet ${B.amount(o.amount)}<small>du bekämst ${fmtN(net(o.amount))}</small></span>
             <button class="btn small prime" type="button" data-oa="${o.id}:accept">Annehmen</button><button class="btn small" type="button" data-oa="${o.id}:decline">Ablehnen</button></div>`).join('')}</div>` : l.status === 'open' ? '<small class="muted">Noch keine Gebote</small>' : ''}</div>
           <span class="pill ${st[1]}">${st[0]}</span></div>`;
       }).join('') : '<p class="empty-note">Du hast noch nichts verkauft. Tippe auf „Verkaufen“.</p>');
     } else if (mseg === 'bids') {
       body = MINE.offers.length ? MINE.offers.map(o => { const st = OST[o.status] || ['', ''];
-        return `<div class="mk-li ${o.seen_b ? '' : 'hot'}"><button class="mk-lic" type="button" data-card="${o.card}">${draw(o.card, 'mini')}</button>
-          <div class="mk-lim"><b>${esc(cname(o.card))}</b><small>Dein Gebot ${B.amount(o.amount)} · Preis ${fmtN(o.price)} · von ${esc(o.seller)}</small>
+        return `<div class="mk-li ${o.seen_b ? '' : 'hot'}"><button class="mk-lic" type="button" data-card="${o.card}">${pic(o, 'mini')}</button>
+          <div class="mk-lim"><b>${esc(cname(cid(o)))}</b><small>Dein Gebot ${B.amount(o.amount)} · Preis ${fmtN(o.price)} · von ${esc(o.seller)}</small>
           ${o.status === 'open' ? `<small>${o.lstatus === 'open' ? 'Coins reserviert · endet in ' + left(o.ends - now) : ''}</small><button class="btn small" type="button" data-oa="${o.id}:cancel">Zurückziehen</button>` : o.status === 'accepted' ? '<small>Die Karte liegt in deinem Album</small>' : '<small>Freakcoins sind zurück</small>'}</div>
           <span class="pill ${st[1]}">${st[0]}</span></div>`; }).join('') : '<p class="empty-note">Du hast noch keine Gebote abgegeben.</p>';
     } else {
-      body = MINE.bought.length ? MINE.bought.map(b => `<div class="mk-li"><button class="mk-lic" type="button" data-card="${b.card}">${draw(b.card, 'mini')}</button>
-        <div class="mk-lim"><b>${esc(cname(b.card))}</b><small>von ${esc(b.seller)} für ${B.amount(b.final)}</small></div><span class="pill ok">gekauft</span></div>`).join('') : '<p class="empty-note">Noch nichts gekauft.</p>';
+      body = MINE.bought.length ? MINE.bought.map(b => `<div class="mk-li"><button class="mk-lic" type="button" data-card="${b.card}">${pic(b, 'mini')}</button>
+        <div class="mk-lim"><b>${esc(cname(cid(b)))}</b><small>von ${esc(b.seller)} für ${B.amount(b.final)}</small></div><span class="pill ok">gekauft</span></div>`).join('') : '<p class="empty-note">Noch nichts gekauft.</p>';
     }
     sh.body.innerHTML = `<div class="rk-head"><h2>Mein Markt</h2></div>
       <div class="seg"><button type="button" data-mseg="sell" aria-selected="${mseg === 'sell'}">Verkäufe${newS ? '<i class="dot"></i>' : ''}</button><button type="button" data-mseg="bids" aria-selected="${mseg === 'bids'}">Gebote${newB ? '<i class="dot"></i>' : ''}</button><button type="button" data-mseg="bought" aria-selected="${mseg === 'bought'}">Gekauft</button></div>${body}`;

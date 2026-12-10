@@ -450,7 +450,7 @@ API.onAuthLost = msg => { if (S) { S = null; showLogin(msg); } };
 /* Für js/online.js (Profil, Freunde, Chats, Tausch) */
 window.G = {
   get S() { return S; }, get cards() { return cards; }, get allCards() { return allCards; }, get byId() { return byId; }, face, cnt, setMe, draw, toast, openViewer, cname, rarName, demoOn,
-  renderHome, renderAlbum, startOpen, packHTML, avail, get opening() { return !!OP || opening; }
+  renderHome, renderAlbum, startOpen, packHTML, get pack() { return PACK; }, avail, get opening() { return !!OP || opening; }
 };
 
 /* ---------- Start ---------- */

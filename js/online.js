@@ -20,7 +20,9 @@ const close = id => { $(id).hidden = true; };
 let pickSlot = -1;
 function vitrine(ids, editable) {
   const sc = [...(ids || [])]; while (sc.length < 9) sc.push(null);
-  return `<div class="vit ${editable ? 'edit' : ''}">${sc.slice(0, 9).map((id, i) => id
+  return `<div class="vit ${editable ? 'edit' : ''}">${sc.slice(0, 9).map((id, i) => id && typeof id === 'string'
+    ? `<button class="vs full vs-g" type="button" data-slot="${i}" data-id="${id}" aria-label="Gegradete Karte">${window.BETA && BETA.vitSlab ? BETA.vitSlab(id) : ''}</button>`
+    : id
     ? `<button class="vs full" type="button" data-slot="${i}" data-id="${id}" aria-label="${esc(G.cname(card(id)))}">${G.draw(card(id), 'mini')}</button>`
     : `<button class="vs" type="button" data-slot="${i}" ${editable ? '' : 'disabled'} aria-label="Leerer Platz">${editable ? '<span>+</span>' : ''}</button>`).join('')}</div>`;
 }
@@ -39,7 +41,7 @@ function renderProfile() {
   const own = Object.keys(S.col).filter(k => S.col[k] > 0).length;
   $('#profBody').innerHTML = profHead({ name: S.name, admin: S.admin, created: S.created, own, opened: S.opened, god: S.god, trophies: S.trophies, clan: S.clan ? S.clan.name : null })
     + `<div class="sec-h"><h3>Vitrine</h3><span>Deine besten Karten · tippe auf einen Platz</span></div>`
-    + vitrine((S.showcase || []).map(id => (id && S.col[id] > 0 ? id : null)), true)
+    + vitrine((S.showcase || []).map(id => (typeof id === 'string' ? (window.BETA && BETA.gOwned && BETA.gOwned(id) ? id : null) : id && S.col[id] > 0 ? id : null)), true)
     + (window.BETA && BETA.profExtra ? BETA.profExtra() : '')
     + `<form class="find" id="findForm"><input class="inp" id="findIn" maxlength="16" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="Spieler suchen …" aria-label="Spieler suchen"><button class="btn" type="submit">Ansehen</button></form>`;
   TROPHY.mount($('#profBody'));
@@ -96,7 +98,7 @@ async function showUser(name) {
 $('#psBody').addEventListener('click', async e => {
   const b = e.target.closest('[data-a]'); const v = e.target.closest('.vs.full');
   const tr = e.target.closest('.tro'); if (tr && viewing) { const t = (viewing.trophies || []).find(x => x.k === tr.dataset.tk); if (t) TROPHY.open(t); return; }
-  if (v) { G.openViewer(+v.dataset.id); return; }
+  if (v) { if (isNaN(+v.dataset.id)) { window.BETA && BETA.openSlab && BETA.openSlab(v.dataset.id); return; } G.openViewer(+v.dataset.id); return; }
   if (!b || !viewing) return;
   const n = viewing.name, a = b.dataset.a;
   if (a === 'chat') { close('#profSheet'); openChat(n); return; }

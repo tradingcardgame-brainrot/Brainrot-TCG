@@ -86,6 +86,11 @@ const SCHEMA = [
   `CREATE TABLE IF NOT EXISTS clog (id INTEGER PRIMARY KEY, cid INTEGER NOT NULL, uid INTEGER, kind TEXT NOT NULL, data TEXT NOT NULL DEFAULT '', t INTEGER NOT NULL)`,
   `CREATE INDEX IF NOT EXISTS clog_cid ON clog (cid, id)`,
   `CREATE TABLE IF NOT EXISTS cweek (cid INTEGER NOT NULL, wk TEXT NOT NULL, k TEXT NOT NULL, n INTEGER NOT NULL DEFAULT 0, done INTEGER NOT NULL DEFAULT 0, PRIMARY KEY (cid, wk, k))`,
+  /* 1.22: Grading (gegradete Einzelkarten in Hülle) + erstes Ziehdatum je Karte */
+  `CREATE TABLE IF NOT EXISTS graded (id INTEGER PRIMARY KEY, uid INTEGER NOT NULL, card INTEGER NOT NULL, grade INTEGER NOT NULL, seed INTEGER NOT NULL,
+    year INTEGER NOT NULL, t INTEGER NOT NULL, ready INTEGER NOT NULL, status TEXT NOT NULL DEFAULT 'grading', seen INTEGER NOT NULL DEFAULT 0, price INTEGER NOT NULL DEFAULT 0)`,
+  `CREATE INDEX IF NOT EXISTS graded_uid ON graded (uid, status)`,
+  `CREATE TABLE IF NOT EXISTS firstpull (uid INTEGER NOT NULL, card INTEGER NOT NULL, t INTEGER NOT NULL, PRIMARY KEY (uid, card))`,
   /* Sperre für den Tausch: Einfügen schlägt immer fehl → ganzer Tausch wird zurückgerollt */
   `CREATE TABLE IF NOT EXISTS guard (x INTEGER CHECK (x = 0))`
 ];
@@ -306,7 +311,8 @@ async function openPack(db, u, extra = []) {
   await db.batch([
     ...extra,
     db.prepare('UPDATE users SET packs_n = ?, packs_t = ?, bonus = ?, opened = ?, god = ? WHERE id = ?').bind(u.packs_n, u.packs_t, u.bonus, u.opened, u.god, u.id),
-    ...ids.map(id => db.prepare('INSERT INTO col (uid, card, n) VALUES (?, ?, 1) ON CONFLICT (uid, card) DO UPDATE SET n = n + 1').bind(u.id, id))
+    ...ids.map(id => db.prepare('INSERT INTO col (uid, card, n) VALUES (?, ?, 1) ON CONFLICT (uid, card) DO UPDATE SET n = n + 1').bind(u.id, id)),
+    ...uniq.map(id => db.prepare('INSERT OR IGNORE INTO firstpull (uid, card, t) VALUES (?, ?, ?)').bind(u.id, id, Date.now()))
   ]);
   await statsOf(db, u.id);
   await run(db, 'UPDATE stats SET pulled = pulled + ? WHERE uid = ?', ids.length, u.id);
@@ -323,7 +329,10 @@ route('POST', '/api/showcase', async ({ db, u, body }) => {
   const ids = Array.isArray(body.ids) ? body.ids.slice(0, 9) : [];
   while (ids.length < 9) ids.push(null);
   const col = await colOf(db, u.id);
-  const clean = ids.map(id => (cardOk(id) && col[id] > 0 ? id : null));
+  const gIds = ids.filter(id => typeof id === 'string' && /^g\d+$/.test(id)).map(id => +id.slice(1));
+  if (gIds.length) await run(db, `UPDATE graded SET status = 'done' WHERE uid = ? AND status = 'grading' AND ready <= ?`, u.id, Date.now());
+  const gOwn = new Set(on(u, 'grading') && gIds.length ? (await all(db, `SELECT id FROM graded WHERE uid = ? AND status = 'done' AND id IN (${gIds.join(',')})`, u.id)).map(r => 'g' + r.id) : []);
+  const clean = ids.map(id => (typeof id === 'string' ? (gOwn.has(id) ? id : null) : cardOk(id) && col[id] > 0 ? id : null));
   await run(db, 'UPDATE users SET showcase = ? WHERE id = ?', JSON.stringify(clean), u.id);
   return { showcase: clean };
 });
@@ -331,10 +340,14 @@ route('POST', '/api/showcase', async ({ db, u, body }) => {
 route('GET', '/api/user/:name', async ({ db, u, p }) => {
   const o = await userByName(db, decodeURIComponent(p.name));
   const col = await colOf(db, o.id);
-  const sc = JSON.parse(o.showcase || '[]').map(id => (id && col[id] > 0 ? id : null));
+  const raw = JSON.parse(o.showcase || '[]'), gIds = raw.filter(id => typeof id === 'string' && /^g\d+$/.test(id)).map(id => +id.slice(1));
+  if (gIds.length) await run(db, `UPDATE graded SET status = 'done' WHERE uid = ? AND status = 'grading' AND ready <= ?`, o.id, Date.now());
+  const gRows = on(u, 'grading') && gIds.length ? await all(db, `SELECT * FROM graded WHERE uid = ? AND status = 'done' AND id IN (${gIds.join(',')})`, o.id) : [];
+  const gMap = Object.fromEntries(gRows.map(r => ['g' + r.id, gInfo(r)]));
+  const sc = raw.map(id => (typeof id === 'string' ? (gMap[id] ? id : null) : id && col[id] > 0 ? id : null));
   return { name: o.name, created: o.created, opened: o.opened, god: o.god, own: new Set(Object.keys(col).map(k => (SPECIAL[k] ? SPECIAL[k].base : +k)).filter(k => !EXCLUDED.has(k))).size, total: SET_TOTAL,
     showcase: sc, admin: !!o.admin, rel: o.id === u.id ? 'me' : await friendship(db, u.id, o.id), trophies: trophies(o, await statsOf(db, o.id)), clan: on(u, 'clans') ? ((await clanOfUser(db, o.id)) || {}).name || null : null,
-    avatar: await avatarOf(db, o.id) };
+    avatar: await avatarOf(db, o.id), ...(gRows.length ? { graded: gMap } : {}) };
 });
 
 route('GET', '/api/user/:name/col', async ({ db, p }) => {
@@ -695,7 +708,16 @@ const refundStmts = (db, lid, now) => [
     WHERE uid IN (SELECT buyer FROM offers WHERE lid = ? AND status = 'open' AND paid = 1)`).bind(lid, lid),
   db.prepare(`UPDATE offers SET status = 'refunded', upd = ?, seen_b = 0 WHERE lid = ? AND status = 'open'`).bind(now, lid)
 ];
-const giveCard = (db, uid, card) => db.prepare('INSERT INTO col (uid, card, n) VALUES (?, ?, 1) ON CONFLICT (uid, card) DO UPDATE SET n = n + 1').bind(uid, card);
+const giveCard = (db, uid, card) => card < 0
+  ? db.prepare(`UPDATE graded SET uid = ?, status = 'done', seen = 1 WHERE id = ?`).bind(uid, -card) // gegradete Karte (Markt: card = -id)
+  : db.prepare('INSERT INTO col (uid, card, n) VALUES (?, ?, 1) ON CONFLICT (uid, card) DO UPDATE SET n = n + 1').bind(uid, card);
+const CC = `COALESCE((SELECT g.card FROM graded g WHERE g.id = -l.card), l.card)`; // Karte hinter einem Angebot (auch gegradet)
+async function attachG(db, rows, key = 'card') {
+  const ids = [...new Set(rows.filter(r => r[key] < 0).map(r => -r[key]))];
+  if (!ids.length) return rows;
+  const G = Object.fromEntries((await all(db, `SELECT * FROM graded WHERE id IN (${ids.join(',')})`)).map(r => [r.id, gInfo(r)]));
+  return rows.map(r => (r[key] < 0 ? { ...r, g: G[-r[key]] || null } : r));
+}
 const takeCard = (db, uid, card) => [
   db.prepare('INSERT INTO guard (x) SELECT 1 WHERE NOT EXISTS (SELECT 1 FROM col WHERE uid = ? AND card = ? AND n >= 1)').bind(uid, card),
   db.prepare('UPDATE col SET n = n - 1 WHERE uid = ? AND card = ?').bind(uid, card)
@@ -723,18 +745,20 @@ route('GET', '/api/market', async ({ db, u, url }) => {
   const q = url.searchParams, now = Date.now();
   const where = [`l.status = 'open'`, 'l.ends > ?'], args = [now];
   const rars = (q.get('rar') || '').split(',').filter(r => RANGE[r]);
-  if (rars.length) where.push('(' + rars.map(r => `l.card BETWEEN ${RANGE[r][0]} AND ${RANGE[r][1]}` + Object.keys(SPECIAL).filter(k => SPECIAL[k].rar === r).map(k => ` OR l.card = ${k}`).join('')).join(' OR ') + ')');
+  if (!on(u, 'grading')) where.push('l.card > 0');
+  if (q.get('graded') === '1') where.push('l.card < 0');
+  if (rars.length) where.push('(' + rars.map(r => `${CC} BETWEEN ${RANGE[r][0]} AND ${RANGE[r][1]}` + Object.keys(SPECIAL).filter(k => SPECIAL[k].rar === r).map(k => ` OR l.card = ${k}`).join('')).join(' OR ') + ')');
   const ids = (q.get('cards') || '').split(',').map(Number).filter(cardOk).slice(0, 200);
-  if (q.has('cards')) where.push(ids.length ? `l.card IN (${ids.join(',')})` : '0');
-  if (q.get('missing') === '1') { where.push('l.card NOT IN (SELECT card FROM col WHERE uid = ? AND n > 0)'); args.push(u.id); }
+  if (q.has('cards')) where.push(ids.length ? `${CC} IN (${ids.join(',')})` : '0');
+  if (q.get('missing') === '1') { where.push(`${CC} NOT IN (SELECT card FROM col WHERE uid = ? AND n > 0)`); args.push(u.id); }
   if (q.get('max')) { const mx = parseInt(q.get('max'), 10); if (mx > 0) { where.push('l.price <= ?'); args.push(mx); } }
-  const order = { cheap: 'l.price ASC', exp: 'l.ends ASC', rare: `(${RARE_SQL.replace(/c\.card/g, 'l.card')}) DESC, l.price ASC`, new: 'l.id DESC' }[q.get('sort')] || 'l.id DESC';
+  const order = { cheap: 'l.price ASC', exp: 'l.ends ASC', rare: `(${RARE_SQL.replace(/c\.card/g, CC)}) DESC, l.price ASC`, new: 'l.id DESC' }[q.get('sort')] || 'l.id DESC';
   const rows = await all(db, `SELECT l.id, l.card, l.price, l.t, l.ends, us.name AS seller, l.seller = ? AS mine,
       (SELECT COUNT(*) FROM offers o WHERE o.lid = l.id AND o.status = 'open') AS offers,
       (SELECT MAX(amount) FROM offers o WHERE o.lid = l.id AND o.status = 'open') AS best,
       (SELECT amount FROM offers o WHERE o.lid = l.id AND o.status = 'open' AND o.buyer = ?) AS my
     FROM listings l JOIN users us ON us.id = l.seller WHERE ${where.join(' AND ')} ORDER BY ${order} LIMIT 120`, u.id, u.id, ...args);
-  return { now, fee: FEE, list: rows.map(r => ({ ...r, mine: !!r.mine })), coins: await coinsOf(db, u) };
+  return { now, fee: FEE, list: (await attachG(db, rows)).map(r => ({ ...r, mine: !!r.mine })), coins: await coinsOf(db, u) };
 });
 route('GET', '/api/market/mine', async ({ db, u }) => {
   beta(u, 'market'); await settleMarket(db, true);
@@ -745,7 +769,7 @@ route('GET', '/api/market/mine', async ({ db, u }) => {
   const mine = await all(db, `SELECT o.id, o.lid, o.amount, o.status, o.t, o.upd, o.seen_b, l.card, l.price, l.ends, l.status AS lstatus, us.name AS seller FROM offers o
     JOIN listings l ON l.id = o.lid JOIN users us ON us.id = l.seller WHERE o.buyer = ? AND (o.status = 'open' OR o.upd > ?) ORDER BY o.status = 'open' DESC, o.upd DESC LIMIT 60`, u.id, Date.now() - 14 * 864e5);
   const bought = await all(db, `SELECT l.id, l.card, l.final, l.upd, us.name AS seller FROM listings l JOIN users us ON us.id = l.seller WHERE l.buyer = ? AND l.status = 'sold' ORDER BY l.upd DESC LIMIT 20`, u.id);
-  return { now: Date.now(), fee: FEE, listings: lists.map(l => ({ ...l, offers: inc.filter(o => o.lid === l.id) })), offers: mine, bought, coins: await coinsOf(db, u), max: MAX_LISTINGS };
+  return { now: Date.now(), fee: FEE, listings: (await attachG(db, lists)).map(l => ({ ...l, offers: inc.filter(o => o.lid === l.id) })), offers: await attachG(db, mine), bought: await attachG(db, bought), coins: await coinsOf(db, u), max: MAX_LISTINGS };
 });
 route('POST', '/api/market/seen', async ({ db, u }) => {
   beta(u, 'market');
@@ -755,6 +779,7 @@ route('POST', '/api/market/seen', async ({ db, u }) => {
 });
 route('POST', '/api/market/list', async ({ db, u, body }) => {
   beta(u, 'market');
+  if (body.graded !== undefined) return listGraded(db, u, body);
   const card = body.card, price = body.price, hours = body.hours === undefined ? 48 : body.hours;
   if (!cardOk(card)) fail(400, 'Ungültige Karte');
   if (!intIn(price, 1, MAX_PRICE)) fail(400, 'Preis: 1 bis 10.000.000 Freakcoins');
@@ -1069,6 +1094,64 @@ route('GET', '/api/beta/summary', async ({ db, u }) => {
   }
   return { tasks: claimable, market, clan, coins: await coinsOf(db, u) };
 });
+
+/* ---------- Ab hier: Version 1.22 (erst nur Admin) – Grading ---------- */
+const GRADE_MS = 10 * 60 * 1000; // 10 Minuten beim Grading
+/* Preis je Seltenheit (Freakcoins): ◆ 10.000 … Gold 100.000 */
+const GRADE_PRICE = { p1: 10000, p2: 12500, p3: 15000, p4: 20000, s1: 25000, x1: 30000, s2: 35000, s3: 50000, x2: 60000, s4: 75000, s5: 100000, x3: 150000 };
+/* Wahrscheinlichkeit je Note in Promille (Summe 1000). 11 = „All White Label“ (perfekte 10, sehr selten) */
+const GRADE_ODDS = [[11, 1], [10, 20], [9, 60], [8, 160], [7, 220], [6, 220], [5, 170], [4, 80], [3, 40], [2, 20], [1, 9]];
+const rollGrade = () => { let r = Math.random() * 1000; for (const [g, w] of GRADE_ODDS) if ((r -= w) < 0) return g; return 7; };
+function gInfo(r, now = Date.now()) {
+  const done = r.status !== 'grading' || r.ready <= now;
+  return { id: r.id, card: r.card, year: r.year, status: r.status === 'grading' && done ? 'done' : r.status, ready: r.ready,
+    grade: done ? r.grade : null, seed: done ? r.seed : null, seen: !!r.seen };
+}
+async function gradedOf(db, u) {
+  const now = Date.now();
+  await run(db, `UPDATE graded SET status = 'done' WHERE uid = ? AND status = 'grading' AND ready <= ?`, u.id, now);
+  return (await all(db, 'SELECT * FROM graded WHERE uid = ? ORDER BY id DESC LIMIT 300', u.id)).map(r => gInfo(r, now));
+}
+route('GET', '/api/grading', async ({ db, u }) => {
+  beta(u, 'grading');
+  return { prices: GRADE_PRICE, odds: GRADE_ODDS, minutes: GRADE_MS / 60000, list: await gradedOf(db, u), coins: await coinsOf(db, u), now: Date.now() };
+});
+route('POST', '/api/grading', async ({ db, u, body }) => {
+  beta(u, 'grading');
+  const card = body.card; if (!cardOk(card)) fail(400, 'Ungültige Karte');
+  const price = GRADE_PRICE[RAR_OF(card)] || 10000, now = Date.now();
+  const fp = await one(db, 'SELECT t FROM firstpull WHERE uid = ? AND card = ?', u.id, card);
+  const year = +new Date(fp ? fp.t : u.created).toLocaleDateString('sv-SE', { timeZone: 'Europe/Berlin' }).slice(0, 4);
+  const have = await one(db, 'SELECT n FROM col WHERE uid = ? AND card = ?', u.id, card);
+  if (!have || have.n < 1) fail(409, 'Diese Karte hast du nicht');
+  await pay(db, u, price, [...takeCard(db, u.id, card),
+    db.prepare('INSERT INTO graded (uid, card, grade, seed, year, t, ready, price) VALUES (?, ?, ?, ?, ?, ?, ?, ?)')
+      .bind(u.id, card, rollGrade(), Math.floor(Math.random() * 2147483647), year, now, now + GRADE_MS, u.admin ? 0 : price)],
+    `Grading für diese Karte kostet ${price.toLocaleString('de-DE')} Freakcoins`);
+  return { ok: true, price, list: await gradedOf(db, u), coins: await coinsOf(db, u), col: await colOf(db, u.id), now: Date.now() };
+});
+route('POST', '/api/grading/seen', async ({ db, u, body }) => {
+  beta(u, 'grading');
+  await run(db, `UPDATE graded SET seen = 1 WHERE uid = ? AND id = ? AND ready <= ?`, u.id, body.id, Date.now());
+  return { ok: true };
+});
+async function listGraded(db, u, body) {
+  beta(u, 'grading');
+  const gid = body.graded, price = body.price, hours = body.hours === undefined ? 48 : body.hours;
+  if (!Number.isInteger(gid)) fail(400, 'Ungültige Karte');
+  if (!intIn(price, 1, MAX_PRICE)) fail(400, 'Preis: 1 bis 10.000.000 Freakcoins');
+  if (!DURATIONS.includes(hours)) fail(400, 'Ungültige Laufzeit');
+  const cnt = await one(db, `SELECT COUNT(*) AS c FROM listings WHERE seller = ? AND status = 'open'`, u.id);
+  if (cnt.c >= MAX_LISTINGS) fail(409, `Höchstens ${MAX_LISTINGS} Karten gleichzeitig auf dem Markt`);
+  const now = Date.now();
+  await run(db, `UPDATE graded SET status = 'done' WHERE id = ? AND status = 'grading' AND ready <= ?`, gid, now);
+  const r = await run(db, `UPDATE graded SET status = 'listed' WHERE id = ? AND uid = ? AND status = 'done'`, gid, u.id);
+  if (!r.meta.changes) fail(409, 'Diese gegradete Karte hast du nicht (oder sie ist noch beim Grading)');
+  // aus der Vitrine nehmen
+  const sc = JSON.parse(u.showcase || '[]'); if (sc.includes('g' + gid)) await run(db, 'UPDATE users SET showcase = ? WHERE id = ?', JSON.stringify(sc.map(x => (x === 'g' + gid ? null : x))), u.id);
+  await db.batch([db.prepare('INSERT INTO listings (seller, card, price, t, ends, upd) VALUES (?, ?, ?, ?, ?, ?)').bind(u.id, -gid, price, now, now + hours * 3600e3, now), bumpTask(db, u.id, 'list', 1)]);
+  return { ok: true, col: await colOf(db, u.id) };
+}
 
 route('GET', '/api/health', async () => ({ ok: true, v: 4 }), true);
 

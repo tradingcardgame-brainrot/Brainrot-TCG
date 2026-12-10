@@ -263,7 +263,7 @@
 
   /* Module der Version 1.20 nacheinander laden */
   const base = SELF.replace(/beta\.js(\?.*)?$/, ''), v = (SELF.split('?')[1] || '');
-  const mods = ['coins', 'market', 'clan'];
+  const mods = ['coins', 'market', 'clan', 'grading'];
   (function next() {
     const m = mods.shift();
     if (!m) { API.get('/api/me').then(() => { refreshAll(); }).catch(() => {}); maybeInstallHint(); BETA.ready && BETA.ready.forEach(f => f()); return; }
