@@ -218,19 +218,38 @@
     root.setProperty('--swirlV', flow(['#ff3d9a', '#ffcf3d', '#2dff9e', '#2dc6ff', '#9a4dff', '#ff7a2d', '#3dfff0', '#ff4df0'], '#120a1b', 20, 23));
   }
 
-  /* ---------- Kippen: Finger, Maus, Bewegungssensor ---------- */
+  /* ---------- Kippen: Finger, Maus, Bewegungssensor ----------
+     Festhalten + ziehen: Karte folgt dem Finger stark (bis ~30°), hebt sich an und federt beim Loslassen zurück.
+     Maus ohne Klick: Karte neigt sich zur Mausposition. */
   const active = new Set(); let raf = 0; let gyro = null;
   const clamp = v => Math.min(1, Math.max(0, v));
+  const MAX_X = 26, MAX_Y = 32; // Grad
   function tilt(el, o = {}) {
-    const s = { x: .5, y: .5, tx: .5, ty: .5, g: 0, tg: 0, idle: !!o.idle, hold: false, t: Math.random() * 6 };
+    const s = { x: .5, y: .5, vx: 0, vy: 0, tx: .5, ty: .5, g: 0, tg: 0, lift: 0, tl: 0, idle: !!o.idle, hold: false, drag: null, k: o.strength ?? 1, t: Math.random() * 6 };
     el._t = s;
-    const move = e => { const r = el.getBoundingClientRect(); s.tx = clamp((e.clientX - r.left) / r.width); s.ty = clamp((e.clientY - r.top) / r.height); s.hold = true; s.tg = 1; wake(el); };
-    const end = () => { s.hold = false; s.tx = .5; s.ty = .5; s.tg = 0; wake(el); };
-    el.addEventListener('pointerdown', move);
-    el.addEventListener('pointermove', move);
-    el.addEventListener('pointerleave', end);
+    el.addEventListener('pointerdown', e => {
+      const r = el.getBoundingClientRect();
+      s.drag = { x: e.clientX, y: e.clientY, w: r.width, h: r.height, ox: (e.clientX - r.left) / r.width - .5, oy: (e.clientY - r.top) / r.height - .5 };
+      s.hold = true; s.tg = 1; s.tl = 1;
+      s.tx = clamp(.5 + s.drag.ox * .6); s.ty = clamp(.5 + s.drag.oy * .6);
+      try { el.setPointerCapture(e.pointerId); } catch (_) {}
+      wake(el);
+    });
+    el.addEventListener('pointermove', e => {
+      if (s.drag) {
+        const d = s.drag;
+        s.tx = clamp(.5 + d.ox * .6 + (e.clientX - d.x) / (d.w * .9));
+        s.ty = clamp(.5 + d.oy * .6 + (e.clientY - d.y) / (d.h * .8));
+      } else if (e.pointerType === 'mouse') {
+        const r = el.getBoundingClientRect();
+        s.tx = clamp((e.clientX - r.left) / r.width); s.ty = clamp((e.clientY - r.top) / r.height); s.hold = true; s.tg = 1;
+      } else return;
+      wake(el);
+    });
+    const end = () => { s.drag = null; s.hold = false; s.tx = .5; s.ty = .5; s.tg = 0; s.tl = 0; wake(el); };
+    el.addEventListener('pointerup', end);
     el.addEventListener('pointercancel', end);
-    el.addEventListener('pointerup', e => { if (e.pointerType !== 'mouse') end(); });
+    el.addEventListener('pointerleave', () => { if (!s.drag) end(); });
     if (s.idle) wake(el);
   }
   function wake(el) { active.add(el); if (!raf) raf = requestAnimationFrame(loop); }
@@ -241,17 +260,23 @@
       if (!el.isConnected) { active.delete(el); continue; }
       if (!s.hold && gyro && el.classList.contains('gyro')) { s.tx = gyro.x; s.ty = gyro.y; s.tg = .8; }
       else if (s.idle && !s.hold) { s.t += .011; s.tx = .5 + Math.sin(s.t) * .24; s.ty = .5 + Math.cos(s.t * .77) * .17; s.tg = .6; }
-      s.x += (s.tx - s.x) * .11; s.y += (s.ty - s.y) * .11; s.g += (s.tg - s.g) * .09;
+      /* Feder: folgt zügig, schwingt beim Loslassen kurz nach */
+      const k = s.drag ? .22 : .09, damp = s.drag ? .62 : .8;
+      s.vx = (s.vx + (s.tx - s.x) * k) * damp; s.vy = (s.vy + (s.ty - s.y) * k) * damp;
+      s.x += s.vx; s.y += s.vy;
+      s.g += (s.tg - s.g) * .1; s.lift += (s.tl - s.lift) * .14;
       const px = (s.x - .5) * 2, py = (s.y - .5) * 2, st = el.style;
-      st.setProperty('--rx', (-py * 12).toFixed(2) + 'deg');
-      st.setProperty('--ry', (px * 15).toFixed(2) + 'deg');
+      st.setProperty('--rx', (-py * MAX_X * s.k).toFixed(2) + 'deg');
+      st.setProperty('--ry', (px * MAX_Y * s.k).toFixed(2) + 'deg');
       st.setProperty('--mx', (s.x * 100).toFixed(1) + '%');
       st.setProperty('--my', (s.y * 100).toFixed(1) + '%');
       st.setProperty('--px', px.toFixed(3)); st.setProperty('--py', py.toFixed(3));
       st.setProperty('--hyp', Math.min(1, Math.hypot(px, py)).toFixed(3));
       st.setProperty('--g', s.g.toFixed(3));
-      const still = Math.abs(s.tx - s.x) < .0015 && Math.abs(s.ty - s.y) < .0015 && Math.abs(s.tg - s.g) < .005;
-      if (!s.idle && !(gyro && el.classList.contains('gyro')) && still) active.delete(el);
+      st.setProperty('--lift', s.lift.toFixed(3));
+      const still = Math.abs(s.tx - s.x) < .001 && Math.abs(s.ty - s.y) < .001 && Math.abs(s.vx) + Math.abs(s.vy) < .0008
+        && Math.abs(s.tg - s.g) < .005 && Math.abs(s.tl - s.lift) < .005;
+      if (!s.idle && !s.drag && !(gyro && el.classList.contains('gyro')) && still) active.delete(el);
     }
     if (active.size) raf = requestAnimationFrame(loop);
   }

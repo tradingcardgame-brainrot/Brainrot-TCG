@@ -8,20 +8,20 @@
 
 .card{
   --a:#888; --b:#333; --ink:#fff; --bw:4.4cqw;
-  --rx:0deg; --ry:0deg; --mx:50%; --my:50%; --px:0; --py:0; --hyp:0; --g:0;
+  --rx:0deg; --ry:0deg; --mx:50%; --my:50%; --px:0; --py:0; --hyp:0; --g:0; --lift:0;
   --foil:1; --gl:1; --par:1;
   --holo: repeating-linear-gradient(115deg,#ff5f9e 0%,#ffb65c 3.5%,#fff36b 7%,#6dffb0 10.5%,#5fdcff 14%,#8b78ff 17.5%,#ff66d9 21%,#ff5f9e 24.5%);
   position:relative; width:var(--cw,300px); aspect-ratio:63/88;
-  container-type:inline-size; perspective:1400px; isolation:isolate;
+  container-type:inline-size; perspective:1100px; isolation:isolate;
   -webkit-tap-highlight-color:transparent; user-select:none; -webkit-user-select:none;
 }
 .c-rot{
   position:absolute; inset:0; border-radius:4.6cqw;
-  transform:rotateX(var(--rx)) rotateY(var(--ry));
+  transform:translate(calc(var(--px) * var(--lift) * 3cqw), calc(var(--py) * var(--lift) * 2cqw)) rotateX(var(--rx)) rotateY(var(--ry)) scale(calc(1 + var(--lift) * .05));
   transform-style:preserve-3d; will-change:transform;
   box-shadow:
-    calc(var(--px) * -2.5cqw) calc(2.5cqw + var(--py) * -2cqw) 5cqw rgba(0,0,0,.38),
-    calc(var(--px) * -5cqw) calc(9cqw + var(--py) * -4cqw) 16cqw -5cqw rgba(0,0,0,.6);
+    calc(var(--px) * -3.5cqw) calc(2.5cqw + var(--py) * -3cqw + var(--lift) * 2cqw) calc(5cqw + var(--lift) * 3cqw) rgba(0,0,0,.4),
+    calc(var(--px) * -7cqw) calc(9cqw + var(--py) * -6cqw + var(--lift) * 5cqw) calc(16cqw + var(--lift) * 6cqw) -5cqw rgba(0,0,0,.6);
 }
 .c-face{
   position:absolute; inset:0; border-radius:4.6cqw; overflow:hidden; isolation:isolate;

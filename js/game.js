@@ -125,7 +125,7 @@ function renderHome() {
 }
 function mountHomePack() {
   $('#homePack').innerHTML = packHTML('idle-bob');
-  const p = $('#homePack .pack'); T.tilt(p, { idle: true });
+  const p = $('#homePack .pack'); T.tilt(p, { idle: true, strength: .6 });
   p.addEventListener('click', () => { if (!$('#openBtn').disabled) startOpen(); });
 }
 
@@ -179,7 +179,7 @@ function startOpen() {
   SFX.play('whoosh');
   const pack = stage.querySelector('.pack');
   pack.animate([{ transform: 'translateY(40vh) scale(.7)', opacity: 0 }, { transform: 'none', opacity: 1 }], { duration: 520, easing: 'cubic-bezier(.2,.9,.3,1.15)' });
-  T.tilt(pack, { idle: true });
+  T.tilt(pack, { idle: true, strength: .45 });
   bindTear(pack);
   $('#tearBtn').addEventListener('click', e => { e.stopPropagation(); autoTear(pack); });
   renderHome();
