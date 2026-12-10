@@ -378,6 +378,7 @@ export default {
     const h = cors(req, env);
     if (req.method === 'OPTIONS') return new Response(null, { status: 204, headers: h });
     const url = new URL(req.url);
+    if (url.pathname === '/robots.txt') return new Response('User-agent: *\nDisallow:\n', { headers: { 'Content-Type': 'text/plain' } });
     try {
       if (!env.DB) fail(500, 'Datenbank fehlt (D1-Binding "DB")');
       const db = env.DB;
