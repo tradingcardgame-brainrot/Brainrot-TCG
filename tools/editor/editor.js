@@ -8,7 +8,10 @@ const SLOTS_FOR = { base: ['art'], holo: ['art'], reverse: ['art'], shiny1: ['ar
 const FX0 = () => JSON.parse(JSON.stringify(T.FX0));
 let cards = [], cur = -1, draft = null, pend = {}, slot = 'art', dirty = false, filt = 'all', ver = Date.now();
 
-const toast = (m, err) => { const t = $('#toast'); t.textContent = m; t.classList.toggle('err', !!err); t.classList.add('on'); clearTimeout(toast.h); toast.h = setTimeout(() => t.classList.remove('on'), err ? 4000 : 1800); };
+const toast = (m, err) => {
+  const t = $('#toast'), dlg = document.querySelector('dialog[open]');
+  (dlg || document.body).appendChild(t); // in offenen Fenstern sonst unsichtbar
+  t.textContent = m; t.classList.toggle('err', !!err); t.classList.add('on'); clearTimeout(toast.h); toast.h = setTimeout(() => t.classList.remove('on'), err ? 4000 : 1800); };
 const clone = o => JSON.parse(JSON.stringify(o));
 const slotsOf = c => SLOTS_FOR[T.design(c)] || ['art'];
 const formatHint = (c, s) => {
@@ -325,6 +328,11 @@ document.addEventListener('keydown', e => {
 });
 addEventListener('beforeunload', e => { if (dirty) { e.preventDefault(); e.returnValue = ''; } });
 
+/* ---------- Fehler verständlich machen ---------- */
+const OLD_SRV = 'Der Editor-Server ist noch die alte Version: Terminalfenster schließen und „Karten-Editor.command“ neu starten';
+const srvErr = e => /fetch|Load failed|NetworkError/i.test(e.message) ? 'Server läuft nicht – Editor über „Karten-Editor.command“ starten'
+  : /unbekannt/.test(e.message) ? OLD_SRV : e.message;
+
 /* ---------- Dialoge ---------- */
 document.querySelectorAll('.dlg').forEach(d => {
   d.addEventListener('click', e => {
@@ -372,7 +380,7 @@ const TY = {
   render() {
     const used = this.usedKeys(), all = typeKeys();
     const missing = Object.keys(used).filter(k => !T.TYPES[k] && !this.defs[k]);
-    const row = (k, d, own) => `<button class="tyi" type="button" data-k="${k}" aria-pressed="${k === this.sel}">${T.ti(k)}<span>${T.esc(d.n)}</span><small>${own ? (used[k] ? `${this.cardCount(k)} Karten` : 'eigener Typ') : 'fest'}</small></button>`;
+    const row = (k, d, own) => `<button class="tyi" type="button" data-k="${k}" aria-pressed="${k === this.sel}">${T.ti(k)}<span>${T.esc(d.n)}</span><small>${own ? (used[k] ? (n => `${n} Karte${n === 1 ? '' : 'n'}`)(this.cardCount(k)) : 'eigener Typ') : 'fest'}</small></button>`;
     $('#tyList').innerHTML = '<p class="tyh">Eigene Typen</p>' + (Object.keys(this.defs).map(k => row(k, this.defs[k], true)).join('') || '<p class="tyempty">Noch keine – unten „+ Neuer Typ“.</p>')
       + (missing.length ? '<p class="tyh">In Karten benutzt, aber nicht angelegt</p>' + missing.map(k => `<button class="tyi miss" type="button" data-make="${T.esc(k)}"><span class="ti"></span><span>${T.esc(k)}</span><small>anlegen</small></button>`).join('') : '')
       + '<p class="tyh">Feste Typen</p>' + all.filter(k => T.BUILTIN.has(k)).map(k => row(k, T.TYPES[k], false)).join('');
@@ -403,7 +411,7 @@ const TY = {
       const j = await r.json(); if (!r.ok) throw new Error(j.error || 'Speichern fehlgeschlagen');
       T.addTypes(j.types); this.load(); this.fresh.clear(); this.setDirty(false); this.render(); renderTypes(); renderAtks(); renderStage(); renderList();
       toast('Kartentypen gespeichert');
-    } catch (e) { toast(/fetch|Load failed/.test(e.message) ? 'Server läuft nicht – Editor über „Karten-Editor.command“ starten' : e.message, true); }
+    } catch (e) { toast(srvErr(e), true); }
     finally { $('#tySave').disabled = false; }
   }
 };
@@ -501,7 +509,7 @@ const GEN = {
       const j = await r.json(); if (!r.ok) throw new Error(j.error || 'Speichern fehlgeschlagen');
       this.pack = j.pack; this.pend = {}; ver = Date.now(); this.setDirty(false); this.render();
       toast(images.icon !== 'keep' ? 'Gespeichert · fürs neue Icon die App auf dem iPhone neu zum Home-Bildschirm hinzufügen' : 'Gespeichert');
-    } catch (e) { toast(/fetch|Load failed/.test(e.message) ? 'Server läuft nicht – Editor über „Karten-Editor.command“ starten' : e.message, true); }
+    } catch (e) { toast(srvErr(e), true); }
     finally { $('#gnSave').disabled = false; }
   }
 };
@@ -527,6 +535,10 @@ $('#gnRow').addEventListener('drop', e => { const t = e.target.closest('.gtile')
   try { const r = await fetch('data/cards.json', { cache: 'no-store' }); cards = (await r.json()).cards; }
   catch { toast('data/cards.json konnte nicht gelesen werden', true); return; }
   if (location.protocol === 'file:') toast('Bitte über „Karten-Editor.command“ starten, sonst kann nicht gespeichert werden', true);
+  else {
+    let ok = false; try { const r = await fetch('/api/version', { cache: 'no-store' }); ok = r.ok && (await r.json()).v >= 3; } catch { /* alter Server */ }
+    if (!ok) { const b = document.createElement('div'); b.className = 'oldsrv'; b.textContent = '⚠ ' + OLD_SRV + '. Erst dann speichern Kartentypen, Rückseite und App-Icon.'; document.body.prepend(b); }
+  }
   const first = cards.findIndex(c => !status(c));
   load(first >= 0 ? first : 0);
 })();

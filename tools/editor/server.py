@@ -21,6 +21,7 @@ PORT = int(os.environ.get('PORT', '8777'))
 SLOTS = ('art', 'cut', 'bg')
 EXT = {'image/png': 'png', 'image/jpeg': 'jpg', 'image/webp': 'webp'}
 lock = threading.Lock()
+API_V = 3  # Version der Server-Schnittstelle; der Editor prüft sie beim Start
 
 
 def read_cards():
@@ -156,6 +157,11 @@ class H(SimpleHTTPRequestHandler):
 
     def log_message(self, fmt, *args):
         pass  # ruhig bleiben
+
+    def do_GET(self):
+        if self.path.split('?')[0] == '/api/version':
+            return self._json(200, {'v': API_V})
+        return super().do_GET()
 
     def end_headers(self):
         self.send_header('Cache-Control', 'no-store')
