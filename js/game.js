@@ -395,7 +395,8 @@ let betaLoaded = false;
 function loadBeta() {
   if (betaLoaded) return; betaLoaded = true;
   const v = Date.now();
-  const dir = S.admin ? 'next' : 'beta'; // Admin testet die nächste Version (js/next, css/next.css), alle anderen bekommen die freigegebene (js/beta)
+  const TESTERS = ['chrisslock']; // testen die nächste Version mit (z. B. Android-Fixes)
+  const dir = S.admin || TESTERS.includes(String(S.name).toLowerCase()) ? 'next' : 'beta'; // Admin + Tester bekommen js/next, alle anderen die freigegebene (js/beta)
   const l = document.createElement('link'); l.rel = 'stylesheet'; l.href = `css/${dir}.css?v=${v}`; document.head.appendChild(l);
   const sc = document.createElement('script'); sc.src = `js/${dir}/beta.js?v=${v}`; document.body.appendChild(sc);
 }

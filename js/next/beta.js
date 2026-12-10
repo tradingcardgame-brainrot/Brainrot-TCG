@@ -257,37 +257,22 @@
   $('#bInstall').addEventListener('click', () => { $('#settings').hidden = true; installSheet(true); });
   $('#bAvatar').addEventListener('click', () => { $('#settings').hidden = true; avatarSheet(); });
 
-  // Effekt-Test nur für den Admin (im Admin-Bereich der Einstellungen)
-  const admRows = $('#adminRows');
-  if (admRows && !$('#fxTestRow')) admRows.insertAdjacentHTML('beforeend', `<a class="row btnrow" id="fxTestRow" href="fxtest.html">Effekt-Test öffnen<small>Karten-Effekte einzeln ausschalten, um Flackern einzugrenzen</small></a>`);
 
 
-  /* Karten-Effekte einzeln ausschalten – nur für ausgewählte Spieler (Gerät merkt sich die Auswahl) */
+  /* Anti-Flackern: schaltet die drei Effekte ab, die auf manchen Android-Handys flackern
+     (Leuchten-Bewegung, Regenbogen-Streifen, Glitzer). Nur für ausgewählte Spieler, gilt pro Gerät. */
   const FX_USERS = ['chrisslock'];
-  const FXK = [['glow', 'Leuchten hinter der Karte', 'Gold / Shiny-Aura'], ['glowanim', 'Leuchten ohne Bewegung', ''], ['sweep', 'Wandernder Lichtstreifen', ''],
-    ['bands', 'Regenbogen-Streifen', ''], ['glitter', 'Glitzer', ''], ['field', 'Glitzerfeld-Schimmer', 'Shiny-Hintergrund'], ['frame', 'Regenbogen-Rand', ''],
-    ['frameanim', 'Farbwechsel am Rand', ''], ['spark', 'Funkel-Sterne', ''], ['orb', 'Aufsteigende Lichtpunkte', ''], ['glare', 'Glanzlicht', ''],
-    ['relief', 'Gold-Relief-Maske', ''], ['cutfx', 'Leuchten / Kontur um die Figur', ''], ['blur', 'Unschärfe hinter Kartentext', ''], ['sheetblur', 'Unschärfe hinter Fenstern', 'z. B. große Kartenansicht']];
-  const FXS = 'tcg.fxoff';
-  const fxGet = () => { try { return JSON.parse(localStorage.getItem(FXS)) || []; } catch { return []; } };
-  const fxApply = list => FXK.forEach(([k]) => document.documentElement.classList.toggle('x-' + k, list.includes(k)));
+  const AF_KEY = 'tcg.af', AF_CLS = ['x-glowanim', 'x-bands', 'x-glitter'];
+  const afGet = () => { try { const v = localStorage.getItem(AF_KEY); if (v !== null) return v === '1'; const old = JSON.parse(localStorage.getItem('tcg.fxoff') || '[]'); return ['glowanim', 'bands', 'glitter'].some(k => old.includes(k)); } catch { return false; } };
+  const afApply = on => AF_CLS.forEach(c => document.documentElement.classList.toggle(c, on));
   if (G.S && (G.S.admin || FX_USERS.includes(String(G.S.name).toLowerCase()))) {
-    fxApply(fxGet());
+    afApply(afGet());
     const anchor = $('#resetOpen');
-    if (anchor && !$('#fxRows')) {
-      anchor.insertAdjacentHTML('beforebegin', `<div id="fxRows" class="fxrows"><h4>Karten-Effekte</h4>
-        ${G.S.admin ? '' : '<a class="row btnrow" href="fxtest.html">Effekt-Test öffnen<small>Effekte einzeln ausprobieren und das Ergebnis an Freakmaster schicken</small></a>'}
-        <p class="hint-s">Flackert etwas? Hier einzelne Effekte ausschalten – gilt nur auf diesem Gerät.</p>
-        ${FXK.map(([k, n, s]) => `<label class="row"><span>${n}${s ? `<small>${s}</small>` : ''}</span><input type="checkbox" class="tgl" data-fx="${k}"></label>`).join('')}</div>`);
-      const rows = $('#fxRows');
-      const sync = () => { const off = fxGet(); rows.querySelectorAll('[data-fx]').forEach(i => { i.checked = !off.includes(i.dataset.fx); }); };
+    if (anchor && !$('#afRow')) {
+      anchor.insertAdjacentHTML('beforebegin', `<label class="row" id="afRow"><span>Anti-Flackern<small>Schaltet bewegtes Leuchten, Regenbogen-Streifen und Glitzer ab – falls Karten flackern. Gilt nur auf diesem Gerät.</small></span><input type="checkbox" class="tgl" id="afTgl"></label>`);
+      const t = $('#afTgl'); const sync = () => { t.checked = afGet(); };
       sync(); $('#setBtn').addEventListener('click', sync);
-      rows.addEventListener('change', e => {
-        const k = e.target.dataset.fx; if (!k) return;
-        let off = fxGet(); off = e.target.checked ? off.filter(x => x !== k) : [...new Set([...off, k])];
-        try { localStorage.setItem(FXS, JSON.stringify(off)); } catch { /* egal */ }
-        fxApply(off);
-      });
+      t.addEventListener('change', () => { try { localStorage.setItem(AF_KEY, t.checked ? '1' : '0'); } catch { /* egal */ } afApply(t.checked); });
     }
   }
 

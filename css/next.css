@@ -392,3 +392,10 @@ textarea.inp{min-height:84px;padding:12px;resize:vertical;font:inherit}
 .x-field .field::after{display:none!important}
 .x-sheetblur .scrim{-webkit-backdrop-filter:none!important;backdrop-filter:none!important;background:rgba(3,3,12,.88)!important}
 .fxrows label.row small{display:block}
+
+/* ============ 1.23 (Test mit chrisslock): Flackern auf Android beheben ============
+   Diese drei Ebenen flackerten auf seinem Handy: Glitzer, Regenbogen-Streifen (inkl. Lichtstreifen) und das bewegte Leuchten hinter der Karte.
+   Versuch: jede als feste, eigene Grafikebene, damit das Handy sie nicht ständig neu zusammensetzt. Optik bleibt gleich. */
+.c-glitter,.c-bands{will-change:transform;transform:translateZ(0);-webkit-backface-visibility:hidden;backface-visibility:hidden}
+.c-bands::after{will-change:transform;-webkit-backface-visibility:hidden;backface-visibility:hidden}
+.card::before{will-change:transform,opacity;-webkit-backface-visibility:hidden;backface-visibility:hidden}
