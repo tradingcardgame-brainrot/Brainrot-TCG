@@ -371,6 +371,15 @@ function startGame() {
   if (!started) { started = true; mountHomePack(); setInterval(() => { if (S && !$('#v-home').hidden && !OP) renderHome(); }, 1000); }
   renderHome(); if (!$('#v-album').hidden) renderAlbum();
   window.G && G.onStart && G.onStart();
+  if (S.admin) loadBeta();
+}
+/* Neue Version (Beta) – wird nur für den Admin geladen. Für alle anderen bleibt Version 1.00 unverändert. */
+let betaLoaded = false;
+function loadBeta() {
+  if (betaLoaded) return; betaLoaded = true;
+  const v = Date.now();
+  const l = document.createElement('link'); l.rel = 'stylesheet'; l.href = `css/beta.css?v=${v}`; document.head.appendChild(l);
+  const sc = document.createElement('script'); sc.src = `js/beta/beta.js?v=${v}`; document.body.appendChild(sc);
 }
 function setLgMode(m) {
   lgMode = m;

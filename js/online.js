@@ -8,7 +8,7 @@ const sym = r => { const R = T.RAR[r]; return (R.lad === 'p' ? '◆' : R.lad ===
 const date = t => new Date(t).toLocaleDateString('de-DE', { day: '2-digit', month: '2-digit', year: 'numeric' });
 const clock = t => { const d = new Date(t), now = new Date(); return d.toDateString() === now.toDateString() ? d.toLocaleTimeString('de-DE', { hour: '2-digit', minute: '2-digit' }) : d.toLocaleDateString('de-DE', { day: '2-digit', month: '2-digit' }) + ' ' + d.toLocaleTimeString('de-DE', { hour: '2-digit', minute: '2-digit' }); };
 const ago = t => { const m = Math.round((Date.now() - t) / 60000); return m < 1 ? 'gerade eben' : m < 60 ? `vor ${m} Min.` : m < 1440 ? `vor ${Math.round(m / 60)} Std.` : `vor ${Math.round(m / 1440)} Tg.`; };
-const avatar = (name, cls = '') => `<span class="av ${cls}">${esc([...name][0].toUpperCase())}</span>`;
+const avatar = (name, cls = '') => (window.BETA && BETA.av && BETA.av(name, cls)) || `<span class="av ${cls}">${esc([...name][0].toUpperCase())}</span>`;
 const card = id => G.byId.get(id) || { id, rarity: 'p1', name: '', img: {} };
 const mini = (id, extra = '') => `<span class="tm">${G.draw(card(id), 'mini')}${extra}</span>`;
 const busy = (btn, on) => { if (btn) { btn.disabled = on; btn.classList.toggle('busy', on); } };
@@ -341,6 +341,7 @@ function startPolling() {
 }
 document.addEventListener('visibilitychange', () => { if (!document.hidden && G.S) pollSummary(); });
 
+Object.assign(G, { showUser, refreshSocial, renderProfile, renderSocial });
 G.onStart = () => { startPolling(); API.get('/api/swaps').then(r => { SW = r.swaps; }).catch(() => {}); if (!$('#v-profile').hidden) renderProfile(); if (!$('#v-social').hidden) { renderSocial(); refreshSocial(); } };
 G.onView = v => { if (v === 'profile') { renderProfile(); refreshTrophies(); } if (v === 'social') { renderSocial(); refreshSocial(); } };
 G.onMe = () => { if (!$('#v-profile').hidden) renderProfile(); };

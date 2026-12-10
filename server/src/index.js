@@ -24,6 +24,12 @@ const RAR_OF = id => Object.keys(RANGE).find(k => id >= RANGE[k][0] && id <= RAN
 const SWAPS_PER_DAY = 5;                     // Tausche pro Tag mit derselben Person
 const TIERS = ['Pappe', 'Bronze', 'Silber', 'Titan', 'Gold', 'Roségold', 'Chrom', 'Rainbow', 'Shiny', 'Iced out'];
 const QUARTER = 91.3125 * 864e5;             // 3 Monate
+/* Versionen: Version 1.00 ist live. Neue Funktionen gelten nur für den Admin, bis sie hier freigegeben werden. */
+const RELEASED = new Set([]); // z. B. 'leaderboard', 'avatar', 'flags'
+const beta = (u, f) => { if (!RELEASED.has(f) && !u.admin) fail(403, 'Diese Funktion ist noch nicht freigegeben'); };
+/* Gewichtung für die Seltenheits-Rangliste (grob: wie selten pro Pack) */
+const RARE_W = { p1: 1, p2: 2, p3: 4, p4: 4, s1: 16, s2: 40, s3: 80, s4: 300, s5: 800, x1: 40, x2: 200, x3: 1000 };
+const RARE_SQL = 'CASE ' + Object.entries(RANGE).map(([k, [a, b]]) => `WHEN c.card BETWEEN ${a} AND ${b} THEN ${RARE_W[k]}`).join(' ') + ' ELSE 0 END';
 const berlinDay = (t = Date.now()) => new Date(t).toLocaleDateString('sv-SE', { timeZone: 'Europe/Berlin' });
 
 const SCHEMA = [
@@ -49,6 +55,8 @@ const SCHEMA = [
     seen_src INTEGER NOT NULL DEFAULT 1, seen_dst INTEGER NOT NULL DEFAULT 0)`,
   `CREATE INDEX IF NOT EXISTS swaps_dst ON swaps (dst, status)`,
   `CREATE INDEX IF NOT EXISTS swaps_src ON swaps (src, status)`,
+  `CREATE TABLE IF NOT EXISTS profile (uid INTEGER PRIMARY KEY, avatar TEXT)`,
+  `CREATE TABLE IF NOT EXISTS flags (uid INTEGER NOT NULL, k TEXT NOT NULL, t INTEGER NOT NULL, PRIMARY KEY (uid, k))`,
   /* Sperre für den Tausch: Einfügen schlägt immer fehl → ganzer Tausch wird zurückgerollt */
   `CREATE TABLE IF NOT EXISTS guard (x INTEGER CHECK (x = 0))`
 ];
@@ -163,6 +171,16 @@ async function statsOf(db, uid) {
   }
   return s;
 }
+async function avatarOf(db, uid) {
+  const r = await one(db, 'SELECT avatar FROM profile WHERE uid = ?', uid);
+  try { return r && r.avatar ? JSON.parse(r.avatar) : null; } catch { return null; }
+}
+async function avatarsOf(db, ids) {
+  if (!ids.length) return {};
+  const rows = await all(db, `SELECT p.uid, p.avatar, u.name FROM profile p JOIN users u ON u.id = p.uid WHERE p.uid IN (${ids.map(() => '?').join(',')})`, ...ids);
+  const o = {}; rows.forEach(r => { try { if (r.avatar) o[r.name] = JSON.parse(r.avatar); } catch { /* egal */ } }); return o;
+}
+
 /* Trophäen: Stufe 0 = noch keine, 1 = Pappe … 10 = Iced out */
 function trophies(u, st, now = Date.now()) {
   const mk = (k, n, value, step, unit) => {
@@ -224,7 +242,7 @@ route('POST', '/api/logout', async ({ db, req }) => {
   return { ok: true };
 }, true);
 
-route('GET', '/api/me', async ({ db, u }) => { tick(u, Date.now()); return { me: meOf(u), col: await colOf(db, u.id), trophies: trophies(u, await statsOf(db, u.id)) }; });
+route('GET', '/api/me', async ({ db, u }) => { tick(u, Date.now()); return { me: meOf(u), col: await colOf(db, u.id), trophies: trophies(u, await statsOf(db, u.id)), avatar: await avatarOf(db, u.id) }; });
 
 route('POST', '/api/settings', async ({ db, u, body }) => {
   if ('test' in body) { if (!u.admin) fail(403, 'Nur für Admins'); u.test = body.test ? 1 : 0; await run(db, 'UPDATE users SET test = ? WHERE id = ?', u.test, u.id); }
@@ -268,7 +286,8 @@ route('GET', '/api/user/:name', async ({ db, u, p }) => {
   const col = await colOf(db, o.id);
   const sc = JSON.parse(o.showcase || '[]').map(id => (id && col[id] > 0 ? id : null));
   return { name: o.name, created: o.created, opened: o.opened, god: o.god, own: Object.keys(col).length, total: TOTAL,
-    showcase: sc, admin: !!o.admin, rel: o.id === u.id ? 'me' : await friendship(db, u.id, o.id), trophies: trophies(o, await statsOf(db, o.id)), clan: null };
+    showcase: sc, admin: !!o.admin, rel: o.id === u.id ? 'me' : await friendship(db, u.id, o.id), trophies: trophies(o, await statsOf(db, o.id)), clan: null,
+    avatar: await avatarOf(db, o.id) };
 });
 
 route('GET', '/api/user/:name/col', async ({ db, p }) => {
@@ -289,7 +308,8 @@ route('GET', '/api/friends', async ({ db, u }) => {
     else (r.a === u.id ? outgoing : incoming).push(other.name);
   }
   friends.sort((a, b) => b.unread - a.unread || a.name.localeCompare(b.name));
-  return { friends, incoming, outgoing };
+  const ids = rows.map(r => (r.a === u.id ? r.b : r.a));
+  return { friends, incoming, outgoing, avatars: await avatarsOf(db, ids) };
 });
 route('POST', '/api/friends/add', async ({ db, u, body }) => {
   const o = await userByName(db, body.name);
@@ -456,7 +476,60 @@ route('GET', '/api/summary', async ({ db, u }) => {
   return { unread: m.c, requests: f.c, trades: t.c };
 });
 
-route('GET', '/api/health', async () => ({ ok: true, v: 2 }), true);
+/* ---------- Ab hier: Version 1.10 (erst nur Admin) ---------- */
+/* Einmalige Hinweise (z. B. „Als App installieren“) pro Account merken */
+route('GET', '/api/flags', async ({ db, u }) => {
+  beta(u, 'flags');
+  return { flags: (await all(db, 'SELECT k FROM flags WHERE uid = ?', u.id)).map(r => r.k) };
+});
+route('POST', '/api/flags', async ({ db, u, body }) => {
+  beta(u, 'flags');
+  const k = String(body.k || ''); if (!/^[a-z0-9_]{1,24}$/.test(k)) fail(400, 'Ungültig');
+  await run(db, 'INSERT OR IGNORE INTO flags (uid, k, t) VALUES (?, ?, ?)', u.id, k, Date.now());
+  return { ok: true };
+});
+/* Profilbild: Ausschnitt aus dem Artwork einer eigenen Karte */
+route('POST', '/api/avatar', async ({ db, u, body }) => {
+  beta(u, 'avatar');
+  if (body.card === null) { await run(db, 'DELETE FROM profile WHERE uid = ?', u.id); return { avatar: null }; }
+  const card = body.card; if (!cardOk(card)) fail(400, 'Ungültige Karte');
+  const have = await one(db, 'SELECT n FROM col WHERE uid = ? AND card = ?', u.id, card);
+  if (!have || have.n < 1) fail(409, 'Diese Karte hast du nicht');
+  const num = (v, lo, hi, d) => { v = Number(v); return Number.isFinite(v) ? Math.round(Math.min(hi, Math.max(lo, v)) * 100) / 100 : d; };
+  const av = { card, x: num(body.x, -100, 100, 0), y: num(body.y, -100, 100, 0), z: num(body.z, 1, 5, 1.4) };
+  await run(db, 'INSERT INTO profile (uid, avatar) VALUES (?, ?) ON CONFLICT (uid) DO UPDATE SET avatar = excluded.avatar', u.id, JSON.stringify(av));
+  return { avatar: av };
+});
+/* Ranglisten: global oder nur Freunde */
+const LB = {
+  cards: { n: 'Karten', sql: `SELECT u.id, u.name, COALESCE(SUM(c.n), 0) AS v, COUNT(c.card) AS sub FROM users u LEFT JOIN col c ON c.uid = u.id AND c.n > 0` },
+  packs: { n: 'Packs', sql: `SELECT u.id, u.name, u.opened AS v, NULL AS sub FROM users u` },
+  trades: { n: 'Tausche', sql: `SELECT u.id, u.name, COALESCE(s.trades, 0) AS v, NULL AS sub FROM users u LEFT JOIN stats s ON s.uid = u.id` },
+  rare: { n: 'Seltenheit', sql: `SELECT u.id, u.name, COALESCE(SUM(c.n * (${RARE_SQL})), 0) AS v, NULL AS sub FROM users u LEFT JOIN col c ON c.uid = u.id AND c.n > 0` },
+  god: { n: 'God Packs', sql: `SELECT u.id, u.name, u.god AS v, NULL AS sub FROM users u` }
+};
+route('GET', '/api/leaderboard', async ({ db, u, url }) => {
+  beta(u, 'leaderboard');
+  const cat = LB[url.searchParams.get('cat')] ? url.searchParams.get('cat') : 'cards';
+  const friendsOnly = url.searchParams.get('scope') === 'friends';
+  const L = LB[cat];
+  const grouped = /JOIN col/.test(L.sql);
+  const where = friendsOnly ? ` WHERE u.id = ? OR u.id IN (SELECT CASE WHEN a = ? THEN b ELSE a END FROM friends WHERE ok = 1 AND (a = ? OR b = ?))` : '';
+  const args = friendsOnly ? [u.id, u.id, u.id, u.id] : [];
+  const base = `${L.sql}${where}${grouped ? ' GROUP BY u.id' : ''}`;
+  const rows = await all(db, `${base} ORDER BY v DESC, u.created ASC LIMIT 50`, ...args);
+  const mine = await one(db, `SELECT v FROM (${base}) WHERE id = ?`, ...args, u.id);
+  const myV = mine ? mine.v : 0;
+  const ahead = await one(db, `SELECT COUNT(*) AS c FROM (${base}) WHERE v > ?`, ...args, myV);
+  const rels = await all(db, 'SELECT a, b, ok FROM friends WHERE a = ? OR b = ?', u.id, u.id);
+  const relOf = id => { if (id === u.id) return 'me'; const r = rels.find(x => x.a === id || x.b === id); return !r ? 'none' : r.ok ? 'friends' : r.a === u.id ? 'outgoing' : 'incoming'; };
+  const av = await avatarsOf(db, rows.map(r => r.id));
+  let rank = 0, prev = null;
+  const out = rows.map((r, i) => { if (r.v !== prev) { rank = i + 1; prev = r.v; } return { rank, name: r.name, v: r.v, sub: r.sub, rel: relOf(r.id), avatar: av[r.name] || null }; });
+  return { cat, scope: friendsOnly ? 'friends' : 'global', rows: out, me: { rank: ahead.c + 1, v: myV }, weights: cat === 'rare' ? RARE_W : undefined };
+});
+
+route('GET', '/api/health', async () => ({ ok: true, v: 3 }), true);
 
 /* ---------- Einstieg ---------- */
 function cors(req, env) {
