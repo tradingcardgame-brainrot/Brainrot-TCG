@@ -133,7 +133,7 @@
       <p class="hint-s">Clan-Packs teilen sich alle Mitglieder: alle 2 Stunden kommt eins dazu. Die Karten landen im Clan-Inventar, nicht bei dir.</p>
       <div class="cl-row2">
         <button class="cl-tile" type="button" id="clDonate"><span class="cl-tile-ic">🎁</span><b>Karte spenden</b><small>heute ${mine.donatedToday}/${D.donatePerDay}</small></button>
-        <button class="cl-tile" type="button" id="clInv"><span class="cl-tile-ic">🗃</span><b>Clan-Inventar</b><small>${fmtN(c.cards)} Karten · ${c.dex}/162</small></button>
+        <button class="cl-tile" type="button" id="clInv"><span class="cl-tile-ic">🗃</span><b>Clan-Inventar</b><small>${fmtN(c.cards)} Karten · ${c.dex}/${G.cards.length}</small></button>
       </div>
       <div class="sec-h"><h3>Clan-Trophäen</h3></div>
       <div class="tro-row ct-row">${c.trophies.map(t => B.clanTrophy(t, 'sm')).join('')}</div>

@@ -10,7 +10,10 @@ const ORIGINS = ['https://tradingcardgame-brainrot.github.io', 'http://localhost
 
 /* Karten-Nummern je Seltenheit (fest laut GDD, identisch mit data/cards.json) */
 const RANGE = { p1: [1, 40], p2: [41, 60], p3: [61, 90], p4: [91, 105], s1: [106, 120], s2: [121, 130], s3: [131, 138], s4: [139, 143], s5: [144, 145], x1: [146, 155], x2: [156, 160], x3: [161, 162] };
-const TOTAL = 162;
+const TOTAL = 162;                           // höchste Kartennummer
+/* Aus dem Spiel genommene Karten: Nummer bleibt frei („Mythos“), zählt nicht zum Set. 093 entfernt am 10.12.2026 */
+const EXCLUDED = new Set([93]);
+const SET_TOTAL = TOTAL - EXCLUDED.size;
 const RATES = {
   s13: [['p1', 75], ['p2', 25]],
   s4: [['p1', 20], ['p2', 25.66], ['p3', 33.47], ['p4', 10], ['s1', 5], ['s2', 2], ['s3', 1], ['s4', .27], ['s5', .1], ['x1', 2], ['x2', .4], ['x3', .1]],
@@ -20,9 +23,9 @@ const RATES = {
   g10: [['s3', 25], ['s4', 20], ['s5', 19], ['x1', 10], ['x2', 7], ['x3', 19]]
 };
 const GOD_CHANCE = .002;
-/* Sonderkarten: eigene Nummer im Spielstand, zählen im Album als ihre Grundkarte. 1093 = 093 als Ultra-Shiny (ab 1.22, zuerst nur Admin) */
-const SPECIAL = { 1093: { base: 93, rar: 'x3' } };
-const BASE_SQL = col => `CASE ${Object.entries(SPECIAL).map(([id, v]) => `WHEN ${col} = ${id} THEN ${v.base}`).join(' ')} ELSE ${col} END`;
+/* Sonderkarten: eigene Nummer im Spielstand, zählen im Album als ihre Grundkarte (derzeit keine) */
+const SPECIAL = {};
+const BASE_SQL = col => Object.keys(SPECIAL).length ? `CASE ${Object.entries(SPECIAL).map(([id, v]) => `WHEN ${col} = ${id} THEN ${v.base}`).join(' ')} ELSE ${col} END` : col;
 const RAR_OF = id => SPECIAL[id] ? SPECIAL[id].rar : Object.keys(RANGE).find(k => id >= RANGE[k][0] && id <= RANGE[k][1]);
 const SWAPS_PER_DAY = 5;                     // Tausche pro Tag mit derselben Person
 const TIERS = ['Pappe', 'Bronze', 'Silber', 'Titan', 'Gold', 'Roségold', 'Chrom', 'Rainbow', 'Shiny', 'Iced out'];
@@ -109,7 +112,7 @@ async function checkPw(pw, stored) {
   return d === 0;
 }
 const validName = n => typeof n === 'string' && /^[\p{L}\p{N} _.\-]{2,16}$/u.test(n) && n.trim() === n && !/\s{2}/.test(n);
-const cardOk = id => Number.isInteger(id) && ((id >= 1 && id <= TOTAL) || !!SPECIAL[id]);
+const cardOk = id => Number.isInteger(id) && !EXCLUDED.has(id) && ((id >= 1 && id <= TOTAL) || !!SPECIAL[id]);
 const parseItems = arr => {
   if (!Array.isArray(arr) || arr.length > 20) fail(400, 'Ungültige Kartenliste');
   const m = new Map();
@@ -127,22 +130,13 @@ function pick(table) {
   for (const [k, w] of table) if ((r -= w) <= 0) return k;
   return table[table.length - 1][0];
 }
-const cardOf = rar => { const [a, b] = RANGE[rar]; return a + Math.floor(Math.random() * (b - a + 1)); };
-/* 1.22: Karte 093 nur noch 1 von 10.000 Packs – und dann als Ultra-Shiny (1093). Gewicht innerhalb ◆◆◆◆:
-   P(◆◆◆◆ je Pack) = 10 % (Slot 4) + 40 % (Slot 5) = 0,5 → 0,5 · w / (14 + w) = 1/10.000 → w = 14 · 0,0002 / 0,9998 */
-const W93 = 14 * 0.0002 / 0.9998;
-const cardOf122 = rar => {
-  if (rar !== 'p4') return cardOf(rar);
-  let r = Math.random() * (14 + W93);
-  for (let id = RANGE.p4[0]; id <= RANGE.p4[1]; id++) { if (id === 93) { if ((r -= W93) < 0) return 1093; continue; } if ((r -= 1) < 0) return id; }
-  return RANGE.p4[1];
-};
+const cardOf = rar => { const [a, b] = RANGE[rar]; const ids = []; for (let i = a; i <= b; i++) if (!EXCLUDED.has(i)) ids.push(i); return ids[Math.floor(Math.random() * ids.length)]; };
 function roll(u) {
   const god = Math.random() < GOD_CHANCE;
   const rars = god
     ? [...Array(5)].map(() => pick(RATES.g15)).concat([...Array(4)].map(() => pick(RATES.g69)), [pick(RATES.g10)])
     : [pick(RATES.s13), pick(RATES.s13), pick(RATES.s13), pick(RATES.s4), pick(RATES.s5)];
-  return { god, ids: rars.map(u && on(u, 'c93') ? cardOf122 : cardOf) };
+  return { god, ids: rars.map(cardOf) };
 }
 function tick(u, now) {
   if (u.packs_n >= MAXP) { u.packs_t = now; return; }
@@ -338,7 +332,7 @@ route('GET', '/api/user/:name', async ({ db, u, p }) => {
   const o = await userByName(db, decodeURIComponent(p.name));
   const col = await colOf(db, o.id);
   const sc = JSON.parse(o.showcase || '[]').map(id => (id && col[id] > 0 ? id : null));
-  return { name: o.name, created: o.created, opened: o.opened, god: o.god, own: new Set(Object.keys(col).map(k => (SPECIAL[k] ? SPECIAL[k].base : +k))).size, total: TOTAL,
+  return { name: o.name, created: o.created, opened: o.opened, god: o.god, own: new Set(Object.keys(col).map(k => (SPECIAL[k] ? SPECIAL[k].base : +k)).filter(k => !EXCLUDED.has(k))).size, total: SET_TOTAL,
     showcase: sc, admin: !!o.admin, rel: o.id === u.id ? 'me' : await friendship(db, u.id, o.id), trophies: trophies(o, await statsOf(db, o.id)), clan: on(u, 'clans') ? ((await clanOfUser(db, o.id)) || {}).name || null : null,
     avatar: await avatarOf(db, o.id) };
 });
@@ -604,7 +598,7 @@ const MILES = [
   { k: 'p100', src: 'opened', n: '100 Packs öffnen', goal: 100, r: 5000 },
   { k: 'p500', src: 'opened', n: '500 Packs öffnen', goal: 500, r: 15000 },
   { k: 'c100', src: 'dex', n: '100 verschiedene Karten sammeln', goal: 100, r: 7500 },
-  { k: 'c162', src: 'dex', n: 'Das ganze Album sammeln (162)', goal: 162, r: 25000 },
+  { k: 'c162', src: 'dex', n: `Das ganze Album sammeln (${SET_TOTAL})`, goal: SET_TOTAL, r: 25000 },
   { k: 't50', src: 'trades', n: '50 Tausche abschließen', goal: 50, r: 7500 },
   { k: 's25', src: 'sales', n: '25 Karten auf dem Markt verkaufen', goal: 25, r: 7500 },
   { k: 'd50', src: 'donated', n: '50 Karten an deinen Clan spenden', goal: 50, r: 5000 },

@@ -23,8 +23,8 @@ function setMe(me, col) {
   window.G && G.onMe && G.onMe();
 }
 let cards = [], byRar = {}, byId = new Map(), allCards = [];
-/* Sonderkarten (eigene Nummer im Spielstand, zählen im Album als Grundkarte): 1093 = 093 als Ultra-Shiny */
-const SPECIAL = { 1093: { base: 93, rarity: 'x3' } }, SP_OF = { 93: 1093 };
+/* Sonderkarten (eigene Nummer im Spielstand, zählen im Album als Grundkarte) – derzeit keine */
+const SPECIAL = {}, SP_OF = {};
 const spOwned = (c, col = S.col) => SP_OF[c.id] && col[SP_OF[c.id]] > 0;
 const cnt = (c, col = S.col) => (col[c.id] || 0) + (SP_OF[c.id] ? (col[SP_OF[c.id]] || 0) : 0);
 const face = (c, col = S.col) => spOwned(c, col) ? byId.get(SP_OF[c.id]) : c;
@@ -457,7 +457,7 @@ window.G = {
 (async () => {
   T.textures(); clipPaths();
   await T.loadTypes();
-  try { cards = (await (await fetch('data/cards.json', { cache: 'no-store' })).json()).cards; }
+  try { const d = await (await fetch('data/cards.json', { cache: 'no-store' })).json(); cards = d.cards; T.SET.total = d.total || cards.length; }
   catch { toast('Kartendaten konnten nicht geladen werden'); return; }
   try { const r = await fetch('data/pack.json', { cache: 'no-store' }); if (r.ok) PACK = { ...PACK, ...(await r.json()) }; } catch { /* Standard-Pack */ }
   byRar = {}; byId = new Map(); cards.forEach(c => { (byRar[c.rarity] ||= []).push(c); byId.set(c.id, c); });
