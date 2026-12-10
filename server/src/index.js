@@ -31,7 +31,7 @@ const SWAPS_PER_DAY = 5;                     // Tausche pro Tag mit derselben Pe
 const TIERS = ['Pappe', 'Bronze', 'Silber', 'Titan', 'Gold', 'Roségold', 'Chrom', 'Rainbow', 'Shiny', 'Iced out'];
 const QUARTER = 91.3125 * 864e5;             // 3 Monate
 /* Versionen: 1.20 ist live (inkl. 1.10). Neue Funktionen gelten nur für den Admin, bis sie hier freigegeben werden. */
-const RELEASED = new Set(['flags', 'avatar', 'leaderboard', 'coins', 'market', 'clans', 'grading']); // 1.10 + 1.20 freigegeben am 10.12.2026
+const RELEASED = new Set(['flags', 'avatar', 'leaderboard', 'coins', 'market', 'clans', 'grading', 'mgrade']); // 1.10 + 1.20 freigegeben am 10.12.2026
 const on = (u, f) => RELEASED.has(f) || !!u.admin;
 const beta = (u, f) => { if (!on(u, f)) fail(403, 'Diese Funktion ist noch nicht freigegeben'); };
 /* Gewichtung für die Seltenheits-Rangliste (grob: wie selten pro Pack) */
@@ -1157,7 +1157,7 @@ route('POST', '/api/grading/seen', async ({ db, u, body }) => {
   await run(db, `UPDATE graded SET seen = 1 WHERE uid = ? AND id = ? AND ready <= ?`, u.id, body.id, Date.now());
   return { ok: true };
 });
-/* Massen-Grading (erst nur Admin): alle Doppelten, alle Karten oder alle einer Seltenheit – 10 % Rabatt auf die Summe */
+/* Massen-Grading (seit 10.12.2026 für alle): alle Doppelten, alle Karten oder alle einer Seltenheit – 10 % Rabatt auf die Summe */
 const MASS_OFF = 0.9, MASS_MAX = 500;
 async function massPlan(db, u, body) {
   const mode = body.mode, rar = body.rar, dupes = !!body.dupes;

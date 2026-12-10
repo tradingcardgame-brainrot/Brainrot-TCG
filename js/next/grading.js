@@ -113,7 +113,7 @@
   function renderGr() {
     const el = $('#grView'); if (!el || el.hidden) return;
     const pend = LIST.filter(g => g.status === 'grading'), done = LIST.filter(g => g.status !== 'grading');
-    el.innerHTML = `<div class="gr-head"><h2>Gradings</h2><p>Karte im Album antippen → „Graden“. Nach ${PR ? PR.minutes : 3} Minuten kommt sie mit Note in einer Hülle zurück.</p>${G.S.admin && PR ? `<button class="btn wide gr-mass" type="button" id="grMass">Massen-Grading <small>−10 %</small></button>` : ''}</div>
+    el.innerHTML = `<div class="gr-head"><h2>Gradings</h2><p>Karte im Album antippen → „Graden“. Nach ${PR ? PR.minutes : 3} Minuten kommt sie mit Note in einer Hülle zurück.</p>${PR ? `<button class="btn wide gr-mass" type="button" id="grMass">Massen-Grading <small>−10 %</small></button>` : ''}</div>
       ${pend.length ? '<div class="sec-h"><h3>Im Grading</h3></div>' + pend.map(g => `<div class="gr-pend"><span class="gr-pc">${G.draw(B.cardOf(g.card), 'mini')}</span>
         <div><b>${esc(G.cname(B.cardOf(g.card)))}</b><small>wird gerade geprüft …</small><span class="gr-bar"><i style="width:${Math.max(2, 100 - (g.ready - now()) / ((PR ? PR.minutes : 3) * 600))}%"></i></span></div>
         <span class="gr-left" data-left="${g.id}">${left(g.ready - now())}</span></div>`).join('') : ''}
@@ -160,7 +160,7 @@
     sh.hidden = false; render();
   }
 
-  /* ---------- Massen-Grading (erst nur Admin): alle Doppelten / alle Karten / eine Seltenheit, 10 % Rabatt ---------- */
+  /* ---------- Massen-Grading (seit 10.12.2026 für alle): alle Doppelten / alle Karten / eine Seltenheit, 10 % Rabatt ---------- */
   const MASS_OFF = 0.9;
   function massSheet() {
     const sh = B.sheet('grMassSheet', '');
