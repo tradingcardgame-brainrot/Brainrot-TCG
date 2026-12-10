@@ -1,6 +1,6 @@
 {
-  "name": "GEN 1",
+  "name": "GEN 1 - Freaktown",
   "subtitle": "Booster · 5 Karten",
-  "cover": "demo/pack-covers/pack-cover-01.webp",
-  "back": "demo/pack-covers/pack-cover-02.webp"
+  "cover": "packs/cover-20261210-110505.jpg",
+  "back": "packs/back-20261210-110505.jpg"
 }
