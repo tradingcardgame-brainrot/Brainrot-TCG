@@ -2,7 +2,9 @@
 {
 const $ = s => document.querySelector(s);
 const T = window.TCG;
-const H12 = 12 * 3600 * 1000, MAXP = 2, KEY = 'tcg.g1.save';
+const PERIOD = 6 * 3600 * 1000, MAXP = 4, GIFT = 20; // alle 6 h ein Pack, max. 4 gespeichert = 4 Packs pro Tag; 20 Willkommens-Packs
+const ROOT = 'tcg.g1.v2', UKEY = n => `${ROOT}.u.${n.toLowerCase()}`;
+const TEST_HASH = '54799d91afdc3aa2ff493dd515003fe3baa85e787138ec1bd90fc890f4024450'; // SHA-256 des Testmodus-Passworts
 
 /* ---------- Ziehchancen laut GDD (in %) ---------- */
 const RATES = {
@@ -18,15 +20,27 @@ const ORDER = ['p1', 'p2', 'p3', 'p4', 's1', 's2', 's3', 's4', 's5', 'x1', 'x2',
 const TIER = { p1: 0, p2: 0, p3: 1, p4: 1, s1: 2, s2: 2, s3: 2, x1: 2, s4: 3, x2: 3, s5: 4, x3: 4 };
 const GLOW = { p3: '#69bcff', p4: '#c6ccff', s1: '#ffd66b', s2: '#ffd66b', s3: '#ffd66b', s4: '#ffcf5a', s5: '#ffc93d', x1: 'rb', x2: 'rb', x3: 'rb' };
 
-/* ---------- Speicherstand ---------- */
-const store = {
-  get() { try { return JSON.parse(localStorage.getItem(KEY)); } catch { return null; } },
-  set(v) { try { localStorage.setItem(KEY, JSON.stringify(v)); } catch { toast('Speichern nicht möglich'); } }
+/* ---------- Spieler & Speicherstand (pro Benutzername, auf diesem Gerät) ---------- */
+const ls = {
+  get(k) { try { return JSON.parse(localStorage.getItem(k)); } catch { return null; } },
+  set(k, v) { try { localStorage.setItem(k, JSON.stringify(v)); return true; } catch { toast('Speichern nicht möglich'); return false; } }
 };
-const fresh = () => ({ v: 1, col: {}, packs: { n: MAXP, t: Date.now() }, opened: 0, god: 0, set: { sfx: true, test: false, demo: null } });
-let S = store.get() || fresh();
-S.set = { sfx: true, test: false, demo: null, ...S.set };
-const save = () => store.set(S);
+try { localStorage.removeItem('tcg.g1.save'); } catch { /* alter Spielstand (vor Benutzernamen) wird verworfen */ }
+const meta = () => ({ cur: null, users: [], ...(ls.get(ROOT) || {}) });
+const fresh = (name, gift) => ({ v: 2, name, col: {}, packs: { n: MAXP, t: Date.now() }, bonus: gift ? GIFT : 0, opened: 0, god: 0, set: { sfx: true, test: false, demo: null } });
+let S = null;
+const save = () => { if (S) ls.set(UKEY(S.name), S); };
+function login(name) {
+  const m = meta(), known = m.users.find(u => u.toLowerCase() === name.toLowerCase());
+  let isNew = false;
+  S = known ? ls.get(UKEY(known)) : null;
+  if (!S) { S = fresh(known || name, !known); isNew = true; }
+  S.set = { sfx: true, test: false, demo: null, ...S.set }; S.bonus = S.bonus || 0;
+  if (!known) m.users.push(name);
+  m.cur = S.name; ls.set(ROOT, m); save();
+  SFX.on = S.set.sfx;
+  return isNew;
+}
 let cards = [], byRar = {};
 let PACK = { name: 'GEN 1', subtitle: 'Booster · 5 Karten', cover: null, back: null };
 const demoOn = () => S.set.demo === null ? !cards.some(T.hasOwn) : S.set.demo;
@@ -35,15 +49,16 @@ const demoOn = () => S.set.demo === null ? !cards.some(T.hasOwn) : S.set.demo;
 function tick() {
   const p = S.packs, now = Date.now();
   if (p.n >= MAXP) { p.t = now; return; }
-  const gained = Math.floor((now - p.t) / H12);
-  if (gained > 0) { p.n = Math.min(MAXP, p.n + gained); p.t = p.n >= MAXP ? now : p.t + gained * H12; save(); }
+  const gained = Math.floor((now - p.t) / PERIOD);
+  if (gained > 0) { p.n = Math.min(MAXP, p.n + gained); p.t = p.n >= MAXP ? now : p.t + gained * PERIOD; save(); }
 }
-const avail = () => S.set.test ? Infinity : (tick(), S.packs.n);
+const avail = () => S.set.test ? Infinity : (tick(), S.packs.n + S.bonus);
 function usePack() {
   if (S.set.test) return true;
-  tick(); if (S.packs.n <= 0) return false;
-  if (S.packs.n >= MAXP) S.packs.t = Date.now();
-  S.packs.n--; save(); return true;
+  tick();
+  if (S.packs.n > 0) { if (S.packs.n >= MAXP) S.packs.t = Date.now(); S.packs.n--; save(); return true; }
+  if (S.bonus > 0) { S.bonus--; save(); return true; }
+  return false;
 }
 
 /* ---------- Ziehen ---------- */
@@ -110,16 +125,18 @@ const backHTML = (c) => {
 
 /* ---------- Home ---------- */
 function renderHome() {
-  const n = avail(), test = S.set.test;
-  $('#charges').innerHTML = [0, 1].map(i => {
+  const test = S.set.test, n = test ? MAXP : (tick(), S.packs.n), bonus = S.bonus;
+  $('#charges').innerHTML = [...Array(MAXP).keys()].map(i => {
     if (test || i < n) return '<i class="full"></i>';
-    const f = i === n ? Math.min(100, (Date.now() - S.packs.t) / H12 * 100) : 0;
+    const f = i === n ? Math.min(100, (Date.now() - S.packs.t) / PERIOD * 100) : 0;
     return `<i><b style="--f:${f.toFixed(1)}%"></b></i>`;
   }).join('');
   $('#timer').innerHTML = test ? '<strong>Testmodus</strong> · unbegrenzte Packs'
-    : n >= MAXP ? '<strong>2 Packs bereit</strong>'
-    : `${n === 1 ? '<strong>1 Pack bereit</strong> · ' : ''}Nächstes Pack in <strong>${fmt(S.packs.t + H12 - Date.now())}</strong>`;
-  $('#openBtn').disabled = !(test || n > 0);
+    : n >= MAXP ? `<strong>${MAXP} Packs bereit</strong>`
+    : `${n ? `<strong>${n} Pack${n > 1 ? 's' : ''} bereit</strong> · ` : ''}Nächstes Pack in <strong>${fmt(S.packs.t + PERIOD - Date.now())}</strong>`;
+  $('#bonus').hidden = test || !bonus;
+  $('#bonus').innerHTML = `<b>+${bonus}</b> Bonus-Pack${bonus === 1 ? '' : 's'}`;
+  $('#openBtn').disabled = !(test || n > 0 || bonus > 0);
   const own = cards.filter(c => S.col[c.id] > 0).length;
   $('#stats').textContent = `Sammlung ${own} / ${cards.length} · ${S.opened} Packs geöffnet`;
 }
@@ -358,10 +375,20 @@ $('#openBtn').addEventListener('click', startOpen);
 document.querySelectorAll('.sheet').forEach(sh => sh.addEventListener('click', e => { if (e.target.closest('[data-close]')) sh.hidden = true; }));
 $('#setBtn').addEventListener('click', () => {
   $('#optSfx').checked = S.set.sfx; $('#optTest').checked = S.set.test; $('#optDemo').checked = demoOn();
+  $('#whoName').textContent = S.name;
   $('#settings').hidden = false;
 });
 $('#optSfx').addEventListener('change', e => { S.set.sfx = SFX.on = e.target.checked; save(); });
-$('#optTest').addEventListener('change', e => { S.set.test = e.target.checked; save(); renderHome(); });
+$('#optTest').addEventListener('change', e => {
+  if (!e.target.checked) { S.set.test = false; save(); renderHome(); return; }
+  e.target.checked = false; // erst nach richtigem Passwort
+  $('#pwIn').value = ''; $('#pwErr').textContent = ''; $('#pwSheet').hidden = false; setTimeout(() => $('#pwIn').focus(), 50);
+});
+$('#pwForm').addEventListener('submit', e => {
+  e.preventDefault();
+  if (sha256($('#pwIn').value) !== TEST_HASH) { $('#pwErr').textContent = 'Falsches Passwort'; $('#pwIn').select(); return; }
+  S.set.test = true; save(); $('#optTest').checked = true; $('#pwSheet').hidden = true; renderHome(); toast('Testmodus an');
+});
 $('#optDemo').addEventListener('change', e => { S.set.demo = e.target.checked; save(); renderHome(); renderAlbum(); });
 $('#optGyro').addEventListener('click', async () => {
   try { await T.enableGyro(); toast('Bewegungssensor aktiv'); } catch { toast('Nicht verfügbar – in der Web-App auf dem iPhone erlauben'); }
@@ -371,24 +398,85 @@ $('#expBtn').addEventListener('click', async () => {
   try { await navigator.clipboard.writeText(txt); toast('Spielstand kopiert'); } catch { $('#saveTxt').select(); toast('Text markiert – jetzt kopieren'); }
 });
 $('#impBtn').addEventListener('click', () => {
-  try { const v = JSON.parse($('#saveTxt').value); if (!v || typeof v.col !== 'object') throw 0; S = { ...fresh(), ...v }; save(); renderHome(); renderAlbum(); toast('Spielstand geladen'); }
+  try { const v = JSON.parse($('#saveTxt').value); if (!v || typeof v.col !== 'object') throw 0; S = { ...fresh(S.name, false), ...v, name: S.name, set: { ...S.set, test: false } }; save(); renderHome(); renderAlbum(); toast('Spielstand geladen'); }
   catch { toast('Das ist kein gültiger Spielstand'); }
 });
 let resArm = 0;
 $('#resBtn').addEventListener('click', e => {
   if (Date.now() - resArm > 3000) { resArm = Date.now(); e.target.textContent = 'Wirklich? Nochmal tippen'; setTimeout(() => e.target.textContent = 'Zurücksetzen', 3000); return; }
-  S = fresh(); save(); renderHome(); renderAlbum(); e.target.textContent = 'Zurücksetzen'; toast('Spielstand zurückgesetzt');
+  S = fresh(S.name, false); save(); renderHome(); renderAlbum(); e.target.textContent = 'Zurücksetzen'; toast('Spielstand zurückgesetzt');
 });
 document.addEventListener('keydown', e => { if (e.key === 'Escape') document.querySelectorAll('.sheet').forEach(s => s.hidden = true); });
 
+/* ---------- Anmelden mit Benutzernamen ---------- */
+let started = false;
+function startGame() {
+  $('#login').hidden = true;
+  if (!started) { started = true; mountHomePack(); setInterval(() => { if (S && !$('#v-home').hidden && !OP) renderHome(); }, 1000); }
+  renderHome(); if (!$('#v-album').hidden) renderAlbum();
+}
+function showLogin(first) {
+  const m = meta();
+  $('#lgUsers').innerHTML = m.users.length ? `<p class="lg-h">Auf diesem Gerät</p>` + m.users.map(u =>
+    `<button class="lg-u" type="button" data-u="${T.esc(u)}"><span class="av">${T.esc([...u][0].toUpperCase())}</span><span>${T.esc(u)}</span>${S && S.name === u ? '<small>aktiv</small>' : ''}</button>`).join('') : '';
+  $('#lgBack').hidden = first || !S;
+  $('#lgIn').value = ''; $('#lgErr').textContent = '';
+  $('#login').hidden = false; $('#settings').hidden = true;
+  if (!m.users.length) setTimeout(() => $('#lgIn').focus(), 300);
+}
+function enter(name) {
+  name = name.trim().replace(/\s+/g, ' ');
+  if ([...name].length < 2 || [...name].length > 16) { $('#lgErr').textContent = 'Der Name muss 2 bis 16 Zeichen haben'; return; }
+  if (!/^[\p{L}\p{N} _.\-]+$/u.test(name)) { $('#lgErr').textContent = 'Bitte nur Buchstaben, Zahlen, Leerzeichen, _ . -'; return; }
+  SFX.unlock(); SFX.play('tap');
+  const isNew = login(name);
+  startGame();
+  if (isNew) showGift();
+}
+function showGift() {
+  $('#giftPack').innerHTML = packHTML('idle-bob');
+  T.tilt($('#giftPack .pack'), { idle: true, strength: .5 });
+  $('#giftName').textContent = S.name;
+  $('#gift').hidden = false; SFX.play('reveal3');
+  const r = $('#giftPack').getBoundingClientRect(); FX.burst(r.left + r.width / 2, r.top + r.height / 2, { n: 90, pal: 'gold', speed: 12 });
+}
+$('#lgForm').addEventListener('submit', e => { e.preventDefault(); enter($('#lgIn').value); });
+$('#lgUsers').addEventListener('click', e => { const b = e.target.closest('[data-u]'); if (b) enter(b.dataset.u); });
+$('#lgBack').addEventListener('click', () => { $('#login').hidden = true; });
+$('#switchBtn').addEventListener('click', () => showLogin(false));
+$('#giftBtn').addEventListener('click', () => { $('#gift').hidden = true; $('#giftPack').innerHTML = ''; FX.clear(); renderHome(); });
+
+/* SHA-256 (für das Testmodus-Passwort, ohne Internet) */
+function sha256(str) {
+  const K = [], H = [], isP = n => { for (let f = 2; f * f <= n; f++) if (n % f === 0) return false; return true; };
+  for (let n = 2, i = 0; i < 64; n++) if (isP(n)) { if (i < 8) H[i] = (Math.pow(n, 1 / 2) * 2 ** 32) | 0; K[i++] = (Math.pow(n, 1 / 3) * 2 ** 32) | 0; }
+  const b = new TextEncoder().encode(str), l = b.length, w = new Uint8Array(((l + 9 + 63) >> 6) << 6);
+  w.set(b); w[l] = 0x80; const dv = new DataView(w.buffer); dv.setUint32(w.length - 4, l * 8);
+  const W = new Int32Array(64), rr = (x, n) => (x >>> n) | (x << (32 - n));
+  for (let o = 0; o < w.length; o += 64) {
+    for (let i = 0; i < 16; i++) W[i] = dv.getInt32(o + i * 4);
+    for (let i = 16; i < 64; i++) { const a = W[i - 15], c = W[i - 2]; W[i] = (W[i - 16] + (rr(a, 7) ^ rr(a, 18) ^ (a >>> 3)) + W[i - 7] + (rr(c, 17) ^ rr(c, 19) ^ (c >>> 10))) | 0; }
+    let [a, bb, c, d, e, f, g, h] = H;
+    for (let i = 0; i < 64; i++) {
+      const t1 = (h + (rr(e, 6) ^ rr(e, 11) ^ rr(e, 25)) + ((e & f) ^ (~e & g)) + K[i] + W[i]) | 0;
+      const t2 = ((rr(a, 2) ^ rr(a, 13) ^ rr(a, 22)) + ((a & bb) ^ (a & c) ^ (bb & c))) | 0;
+      h = g; g = f; f = e; e = (d + t1) | 0; d = c; c = bb; bb = a; a = (t1 + t2) | 0;
+    }
+    [a, bb, c, d, e, f, g, h].forEach((v, i) => { H[i] = (H[i] + v) | 0; });
+  }
+  return H.map(v => (v >>> 0).toString(16).padStart(8, '0')).join('');
+}
+
 /* ---------- Start ---------- */
 (async () => {
-  T.textures(); clipPaths(); SFX.on = S.set.sfx;
+  T.textures(); clipPaths();
+  await T.loadTypes();
   try { cards = (await (await fetch('data/cards.json', { cache: 'no-store' })).json()).cards; }
   catch { toast('Kartendaten konnten nicht geladen werden'); return; }
   try { const r = await fetch('data/pack.json', { cache: 'no-store' }); if (r.ok) PACK = { ...PACK, ...(await r.json()) }; } catch { /* Standard-Pack */ }
   byRar = {}; cards.forEach(c => (byRar[c.rarity] ||= []).push(c));
-  mountHomePack(); renderHome(); setInterval(() => { if (!$('#v-home').hidden && !OP) renderHome(); }, 1000);
+  const m = meta(), last = m.cur && m.users.includes(m.cur) ? m.cur : null;
+  if (last) { login(last); startGame(); } else showLogin(true);
   if ('serviceWorker' in navigator && location.protocol === 'https:') navigator.serviceWorker.register('sw.js').catch(() => {});
 })();
 }

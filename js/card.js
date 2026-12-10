@@ -16,6 +16,36 @@
     psycho: '<path d="M12 5.4c-5.8 0-9.8 6.6-9.8 6.6s4 6.6 9.8 6.6 9.8-6.6 9.8-6.6-4-6.6-9.8-6.6zm0 10.2a3.6 3.6 0 1 1 0-7.2 3.6 3.6 0 0 1 0 7.2z"/>',
     normal: '<path d="M12 2.2l2.7 7.1 7.1 2.7-7.1 2.7L12 21.8l-2.7-7.1L2.2 12l7.1-2.7z"/>'
   };
+  const BUILTIN = new Set(Object.keys(TYPES));
+  /* Symbole für eigene Kartentypen (Editor → Kartentypen) */
+  const GLYPHS = {
+    flamme: ['Flamme', GLYPH.feuer], tropfen: ['Tropfen', GLYPH.wasser], blatt: ['Blatt', GLYPH.pflanze], blitz: ['Blitz', GLYPH.elektro],
+    auge: ['Auge', GLYPH.psycho], funke: ['Funke', GLYPH.normal],
+    stern: ['Stern', '<path d="M12 2.5l2.9 6.1 6.6.8-4.9 4.5 1.3 6.6L12 17.3l-5.9 3.2 1.3-6.6-4.9-4.5 6.6-.8z"/>'],
+    herz: ['Herz', '<path d="M12 20.5S3 15 3 8.9A4.6 4.6 0 0 1 12 6.6a4.6 4.6 0 0 1 9 2.3C21 15 12 20.5 12 20.5z"/>'],
+    mond: ['Mond', '<path d="M15.5 3.2A8.8 8.8 0 1 0 20.8 15 7 7 0 0 1 15.5 3.2z"/>'],
+    krone: ['Krone', '<path d="M3 17.5h18l-1.3-10-4.5 3.8L12 4.5l-3.2 6.8-4.5-3.8zM3.5 19h17v2.4h-17z"/>'],
+    raute: ['Raute', '<path d="M12 2.5 21 12l-9 9.5L3 12z"/>'],
+    schild: ['Schild', '<path d="M12 2.5 20 5.5v6c0 5-3.4 8.7-8 10-4.6-1.3-8-5-8-10v-6z"/>'],
+    schaedel: ['Schädel', '<path fill-rule="evenodd" d="M12 2.8a8 8 0 0 0-8 8c0 2.6 1.2 4.4 3 5.6v3.8h2.4v-2h1.4v2h2.4v-2h1.4v2H17v-3.8c1.8-1.2 3-3 3-5.6a8 8 0 0 0-8-8zM9 13.2a1.9 1.9 0 1 1 0-3.8 1.9 1.9 0 0 1 0 3.8zm6 0a1.9 1.9 0 1 1 0-3.8 1.9 1.9 0 0 1 0 3.8z"/>'],
+    welle: ['Welle', '<path d="M2 8.5c2.5-2.5 4.5-2.5 7 0s4.5 2.5 7 0 4.5-2.5 6 0v4c-1.5-2.5-3.5-2.5-6 0s-4.5 2.5-7 0-4.5-2.5-7 0zm0 6c2.5-2.5 4.5-2.5 7 0s4.5 2.5 7 0 4.5-2.5 6 0v2.6c-1.5-2.5-3.5-2.5-6 0s-4.5 2.5-7 0-4.5-2.5-7 0z"/>'],
+    kreis: ['Kreis', '<circle cx="12" cy="12" r="8"/>'],
+    ring: ['Ring', '<path fill-rule="evenodd" d="M12 3a9 9 0 1 0 0 18 9 9 0 0 0 0-18zm0 4.2a4.8 4.8 0 1 1 0 9.6 4.8 4.8 0 0 1 0-9.6z"/>'],
+    dreieck: ['Dreieck', '<path d="M12 3 22 20.5H2z"/>'],
+    kristall: ['Kristall', '<path d="M8 2.5h8l4 6-8 13-8-13z"/>'],
+    pfeil: ['Pfeil', '<path d="M12 2.5 20.5 12H15v9.5H9V12H3.5z"/>']
+  };
+  /* Eigene Typen aus data/types.json hinzufügen: { key: { n, a, b, g } } */
+  function addTypes(defs) {
+    for (const k of Object.keys(TYPES)) if (!BUILTIN.has(k)) delete TYPES[k];
+    for (const [k, v] of Object.entries(defs || {})) {
+      if (!v || BUILTIN.has(k) || !/^[a-z0-9_]{1,32}$/.test(k)) continue;
+      TYPES[k] = { n: String(v.n || k).slice(0, 18), a: v.a || '#d4cdbd', b: v.b || '#4e4a42', g: GLYPHS[v.g] ? v.g : 'funke', own: true };
+    }
+  }
+  async function loadTypes() {
+    try { const r = await fetch('data/types.json', { cache: 'no-store' }); if (r.ok) addTypes((await r.json()).types); } catch (_) { /* keine eigenen Typen */ }
+  }
   const RAR = {
     p1: { lad: 'p', n: 1, label: '1 Punkt' }, p2: { lad: 'p', n: 2, label: '2 Punkte' },
     p3: { lad: 'p', n: 3, label: '3 Punkte' }, p4: { lad: 'p', n: 4, label: '4 Punkte' },
@@ -69,8 +99,8 @@
       foil: f.foil ?? 1, glitter: f.glitter ?? 1, depth: f.depth ?? 1, tint: { ...FX0.tint, ...f.tint } };
   };
   const ti = (type, cls = '') => {
-    const t = TYPES[type] || TYPES.normal;
-    return `<span class="ti ${cls}" style="--ia:${t.a};--ib:${t.b}"><svg viewBox="0 0 24 24" aria-hidden="true">${GLYPH[type] || GLYPH.normal}</svg></span>`;
+    const t = TYPES[type] || TYPES.normal, g = t.own ? GLYPHS[t.g][1] : GLYPH[type] || GLYPH.normal;
+    return `<span class="ti ${cls}" style="--ia:${t.a};--ib:${t.b}"><svg viewBox="0 0 24 24" aria-hidden="true">${g}</svg></span>`;
   };
   const rsym = r => { const R = RAR[r]; let s = ''; for (let i = 0; i < R.n; i++) s += `<i class="rs rs-${R.lad}"></i>`; return `<span class="rsy" aria-label="${R.label}">${s}</span>`; };
   const rng = seed => () => (seed = (seed * 16807) % 2147483647) / 2147483647;
@@ -118,18 +148,20 @@
     const img = opt.img || c.img || {}, fx = opt.fx || fxOf(c);
     const art = `<div class="c-art">${artHTML(c, d, img, fx)}<div class="c-artfoil"></div>${d === 'shiny1' ? sparks(c.id, 11, true) : ''}</div>`;
     const nm = c.name ? esc(c.name) : '<span class="empty">Name</span>';
+    /* Grobe Schätzung der Schriftgröße, damit lange Namen sofort passen; fit() misst danach genau nach */
+    const nmk = c.name ? Math.min(1, (EXD.has(d) ? 12 : 14.5) / Math.max(1, [...c.name].length)).toFixed(3) : 1;
     const hp = c.hp ? esc(c.hp) : '<span class="empty">–</span>';
     const atkList = (c.attacks && c.attacks.length ? c.attacks : [null, null]).slice(0, 2);
     const atks = atkList.map(a => a
-      ? `<div class="atk"><span class="cost">${(a.cost && a.cost.length ? a.cost : [c.type]).map(x => ti(x)).join('')}</span><span class="an">${esc(a.name)}</span><span class="ad">${esc(a.dmg)}</span></div>`
+      ? `<div class="atk"><span class="cost">${(a.cost && a.cost.length ? a.cost : [c.type]).map(x => ti(x)).join('')}</span><span class="an fit">${esc(a.name)}</span><span class="ad">${esc(a.dmg)}</span></div>`
       : `<div class="atk empty"><span class="cost">${ti(c.type)}</span><span class="an">Attacke</span><span class="ad">–</span></div>`).join('');
-    const strip = L === 'win' ? `<div class="strip">${c.flavor ? esc(c.flavor) : `Nr. ${pad(c.id)} · ${t.n}-Typ · ${DNAME[d]}`}</div>` : '';
+    const strip = L === 'win' ? `<div class="strip fit">${c.flavor ? esc(c.flavor) : `Nr. ${pad(c.id)} · ${t.n}-Typ · ${DNAME[d]}`}</div>` : '';
     const ui = `<div class="top">${L === 'ex' ? '<span class="chrome t" style="top:auto;bottom:0"></span>' : ''}
-        <div class="hd"><span class="nm">${nm}</span>${EXD.has(d) ? '<span class="exb">EX</span>' : ''}<span class="hp"><small>KP</small>${hp}</span>${ti(c.type, 'big')}</div>
-        <div class="sub">${STAGE[c.stage] || 'Basis'} · ${t.n}</div></div>
+        <div class="hd"><span class="nm fit" style="--fk:${nmk}">${nm}</span>${EXD.has(d) ? '<span class="exb">EX</span>' : ''}<span class="hp"><small>KP</small>${hp}</span>${ti(c.type, 'big')}</div>
+        <div class="sub fit">${STAGE[c.stage] || 'Basis'} · ${t.n}</div></div>
       ${L === 'win' ? art + strip : ''}
       <div class="bot">${L === 'ex' ? '<span class="chrome t"></span>' : ''}<div class="atks">${atks}</div>
-        <div class="ft">${rsym(c.rarity)}<span class="il">Illustr. ${c.illustrator ? esc(c.illustrator) : '–'}</span><span class="no">G1 · ${pad(c.id)}/162</span></div></div>`;
+        <div class="ft">${rsym(c.rarity)}<span class="il fit">Illustr. ${c.illustrator ? esc(c.illustrator) : '–'}</span><span class="no">G1 · ${pad(c.id)}/162</span></div></div>`;
     const spark = d === 'gold' ? sparks(c.id, 12) : d === 'fullex' ? sparks(c.id, 14) : d === 'shiny2' ? sparks(c.id, 20) : d === 'shiny3' ? sparks(c.id, 28) : '';
     return `<div class="card d-${d} L-${L} ${opt.cls || ''}" data-id="${c.id}" style="--a:${t.a};--b:${t.b};--foil:${fx.foil};--gl:${fx.glitter};--par:${fx.depth}">
       ${d === 'shiny3' || d === 'gold' ? orbs(c.id) : ''}
@@ -291,6 +323,37 @@
   }
 
 
+  /* ---------- Text passt sich an: nichts wird abgeschnitten ----------
+     Jede Zeile mit Klasse .fit wird bei Bedarf kleiner (--fk = Faktor), bis sie in ihre Breite passt. */
+  const FIT_MIN = .42;
+  let fitRO = null;
+  function fitNow(els) {
+    const list = els.filter(el => el.isConnected && el.clientWidth > 0);
+    list.forEach(el => { el.style.setProperty('--fk', 1); el.classList.remove('fit-2'); });
+    const k = list.map(el => { const w = el.clientWidth, sw = el.scrollWidth; return sw > w + .5 ? Math.max(FIT_MIN, (w / sw) * .985) : 1; });
+    list.forEach((el, i) => { el.style.setProperty('--fk', k[i].toFixed(3)); el._fw = el.clientWidth; });
+    list.forEach((el, i) => { if (k[i] <= FIT_MIN && el.scrollWidth > el.clientWidth + .5) el.classList.add('fit-2'); });
+  }
+  function fit(root = document) {
+    const els = [...(root.querySelectorAll ? root.querySelectorAll('.fit') : [])];
+    if (root.classList && root.classList.contains('fit')) els.push(root);
+    if (!els.length) return;
+    if (fitRO) els.forEach(el => fitRO.observe(el));
+    fitNow(els);
+  }
+  if ('ResizeObserver' in window) {
+    fitRO = new ResizeObserver(entries => {
+      const els = entries.map(e => e.target).filter(el => el.clientWidth > 0 && el._fw !== el.clientWidth);
+      if (els.length) fitNow(els);
+    });
+  }
+  if ('MutationObserver' in window) {
+    new MutationObserver(ms => {
+      for (const m of ms) for (const n of m.addedNodes) if (n.nodeType === 1 && (n.classList.contains('fit') || n.querySelector('.fit'))) fit(n);
+    }).observe(document.documentElement, { childList: true, subtree: true });
+  }
+  if (document.fonts && document.fonts.ready) document.fonts.ready.then(() => fit());
+
   /* Demo-Motive für Karten ohne eigene Bilder (Platzhalter-Figur „Lumora“) */
   const hasOwn = c => !!(c.img && (c.img.art || c.img.cut || c.img.bg));
   function demoView(c, on) {
@@ -305,5 +368,5 @@
     return { img, fx };
   }
 
-  window.TCG = { TYPES, RAR, DESIGN, DNAME, LAYOUT, NEEDS, WANTS_CUT, FX0, design, fxOf, render, textures, tilt, enableGyro, pad, esc, hasOwn, demoView, ti, TINTS, TINT_FOR };
+  window.TCG = { TYPES, BUILTIN, GLYPHS, addTypes, loadTypes, fit, RAR, DESIGN, DNAME, LAYOUT, NEEDS, WANTS_CUT, FX0, design, fxOf, render, textures, tilt, enableGyro, pad, esc, hasOwn, demoView, ti, TINTS, TINT_FOR };
 })();

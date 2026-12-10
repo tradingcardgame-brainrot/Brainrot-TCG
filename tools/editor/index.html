@@ -11,7 +11,7 @@
 <body>
 <header class="bar">
   <div class="brand"><span class="logo" aria-hidden="true"></span><h1>Karten-Editor</h1><span class="sum" id="sum"></span></div>
-  <nav class="links"><a href="index.html" target="_blank" rel="noopener">Spiel testen</a><a href="lab.html" target="_blank" rel="noopener">Karten-Labor</a></nav>
+  <nav class="links"><button class="btn small" id="typesBtn" type="button">Kartentypen</button><button class="btn small" id="genBtn" type="button">Pack, Rückseite &amp; App-Icon</button><a href="index.html" target="_blank" rel="noopener">Spiel testen</a><a href="lab.html" target="_blank" rel="noopener">Karten-Labor</a></nav>
 </header>
 
 <div class="app">
@@ -42,7 +42,7 @@
     <div class="fhead"><h2 id="fTitle"></h2><p id="fSub"></p></div>
 
     <div class="grp">
-      <label class="fld"><span>Name</span><input id="fName" maxlength="18" autocomplete="off" placeholder="z. B. Toastino Turbino"></label>
+      <label class="fld"><span>Name</span><input id="fName" maxlength="30" autocomplete="off" placeholder="z. B. Toastino Turbino"></label>
       <div class="two">
         <label class="fld"><span>KP</span><input id="fHp" inputmode="numeric" maxlength="4" autocomplete="off" placeholder="120"></label>
         <label class="fld"><span>Stufe</span><select id="fStage"><option value="basis">Basis</option><option value="entw1">1. Entwicklung</option><option value="entw2">2. Entwicklung</option></select></label>
@@ -85,6 +85,29 @@
     </div>
   </section>
 </div>
+
+<!-- Kartentypen -->
+<dialog class="dlg" id="typesDlg" aria-labelledby="tyTitle">
+  <div class="dhead"><h2 id="tyTitle">Kartentypen</h2><p>Eigene Typen mit Farbe und Symbol anlegen und dann bei jeder Karte unter „Energie“ auswählen.</p><button class="dx" type="button" data-close aria-label="Schließen">×</button></div>
+  <div class="tybody">
+    <div class="tylist"><div id="tyList"></div><button class="btn small" id="tyNew" type="button">+ Neuer Typ</button></div>
+    <div class="tyedit" id="tyEdit"></div>
+    <div class="typrev" id="tyPrev"></div>
+  </div>
+  <div class="dfoot"><span class="dirty" id="tyDirty"></span><button class="btn" type="button" data-close>Schließen</button><button class="btn prime" id="tySave" type="button">Typen speichern</button></div>
+</dialog>
+
+<!-- Generation: Pack, Rückseite, App-Icon -->
+<dialog class="dlg" id="genDlg" aria-labelledby="gnTitle">
+  <div class="dhead"><h2 id="gnTitle">Pack, Kartenrückseite &amp; App-Icon</h2><p>Gilt für alle Packs und Karten von Gen 1. Bild auf ein Feld ziehen oder „Datei wählen“.</p><button class="dx" type="button" data-close aria-label="Schließen">×</button></div>
+  <div class="gnform">
+    <label class="fld"><span>Pack-Name</span><input id="gnName" maxlength="24" autocomplete="off"></label>
+    <label class="fld"><span>Untertitel</span><input id="gnSub" maxlength="40" autocomplete="off"></label>
+  </div>
+  <div class="gnrow" id="gnRow"></div>
+  <div class="dfoot"><span class="dirty" id="gnDirty"></span><button class="btn" type="button" data-close>Schließen</button><button class="btn prime" id="gnSave" type="button">Speichern</button></div>
+</dialog>
+<input type="file" id="genPick" accept="image/png,image/jpeg,image/webp" hidden>
 
 <input type="file" id="filePick" accept="image/png,image/jpeg,image/webp" hidden>
 <div class="toast" id="toast" role="status"></div>

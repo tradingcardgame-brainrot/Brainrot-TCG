@@ -11,6 +11,10 @@ from http.server import ThreadingHTTPServer, SimpleHTTPRequestHandler
 
 ROOT = os.path.abspath(os.path.join(os.path.dirname(__file__), '..', '..'))
 CARDS = os.path.join(ROOT, 'data', 'cards.json')
+TYPESF = os.path.join(ROOT, 'data', 'types.json')
+PACKF = os.path.join(ROOT, 'data', 'pack.json')
+PACKS = os.path.join(ROOT, 'packs')
+ICONS = os.path.join(ROOT, 'icons')
 ART = os.path.join(ROOT, 'artworks')
 BACKUP = os.path.join(os.path.dirname(os.path.abspath(__file__)), 'backups')
 PORT = int(os.environ.get('PORT', '8777'))
@@ -51,6 +55,93 @@ def backup_once():
         os.remove(os.path.join(BACKUP, f))
 
 
+def write_json(path, obj):
+    tmp = path + '.tmp'
+    with open(tmp, 'w', encoding='utf-8') as f:
+        json.dump(obj, f, ensure_ascii=False, indent=2)
+        f.write('\n')
+    json.load(open(tmp, encoding='utf-8'))
+    os.replace(tmp, path)
+
+
+def decode(v, allowed=EXT):
+    m = re.match(r'data:(image/[a-z]+);base64,(.*)', v or '', re.S)
+    if not m or m.group(1) not in allowed:
+        raise ValueError('Bildformat nicht erkannt (PNG, JPG oder WebP)')
+    return allowed[m.group(1)], base64.b64decode(m.group(2))
+
+
+BUILTIN = {'feuer', 'wasser', 'pflanze', 'elektro', 'psycho', 'normal'}
+HEX = re.compile(r'^#[0-9a-fA-F]{6}$')
+
+
+def save_types(req):
+    out = {}
+    for k, v in (req.get('types') or {}).items():
+        if k in BUILTIN or not re.fullmatch(r'[a-z0-9_]{1,32}', k) or not isinstance(v, dict):
+            continue
+        n = str(v.get('n', '')).strip()[:18] or k
+        a, b = str(v.get('a', '')), str(v.get('b', ''))
+        if not HEX.match(a) or not HEX.match(b):
+            raise ValueError(f'Farbe für {n} ungültig')
+        out[k] = {'n': n, 'a': a.lower(), 'b': b.lower(), 'g': re.sub(r'[^a-z]', '', str(v.get('g', 'funke')))[:16] or 'funke'}
+    write_json(TYPESF, {'types': out})
+    return out
+
+
+def bump_icon_version():
+    """Hängt ?v=… an die Icon-Links, damit Browser das neue Icon laden."""
+    v = str(int(time.time()))
+    for path, pat in ((os.path.join(ROOT, 'index.html'), r'(icons/(?:apple-touch-icon|icon-192|icon-512)\.png)(\?v=\d+)?'),
+                      (os.path.join(ROOT, 'manifest.webmanifest'), r'(icons/icon-(?:192|512)\.png)(\?v=\d+)?'),
+                      (os.path.join(ROOT, 'css', 'app.css'), r'(icons/icon-192\.png)(\?v=\d+)?')):
+        if not os.path.exists(path):
+            continue
+        txt = open(path, encoding='utf-8').read()
+        new = re.sub(pat, lambda m: f'{m.group(1)}?v={v}', txt)
+        if new != txt:
+            with open(path, 'w', encoding='utf-8') as f:
+                f.write(new)
+
+
+def save_gen(req):
+    pack = {}
+    if os.path.exists(PACKF):
+        pack = json.load(open(PACKF, encoding='utf-8'))
+    p = req.get('pack') or {}
+    for k in ('name', 'subtitle'):
+        if k in p:
+            pack[k] = str(p[k]).strip()[:40]
+    imgs = req.get('images') or {}
+    os.makedirs(PACKS, exist_ok=True)
+    stamp = time.strftime('%Y%m%d-%H%M%S')
+    for slot in ('cover', 'back'):
+        v = imgs.get(slot, 'keep')
+        if v == 'keep':
+            continue
+        if v is None:
+            pack[slot] = None
+            continue
+        ext, data = decode(v)
+        for f in os.listdir(PACKS):  # alte, vom Editor angelegte Dateien entfernen
+            if re.fullmatch(rf'{slot}-\d{{8}}-\d{{6}}\.(png|jpe?g|webp)', f):
+                os.remove(os.path.join(PACKS, f))
+        name = f'{slot}-{stamp}.{ext}'
+        with open(os.path.join(PACKS, name), 'wb') as f:
+            f.write(data)
+        pack[slot] = f'packs/{name}'
+    icon = imgs.get('icon', 'keep')
+    if isinstance(icon, dict):
+        os.makedirs(ICONS, exist_ok=True)
+        for key, fname in (('i180', 'apple-touch-icon.png'), ('i192', 'icon-192.png'), ('i512', 'icon-512.png')):
+            ext, data = decode(icon.get(key), {'image/png': 'png'})
+            with open(os.path.join(ICONS, fname), 'wb') as f:
+                f.write(data)
+        bump_icon_version()
+    write_json(PACKF, pack)
+    return pack
+
+
 def remove_slot_files(num, slot):
     if not os.path.isdir(ART):
         return
@@ -79,11 +170,17 @@ class H(SimpleHTTPRequestHandler):
         self.wfile.write(body)
 
     def do_POST(self):
-        if self.path != '/api/save':
+        if self.path not in ('/api/save', '/api/types', '/api/gen'):
             return self._json(404, {'error': 'unbekannt'})
         try:
             n = int(self.headers.get('Content-Length', '0'))
             req = json.loads(self.rfile.read(n).decode('utf-8'))
+            if self.path == '/api/types':
+                with lock:
+                    return self._json(200, {'ok': True, 'types': save_types(req)})
+            if self.path == '/api/gen':
+                with lock:
+                    return self._json(200, {'ok': True, 'pack': save_gen(req)})
             card, images = req['card'], req.get('images', {})
             cid = int(card['id'])
             num = f'{cid:03d}'

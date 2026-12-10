@@ -138,6 +138,7 @@ $('#gyroBtn').addEventListener('click', async () => {
 /* ---------- Start ---------- */
 (async () => {
   T.textures();
+  await T.loadTypes();
   try {
     const r = await fetch('data/cards.json', { cache: 'no-store' });
     cards = (await r.json()).cards;

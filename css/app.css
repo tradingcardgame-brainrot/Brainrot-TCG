@@ -242,3 +242,57 @@ textarea{width:100%;margin-top:10px;border-radius:12px;border:0;background:rgba(
 .p-cov{position:absolute;left:0;width:100%;object-fit:cover;object-position:center top;pointer-events:none;-webkit-user-drag:none}
 .pack.has-cover .p-foil{opacity:calc(.1 + var(--hyp) * .35)}
 .cb-img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;border-radius:inherit}
+
+/* ---------- Bonus-Packs ---------- */
+.bonus{margin:-6px 0 0;font:700 15px/1.2 'Saira Condensed',sans-serif;color:var(--mut)}
+.bonus[hidden]{display:none}
+.bonus b{color:transparent;background:var(--rb);-webkit-background-clip:text;background-clip:text;font-size:18px}
+
+/* ---------- Eingaben ---------- */
+.inp{width:100%;min-height:52px;border-radius:14px;border:1px solid rgba(255,255,255,.14);background:rgba(255,255,255,.06);color:var(--ink);
+  padding:0 16px;font:600 18px/1 'Saira',system-ui,sans-serif;outline:none;transition:border-color .2s,background .2s}
+.inp:focus{border-color:rgba(255,214,107,.7);background:rgba(255,255,255,.09)}
+.err{min-height:20px;margin:8px 0 0;color:#ff8a8a;font-size:14px;font-weight:600}
+.fldl{display:block;margin:0 0 6px;color:var(--mut);font-size:14px;font-weight:600}
+.btn.wide{width:100%;min-height:52px;margin-top:6px}
+.pwpanel{padding-bottom:calc(26px + env(safe-area-inset-bottom))}
+.who b{color:var(--acc)}
+
+/* ---------- Anmelden ---------- */
+.login{position:fixed;inset:0;z-index:90;display:grid;place-items:center;padding:24px;overflow:auto;
+  background:radial-gradient(120% 80% at 50% 0%,#2a1d5e 0%,#0b0920 55%,#05040f 100%)}
+.login[hidden]{display:none}
+.login::before{content:'';position:absolute;inset:-20%;pointer-events:none;opacity:.5;
+  background:conic-gradient(from 0deg at 50% 40%,#ff6fae33,#ffd36b22,#6dffb033,#5fd2ff33,#9b7bff33,#ff6fae33);filter:blur(60px);animation:lgspin 18s linear infinite}
+@keyframes lgspin{to{transform:rotate(1turn)}}
+.lg-card{position:relative;width:min(100%,380px);text-align:center;animation:lgin .7s cubic-bezier(.2,.9,.3,1.1) both}
+@keyframes lgin{from{opacity:0;transform:translateY(24px) scale(.97)}}
+.lg-logo{width:84px;height:84px;margin:0 auto 14px;border-radius:24px;background:url(../icons/icon-192.png?v=1) center/cover,var(--rb);
+  box-shadow:0 0 0 1px rgba(255,255,255,.2),0 12px 40px rgba(155,123,255,.5)}
+.lg-card h1{margin:0;font:900 44px/1 'Saira Condensed',sans-serif;letter-spacing:.01em;color:transparent;background:linear-gradient(180deg,#fff,#c9c3ff);-webkit-background-clip:text;background-clip:text}
+.lg-sub{margin:10px 0 22px;color:var(--mut);font-size:15px}
+.lg-form{display:grid;gap:12px}
+.lg-form .cta{width:100%;min-width:0}
+.lg-form .err{margin:0}
+.lg-users{display:grid;gap:8px;margin-top:8px}
+.lg-h{margin:6px 0 0;color:var(--mut);font-size:13px;font-weight:600;text-transform:uppercase;letter-spacing:.08em}
+.lg-u{display:flex;align-items:center;gap:12px;min-height:56px;padding:0 14px;border:1px solid rgba(255,255,255,.1);border-radius:16px;
+  background:rgba(255,255,255,.05);color:var(--ink);font:700 18px/1 'Saira',sans-serif;cursor:pointer;text-align:left}
+.lg-u:active{transform:scale(.98)}
+.lg-u small{margin-left:auto;color:var(--acc);font-size:12px}
+.lg-u .av{width:34px;height:34px;border-radius:11px;display:grid;place-items:center;background:var(--rb);color:#14082e;font-weight:900}
+.lg-back{margin-top:14px}
+.lg-back[hidden]{display:none}
+.lg-note{margin:18px 0 0;color:var(--mut);font-size:12px;opacity:.8}
+
+/* ---------- Willkommensgeschenk ---------- */
+.gift{position:fixed;inset:0;z-index:85;display:grid;place-items:center;padding:24px;background:rgba(5,4,15,.88);backdrop-filter:blur(8px);-webkit-backdrop-filter:blur(8px)}
+.gift[hidden]{display:none}
+.gift-in{text-align:center;display:grid;justify-items:center;gap:6px;animation:lgin .6s cubic-bezier(.2,.9,.3,1.2) both}
+.gift-k{margin:0;color:var(--mut);font-weight:600}
+.gift-k span{color:var(--ink)}
+.gift-pack{margin:14px 0 8px}
+.gift-pack .pack{--pw:min(46vw,200px)}
+.gift-n{margin:0;font:900 30px/1 'Saira Condensed',sans-serif}
+.gift-n b{font-size:54px;color:transparent;background:var(--rb);-webkit-background-clip:text;background-clip:text;margin-right:6px}
+.gift-s{margin:0 0 14px;color:var(--mut);font-size:14px;max-width:300px}

@@ -10,8 +10,8 @@
 <meta name="theme-color" content="#07061a">
 <title>Gen 1</title>
 <link rel="manifest" href="manifest.webmanifest">
-<link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
-<link rel="icon" href="icons/icon-192.png">
+<link rel="apple-touch-icon" href="icons/apple-touch-icon.png?v=1">
+<link rel="icon" href="icons/icon-192.png?v=1">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Saira+Condensed:wght@600;700;800;900&family=Saira:wght@400;500;600;700&display=swap" rel="stylesheet">
@@ -33,6 +33,7 @@
     <div class="pack-spot"><div id="homePack"></div></div>
     <div class="charges" id="charges" aria-hidden="true"></div>
     <p class="timer" id="timer"></p>
+    <p class="bonus" id="bonus" hidden></p>
     <button class="cta" id="openBtn" type="button">Pack öffnen</button>
     <p class="stats" id="stats"></p>
   </section>
@@ -83,9 +84,10 @@
   <div class="panel" role="dialog" aria-modal="true" aria-labelledby="sTitle">
     <button class="x" type="button" data-close aria-label="Schließen">×</button>
     <h3 id="sTitle">Einstellungen</h3>
+    <div class="row who"><span>Angemeldet als <b id="whoName"></b><small>Spielstand wird auf diesem Gerät unter diesem Namen gespeichert</small></span><button class="btn" id="switchBtn" type="button">Wechseln</button></div>
     <label class="row"><span>Sound</span><input type="checkbox" id="optSfx" class="tgl"></label>
     <label class="row"><span>Demo-Motive auf Karten ohne Artwork</span><input type="checkbox" id="optDemo" class="tgl"></label>
-    <label class="row"><span>Testmodus<small>Unbegrenzte Packs, Timer aus</small></span><input type="checkbox" id="optTest" class="tgl"></label>
+    <label class="row"><span>Testmodus<small>Unbegrenzte Packs, Timer aus · mit Passwort</small></span><input type="checkbox" id="optTest" class="tgl"></label>
     <button class="row btnrow" id="optGyro" type="button">Bewegungssensor aktivieren</button>
     <h4>Spielstand</h4>
     <div class="acts">
@@ -95,6 +97,47 @@
     </div>
     <textarea id="saveTxt" rows="3" placeholder="Hier einen exportierten Spielstand einfügen, dann „Importieren“." aria-label="Spielstand"></textarea>
     <a class="row btnrow" href="lab.html">Karten-Labor öffnen<small>Alle Karten prüfen, Bilder justieren</small></a>
+  </div>
+</div>
+
+<!-- Passwort für den Testmodus -->
+<div class="sheet" id="pwSheet" hidden>
+  <div class="scrim" data-close></div>
+  <form class="panel pwpanel" id="pwForm" role="dialog" aria-modal="true" aria-labelledby="pwTitle">
+    <button class="x" type="button" data-close aria-label="Schließen">×</button>
+    <h3 id="pwTitle">Testmodus</h3>
+    <label class="fldl" for="pwIn">Passwort</label>
+    <input id="pwIn" class="inp" type="password" autocomplete="off" autocapitalize="off" spellcheck="false" enterkeyhint="done">
+    <p class="err" id="pwErr" aria-live="polite"></p>
+    <button class="btn prime wide" type="submit">Freischalten</button>
+  </form>
+</div>
+
+<!-- Anmelden -->
+<div class="login" id="login" hidden>
+  <div class="lg-card">
+    <div class="lg-logo" aria-hidden="true"></div>
+    <h1>Willkommen</h1>
+    <p class="lg-sub">Wähle einen Benutzernamen. Deine Karten und Packs werden unter diesem Namen gespeichert.</p>
+    <form id="lgForm" class="lg-form">
+      <input id="lgIn" class="inp" maxlength="16" autocomplete="nickname" autocapitalize="off" spellcheck="false" placeholder="Benutzername" aria-label="Benutzername" enterkeyhint="go">
+      <button class="cta" type="submit">Los geht’s</button>
+      <p class="err" id="lgErr" aria-live="polite"></p>
+    </form>
+    <div class="lg-users" id="lgUsers"></div>
+    <button class="btn lg-back" id="lgBack" type="button" hidden>Abbrechen</button>
+    <p class="lg-note">Gespeichert wird nur auf diesem Gerät.</p>
+  </div>
+</div>
+
+<!-- Willkommensgeschenk -->
+<div class="gift" id="gift" hidden>
+  <div class="gift-in">
+    <p class="gift-k">Willkommen, <span id="giftName"></span></p>
+    <div class="gift-pack" id="giftPack"></div>
+    <p class="gift-n"><b>20</b> Packs geschenkt</p>
+    <p class="gift-s">Einmaliges Startgeschenk – zusätzlich zu deinen 4 Packs pro Tag</p>
+    <button class="cta" id="giftBtn" type="button">Einsammeln</button>
   </div>
 </div>
 

@@ -71,28 +71,28 @@
 /* ---------- Text-Aufbau ---------- */
 .top{position:relative}
 .hd{display:flex; align-items:center; gap:1.6cqw}
-.nm{flex:1; min-width:0; font-family:'Saira Condensed',sans-serif; font-weight:800; font-size:8.4cqw; line-height:1.02;
-  white-space:nowrap; overflow:hidden; text-overflow:ellipsis; text-shadow:0 .35cqw .5cqw rgba(0,0,0,.35)}
+.nm{flex:1; min-width:0; font-family:'Saira Condensed',sans-serif; font-weight:800; font-size:calc(8.4cqw * var(--fk,1)); line-height:1.02;
+  white-space:nowrap; overflow:hidden; text-shadow:0 .35cqw .5cqw rgba(0,0,0,.35)}
 .hp{font-family:'Saira Condensed',sans-serif; font-weight:800; font-size:8.4cqw; line-height:1; white-space:nowrap}
 .hp small{font-size:3.2cqw; font-weight:700; margin-right:.5cqw; opacity:.8; vertical-align:.4em}
-.sub{font-size:3.1cqw; font-weight:500; opacity:.75; margin-top:.5cqw; white-space:nowrap}
+.sub{font-size:calc(3.1cqw * var(--fk,1)); font-weight:500; opacity:.75; margin-top:.5cqw; white-space:nowrap; overflow:hidden}
 .empty{opacity:.33}
 .exb{flex:none; font-family:'Saira Condensed',sans-serif; font-weight:900; font-size:8.6cqw; line-height:1; transform:skewX(-11deg);
   padding:0 .6cqw; margin-left:-.6cqw;
   background:linear-gradient(180deg,#fff 0%,#dfe4ec 42%,#7b8392 52%,#eef1f6 70%,#a9b0bd 100%);
   -webkit-background-clip:text; background-clip:text; color:transparent;
   filter:drop-shadow(0 .3cqw 0 rgba(0,0,0,.55)) drop-shadow(0 0 .8cqw rgba(140,200,255,.35))}
-.strip{font-size:2.8cqw; text-align:center; opacity:.7; margin:1.3cqw 0 0; padding:.45cqw 1cqw; border-radius:1cqw; background:rgba(0,0,0,.22); white-space:nowrap; overflow:hidden; text-overflow:ellipsis}
+.strip{font-size:calc(2.8cqw * var(--fk,1)); text-align:center; opacity:.7; margin:1.3cqw 0 0; padding:.45cqw 1cqw; border-radius:1cqw; background:rgba(0,0,0,.22); white-space:nowrap; overflow:hidden}
 .bot{position:relative; display:flex; flex-direction:column}
 .atks{display:flex; flex-direction:column; gap:2.2cqw}
 .atk{display:grid; grid-template-columns:auto 1fr auto; align-items:center; gap:2cqw; min-height:7cqw}
 .atk + .atk{border-top:.3cqw solid rgba(255,255,255,.14); padding-top:2.2cqw}
 .cost{display:flex; gap:.6cqw}
-.an{font-weight:700; font-size:5.2cqw; line-height:1.1; min-width:0; overflow:hidden; text-overflow:ellipsis; white-space:nowrap}
+.an{font-weight:700; font-size:calc(5.2cqw * var(--fk,1)); line-height:1.1; min-width:0; overflow:hidden; white-space:nowrap}
 .ad{font-family:'Saira Condensed',sans-serif; font-weight:800; font-size:7cqw; line-height:1}
 .atk.empty{opacity:.4}
 .ft{display:flex; align-items:center; gap:2cqw; font-size:2.8cqw; margin-top:3cqw; opacity:.9}
-.ft .il{flex:1; min-width:0; opacity:.75; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; font-style:italic}
+.ft .il{flex:1; min-width:0; opacity:.75; white-space:nowrap; overflow:hidden; font-style:italic; font-size:calc(1em * var(--fk,1))}
 .ft .no{font-weight:600; letter-spacing:.02em; white-space:nowrap}
 .rsy{display:flex; gap:.5cqw; align-items:center}
 .rs{display:block; width:2.6cqw; height:2.6cqw}
@@ -393,3 +393,6 @@
 @media (prefers-reduced-motion:reduce){
   .d-gold::before,.c-spark i,.c-bands::after,.c-foilframe,.card::before,.orb,.L-cut.contour img{animation:none!important}
 }
+
+/* Sehr lange Texte: nach maximaler Verkleinerung auf zwei Zeilen umbrechen statt abschneiden */
+.fit.fit-2{white-space:normal; line-height:1; display:-webkit-box; -webkit-box-orient:vertical; -webkit-line-clamp:2; overflow:hidden; overflow-wrap:anywhere}

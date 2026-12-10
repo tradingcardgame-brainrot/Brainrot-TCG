@@ -186,7 +186,7 @@ async function tool(s, kind) {
 }
 
 /* ---------- Formular ---------- */
-const TYPES = Object.keys(T.TYPES);
+const typeKeys = () => Object.keys(T.TYPES);
 function fillForm() {
   const c = draft, d = T.design(c);
   $('#fTitle').textContent = `Nr. ${T.pad(c.id)} · ${T.DNAME[d]}`;
@@ -207,14 +207,14 @@ function fillTint() {
   $('#fTintA').disabled = !t.f;
 }
 function renderTypes() {
-  $('#fType').innerHTML = TYPES.map(t => `<button class="tb" type="button" role="radio" data-t="${t}" aria-checked="${draft.type === t}">${T.ti(t)}${T.TYPES[t].n}</button>`).join('');
+  $('#fType').innerHTML = typeKeys().map(t => `<button class="tb" type="button" role="radio" data-t="${t}" aria-checked="${draft.type === t}">${T.ti(t)}${T.TYPES[t].n}</button>`).join('');
 }
 function renderAtks() {
   $('#atkGrp').innerHTML = '<h3>Attacken</h3>' + draft.attacks.map((a, i) => `<div class="eatk" data-a="${i}">
-    <div class="row"><label class="fld"><span>Attacke ${i + 1}</span><input data-k="name" maxlength="20" value="${T.esc(a.name)}" autocomplete="off" placeholder="${i ? 'optional' : 'z. B. Glutstoß'}"></label>
+    <div class="row"><label class="fld"><span>Attacke ${i + 1}</span><input data-k="name" maxlength="32" value="${T.esc(a.name)}" autocomplete="off" placeholder="${i ? 'optional' : 'z. B. Glutstoß'}"></label>
     <label class="fld"><span>Schaden</span><input data-k="dmg" maxlength="5" value="${T.esc(a.dmg)}" autocomplete="off" placeholder="60"></label></div>
     <div class="costrow"><span>Kosten</span><span class="ecost">${a.cost.length ? a.cost.map(t => T.ti(t)).join('') : '–'}</span>
-      <span class="costadd">${TYPES.map(t => `<button type="button" data-add="${t}" title="${T.TYPES[t].n} hinzufügen" aria-label="${T.TYPES[t].n} hinzufügen">${T.ti(t)}</button>`).join('')}</span>
+      <span class="costadd">${typeKeys().map(t => `<button type="button" data-add="${t}" title="${T.TYPES[t].n} hinzufügen" aria-label="${T.TYPES[t].n} hinzufügen">${T.ti(t)}</button>`).join('')}</span>
       <button class="btn small" type="button" data-clr>↺</button></div></div>`).join('');
 }
 function renderSlots() {
@@ -325,9 +325,205 @@ document.addEventListener('keydown', e => {
 });
 addEventListener('beforeunload', e => { if (dirty) { e.preventDefault(); e.returnValue = ''; } });
 
+/* ---------- Dialoge ---------- */
+document.querySelectorAll('.dlg').forEach(d => {
+  d.addEventListener('click', e => {
+    if (e.target === d || e.target.closest('[data-close]')) {
+      if (d._dirty && d._dirty() && !confirm('Nicht gespeicherte Änderungen verwerfen?')) return;
+      d.close();
+    }
+  });
+  d.addEventListener('cancel', e => { if (d._dirty && d._dirty() && !confirm('Nicht gespeicherte Änderungen verwerfen?')) e.preventDefault(); });
+});
+$('#typesDlg').addEventListener('close', async () => { // Verworfene Änderungen zurücknehmen
+  if (!TY.dirty) return; TY.setDirty(false); await T.loadTypes(); renderTypes(); renderAtks(); renderStage();
+});
+$('#genDlg').addEventListener('close', () => { GEN.pend = {}; GEN.setDirty(false); });
+const canvasFit = (img, W, H, bg) => { // füllt W×H, mittig zugeschnitten
+  const c = document.createElement('canvas'); c.width = W; c.height = H; const g = c.getContext('2d');
+  if (bg) { g.fillStyle = bg; g.fillRect(0, 0, W, H); }
+  const iw = img.naturalWidth || img.width, ih = img.naturalHeight || img.height, k = Math.max(W / iw, H / ih);
+  g.imageSmoothingQuality = 'high';
+  g.drawImage(img, (W - iw * k) / 2, (H - ih * k) / 2, iw * k, ih * k); return c;
+};
+
+/* ---------- Kartentypen ---------- */
+const PALETTE = [
+  ['Glut', '#ff7a2e', '#8f1d12'], ['Rubin', '#ff4d6d', '#6e0b25'], ['Rosa', '#ff8ad8', '#7a1a5e'], ['Magenta', '#e04dff', '#4f0f6e'],
+  ['Violett', '#a07bff', '#2e1470'], ['Indigo', '#6f7dff', '#1a1f6e'], ['Blau', '#3aa0ff', '#0a2e6e'], ['Cyan', '#3fe0ff', '#06505e'],
+  ['Türkis', '#2fe0b5', '#064f40'], ['Grün', '#59cf6c', '#0f4a24'], ['Limette', '#c4f03a', '#3f5a06'], ['Gelb', '#ffd23f', '#8a5a00'],
+  ['Gold', '#f2c46b', '#6b4508'], ['Braun', '#c98a52', '#4a2a10'], ['Silber', '#d7deea', '#4a5468'], ['Grau', '#a3a3ad', '#2e2e36'],
+  ['Schwarz', '#6b6b78', '#0c0c12'], ['Weiß', '#ffffff', '#8c93a6']
+];
+const TY = {
+  defs: {}, sel: null, dirty: false, fresh: new Set(),
+  load() {
+    this.defs = {};
+    for (const [k, v] of Object.entries(T.TYPES)) if (v.own) this.defs[k] = { n: v.n, a: v.a, b: v.b, g: v.g };
+  },
+  usedKeys() { const u = {}; cards.forEach(c => { [c.type, ...(c.attacks || []).flatMap(a => a.cost || [])].forEach(k => { if (k) u[k] = (u[k] || 0) + 1; }); }); return u; },
+  cardCount(k) { return cards.filter(c => c.type === k || (c.attacks || []).some(a => (a.cost || []).includes(k))).length; },
+  setDirty(v) { this.dirty = v; $('#tyDirty').textContent = v ? '● Nicht gespeichert' : ''; },
+  slug(n) {
+    let k = n.toLowerCase().replace(/ä/g, 'ae').replace(/ö/g, 'oe').replace(/ü/g, 'ue').replace(/ß/g, 'ss').replace(/[^a-z0-9]+/g, '_').replace(/^_+|_+$/g, '').slice(0, 28) || 'typ';
+    let o = k, i = 2; while (T.BUILTIN.has(o) || this.defs[o]) o = `${k}_${i++}`; return o;
+  },
+  label: k => k.replace(/_/g, ' ').replace(/\b\p{L}/gu, m => m.toUpperCase()).slice(0, 18),
+  render() {
+    const used = this.usedKeys(), all = typeKeys();
+    const missing = Object.keys(used).filter(k => !T.TYPES[k] && !this.defs[k]);
+    const row = (k, d, own) => `<button class="tyi" type="button" data-k="${k}" aria-pressed="${k === this.sel}">${T.ti(k)}<span>${T.esc(d.n)}</span><small>${own ? (used[k] ? `${this.cardCount(k)} Karten` : 'eigener Typ') : 'fest'}</small></button>`;
+    $('#tyList').innerHTML = '<p class="tyh">Eigene Typen</p>' + (Object.keys(this.defs).map(k => row(k, this.defs[k], true)).join('') || '<p class="tyempty">Noch keine – unten „+ Neuer Typ“.</p>')
+      + (missing.length ? '<p class="tyh">In Karten benutzt, aber nicht angelegt</p>' + missing.map(k => `<button class="tyi miss" type="button" data-make="${T.esc(k)}"><span class="ti"></span><span>${T.esc(k)}</span><small>anlegen</small></button>`).join('') : '')
+      + '<p class="tyh">Feste Typen</p>' + all.filter(k => T.BUILTIN.has(k)).map(k => row(k, T.TYPES[k], false)).join('');
+    const d = this.defs[this.sel];
+    if (!d) { $('#tyEdit').innerHTML = '<p class="tyempty big">Links einen eigenen Typ auswählen oder einen neuen anlegen. Feste Typen kann man nicht ändern.</p>'; $('#tyPrev').innerHTML = ''; return; }
+    $('#tyEdit').innerHTML = `
+      <label class="fld"><span>Name</span><input id="tyName" maxlength="18" value="${T.esc(d.n)}" autocomplete="off"></label>
+      <p class="tykey">Kennung: <code>${this.sel}</code> · ${this.cardCount(this.sel)} Karten nutzen diesen Typ</p>
+      <div class="fld"><span>Symbol</span><div class="glyphs">${Object.entries(T.GLYPHS).map(([g, [n, p]]) => `<button type="button" data-g="${g}" title="${n}" aria-label="${n}" aria-pressed="${d.g === g}"><svg viewBox="0 0 24 24">${p}</svg></button>`).join('')}</div></div>
+      <div class="fld"><span>Kartenfarbe</span><div class="swatches">${PALETTE.map(([n, a, b]) => `<button type="button" data-pa="${a}" data-pb="${b}" title="${n}" aria-label="${n}" aria-pressed="${d.a === a && d.b === b}" style="--a:${a};--b:${b}"></button>`).join('')}</div></div>
+      <div class="two"><label class="fld"><span>Hauptfarbe</span><input type="color" id="tyA" value="${d.a}"></label><label class="fld"><span>Dunkelton</span><input type="color" id="tyB" value="${d.b}"></label></div>
+      <button class="btn small danger" id="tyDel" type="button">Typ löschen</button>`;
+    this.preview();
+  },
+  preview() {
+    const k = this.sel; if (!this.defs[k]) return;
+    T.addTypes(this.defs);
+    const mk = (id, rarity, extra = {}) => ({ id, rarity, variant: null, type: k, stage: 'basis', name: this.defs[k].n, hp: '120', attacks: [{ name: 'Attacke', cost: [k, k], dmg: '60' }], illustrator: '', flavor: '', img: {}, ...extra });
+    $('#tyPrev').innerHTML = `<div class="tpc">${T.render(mk(1, 'p1'))}<span>Standard</span></div><div class="tpc">${T.render(mk(91, 'p4'))}<span>EX</span></div>`;
+    $('#tyPrev').querySelectorAll('.card').forEach(c => T.tilt(c, { idle: true, strength: .5 }));
+  },
+  change(fn) { fn(this.defs[this.sel]); this.setDirty(true); },
+  open() { this.load(); this.fresh.clear(); this.setDirty(false); const own = Object.keys(this.defs); this.sel = own[0] || null; this.render(); $('#typesDlg').showModal(); },
+  async save() {
+    $('#tySave').disabled = true;
+    try {
+      const r = await fetch('/api/types', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ types: this.defs }) });
+      const j = await r.json(); if (!r.ok) throw new Error(j.error || 'Speichern fehlgeschlagen');
+      T.addTypes(j.types); this.load(); this.fresh.clear(); this.setDirty(false); this.render(); renderTypes(); renderAtks(); renderStage(); renderList();
+      toast('Kartentypen gespeichert');
+    } catch (e) { toast(/fetch|Load failed/.test(e.message) ? 'Server läuft nicht – Editor über „Karten-Editor.command“ starten' : e.message, true); }
+    finally { $('#tySave').disabled = false; }
+  }
+};
+$('#typesDlg')._dirty = () => TY.dirty;
+$('#typesBtn').addEventListener('click', () => TY.open());
+$('#tySave').addEventListener('click', () => TY.save());
+$('#tyNew').addEventListener('click', () => {
+  const p = PALETTE[Object.keys(TY.defs).length % PALETTE.length], k = TY.slug('Neuer Typ');
+  TY.defs[k] = { n: 'Neuer Typ', a: p[1], b: p[2], g: 'stern' }; TY.fresh.add(k); TY.sel = k; TY.setDirty(true); TY.render(); setTimeout(() => $('#tyName').select(), 30);
+});
+$('#tyList').addEventListener('click', e => {
+  const m = e.target.closest('[data-make]');
+  if (m) { const k = m.dataset.make; if (/^[a-z0-9_]{1,32}$/.test(k)) { TY.defs[k] = { n: TY.label(k), a: PALETTE[6][1], b: PALETTE[6][2], g: 'funke' }; TY.sel = k; TY.setDirty(true); TY.render(); } else toast('Diese Kennung ist ungültig (nur a–z, 0–9, _)', true); return; }
+  const b = e.target.closest('[data-k]'); if (!b) return;
+  if (!TY.defs[b.dataset.k]) { toast('Feste Typen kann man nicht ändern'); return; }
+  TY.sel = b.dataset.k; TY.render();
+});
+$('#tyEdit').addEventListener('input', e => {
+  if (e.target.id === 'tyName') {
+    TY.change(d => d.n = e.target.value || 'Typ');
+    const old = TY.sel, li = $(`#tyList [data-k="${old}"]`);
+    if (TY.fresh.has(old)) { // neue Typen: Kennung folgt dem Namen, bis gespeichert wird
+      const d = TY.defs[old]; delete TY.defs[old]; TY.fresh.delete(old);
+      const k = TY.slug(d.n); TY.defs[k] = d; TY.fresh.add(k); TY.sel = k;
+      if (li) li.dataset.k = k; const kc = $('#tyEdit .tykey code'); if (kc) kc.textContent = k;
+    }
+    if (li) li.querySelector('span:not(.ti)').textContent = d0();
+    TY.preview();
+  }
+  if (e.target.id === 'tyA') { TY.change(d => d.a = e.target.value); TY.preview(); }
+  if (e.target.id === 'tyB') { TY.change(d => d.b = e.target.value); TY.preview(); }
+});
+const d0 = () => TY.defs[TY.sel].n;
+$('#tyEdit').addEventListener('click', e => {
+  const g = e.target.closest('[data-g]'), sw = e.target.closest('[data-pa]');
+  if (g) { TY.change(d => d.g = g.dataset.g); TY.render(); }
+  else if (sw) { TY.change(d => { d.a = sw.dataset.pa; d.b = sw.dataset.pb; }); TY.render(); }
+  else if (e.target.id === 'tyDel') {
+    const n = TY.cardCount(TY.sel);
+    if (!confirm(n ? `${n} Karten nutzen diesen Typ. Sie werden dann wie „Normal“ angezeigt, bis du ihnen einen anderen Typ gibst. Löschen?` : 'Typ löschen?')) return;
+    delete TY.defs[TY.sel]; TY.sel = Object.keys(TY.defs)[0] || null; TY.setDirty(true); TY.render();
+  }
+});
+
+/* ---------- Pack-Cover, Kartenrückseite, App-Icon ---------- */
+const GEN = {
+  pack: {}, pend: {}, dirty: false,
+  SPEC: {
+    cover: { n: 'Pack-Cover', w: 1000, h: 1667, hint: '3:5 Hochformat · obere 13 % reißen beim Öffnen ab', reset: true },
+    back: { n: 'Kartenrückseite', w: 1260, h: 1760, hint: '63:88 wie eine Karte · gilt für alle Karten', reset: true },
+    icon: { n: 'App-Icon', w: 512, h: 512, hint: 'Quadratisch, mind. 512 × 512', reset: false }
+  },
+  setDirty(v) { this.dirty = v; $('#gnDirty').textContent = v ? '● Nicht gespeichert' : ''; },
+  src(k) {
+    if (this.pend[k] !== undefined) return k === 'icon' ? this.pend.icon && this.pend.icon.i512 : this.pend[k];
+    if (k === 'icon') return `icons/icon-512.png?v=${ver}`;
+    return this.pack[k] ? `${this.pack[k]}?v=${ver}` : null;
+  },
+  async open() {
+    try { const r = await fetch('data/pack.json', { cache: 'no-store' }); this.pack = r.ok ? await r.json() : {}; } catch { this.pack = {}; }
+    this.pend = {}; this.setDirty(false);
+    $('#gnName').value = this.pack.name || ''; $('#gnSub').value = this.pack.subtitle || '';
+    this.render(); $('#genDlg').showModal();
+  },
+  render() {
+    $('#gnRow').innerHTML = Object.entries(this.SPEC).map(([k, sp]) => {
+      const src = this.src(k);
+      const inner = src ? `<img src="${T.esc(src)}" alt="">` : `<span>Standard-Design</span>`;
+      return `<div class="gtile" data-k="${k}"><b>${sp.n}</b><small>${sp.hint}</small>
+        <div class="gprev g-${k}">${inner}${k === 'cover' ? '<i class="tearline"></i>' : ''}</div>
+        <div class="sacts"><button class="btn small" type="button" data-pick="${k}">${src && k !== 'icon' ? 'Ersetzen' : 'Datei wählen'}</button>${sp.reset && src ? `<button class="btn small" type="button" data-std="${k}">Standard</button>` : ''}</div></div>`;
+    }).join('');
+  },
+  async take(file, k) {
+    if (!file || !/^image\/(png|jpe?g|webp)$/.test(file.type)) { toast('Bitte PNG, JPG oder WebP verwenden', true); return; }
+    const url = URL.createObjectURL(file);
+    try {
+      const img = await loadImg(url), sp = this.SPEC[k];
+      if (k === 'icon') {
+        const mk = s => canvasFit(img, s, s, '#07061a').toDataURL('image/png');
+        this.pend.icon = { i512: mk(512), i192: mk(192), i180: mk(180) };
+      } else {
+        const c = canvasFit(img, sp.w, sp.h);
+        this.pend[k] = hasAlpha(c) ? c.toDataURL('image/png') : c.toDataURL('image/jpeg', .9);
+      }
+      if ((img.naturalWidth < sp.w * .6 || img.naturalHeight < sp.h * .6)) toast(`Hinweis: Bild ist klein (${img.naturalWidth} × ${img.naturalHeight}), kann unscharf wirken`);
+      this.setDirty(true); this.render();
+    } catch (e) { toast(e.message, true); } finally { URL.revokeObjectURL(url); }
+  },
+  async save() {
+    $('#gnSave').disabled = true;
+    const images = {}; ['cover', 'back', 'icon'].forEach(k => { images[k] = this.pend[k] === undefined ? 'keep' : this.pend[k]; });
+    try {
+      const r = await fetch('/api/gen', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ pack: { name: $('#gnName').value, subtitle: $('#gnSub').value }, images }) });
+      const j = await r.json(); if (!r.ok) throw new Error(j.error || 'Speichern fehlgeschlagen');
+      this.pack = j.pack; this.pend = {}; ver = Date.now(); this.setDirty(false); this.render();
+      toast(images.icon !== 'keep' ? 'Gespeichert · fürs neue Icon die App auf dem iPhone neu zum Home-Bildschirm hinzufügen' : 'Gespeichert');
+    } catch (e) { toast(/fetch|Load failed/.test(e.message) ? 'Server läuft nicht – Editor über „Karten-Editor.command“ starten' : e.message, true); }
+    finally { $('#gnSave').disabled = false; }
+  }
+};
+$('#genDlg')._dirty = () => GEN.dirty;
+$('#genBtn').addEventListener('click', () => GEN.open());
+$('#gnSave').addEventListener('click', () => GEN.save());
+['#gnName', '#gnSub'].forEach(id => $(id).addEventListener('input', () => GEN.setDirty(true)));
+let genKey = 'cover';
+$('#gnRow').addEventListener('click', e => {
+  const p = e.target.closest('[data-pick]'), s = e.target.closest('[data-std]');
+  if (p) { genKey = p.dataset.pick; $('#genPick').click(); }
+  if (s) { GEN.pend[s.dataset.std] = null; GEN.setDirty(true); GEN.render(); }
+});
+$('#genPick').addEventListener('change', e => { GEN.take(e.target.files[0], genKey); e.target.value = ''; });
+$('#gnRow').addEventListener('dragover', e => { const t = e.target.closest('.gtile'); if (!t) return; e.preventDefault(); t.classList.add('over'); });
+$('#gnRow').addEventListener('dragleave', e => { const t = e.target.closest('.gtile'); if (t) t.classList.remove('over'); });
+$('#gnRow').addEventListener('drop', e => { const t = e.target.closest('.gtile'); if (!t) return; e.preventDefault(); e.stopPropagation(); t.classList.remove('over'); GEN.take(e.dataTransfer.files[0], t.dataset.k); });
+
 /* ---------- Start ---------- */
 (async () => {
   T.textures();
+  await T.loadTypes(); TY.load();
   try { const r = await fetch('data/cards.json', { cache: 'no-store' }); cards = (await r.json()).cards; }
   catch { toast('data/cards.json konnte nicht gelesen werden', true); return; }
   if (location.protocol === 'file:') toast('Bitte über „Karten-Editor.command“ starten, sonst kann nicht gespeichert werden', true);
