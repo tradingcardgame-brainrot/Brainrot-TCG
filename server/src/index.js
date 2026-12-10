@@ -1096,7 +1096,7 @@ route('GET', '/api/beta/summary', async ({ db, u }) => {
 });
 
 /* ---------- Ab hier: Version 1.22 (erst nur Admin) – Grading ---------- */
-const GRADE_MS = 10 * 60 * 1000; // 10 Minuten beim Grading
+const GRADE_MS = 3 * 60 * 1000; // 3 Minuten beim Grading
 /* Preis je Seltenheit (Freakcoins): ◆ 10.000 … Gold 100.000 */
 const GRADE_PRICE = { p1: 10000, p2: 12500, p3: 15000, p4: 20000, s1: 25000, x1: 30000, s2: 35000, s3: 50000, x2: 60000, s4: 75000, s5: 100000, x3: 150000 };
 /* Wahrscheinlichkeit je Note in Promille (Summe 1000). 11 = „All White Label“ (perfekte 10, sehr selten) */

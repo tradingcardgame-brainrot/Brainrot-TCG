@@ -113,9 +113,9 @@
   function renderGr() {
     const el = $('#grView'); if (!el || el.hidden) return;
     const pend = LIST.filter(g => g.status === 'grading'), done = LIST.filter(g => g.status !== 'grading');
-    el.innerHTML = `<div class="gr-head"><h2>Gradings</h2><p>Karte im Album antippen → „Graden“. Nach ${PR ? PR.minutes : 10} Minuten kommt sie mit Note in einer Hülle zurück.</p></div>
+    el.innerHTML = `<div class="gr-head"><h2>Gradings</h2><p>Karte im Album antippen → „Graden“. Nach ${PR ? PR.minutes : 3} Minuten kommt sie mit Note in einer Hülle zurück.</p></div>
       ${pend.length ? '<div class="sec-h"><h3>Im Grading</h3></div>' + pend.map(g => `<div class="gr-pend"><span class="gr-pc">${G.draw(B.cardOf(g.card), 'mini')}</span>
-        <div><b>${esc(G.cname(B.cardOf(g.card)))}</b><small>wird gerade geprüft …</small><span class="gr-bar"><i style="width:${Math.max(2, 100 - (g.ready - now()) / ((PR ? PR.minutes : 10) * 600))}%"></i></span></div>
+        <div><b>${esc(G.cname(B.cardOf(g.card)))}</b><small>wird gerade geprüft …</small><span class="gr-bar"><i style="width:${Math.max(2, 100 - (g.ready - now()) / ((PR ? PR.minutes : 3) * 600))}%"></i></span></div>
         <span class="gr-left" data-left="${g.id}">${left(g.ready - now())}</span></div>`).join('') : ''}
       <div class="sec-h"><h3>Sammlung</h3><span>${done.length}</span></div>
       ${done.length ? `<div class="gr-grid">${done.map(g => `<button class="gr-item" type="button" data-slab="${g.id}">${slab(g, 'mini')}${g.status === 'listed' ? '<span class="gr-tag">auf dem Markt</span>' : !g.seen ? '<span class="gr-tag new">NEU</span>' : ''}</button>`).join('')}</div>`

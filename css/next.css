@@ -372,3 +372,23 @@ textarea.inp{min-height:84px;padding:12px;resize:vertical;font:inherit}
 .mk-card:has(.slab){aspect-ratio:auto;box-shadow:none}
 .mk-gr{color:#ffd66b}
 #grConfirm,#grReveal{z-index:80}
+
+/* Gradings-Ansicht: ausgeblendete Teile wirklich ausblenden */
+#v-album [hidden],#albSeg .cnt[hidden]{display:none!important}
+/* Karten-Effekte einzeln ausschalten (Einstellungen, nur für ausgewählte Spieler) – <html class="x-…"> */
+.x-glow .card::before{display:none!important}
+.x-glowanim .card::before{animation:none!important}
+.x-sweep .c-bands::after{display:none!important}
+.x-bands .c-bands{display:none!important}
+.x-glitter .c-glitter{display:none!important}
+.x-frame .c-foilframe{display:none!important}
+.x-frameanim .c-foilframe{animation:none!important}
+.x-spark .c-spark{display:none!important}
+.x-orb .orb{display:none!important}
+.x-glare .c-glare{display:none!important}
+.x-relief .rel-m{-webkit-mask-image:none!important;mask-image:none!important}
+.x-cutfx .L-cut img{filter:none!important;animation:none!important}
+.x-blur .bot{-webkit-backdrop-filter:none!important;backdrop-filter:none!important}
+.x-field .field::after{display:none!important}
+.x-sheetblur .scrim{-webkit-backdrop-filter:none!important;backdrop-filter:none!important;background:rgba(3,3,12,.88)!important}
+.fxrows label.row small{display:block}
