@@ -45,7 +45,7 @@
 </head>
 <body>
 <h1>Effekt-Test</h1>
-<p><a href="index.html" style="color:#ffd66b">← Zurück zum Spiel</a></p><p>Karte wählen. Flackert sie? Dann einen Schalter nach dem anderen antippen, bis das Flackern weg ist. Danach „Ergebnis kopieren“ und an Freakmaster schicken (z. B. im Spiel-Chat).</p>
+<p><a href="index.html" style="color:#ffd66b">← Zurück zum Spiel</a></p><p>Karte wählen. Flackert sie? Dann einen Schalter nach dem anderen antippen, bis das Flackern weg ist. Danach „Ergebnis kopieren“ und an Freakmaster schicken.</p>
 <div class="pick" id="pick"></div>
 <div class="stage" id="stage"></div>
 <div class="acts"><button type="button" id="still">Bewegung: an</button><button type="button" id="copy">Ergebnis kopieren</button></div>
@@ -63,6 +63,7 @@
     ['spark', 'Funkel-Sterne aus', ''], ['orb', 'Aufsteigende Lichtpunkte aus', ''], ['glare', 'Glanzlicht aus', ''],
     ['relief', 'Gold-Relief-Maske aus', 'nur Gold-Karten'], ['reliefglow', 'Relief-Kanten aus', 'nur Gold-Karten'],
     ['cutfx', 'Leuchten um die Figur aus', ''], ['blur', 'Unschärfe hinter dem Text aus', 'EX-Karten'],
+    ['perf', 'Sparmodus wie im Spiel an', 'nur sichtbare Karten bewegen (im Spiel seit 10.12. aus)'],
     ['blend', 'Alle Überblend-Effekte normal', 'sieht anders aus – nur zum Eingrenzen'], ['shadow', 'Schatten unter der Karte aus', '']
   ];
   T.textures(); await T.loadTypes();
@@ -88,7 +89,7 @@
     const b = e.target.closest('[data-d]'); if (!b) return; cur = b.dataset.d; idx = 0;
     document.querySelectorAll('#pick [data-d]').forEach(x => x.setAttribute('aria-pressed', x === b)); show();
   });
-  $('#tg').addEventListener('change', e => { document.body.classList.toggle('x-' + e.target.dataset.k, e.target.checked); report(); });
+  $('#tg').addEventListener('change', e => { const k = e.target.dataset.k; if (k === 'perf') { document.documentElement.classList.toggle('perf', e.target.checked); show(); } else document.body.classList.toggle('x-' + k, e.target.checked); report(); });
   $('#still').addEventListener('click', () => { still = !still; $('#still').textContent = 'Bewegung: ' + (still ? 'aus' : 'an'); show(); });
   $('#copy').addEventListener('click', async () => { try { await navigator.clipboard.writeText($('#out').textContent); $('#copy').textContent = 'Kopiert ✓'; } catch { $('#copy').textContent = 'Bitte Text unten markieren'; } });
   show();

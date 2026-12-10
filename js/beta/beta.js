@@ -48,7 +48,7 @@
     return sh;
   }
   /* 1.21: Sparmodus für Karten-Effekte (siehe css/next.css und js/card.js) */
-  document.documentElement.classList.add('perf');
+  // document.documentElement.classList.add('perf'); // 10.12.2026: aus – Spiel rendert Karten exakt wie die (flackerfreie) Effekt-Testseite
   const opEl = document.getElementById('op');
   if (opEl) {
     let tOp = 0;
@@ -257,9 +257,9 @@
   $('#bInstall').addEventListener('click', () => { $('#settings').hidden = true; installSheet(true); });
   $('#bAvatar').addEventListener('click', () => { $('#settings').hidden = true; avatarSheet(); });
 
-  // Für alle: Effekt-Test (zum Eingrenzen von flackernden Karten-Effekten)
-  const resetBtn = $('#resetOpen');
-  if (resetBtn && !$('#fxTestRow')) resetBtn.insertAdjacentHTML('beforebegin', `<a class="row btnrow" id="fxTestRow" href="fxtest.html">Karten flackern? Effekt-Test öffnen<small>Effekte einzeln ausschalten und das Ergebnis an den Admin schicken</small></a>`);
+  // Effekt-Test nur für den Admin (im Admin-Bereich der Einstellungen)
+  const admRows = $('#adminRows');
+  if (admRows && !$('#fxTestRow')) admRows.insertAdjacentHTML('beforeend', `<a class="row btnrow" id="fxTestRow" href="fxtest.html">Effekt-Test öffnen<small>Karten-Effekte einzeln ausschalten, um Flackern einzugrenzen</small></a>`);
 
   /* Module der Version 1.20 nacheinander laden */
   const base = SELF.replace(/beta\.js(\?.*)?$/, ''), v = (SELF.split('?')[1] || '');
