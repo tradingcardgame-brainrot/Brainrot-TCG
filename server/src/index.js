@@ -1358,7 +1358,11 @@ route('POST', '/api/casino/poker/play', async ({ db, u, body }) => {
     else fail(400, 'Ungültige Karte');
   }
   for (const [id, k] of cnt) { const h = await one(db, 'SELECT n FROM col WHERE uid = ? AND card = ?', u.id, id); if (!h || h.n < k) fail(409, 'Diese Karte hast du nicht (oft genug)'); }
-  const b1 = JSON.parse(g.b1), b2 = JSON.parse(g.b2), my = mine[0].v + mine[1].v, bot = b1.v + b2.v;
+  const b1 = JSON.parse(g.b1), my = mine[0].v + mine[1].v; let b2 = JSON.parse(g.b2), bot = b1.v + b2.v;
+  /* Überraschung (Test Admin, Schlüssel 'upset'): Der Bot gewinnt manchmal trotzdem – Einfach 10 %, Mittel 14 %, Schwer 18 %, Pro 22 % der sonst gewonnenen Spiele */
+  if (on(u, 'upset') && my > bot && Math.random() < [0, .10, .14, .18, .22][g.lvl]) {
+    for (let i = 0; i < 40; i++) { const L = POKER[Math.min(4, g.lvl + 1 + (i >> 3))], c = botCard(L, u); if (b1.v + c.v > my) { b2 = c; bot = b1.v + c.v; break; } }
+  }
   const result = my > bot ? 'win' : my < bot ? 'lose' : 'draw', reward = result === 'win' ? POKER[g.lvl].reward : 0;
   // verloren: eine der beiden Karten wird sofort zufällig abgezogen (im selben Datenbank-Schritt – nicht umgehbar durch Schließen)
   const lost = result === 'lose' ? mine[Math.random() < .5 ? 0 : 1] : null;
