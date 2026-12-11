@@ -78,7 +78,7 @@
     for (let i = 0; i < n; i++) h += `<i style="left:${(14 + rnd() * 72).toFixed(1)}%;top:${(6 + rnd() * 80).toFixed(1)}%;--d:${(-rnd() * 2.4).toFixed(2)}s;--s:${(.6 + rnd() * .9).toFixed(2)}"></i>`;
     return h;
   }
-  function mount(root) { root.querySelectorAll('.tro').forEach(el => { if (!el._t) T.tilt(el, { idle: true, strength: .9 }); }); }
+  function mount(root) { root.querySelectorAll('.tro').forEach(el => { if (!el._t) T.tilt(el, { idle: !window.TILT_SLEEP, strength: .9 }); }); } // ab 1.23 (Test): in der Liste nur beim Antippen bewegen
 
   /* Groß ansehen */
   function open(t) {

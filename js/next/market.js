@@ -175,7 +175,7 @@
     const sh = B.sheet('mkSellSheet');
     sh.hidden = false;
     if (preset) { sellForm(preset); return; }
-    const own = G.allCards.filter(c => G.S.col[c.id] > 0);
+    const own = G.allCards.filter(c => G.S.col[c.id] > 0 && !(c.id >= 301 && c.id <= 320)); // Kronen-Karten sind nicht handelbar
     const list = (sellF === 'dupe' ? own.filter(c => G.S.col[c.id] > 1) : own).sort((a, b) => b.id - a.id);
     sh.body.innerHTML = `<h3>Karte verkaufen</h3>
       <div class="seg sm"><button type="button" data-sf="dupe" aria-selected="${sellF === 'dupe'}">Doppelte</button><button type="button" data-sf="all" aria-selected="${sellF === 'all'}">Alle</button></div>

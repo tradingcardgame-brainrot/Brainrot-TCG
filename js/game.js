@@ -3,8 +3,8 @@
 const $ = s => document.querySelector(s);
 const T = window.TCG;
 /* Pack-Timer, Zieh-Chancen und Sammlung liegen jetzt auf dem Server (server/src/index.js). Hier nur Anzeige. */
-const TIER = { p1: 0, p2: 0, p3: 1, p4: 1, s1: 2, s2: 2, s3: 2, x1: 2, s4: 3, x2: 3, s5: 4, x3: 4, x4: 4 };
-const GLOW = { p3: '#69bcff', p4: '#c6ccff', s1: '#ffd66b', s2: '#ffd66b', s3: '#ffd66b', s4: '#ffcf5a', s5: '#ffc93d', x1: 'rb', x2: 'rb', x3: 'rb', x4: 'rb' };
+const TIER = { p1: 0, p2: 0, p3: 1, p4: 1, s1: 2, s2: 2, s3: 2, x1: 2, s4: 3, x2: 3, s5: 4, x3: 4, x4: 4, k1: 4, k2: 4 };
+const GLOW = { p3: '#69bcff', p4: '#c6ccff', s1: '#ffd66b', s2: '#ffd66b', s3: '#ffd66b', s4: '#ffcf5a', s5: '#ffc93d', x1: 'rb', x2: 'rb', x3: 'rb', x4: 'rb', k1: 'rb', k2: 'rb' };
 
 /* ---------- Spielstand vom Server ---------- */
 const ls = {
@@ -579,7 +579,7 @@ window.G = {
 (async () => {
   T.textures(); clipPaths();
   await T.loadTypes();
-  try { const d = await (await fetch('data/cards.json', { cache: 'no-store' })).json(); cards = d.cards.filter(c => c.rarity !== 'x4'); PROMOS = d.cards.filter(c => c.rarity === 'x4'); T.SET.total = d.total || cards.length; }
+  try { const d = await (await fetch('data/cards.json', { cache: 'no-store' })).json(); const extra = c => c.rarity === 'x4' || c.rarity[0] === 'k'; cards = d.cards.filter(c => !extra(c)); PROMOS = d.cards.filter(extra); T.SET.total = d.total || cards.length; }
   catch { toast('Kartendaten konnten nicht geladen werden'); return; }
   try { const r = await fetch('data/pack.json', { cache: 'no-store' }); if (r.ok) PACK = { ...PACK, ...(await r.json()) }; } catch { /* Standard-Pack */ }
   byRar = {}; byId = new Map(); cards.forEach(c => { (byRar[c.rarity] ||= []).push(c); byId.set(c.id, c); });

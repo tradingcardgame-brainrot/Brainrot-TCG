@@ -616,3 +616,34 @@ body{background:#000}
 .gm-pz.sm .fc{width:34px;height:34px}
 .gm-pz.sm .gm-pk{transform:scale(.8)}
 .gm-pz.sm.promo b{font-size:13px}
+.crown-h h3{background:linear-gradient(90deg,#ffd76a,#fff,#c58bff,#5fd2ff,#ffd76a);-webkit-background-clip:text;background-clip:text;color:transparent}
+.crown-h-miss{background:linear-gradient(160deg,rgba(255,215,106,.14),rgba(140,80,255,.1))!important}
+
+/* ---------- Spielhintergründe Galaxy / Diamant (1.23 Test) ---------- */
+.bg-galaxy .sky{background:#04010b;overflow:hidden}
+.bg-galaxy .sky::before{content:'';position:absolute;inset:-520px;background:var(--galaxy) 0 0/520px 520px;opacity:.7;will-change:transform;animation:bgDrift 90s linear infinite}
+.bg-galaxy .sky::after{display:block!important;content:'';position:absolute;inset:-800px;background:var(--galaxy) 0 0/800px 800px;opacity:.45;mix-blend-mode:screen;will-change:transform;animation:bgDrift2 140s linear infinite}
+@keyframes bgDrift{to{transform:translate(520px,520px)}}
+@keyframes bgDrift2{to{transform:translate(-800px,800px)}}
+.bg-diamond .sky{background:linear-gradient(160deg,#1b1f28,#07080c 55%,#15181f);overflow:hidden}
+.bg-diamond .sky::before{content:'';position:absolute;inset:0;opacity:.13;
+  background:radial-gradient(circle at 35% 30%,#fff 0 7%,transparent 13%) 0 0/26px 26px,radial-gradient(circle,rgba(255,255,255,.9) 0 22%,rgba(180,200,235,.8) 38%,rgba(70,80,105,.8) 46%,transparent 52%) 0 0/26px 26px,radial-gradient(circle,rgba(255,255,255,.85) 0 22%,rgba(190,205,240,.75) 38%,rgba(70,80,105,.8) 46%,transparent 52%) 13px 13px/26px 26px}
+.bg-diamond .sky::after{display:block!important;content:'';position:absolute;inset:-256px;background:var(--glitter) 0 0/256px 256px;mix-blend-mode:screen;opacity:.28;will-change:transform;animation:bgDrift3 60s linear infinite}
+@keyframes bgDrift3{to{transform:translate(256px,256px)}}
+@media (prefers-reduced-motion:reduce){.bg-galaxy .sky::before,.bg-galaxy .sky::after,.bg-diamond .sky::after{animation:none}}
+.bgset{margin-top:18px}
+.bg-opts{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
+.bg-o{display:flex;flex-direction:column;align-items:center;gap:4px;padding:8px 6px 10px;border:0;border-radius:16px;background:rgba(255,255,255,.05);box-shadow:inset 0 0 0 1px var(--line);color:var(--ink);cursor:pointer;text-align:center}
+.bg-o i{display:block;width:100%;aspect-ratio:1.4;border-radius:10px;background:#000;box-shadow:inset 0 0 0 1px rgba(255,255,255,.12)}
+.bg-o-galaxy i{background:var(--galaxy) center/160px}
+.bg-o-diamond i{background:radial-gradient(circle,rgba(255,255,255,.9) 0 22%,rgba(180,200,235,.8) 38%,rgba(70,80,105,.8) 46%,transparent 52%) 0 0/14px 14px,linear-gradient(160deg,#2a2f3a,#0a0b10)}
+.bg-o b{font:800 15px/1 'Saira Condensed',sans-serif}
+.bg-o small{font-size:11px;color:var(--mut);line-height:1.2}
+.bg-o[aria-pressed="true"]{box-shadow:inset 0 0 0 2px #fff}
+.bg-o:disabled{opacity:.55;cursor:default}
+
+/* ---------- Leistung Profil-Trophäen (1.23 Test): Farbwechsel per Filter nur noch in Stufen statt jedes Bild neu ---------- */
+.mat-rainbow .tro-body{animation-timing-function:steps(36)}
+.mat-freak .tro-body{animation-timing-function:steps(24)}
+.mat-freak .tro-l,.tro-tier.mat-freak{animation-timing-function:steps(24)!important}
+.tro-stars i{filter:none;will-change:transform,opacity}

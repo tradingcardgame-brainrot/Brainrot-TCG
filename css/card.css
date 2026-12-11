@@ -455,3 +455,71 @@
   filter:blur(4.5cqw); animation:gpulse 3.4s ease-in-out infinite}
 .d-rosegold .orb{--h:350 !important}
 .mini.d-rosegold::before{opacity:.35}
+
+/* ============ Kronen-Set (k1 Galaxy, k2 Diamant, ab 1.23): goldene Schrift, Gold-Gitter, Krone ============ */
+.rs-k{width:4cqw; height:3.2cqw; clip-path:polygon(0 100%,0 22%,24% 52%,50% 0,76% 52%,100% 22%,100% 100%); background:linear-gradient(160deg,#fff6cf,#e0b347 45%,#8a5a0c)}
+.crownb{position:absolute; left:50%; top:-1.2cqw; z-index:6; width:13cqw; height:8cqw; translate:-50% 0; pointer-events:none;
+  background:linear-gradient(170deg,#fff8d6,#f1c75a 35%,#b07c14 65%,#ffe9a3);
+  clip-path:polygon(0 100%,4% 30%,22% 60%,35% 12%,50% 48%,65% 12%,78% 60%,96% 30%,100% 100%);
+  filter:drop-shadow(0 .4cqw .5cqw rgba(0,0,0,.6))}
+.d-galaxy,.d-diamond{--bw:0cqw; --scrim:transparent}
+.d-galaxy .top::before,.d-galaxy .bot::before,.d-diamond .top::before,.d-diamond .bot::before{display:none}
+.d-galaxy .c-ui,.d-diamond .c-ui{inset:0; padding:8cqw 7.4cqw 6.8cqw}
+.d-galaxy .c-art,.d-diamond .c-art{position:absolute; inset:21cqw 7cqw 46cqw; border-radius:1.6cqw; overflow:hidden; z-index:3;
+  box-shadow:0 0 0 .5cqw #2a1600, 0 0 0 1.2cqw #e8bf55, 0 0 0 1.6cqw #7a4f08, 0 0 3cqw rgba(255,200,90,.45)}
+/* goldene, erhabene Schrift */
+.d-galaxy .nm,.d-galaxy .hp,.d-galaxy .ad,.d-galaxy .an,.d-galaxy .sub,.d-galaxy .no,.d-galaxy .il,
+.d-diamond .nm,.d-diamond .hp,.d-diamond .ad,.d-diamond .an,.d-diamond .sub,.d-diamond .no,.d-diamond .il{
+  background:linear-gradient(180deg,#fffbe8 0%,#ffd76a 38%,#c88a1a 62%,#ffe8a8 100%); -webkit-background-clip:text; background-clip:text; color:transparent;
+  filter:drop-shadow(0 .22cqw 0 rgba(60,30,0,.9)) drop-shadow(0 0 1.2cqw rgba(255,190,80,.35)); text-shadow:none}
+.d-galaxy .hp small,.d-diamond .hp small{color:#ffd76a}
+.d-galaxy .ti,.d-diamond .ti{background:linear-gradient(160deg,#fff6cf,#d8a63c 50%,#6e4a0a); box-shadow:0 .25cqw .4cqw rgba(0,0,0,.5), inset 0 .25cqw .2cqw rgba(255,255,255,.7)}
+.d-galaxy .ti svg,.d-diamond .ti svg{fill:#2a1600}
+.d-galaxy .bot,.d-diamond .bot{margin-top:auto; padding:2.6cqw 3.2cqw 2.2cqw; border-radius:1.6cqw; background:rgba(8,2,20,.55);
+  box-shadow:inset 0 0 0 .35cqw rgba(232,191,85,.85), inset 0 0 0 .7cqw rgba(60,30,0,.8)}
+.d-diamond .bot{background:rgba(20,24,34,.6)}
+.d-galaxy .atk + .atk,.d-diamond .atk + .atk{border-top-color:rgba(232,191,85,.35)}
+.d-galaxy .exb,.d-diamond .exb{display:none}
+.d-galaxy .ft,.d-diamond .ft{margin-top:2cqw}
+/* Gold-Gitter + Rahmen vor dem Hintergrund */
+.c-lat{position:absolute; inset:0; z-index:1; pointer-events:none; border-radius:inherit;
+  background:
+    repeating-linear-gradient(45deg, transparent 0 5.2cqw, rgba(255,214,110,.75) 5.2cqw 5.55cqw, transparent 5.55cqw 5.9cqw),
+    repeating-linear-gradient(-45deg, transparent 0 5.2cqw, rgba(255,214,110,.75) 5.2cqw 5.55cqw, transparent 5.55cqw 5.9cqw);
+  -webkit-mask:radial-gradient(130% 95% at 50% 50%, rgba(0,0,0,.35) 20%, #000 65%); mask:radial-gradient(130% 95% at 50% 50%, rgba(0,0,0,.35) 20%, #000 65%);
+  filter:drop-shadow(0 0 .3cqw rgba(0,0,0,.8))}
+.c-lat::after{content:''; position:absolute; inset:2.2cqw; border-radius:3.6cqw;
+  box-shadow:inset 0 0 0 .45cqw #f1c75a, inset 0 0 0 .9cqw #5a3a06, inset 0 0 0 1.25cqw #ffe39a, 0 0 2cqw rgba(255,200,90,.35)}
+/* Galaxy: laufender Nebel (nur verschoben/gedreht – schont den Akku) */
+.d-galaxy .c-base{background:#05010d; overflow:hidden}
+.c-gal{position:absolute; inset:0; overflow:hidden; border-radius:inherit; z-index:0}
+.c-gal i,.c-gal b{position:absolute; inset:-60%; background:var(--galaxy) 0 0/60cqw 60cqw; will-change:transform}
+.c-gal i{animation:galSpin 60s linear infinite}
+.c-gal b{opacity:.55; mix-blend-mode:screen; background-size:95cqw 95cqw; animation:galSpin 90s linear infinite reverse}
+@keyframes galSpin{to{transform:rotate(360deg)}}
+.d-galaxy .c-foilframe{display:block; z-index:1; background:linear-gradient(115deg,#ff00c8,#6a00ff,#00e0ff,#ff3d7f,#b300ff,#00e0ff); background-size:300% 300%;
+  background-position:var(--mx) var(--my); mix-blend-mode:color-dodge; opacity:calc(.12 + var(--hyp) * .35)}
+.d-galaxy .c-glitter{display:block; mix-blend-mode:color-dodge; background:var(--glitter) 0 0/22cqw 22cqw; background-position:calc(var(--px) * 6cqw) calc(var(--py) * 6cqw);
+  opacity:calc((.25 + var(--hyp) * .5) * var(--gl))}
+.d-galaxy .c-bands{display:block; mix-blend-mode:overlay; background:linear-gradient(115deg, transparent 0 calc(var(--mx) - 20%), rgba(255,220,255,.6) var(--mx), transparent calc(var(--mx) + 20%))}
+.d-galaxy .c-spark i{mix-blend-mode:screen; background:radial-gradient(circle,#fff 0 8%,hsla(var(--h),100%,80%,.85) 14%,transparent 44%)}
+.d-galaxy::before{content:''; position:absolute; inset:-5%; z-index:-1; border-radius:9cqw; background:conic-gradient(from var(--ang,0deg),#ff00c8,#6a00ff,#00e0ff,#ff3d7f,#ff00c8); filter:blur(5cqw); opacity:.75; animation:aura 6s linear infinite}
+.d-galaxy .c-glare{mix-blend-mode:soft-light; opacity:calc(.3 + var(--g) * .5); background:radial-gradient(circle at var(--mx) var(--my), #fff, rgba(255,255,255,.2) 25%, rgba(0,0,0,.4) 80%)}
+/* Diamant: Karte mit Diamanten besetzt (Pavé) */
+.d-diamond .c-base{background:linear-gradient(150deg,#2b303b,#11141b 45%,#363c49 70%,#0d0f14)}
+.c-pave{position:absolute; inset:0; z-index:0; border-radius:inherit; opacity:.62;
+  background:
+    radial-gradient(circle at 35% 30%, rgba(255,255,255,1) 0 8%, transparent 14%) 0 0/3.4cqw 3.4cqw,
+    radial-gradient(circle, rgba(255,255,255,.95) 0 22%, rgba(190,205,230,.9) 38%, rgba(90,100,125,.9) 46%, rgba(40,44,56,.9) 50%, transparent 52%) 0 0/3.4cqw 3.4cqw,
+    radial-gradient(circle, rgba(255,255,255,.9) 0 22%, rgba(200,215,240,.85) 38%, rgba(80,90,115,.9) 46%, rgba(40,44,56,.9) 50%, transparent 52%) 1.7cqw 1.7cqw/3.4cqw 3.4cqw}
+.d-diamond .c-foilframe{display:block; z-index:1; background:var(--holo); background-size:300% 300%; background-position:var(--mx) var(--my); mix-blend-mode:color-dodge; opacity:calc(.08 + var(--hyp) * .3)}
+.d-diamond .top,.d-galaxy .top{position:relative; margin:-1.4cqw -2cqw 0; padding:1.4cqw 2cqw; border-radius:1.6cqw; background:rgba(6,4,14,.62); box-shadow:inset 0 0 0 .3cqw rgba(232,191,85,.7)}
+.d-diamond .c-glitter{display:block; mix-blend-mode:color-dodge; background:var(--glitter) 0 0/16cqw 16cqw, var(--glitter) 0 0/36cqw 36cqw; z-index:2;
+  background-position:calc(var(--px) * 9cqw) calc(var(--py) * 9cqw), calc(var(--px) * -5cqw) calc(var(--py) * -5cqw); opacity:calc((.32 + var(--hyp) * .5) * var(--gl))}
+.d-diamond .c-artfoil{display:block; z-index:3; background:var(--holo); background-size:300% 300%; background-position:var(--mx) var(--my); mix-blend-mode:color-dodge; opacity:calc(.08 + var(--hyp) * .3)}
+.d-diamond .L-art img,.d-diamond .L-bg img{transition:opacity .3s}
+.d-diamond .c-spark i{mix-blend-mode:screen; --s:4 !important; background:radial-gradient(circle,#fff 0 9%,rgba(200,230,255,.9) 15%,transparent 44%)}
+.d-diamond::before{content:''; position:absolute; inset:-4%; z-index:-1; border-radius:9cqw; background:radial-gradient(closest-side,rgba(220,235,255,.85),rgba(150,190,255,.3) 62%,transparent); filter:blur(4.5cqw); animation:gpulse 3s ease-in-out infinite}
+.d-diamond .c-glare{mix-blend-mode:overlay; opacity:calc(.4 + var(--g) * .6); background:radial-gradient(circle at var(--mx) var(--my), #fff, rgba(255,255,255,.25) 22%, rgba(0,0,0,.35) 80%)}
+/* kleine Karten: keine Dauer-Animation */
+.mini .c-gal i,.mini .c-gal b{animation:none}

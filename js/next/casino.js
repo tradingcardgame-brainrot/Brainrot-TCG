@@ -235,15 +235,20 @@
     }
   }
 
-  /* ---------- Promo 1 im Album (eigene Reihe unter dem Set) ---------- */
+  /* ---------- Promo 1 und Kronen-Set im Album (eigene Reihen unter dem Set) ---------- */
+  const extraRow = (title, cls, list, lab, sym) => {
+    const got = list.filter(c => G.S.col[c.id] > 0).length;
+    return `<div class="sec-h ${cls}"><h3>${title}</h3><span>${got} / ${list.length}</span></div><div class="alb-grid">${list.map(c => G.S.col[c.id] > 0
+      ? `<button class="slotc" type="button" data-id="${c.id}">${G.draw(c, 'mini')}${G.S.col[c.id] > 1 ? `<span class="cnt">×${G.S.col[c.id]}</span>` : ''}</button>`
+      : `<div class="slotc"><div class="miss promo-miss ${cls}-miss"><span class="q">?</span><span class="mn">${lab(c)}</span><span class="mr">${sym}</span></div></div>`).join('')}</div>`;
+  };
   window.ALB_AFTER = () => {
     if (!isAdmin()) return;
     const grid = $('#albGrid'); if (!grid || !G.promos || !G.promos.length) return;
     let box = $('#albPromo'); if (!box) { grid.insertAdjacentHTML('afterend', '<div id="albPromo"></div>'); box = $('#albPromo'); box.addEventListener('click', e => { const b = e.target.closest('[data-id]'); if (b) G.openViewer(+b.dataset.id); }); }
-    box.hidden = !$('#albGrid') || $('#albGrid').hidden;
-    const got = G.promos.filter(c => G.S.col[c.id] > 0).length;
-    box.innerHTML = `<div class="sec-h promo-h"><h3>Promo 1</h3><span>${got} / ${G.promos.length}</span></div><div class="alb-grid">${G.promos.map(c => G.S.col[c.id] > 0
-      ? `<button class="slotc" type="button" data-id="${c.id}">${G.draw(c, 'mini')}${G.S.col[c.id] > 1 ? `<span class="cnt">×${G.S.col[c.id]}</span>` : ''}</button>`
-      : `<div class="slotc"><div class="miss promo-miss"><span class="q">?</span><span class="mn">P${String(c.id - 200).padStart(2, '0')}</span><span class="mr">✦✦✦✦</span></div></div>`).join('')}</div>`;
+    box.hidden = grid.hidden;
+    const P = G.promos.filter(c => c.rarity === 'x4'), K = G.promos.filter(c => c.rarity[0] === 'k');
+    box.innerHTML = extraRow('Promo 1', 'promo-h', P, c => `P${String(c.id - 200).padStart(2, '0')}`, '✦✦✦✦')
+      + (K.length ? extraRow('Kronen-Set', 'crown-h', K, c => `K${String(c.id - 300).padStart(2, '0')}`, '♛') : '');
   };
 })();

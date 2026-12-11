@@ -54,11 +54,12 @@
     s5: { lad: 's', n: 5, label: '5 Sterne' },
     x1: { lad: 'x', n: 1, label: '1 Shiny-Stern' }, x2: { lad: 'x', n: 2, label: '2 Shiny-Sterne' },
     x3: { lad: 'x', n: 3, label: '3 Shiny-Sterne' },
-    x4: { lad: 'x', n: 4, label: 'Promo · 4 Shiny-Sterne' }
+    x4: { lad: 'x', n: 4, label: 'Promo · 4 Shiny-Sterne' },
+    k1: { lad: 'k', n: 1, label: 'Krone' }, k2: { lad: 'k', n: 1, label: 'Krone' }
   };
-  const DESIGN = { p1: 'base', p2: 'base', p4: 'ex', s1: 'alt', s2: 'fullex', s3: 'rainbow', s4: 'altex', s5: 'gold', x1: 'shiny1', x2: 'shiny2', x3: 'shiny3', x4: 'rosegold' };
-  const DNAME = { base: 'Standard', holo: 'Holo', reverse: 'Reverse Holo', ex: 'EX', alt: 'Alt Art', fullex: 'Full Art EX', rainbow: 'Rainbow EX', altex: 'Alt Art EX', gold: 'Gold', shiny1: 'Shiny', shiny2: 'Shiny EX', shiny3: 'Ultra Rare Shiny EX', rosegold: 'Promo Roségold' };
-  const LAYOUT = { base: 'win', holo: 'win', reverse: 'win', shiny1: 'win', ex: 'ex', alt: 'full', fullex: 'full', rainbow: 'full', altex: 'full', gold: 'full', shiny2: 'full', shiny3: 'full', rosegold: 'full' };
+  const DESIGN = { p1: 'base', p2: 'base', p4: 'ex', s1: 'alt', s2: 'fullex', s3: 'rainbow', s4: 'altex', s5: 'gold', x1: 'shiny1', x2: 'shiny2', x3: 'shiny3', x4: 'rosegold', k1: 'galaxy', k2: 'diamond' };
+  const DNAME = { base: 'Standard', holo: 'Holo', reverse: 'Reverse Holo', ex: 'EX', alt: 'Alt Art', fullex: 'Full Art EX', rainbow: 'Rainbow EX', altex: 'Alt Art EX', gold: 'Gold', shiny1: 'Shiny', shiny2: 'Shiny EX', shiny3: 'Ultra Rare Shiny EX', rosegold: 'Promo Roségold', galaxy: 'Galaxy', diamond: 'Diamant' };
+  const LAYOUT = { base: 'win', holo: 'win', reverse: 'win', shiny1: 'win', ex: 'ex', alt: 'full', fullex: 'full', rainbow: 'full', altex: 'full', gold: 'full', shiny2: 'full', shiny3: 'full', rosegold: 'full', galaxy: 'full', diamond: 'full' };
   const EXD = new Set(['ex', 'fullex', 'rainbow', 'altex', 'shiny2', 'shiny3']);
   const STAGE = { basis: 'Basis', entw1: '1. Entwicklung', entw2: '2. Entwicklung' };
   /* Welche Bilddateien ein Design nutzt + erwartetes Seitenverhältnis (Breite/Höhe) */
@@ -156,6 +157,7 @@
     const nmk = c.name ? Math.min(1, (EXD.has(d) ? 12 : 14.5) / Math.max(1, [...c.name].length)).toFixed(3) : 1;
     const hp = c.hp ? esc(c.hp) : '<span class="empty">–</span>';
     const atkList = (c.attacks && c.attacks.length ? c.attacks : [null, null]).slice(0, 2);
+    const crown = d === 'galaxy' || d === 'diamond';
     const promo = d === 'rosegold'; // Promo: 1. Attacke ist die Special
     const atks = atkList.map((a, i) => a
       ? `<div class="atk${promo && !i ? ' sp' : ''}"><span class="cost">${(a.cost && a.cost.length ? a.cost : [c.type]).map(x => ti(x)).join('')}</span><span class="an fit">${promo && !i ? '<i class="spt">SPECIAL</i>' : ''}${esc(a.name)}</span><span class="ad">${esc(a.dmg)}</span></div>`
@@ -166,12 +168,12 @@
         <div class="sub fit">${STAGE[c.stage] || 'Basis'} · ${t.n}</div></div>
       ${L === 'win' ? art + strip : ''}
       <div class="bot">${L === 'ex' ? '<span class="chrome t"></span>' : ''}<div class="atks">${atks}</div>
-        <div class="ft">${rsym(c.rarity)}<span class="il fit">Illustr. ${c.illustrator ? esc(c.illustrator) : '–'}</span><span class="no">${promo ? `P1 · ${String(c.id - 200).padStart(2, '0')}/10` : `G1 · ${pad(c.base || c.id)}/${SET.total}`}</span></div></div>`;
-    const spark = d === 'rosegold' ? sparks(c.id, 34) : d === 'gold' ? sparks(c.id, 12) : d === 'fullex' ? sparks(c.id, 14) : d === 'shiny2' ? sparks(c.id, 20) : d === 'shiny3' ? sparks(c.id, 28) : '';
+        <div class="ft">${rsym(c.rarity)}<span class="il fit">Illustr. ${c.illustrator ? esc(c.illustrator) : '–'}</span><span class="no">${crown ? `K · ${String(c.id - 300).padStart(2, '0')}/20` : promo ? `P1 · ${String(c.id - 200).padStart(2, '0')}/10` : `G1 · ${pad(c.base || c.id)}/${SET.total}`}</span></div></div>`;
+    const spark = crown ? sparks(c.id, d === 'diamond' ? 40 : 30) : d === 'rosegold' ? sparks(c.id, 34) : d === 'gold' ? sparks(c.id, 12) : d === 'fullex' ? sparks(c.id, 14) : d === 'shiny2' ? sparks(c.id, 20) : d === 'shiny3' ? sparks(c.id, 28) : '';
     return `<div class="card d-${d} L-${L} ${opt.cls || ''}" data-id="${c.id}" style="--a:${t.a};--b:${t.b};--foil:${fx.foil};--gl:${fx.glitter};--par:${fx.depth}">
       ${d === 'shiny3' || d === 'gold' || d === 'rosegold' ? orbs(c.id) : ''}
       <div class="c-rot"><div class="c-face">
-        <div class="c-base"></div><div class="c-foilframe"></div>
+        <div class="c-base"></div><div class="c-foilframe"></div>${d === 'galaxy' ? '<div class="c-gal"><i></i><b></b></div><div class="c-lat"></div>' : d === 'diamond' ? '<div class="c-pave"></div><div class="c-lat"></div>' : ''}${crown ? '<span class="crownb"></span>' : ''}
         ${L !== 'win' ? art : ''}${d === 'altex' ? '<div class="ring"></div>' : ''}
         <div class="c-ui">${ui}</div>
         <div class="c-glitter"></div><div class="c-bands"></div>${spark}<div class="c-glare"></div>
@@ -195,6 +197,29 @@
     for (let i = 0; i < id.data.length; i += 4) { const v = 110 + r() * 145; id.data[i] = id.data[i + 1] = id.data[i + 2] = v; id.data[i + 3] = 46; }
     nx.putImageData(id, 0, 0);
     root.setProperty('--noise', `url(${n.toDataURL()})`);
+    /* Galaxy (Kronen-Set, ab 1.23): Nebel wie ein Camo aus Black Ops – einmal gemalt, danach nur noch verschoben/gedreht */
+    const gv = document.createElement('canvas'); gv.width = gv.height = 512; const gx = gv.getContext('2d');
+    gx.fillStyle = '#05010d'; gx.fillRect(0, 0, 512, 512);
+    const gr = rng(777), neb = ['#6a00ff', '#ff00c8', '#0077ff', '#00e0ff', '#b300ff', '#ff3d7f', '#2b00ff'];
+    gx.globalCompositeOperation = 'lighter';
+    const tile = fn => { for (const ox of [-512, 0, 512]) for (const oy of [-512, 0, 512]) fn(ox, oy); }; // kachelbar
+    for (let i = 0; i < 22; i++) { // leuchtende Nebel
+      const cx = gr() * 512, cy = gr() * 512, rad = 50 + gr() * 140, col = neb[Math.floor(gr() * neb.length)];
+      tile((ox, oy) => { const g = gx.createRadialGradient(cx + ox, cy + oy, 0, cx + ox, cy + oy, rad); g.addColorStop(0, col + 'aa'); g.addColorStop(.35, col + '44'); g.addColorStop(1, col + '00'); gx.fillStyle = g; gx.fillRect(0, 0, 512, 512); });
+    }
+    for (let i = 0; i < 26; i++) { // Schlieren
+      const cx = gr() * 512, cy = gr() * 512, a0 = gr() * 7, len = 1 + gr() * 2.2, rad = 40 + gr() * 120, col = neb[Math.floor(gr() * neb.length)];
+      gx.lineWidth = 2 + gr() * 7; gx.strokeStyle = col + '66'; gx.shadowColor = col; gx.shadowBlur = 18;
+      tile((ox, oy) => { gx.beginPath(); gx.arc(cx + ox, cy + oy, rad, a0, a0 + len); gx.stroke(); });
+    }
+    gx.shadowBlur = 0; gx.globalCompositeOperation = 'source-over';
+    for (let i = 0; i < 14; i++) { // tiefschwarze Lücken
+      const cx = gr() * 512, cy = gr() * 512, rad = 30 + gr() * 90;
+      tile((ox, oy) => { const g = gx.createRadialGradient(cx + ox, cy + oy, 0, cx + ox, cy + oy, rad); g.addColorStop(0, 'rgba(2,0,8,.85)'); g.addColorStop(1, 'rgba(2,0,8,0)'); gx.fillStyle = g; gx.fillRect(0, 0, 512, 512); });
+    }
+    for (let i = 0; i < 900; i++) { const big = gr() > .97; gx.fillStyle = `rgba(255,255,255,${(.25 + gr() * .75).toFixed(2)})`; gx.beginPath(); gx.arc(gr() * 512, gr() * 512, big ? 1.2 + gr() * 1.3 : .3 + gr() * .6, 0, 7); gx.fill();
+      if (big) { const cx2 = gr() * 512, cy2 = gr() * 512; gx.fillStyle = 'rgba(255,240,255,.9)'; gx.fillRect(cx2 - 6, cy2 - .4, 12, .8); gx.fillRect(cx2 - .4, cy2 - 6, .8, 12); } }
+    root.setProperty('--galaxy', `url(${gv.toDataURL('image/jpeg', .9)})`);
     /* Wellenmuster für die Ränder: einmal in Kartengröße gemalt, ohne Kachel-Nähte */
     const flow = (cols, bg, lw, seed) => {
       const W = 630, H = 880, cv = document.createElement('canvas'); cv.width = W; cv.height = H;
@@ -262,6 +287,8 @@
   /* Sparmodus (ab 1.21, zuerst nur Admin: <html class="perf">): nur sichtbare Karten bewegen, unveränderte Werte nicht neu setzen,
      unter dem Pack-Opening nichts bewegen. Sieht gleich aus, kostet aber deutlich weniger Akku. */
   const PERF = () => document.documentElement.classList.contains('perf');
+  /* ab 1.23 (Test, window.TILT_SLEEP): nur das Pausieren unsichtbarer Elemente aus dem Sparmodus – ohne die flache Darstellung */
+  const SLEEPY = () => PERF() || !!window.TILT_SLEEP;
   const sleeping = new Set();
   const io = 'IntersectionObserver' in window ? new IntersectionObserver(es => es.forEach(e => {
     e.target._vis = e.isIntersecting;
@@ -304,11 +331,11 @@
   function wake(el) { active.add(el); if (!raf) raf = requestAnimationFrame(loop); }
   function loop() {
     raf = 0;
-    const perf = PERF();
+    const perf = PERF(), sleepy = SLEEPY();
     for (const el of active) {
       const s = el._t;
       if (!el.isConnected) { active.delete(el); el.classList.remove('tilting'); continue; }
-      if (perf && !s.drag && (el._vis === false || covered(el))) { active.delete(el); sleeping.add(el); el.classList.remove('tilting'); continue; }
+      if (sleepy && !s.drag && (el._vis === false || covered(el) || !el.offsetParent)) { active.delete(el); sleeping.add(el); el.classList.remove('tilting'); continue; }
       if (perf && !el.classList.contains('tilting')) el.classList.add('tilting');
       if (!s.hold && gyro && el.classList.contains('gyro')) { s.tx = gyro.x; s.ty = gyro.y; s.tg = .8; }
       else if (s.idle && !s.hold) { s.t += .011; s.tx = .5 + Math.sin(s.t) * .24; s.ty = .5 + Math.cos(s.t * .77) * .17; s.tg = .6; }
@@ -318,7 +345,7 @@
       s.x += s.vx; s.y += s.vy;
       s.g += (s.tg - s.g) * .1; s.lift += (s.tl - s.lift) * .14;
       const px = (s.x - .5) * 2, py = (s.y - .5) * 2, st = el.style;
-      if (perf) {
+      if (sleepy) {
         setv(el, st, '--rx', (-py * MAX_X * s.k).toFixed(2) + 'deg'); setv(el, st, '--ry', (px * MAX_Y * s.k).toFixed(2) + 'deg');
         setv(el, st, '--mx', (s.x * 100).toFixed(1) + '%'); setv(el, st, '--my', (s.y * 100).toFixed(1) + '%');
         setv(el, st, '--px', px.toFixed(3)); setv(el, st, '--py', py.toFixed(3));
@@ -374,7 +401,49 @@
       if (els.length) fitNow(els);
     });
   }
+  /* ---------- Diamant-Filter (Kronen-Set k2, ab 1.23): Bild aus bunten, gefassten Diamanten ---------- */
+  const GEM = new Map();
+  function gemURL(src) {
+    if (GEM.has(src)) return GEM.get(src);
+    const pr = new Promise(res => {
+      const im = new Image(); im.decoding = 'async';
+      im.onload = () => {
+        try {
+          const W = 420, H = Math.max(40, Math.round(W * im.naturalHeight / im.naturalWidth)), cell = W / 22, rr = cell * .48;
+          const cols = Math.ceil(W / cell) + 1, rows = Math.ceil(H / (cell * .866)) + 1;
+          const sm = document.createElement('canvas'); sm.width = cols; sm.height = rows; const sx = sm.getContext('2d'); sx.drawImage(im, 0, 0, cols, rows);
+          const px = sx.getImageData(0, 0, cols, rows).data;
+          const cv = document.createElement('canvas'); cv.width = W; cv.height = H; const x = cv.getContext('2d');
+          const bg = x.createLinearGradient(0, 0, W, H); bg.addColorStop(0, '#8a919e'); bg.addColorStop(.5, '#3a3f4a'); bg.addColorStop(1, '#a4abb8'); x.fillStyle = bg; x.fillRect(0, 0, W, H);
+          for (let j = 0; j < rows; j++) for (let i = 0; i < cols; i++) {
+            const k = (j * cols + i) * 4; let r = px[k], g = px[k + 1], b = px[k + 2];
+            const m = (r + g + b) / 3; r = Math.max(0, Math.min(255, m + (r - m) * 2.1)); g = Math.max(0, Math.min(255, m + (g - m) * 2.1)); b = Math.max(0, Math.min(255, m + (b - m) * 2.1)); // bunter
+            const cx = i * cell + (j % 2 ? cell / 2 : 0), cy = j * cell * .866;
+            x.fillStyle = 'rgba(40,44,52,.55)'; x.beginPath(); x.arc(cx, cy + rr * .08, rr * 1.02, 0, 7); x.fill(); // Fassung
+            const gg = x.createRadialGradient(cx - rr * .3, cy - rr * .35, rr * .1, cx, cy, rr);
+            gg.addColorStop(0, `rgb(${Math.min(255, r + 55) | 0},${Math.min(255, g + 55) | 0},${Math.min(255, b + 55) | 0})`); gg.addColorStop(.5, `rgb(${r | 0},${g | 0},${b | 0})`); gg.addColorStop(1, `rgb(${r * .35 | 0},${g * .35 | 0},${b * .35 | 0})`);
+            x.fillStyle = gg; x.beginPath(); x.arc(cx, cy, rr * .9, 0, 7); x.fill();
+            x.strokeStyle = 'rgba(255,255,255,.28)'; x.lineWidth = .7; x.beginPath(); // Facetten
+            for (let a = 0; a < 8; a++) { const t = a * Math.PI / 4; x.moveTo(cx, cy); x.lineTo(cx + Math.cos(t) * rr * .88, cy + Math.sin(t) * rr * .88); } x.stroke();
+            x.strokeStyle = 'rgba(255,255,255,.35)'; x.beginPath(); x.arc(cx, cy, rr * .45, 0, 7); x.stroke();
+            x.fillStyle = 'rgba(255,255,255,.85)'; x.beginPath(); x.arc(cx - rr * .32, cy - rr * .36, rr * .14, 0, 7); x.fill();
+          }
+          res(cv.toDataURL('image/jpeg', .88));
+        } catch (e) { res(null); }
+      };
+      im.onerror = () => res(null); im.src = src;
+    });
+    GEM.set(src, pr); return pr;
+  }
+  function gemify(root) {
+    const imgs = root.matches && root.matches('.d-diamond') ? root.querySelectorAll('.L-art img,.L-bg img') : root.querySelectorAll ? root.querySelectorAll('.d-diamond .L-art img,.d-diamond .L-bg img') : [];
+    imgs.forEach(img => { if (img.dataset.gem) return; img.dataset.gem = '1'; const src = img.getAttribute('src'); if (!src || src.startsWith('data:')) return;
+      img.style.opacity = '0'; gemURL(src).then(u => { if (u) img.src = u; img.style.opacity = ''; }); });
+  }
   if ('MutationObserver' in window) {
+    new MutationObserver(ms => {
+      for (const m of ms) for (const n of m.addedNodes) if (n.nodeType === 1 && (n.classList.contains('d-diamond') || n.querySelector('.d-diamond'))) gemify(n);
+    }).observe(document.documentElement, { childList: true, subtree: true });
     new MutationObserver(ms => {
       for (const m of ms) for (const n of m.addedNodes) if (n.nodeType === 1 && (n.classList.contains('fit') || n.querySelector('.fit'))) fit(n);
     }).observe(document.documentElement, { childList: true, subtree: true });
