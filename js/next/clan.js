@@ -78,6 +78,15 @@
 
   /* ---------- Daten ---------- */
   let D = null, tick = 0;
+  /* Test Admin: im fremden Profil direkt zum eigenen Clan einladen */
+  window.PROF_HOOK = (p, box) => {
+    if (!box || !G.S.clan) return;
+    box.insertAdjacentHTML('beforeend', `<button class="btn" type="button" id="psClanInv">Zum Clan einladen</button>`);
+    box.querySelector('#psClanInv').addEventListener('click', async e => {
+      e.stopPropagation(); const b = e.currentTarget;
+      if (await B.act(b, () => API.post('/api/clan/invite', { name: p.name }))) { G.toast(`${p.name} ist in ${G.S.clan.name} eingeladen`); b.disabled = true; b.textContent = 'Eingeladen'; }
+    });
+  };
   async function refresh() {
     try { D = await API.get('/api/clan'); } catch (e) { D = { error: e.message }; }
     G.S.clan = D && D.clan ? { id: D.clan.id, name: D.clan.name } : null;

@@ -93,6 +93,7 @@ async function showUser(name) {
     : `<div class="ps-acts">${rel === 'friends' ? `<button class="btn prime" type="button" data-a="chat">Chat</button>` : rel === 'incoming' ? `<button class="btn prime" type="button" data-a="accept">Anfrage annehmen</button>` : rel === 'outgoing' ? `<button class="btn" type="button" disabled>Anfrage gesendet</button>` : `<button class="btn prime" type="button" data-a="add">Als Freund hinzufügen</button>`}
        ${rel === 'friends' ? '<button class="btn" type="button" data-a="trade">Tauschen</button><button class="btn danger" type="button" data-a="remove">Entfernen</button>' : ''}</div>`;
   $('#psBody').innerHTML = profHead(p) + acts + `<div class="sec-h"><h3>Vitrine</h3></div>` + vitrine(p.showcase, false);
+  if (rel !== 'me' && window.PROF_HOOK) try { window.PROF_HOOK(p, $('#psBody .ps-acts')); } catch { /* egal */ }
   TROPHY.mount($('#psBody'));
 }
 $('#psBody').addEventListener('click', async e => {
