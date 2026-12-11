@@ -633,7 +633,7 @@ route('GET', '/api/leaderboard', async ({ db, u, url }) => {
 
 /* ---------- Ab hier: Version 1.20 (erst nur Admin) – Freakcoins, Aufgaben, Markt, Clans ---------- */
 const COIN_START = 500, COIN_PER_PACK = 50, PACK_PRICE = 500, PACK10_PRICE = 4500, CLAN_PRICE = 5000, CLAN_MAX = 20, DONATE_PER_DAY = 2, CLAN_PACKS = 12;
-const FEE = 0.05, MAX_LISTINGS = 10, MAX_PRICE = 10000000, DURATIONS = [12, 24, 48, 72, 168];
+const FEE = 0.05, MAX_LISTINGS = 10, MAX_PRICE = 1000000000, DURATIONS = [12, 24, 48, 72, 168];
 /* Tagesaufgaben – zusammen 1.000 Freakcoins pro Tag */
 const DAILY = [
   { k: 'login', ev: 'login', n: 'Einloggen', goal: 1, r: 100 },
@@ -834,7 +834,7 @@ route('POST', '/api/market/list', async ({ db, u, body }) => {
   const card = body.card, price = body.price, hours = body.hours === undefined ? 48 : body.hours;
   if (!cardOk(card)) fail(400, 'Ungültige Karte');
   noCrown(card);
-  if (!intIn(price, 1, MAX_PRICE)) fail(400, 'Preis: 1 bis 10.000.000 Freakcoins');
+  if (!intIn(price, 1, MAX_PRICE)) fail(400, 'Preis: 1 bis 1.000.000.000 Freakcoins');
   if (!DURATIONS.includes(hours)) fail(400, 'Ungültige Laufzeit');
   const cnt = await one(db, `SELECT COUNT(*) AS c FROM listings WHERE seller = ? AND status = 'open'`, u.id);
   if (cnt.c >= MAX_LISTINGS) fail(409, `Höchstens ${MAX_LISTINGS} Karten gleichzeitig auf dem Markt`);
@@ -1239,7 +1239,7 @@ async function listGraded(db, u, body) {
   const gid = body.graded, price = body.price, hours = body.hours === undefined ? 48 : body.hours;
   if (!Number.isInteger(gid)) fail(400, 'Ungültige Karte');
   const gc = await one(db, 'SELECT card FROM graded WHERE id = ? AND uid = ?', gid, u.id); if (gc) noCrown(gc.card);
-  if (!intIn(price, 1, MAX_PRICE)) fail(400, 'Preis: 1 bis 10.000.000 Freakcoins');
+  if (!intIn(price, 1, MAX_PRICE)) fail(400, 'Preis: 1 bis 1.000.000.000 Freakcoins');
   if (!DURATIONS.includes(hours)) fail(400, 'Ungültige Laufzeit');
   const cnt = await one(db, `SELECT COUNT(*) AS c FROM listings WHERE seller = ? AND status = 'open'`, u.id);
   if (cnt.c >= MAX_LISTINGS) fail(409, `Höchstens ${MAX_LISTINGS} Karten gleichzeitig auf dem Markt`);
@@ -1270,7 +1270,7 @@ const batchOr = async (db, stmts, msg) => { try { await db.batch(stmts); } catch
 
 /* Glücksrad: bis zu 5 Karten abgeben, Summe der Seltenheitswerte × Faktor in Freakcoins.
    Faktor (pro 10.000): ×10.000 = 1 (0,01 %), ×1.000 = 10 (0,1 %), ×100 = 3.000 (30 %), ×0 = 3.000 (30 %), ×10 = Rest (39,89 %) */
-const WHEEL = [[10000, 1], [1000, 10], [100, 3000], [0, 3000], [10, 3989]];
+const WHEEL = [[1000000, 1], [100000, 10], [10000, 3000], [0, 3000], [1000, 3989]]; // seit 11.12.2026 je zwei Nullen mehr
 route('POST', '/api/casino/wheel', async ({ db, u, body }) => {
   beta(u, 'casino');
   const ids = Array.isArray(body.cards) ? body.cards : [];

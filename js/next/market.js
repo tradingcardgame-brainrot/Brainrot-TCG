@@ -194,7 +194,7 @@
       <div class="mk-name c"><h3>${esc(cname(id))}</h3><span>Nr. ${T.pad(B.cardOf(id).base || id)} · ${rarTxt(id)} · du hast ${n}×</span></div>
       <p class="mk-ref" id="slRef"></p>
       <label class="fldl" for="slPrice">Preis (Freakcoins)</label>
-      <div class="mk-price"><span>${B.coin()}</span><input class="inp" id="slPrice" type="number" inputmode="numeric" min="1" max="10000000" step="1" placeholder="z. B. 500"></div>
+      <div class="mk-price"><span>${B.coin()}</span><input class="inp" id="slPrice" type="number" inputmode="numeric" min="1" max="1000000000" step="1" placeholder="z. B. 500"></div>
       <label class="fldl">Laufzeit</label>
       <div class="seg sm" id="slDur">${DUR.map(([h, t]) => `<button type="button" data-h="${h}" aria-selected="${h === hours}">${t}</button>`).join('')}</div>
       <p class="mk-net" id="slNet"></p>
@@ -207,7 +207,7 @@
     $('#slBack').onclick = () => openSell();
     $('#slGo').onclick = async () => {
       const p = parseInt($('#slPrice').value, 10);
-      if (!(p >= 1 && p <= 10000000)) { $('#slErr').textContent = 'Bitte einen Preis von 1 bis 10.000.000 eingeben'; return; }
+      if (!(p >= 1 && p <= 1000000000)) { $('#slErr').textContent = 'Bitte einen Preis von 1 bis 1.000.000.000 eingeben'; return; }
       const r = await B.act($('#slGo'), () => API.post('/api/market/list', { card: id, price: p, hours }));
       if (r) { G.S.col = r.col; sh.hidden = true; G.toast('Deine Karte ist jetzt auf dem Markt'); SFX.play('reveal2'); F.sort = 'new'; $('#mkSort').value = 'new'; load(); B.loadTasks && B.loadTasks(); }
     };

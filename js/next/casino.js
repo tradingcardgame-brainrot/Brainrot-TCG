@@ -64,8 +64,8 @@
   }
 
   /* ---------- Glücksrad ---------- */
-  const WHEEL_SEG = [10, 0, 100, 10, 0, 1000, 10, 100, 0, 10000, 10, 100]; // Anzeige; das Ergebnis würfelt der Server
-  const SEG_COL = { 0: '#2a2a2e', 10: '#3b5bdb', 100: '#2f9e44', 1000: '#f08c00', 10000: '#e03131' };
+  const WHEEL_SEG = [1000, 0, 10000, 1000, 0, 100000, 1000, 10000, 0, 1000000, 1000, 10000]; // Anzeige; das Ergebnis würfelt der Server
+  const SEG_COL = { 0: '#2a2a2e', 1000: '#3b5bdb', 10000: '#2f9e44', 100000: '#f08c00', 1000000: '#e03131' };
   let WSEL = [], wRot = 0, spinning = false;
   function renderWheel() {
     const sum = WSEL.reduce((a, x) => a + rk(x.card), 0), n = WHEEL_SEG.length;
@@ -74,9 +74,9 @@
       <div class="wh-wrap"><div class="wh-ptr"></div><div class="wh" id="whWheel" style="background:conic-gradient(${conic});transform:rotate(${wRot}deg)">
         ${WHEEL_SEG.map((m, i) => `<span class="wh-l" style="--a:${(i + .5) * 360 / n}deg">×${fmtN(m)}</span>`).join('')}<i class="wh-hub"></i></div></div>
       <div class="wh-slots">${[0, 1, 2, 3, 4].map(i => WSEL[i] ? `<button type="button" class="wh-slot full" data-rm="${i}"><span class="cs-v">${rk(WSEL[i].card)}</span>${G.draw(B.cardOf(WSEL[i].card), 'mini')}</button>` : `<button type="button" class="wh-slot" data-add="1">+</button>`).join('')}</div>
-      <div class="wh-sum">Wert <b>${sum}</b>${sum ? ` · möglich: ${fmtN(sum * 10)} bis ${fmtN(sum * 10000)} Coins` : ''}</div>
+      <div class="wh-sum">Wert <b>${sum}</b>${sum ? ` · möglich: ${fmtN(sum * 1000)} bis ${fmtN(sum * 1000000)} Coins` : ''}</div>
       <button class="btn wide prime" type="button" id="whGo"${WSEL.length && !spinning ? '' : ' disabled'}>${WSEL.length ? `${WSEL.length} Karte${WSEL.length > 1 ? 'n' : ''} einsetzen und drehen` : 'Erst Karten wählen'}</button>
-      <ul class="cs-odds"><li><b>×10.000</b> 0,01 %</li><li><b>×1.000</b> 0,1 %</li><li><b>×100</b> 30 %</li><li><b>×10</b> 39,89 %</li><li><b>×0</b> 30 %</li></ul>
+      <ul class="cs-odds"><li><b>×1 Mio</b> 0,01 %</li><li><b>×100.000</b> 0,1 %</li><li><b>×10.000</b> 30 %</li><li><b>×1.000</b> 39,89 %</li><li><b>×0</b> 30 %</li></ul>
       <p class="cs-note">Die Karten sind danach weg – egal, wo das Rad stehen bleibt.</p>`;
   }
   let whArm = 0;
@@ -94,8 +94,8 @@
     let tk = 0; const iv = setInterval(() => { if (++tk < 40) SFX.play('tick', Math.max(.1, 1 - tk / 40)); }, 110);
     await wait(4700); clearInterval(iv);
     spinning = false; B.setCoins(r.coins);
-    const big = r.mult >= 1000;
-    if (r.win) { SFX.play(big ? 'god' : r.mult >= 100 ? 'reveal3' : 'reveal2'); burst(wh, big ? 'rainbow' : 'gold', big ? 160 : 80); if (big) FX.rain('gold', 120); }
+    const big = r.mult >= 100000;
+    if (r.win) { SFX.play(big ? 'god' : r.mult >= 10000 ? 'reveal3' : 'reveal2'); burst(wh, big ? 'rainbow' : 'gold', big ? 160 : 80); if (big) FX.rain('gold', 120); }
     else SFX.play('tap');
     renderWheel();
     $('#csView .wh-sum').innerHTML = r.win ? `<b class="cs-win">×${fmtN(r.mult)} · +${fmtN(r.win)} Coins</b>` : '<b class="cs-lose">×0 · leider nichts</b>';

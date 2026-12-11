@@ -29,7 +29,10 @@
     if (!src) return null;
     return `<span class="av av-img ${cls}"><img src="${esc(src)}" alt="" draggable="false" style="--ax:${av.x}%;--ay:${av.y}%;--az:${av.z}"></span>`;
   }
-  const fmtN = n => Number(n || 0).toLocaleString('de-DE');
+  const fmtN = n => { n = Number(n || 0); const a = Math.abs(n); // ab 1 Mio abgekürzt
+    if (a >= 1e9) return (n / 1e9).toLocaleString('de-DE', { maximumFractionDigits: 2 }) + ' Mrd';
+    if (a >= 1e6) return (n / 1e6).toLocaleString('de-DE', { maximumFractionDigits: 2 }) + ' Mio';
+    return n.toLocaleString('de-DE'); };
   const sym = r => { const R = T.RAR[r]; return R ? (R.lad === 'p' ? '◆' : R.lad === 's' ? '★' : '✦').repeat(R.n) : ''; };
   const cardOf = id => G.byId.get(id) || { id, rarity: 'p1', name: '', img: {} };
   /* Sheet (Bottom-Panel) bei Bedarf anlegen */
