@@ -89,3 +89,6 @@ code{font-size:.92em;overflow-wrap:anywhere;color:#ffd98a}
   .stage .card{--cw:380px}
 }
 @media (prefers-reduced-motion:reduce){.panel,.scrim{animation:none}}
+.cell.lazy::before{content:"";display:block;aspect-ratio:63/88;border-radius:10px;background:rgba(255,255,255,.05);box-shadow:inset 0 0 0 1px rgba(255,255,255,.08)}
+.slot.off .card,.slot.off .card *,.slot.off .card::before,.slot.off .card::after,.slot.off .card *::before,.slot.off .card *::after{animation-play-state:paused!important}
+.slot.off .card{content-visibility:hidden}

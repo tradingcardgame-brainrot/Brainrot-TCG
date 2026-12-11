@@ -523,3 +523,24 @@
 .d-diamond .c-glare{mix-blend-mode:overlay; opacity:calc(.4 + var(--g) * .6); background:radial-gradient(circle at var(--mx) var(--my), #fff, rgba(255,255,255,.25) 22%, rgba(0,0,0,.35) 80%)}
 /* kleine Karten: keine Dauer-Animation */
 .mini .c-gal i,.mini .c-gal b{animation:none}
+
+/* ============ Leistung Promo/Krone (ab 1.23): gleiches Aussehen, aber nur noch verschieben statt neu malen ============ */
+/* Glitzer: Ebene wird verschoben (Grafikkarte), zweite Glitzerschicht läuft gegenläufig */
+.d-rosegold .c-glitter,.d-galaxy .c-glitter,.d-diamond .c-glitter{inset:-9cqw; background-position:0 0, 0 0; will-change:transform;
+  transform:translate3d(calc(var(--px) * 7cqw), calc(var(--py) * 7cqw), 0)}
+.d-rosegold .c-glitter{background:var(--glitter) 0 0/13cqw 13cqw}
+.d-diamond .c-glitter{background:var(--glitter) 0 0/16cqw 16cqw}
+.d-galaxy .c-glitter{transform:translate3d(calc(var(--px) * 6cqw), calc(var(--py) * 6cqw), 0)}
+.d-rosegold .c-glitter::after,.d-diamond .c-glitter::after{content:''; position:absolute; inset:0; mix-blend-mode:color-dodge; will-change:transform;
+  background:var(--glitter) 0 0/31cqw 31cqw; transform:translate3d(calc(var(--px) * -11cqw), calc(var(--py) * -11cqw), 0)}
+.d-diamond .c-glitter::after{background-size:36cqw 36cqw; transform:translate3d(calc(var(--px) * -14cqw), calc(var(--py) * -14cqw), 0)}
+/* Funken: feste Animation (muss beim Kippen nicht neu berechnet werden) */
+.d-rosegold .c-spark i,.d-galaxy .c-spark i,.d-diamond .c-spark i{animation-name:tw2; will-change:transform,opacity}
+@keyframes tw2{0%,100%{opacity:.12; scale:.45} 50%{opacity:1; scale:1.2}}
+/* Galaxy-Ebenen nur so groß wie zum Drehen nötig (Diagonale der Karte) */
+.c-gal{contain:paint}
+.c-gal i,.c-gal b{inset:auto; left:50%; top:50%; width:174%; aspect-ratio:1; height:auto; margin:-87% 0 0 -87%}
+/* Galaxy-Aura: fertig gerechneter Leuchtkreis, der sich dreht */
+.d-galaxy::before{inset:auto; left:50%; top:50%; width:150%; aspect-ratio:1; height:auto; translate:-50% -50%; border-radius:50%;
+  background:conic-gradient(#ff00c8,#6a00ff,#00e0ff,#ff3d7f,#ff00c8); -webkit-mask:radial-gradient(closest-side,#000 80%,transparent 100%); mask:radial-gradient(closest-side,#000 80%,transparent 100%);
+  animation:galSpin 6s linear infinite; will-change:transform}

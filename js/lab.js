@@ -9,7 +9,19 @@ const toast = (m) => { const t = $('#toast'); t.textContent = m; t.classList.add
 const hasOwn = T.hasOwn;
 
 const view = c => T.demoView(c, demo);
-const draw = (c, cls) => { const v = view(c); return T.render(c, { img: v.img, fx: v.fx, cls }); };
+/* Leistung (ab 1.23): unsichtbare Karten pausieren ihr Kippen; im Raster kleine Bilder (artworks/mini) und erst zeichnen, wenn in der Nähe */
+window.TILT_SLEEP = true;
+let MINI = new Set(); fetch('data/lqip.json').then(r => r.json()).then(d => { MINI = new Set(d.m || []); }).catch(() => {});
+const miniOf = src => { const m = /([^/]+?)\.(?:webp|jpe?g|png)(?:\?.*)?$/i.exec(src || ''); return m && MINI.has(m[1]) ? `artworks/mini/${m[1]}.webp` : src; };
+const draw = (c, cls) => {
+  const v = view(c); let img = v.img;
+  if (cls === 'mini' && img) { img = { ...img }; ['art', 'bg', 'cut'].forEach(k => { if (img[k]) img[k] = miniOf(img[k]); }); img.o = { lazy: true }; }
+  return T.render(c, { img, fx: v.fx, cls });
+};
+const cellIO = 'IntersectionObserver' in window ? new IntersectionObserver(es => es.forEach(e => {
+  if (!e.isIntersecting) return; const b = e.target; cellIO.unobserve(b); const c = cards.find(x => x.id === +b.dataset.id);
+  if (c) { b.insertAdjacentHTML('afterbegin', draw(c, 'mini')); b.classList.remove('lazy'); }
+}), { rootMargin: '700px 0px' }) : null;
 
 /* ---------- Bildprüfung ---------- */
 function loadImg(src) {
@@ -56,6 +68,7 @@ const FILTERS = [['all', 'Alle'], ['issues', 'Mit Problemen'], ['p1', '◆'], ['
 function renderChips() {
   $('#chips').innerHTML = FILTERS.map(([k, l]) => `<button class="chip" type="button" data-f="${k}" aria-pressed="${k === filter}">${l}</button>`).join('');
 }
+let railIO = null;
 function renderRail() {
   const seen = new Set(), picks = [];
   for (const c of cards) { const d = T.design(c); if (!seen.has(d)) { seen.add(d); picks.push(c); } }
@@ -63,14 +76,21 @@ function renderRail() {
     const d = T.design(c);
     return `<figure class="slot" style="margin:0">${draw(c, 'show')}<figcaption><b>${T.DNAME[d]}</b><small>${T.RAR[c.rarity].label} · Nr. ${T.pad(c.id)}</small></figcaption></figure>`;
   }).join('');
-  $('#rail').querySelectorAll('.card').forEach(el => { T.tilt(el, { idle: true }); el.addEventListener('click', () => open(+el.dataset.id)); });
+  $('#rail').querySelectorAll('.card').forEach(el => { T.tilt(el, { idle: false }); el.addEventListener('click', () => open(+el.dataset.id)); }); // ab 1.23: nur beim Antippen/Ziehen bewegen (spart viel Leistung)
+  // ab 1.23: nur die gerade sichtbaren Design-Karten animieren
+  if ('IntersectionObserver' in window) {
+    railIO && railIO.disconnect();
+    railIO = new IntersectionObserver(es => es.forEach(e => e.target.classList.toggle('off', !e.isIntersecting)), { root: $('#rail'), rootMargin: '0px 40px' });
+    $('#rail').querySelectorAll('.slot').forEach(el => { el.classList.add('off'); railIO.observe(el); });
+  }
 }
 function renderGrid() {
   const list = cards.filter(c => filter === 'all' ? true : filter === 'issues' ? ['warn', 'err'].includes(status.get(c.id)?.level) : c.rarity === filter);
   $('#grid').innerHTML = list.length ? list.map(c => {
     const s = status.get(c.id);
-    return `<button class="cell" type="button" data-id="${c.id}" aria-label="Karte ${T.pad(c.id)} öffnen">${draw(c, 'mini')}<span class="lbl"><span>${T.pad(c.id)} · ${T.DNAME[T.design(c)]}</span><i class="dot ${s ? s.level : ''}"></i></span></button>`;
+    return `<button class="cell${cellIO ? ' lazy' : ''}" type="button" data-id="${c.id}" aria-label="Karte ${T.pad(c.id)} öffnen">${cellIO ? '' : draw(c, 'mini')}<span class="lbl"><span>${T.pad(c.id)} · ${T.DNAME[T.design(c)]}</span><i class="dot ${s ? s.level : ''}"></i></span></button>`;
   }).join('') : `<p style="color:var(--mut)">Keine Karten in diesem Filter.</p>`;
+  if (cellIO) { cellIO.disconnect(); document.querySelectorAll('#grid .cell.lazy').forEach(b => cellIO.observe(b)); }
 }
 
 /* ---------- Detailblatt ---------- */
@@ -87,7 +107,7 @@ function stageDraw() {
   st.innerHTML = draw(c, 'gyro');
   T.tilt(st.querySelector('.card'), { idle: true });
   const cell = document.querySelector(`.cell[data-id="${c.id}"]`);
-  if (cell) cell.querySelector('.card').outerHTML = draw(c, 'mini');
+  if (cell && cell.querySelector('.card')) cell.querySelector('.card').outerHTML = draw(c, 'mini');
 }
 function open(id) {
   current = cards.find(c => c.id === id); if (!current) return;
