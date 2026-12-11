@@ -1256,22 +1256,30 @@ const GUM_PRICE = 10000;
 const GUM_COINS = [[5000, 20], [7500, 18], [10000, 18], [15000, 15], [20000, 12], [30000, 10], [50000, 7]];
 const GUM_PACKS = [[2, 40], [3, 30], [4, 20], [5, 10]];
 const GUM_RAR = [['p1', 18], ['p2', 16], ['p3', 16], ['p4', 14], ['s1', 11], ['x1', 9], ['s2', 6], ['s3', 4], ['x2', 2.5], ['s4', 1.5], ['s5', 1], ['x3', 1]];
-route('POST', '/api/casino/gum', async ({ db, u }) => {
+route('POST', '/api/casino/gum', async ({ db, u, body }) => {
   beta(u, 'casino');
   tick(u, Date.now());
-  await needCoins(db, u, GUM_PRICE, 'Ein Zug kostet 10.000 Freakcoins');
-  const r = Math.random() * 1000;
-  let prize;
-  if (r < 1) prize = { kind: 'card', id: cardOf('x4'), promo: true };
-  else if (r < 400) prize = { kind: 'coins', n: weighted(GUM_COINS) };
-  else if (r < 700) prize = { kind: 'packs', n: weighted(GUM_PACKS) };
-  else prize = { kind: 'card', id: cardOf(weighted(GUM_RAR)) };
-  const stmts = u.admin ? [] : [debit(db, u.id, GUM_PRICE)];
-  if (prize.kind === 'coins') stmts.push(credit(db, u.id, prize.n));
-  if (prize.kind === 'card') { const have = await one(db, 'SELECT n FROM col WHERE uid = ? AND card = ?', u.id, prize.id); prize.isNew = !have || have.n < 1; stmts.push(...giveN(db, u.id, prize.id)); }
-  if (prize.kind === 'packs') { u.bonus += prize.n; stmts.push(db.prepare('UPDATE users SET bonus = ? WHERE id = ?').bind(u.bonus, u.id)); }
+  const n = body && +body.n === 10 ? 10 : 1, price = GUM_PRICE * n;
+  await needCoins(db, u, price, n > 1 ? '10 Züge kosten 100.000 Freakcoins' : 'Ein Zug kostet 10.000 Freakcoins');
+  const have = new Set((await all(db, 'SELECT card FROM col WHERE uid = ? AND n > 0', u.id)).map(r => r.card));
+  const stmts = u.admin ? [] : [debit(db, u.id, price)], prizes = [];
+  let coins = 0, packs = 0;
+  for (let i = 0; i < n; i++) {
+    const r = Math.random() * 1000;
+    let prize;
+    if (r < 1) prize = { kind: 'card', id: cardOf('x4'), promo: true };
+    else if (r < 400) prize = { kind: 'coins', n: weighted(GUM_COINS) };
+    else if (r < 700) prize = { kind: 'packs', n: weighted(GUM_PACKS) };
+    else prize = { kind: 'card', id: cardOf(weighted(GUM_RAR)) };
+    if (prize.kind === 'coins') coins += prize.n;
+    if (prize.kind === 'packs') packs += prize.n;
+    if (prize.kind === 'card') { prize.isNew = !have.has(prize.id); have.add(prize.id); stmts.push(...giveN(db, u.id, prize.id)); }
+    prizes.push(prize);
+  }
+  if (coins) stmts.push(credit(db, u.id, coins));
+  if (packs) { u.bonus += packs; stmts.push(db.prepare('UPDATE users SET bonus = ? WHERE id = ?').bind(u.bonus, u.id)); }
   await batchOr(db, stmts, 'Das ging gerade nicht – bitte noch mal versuchen');
-  return { prize, coins: await coinsOf(db, u), me: meOf(u), col: await colOf(db, u.id) };
+  return { prize: prizes[0], prizes, coins: await coinsOf(db, u), me: meOf(u), col: await colOf(db, u.id) };
 });
 
 /* Poker gegen den Bot: Bot legt eine Karte offen, Spieler legt 2, Bot deckt seine 2. auf – höhere Summe gewinnt.

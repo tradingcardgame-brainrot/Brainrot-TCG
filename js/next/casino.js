@@ -10,6 +10,7 @@
   const wait = ms => new Promise(r => setTimeout(r, ms));
   const owned = () => Object.entries(G.S.col).map(([id, n]) => ({ id: +id, n, c: B.cardOf(+id) })).filter(x => x.n > 0 && x.c);
   const isAdmin = () => !!(G.S && G.S.admin);
+  const CROWN = id => id >= 301 && id <= 320; // Kronen-Karten: nicht handel- und nicht einsetzbar
 
   /* ---------- Tab „Markt“ heißt jetzt „Casino“, darin: Markt | Glücksrad | Automat | Poker ---------- */
   const tab = document.querySelector('.tabs button[data-v="market"]'), mv = $('#v-market');
@@ -35,19 +36,29 @@
   setTimeout(build, 1500);
 
   /* ---------- Karten auswählen (Blatt) ---------- */
-  function pickSheet({ title, sub, max, extra = [], onPick, chosen = [] }) {
+  /* Leistung: im Auswahlfenster nur die Karten zeichnen, die gerade in der Nähe des Bildschirms sind */
+  const PICK = new Map();
+  const pickIO = 'IntersectionObserver' in window ? new IntersectionObserver(es => es.forEach(e => {
+    if (!e.isIntersecting) return; const b = e.target; pickIO.unobserve(b); const h = PICK.get(b.dataset.k); if (h != null) { b.insertAdjacentHTML('beforeend', h); b.classList.remove('lazy'); }
+  }), { rootMargin: '500px 0px' }) : null;
+  function pickSheet({ title, sub, extra = [], onPick, chosen = [] }) {
     const sh = B.sheet('csPick');
+    if (pickIO) pickIO.disconnect(); PICK.clear();
     const used = new Map(); chosen.forEach(x => { if (!x.g) used.set(x.card, (used.get(x.card) || 0) + 1); });
-    const list = owned().map(x => ({ ...x, left: x.n - (used.get(x.id) || 0), v: val(x.id, 0) })).filter(x => x.left > 0).sort((a, b) => b.v - a.v || a.id - b.id);
-    const gl = extra.filter(g => !chosen.some(x => x.g === g.id));
+    const list = owned().filter(x => !CROWN(x.id)).map(x => ({ ...x, left: x.n - (used.get(x.id) || 0), v: val(x.id, 0) })).filter(x => x.left > 0).sort((a, b) => b.v - a.v || a.id - b.id);
+    const gl = extra.filter(g => !chosen.some(x => x.g === g.id) && !CROWN(g.card)).sort((a, b) => val(b.card, b.grade) - val(a.card, a.grade));
+    const tile = (k, v, html, n) => { PICK.set(k, html); return `<button type="button" class="cs-pi lazy" data-k="${k}"><span class="cs-v">${v}</span>${n > 1 ? `<span class="cs-n">×${n}</span>` : ''}</button>`; };
     sh.body.innerHTML = `<h3>${esc(title)}</h3><p class="cs-sub">${sub}</p>
-      ${gl.length ? `<h4>Gegradet</h4><div class="cs-pgrid">${gl.map(g => `<button type="button" class="cs-pi" data-g="${g.id}"><span class="cs-v">${val(g.card, g.grade)}</span>${B.slab(g, 'mini')}</button>`).join('')}</div><h4>Karten</h4>` : ''}
-      <div class="cs-pgrid">${list.map(x => `<button type="button" class="cs-pi" data-id="${x.id}"><span class="cs-v">${x.v}</span>${G.draw(x.c, 'mini')}${x.left > 1 ? `<span class="cs-n">×${x.left}</span>` : ''}</button>`).join('') || '<p class="empty-note">Keine Karten.</p>'}</div>`;
+      ${gl.length ? `<h4>Gegradet</h4><div class="cs-pgrid">${gl.map(g => tile('g' + g.id, val(g.card, g.grade), B.slab(g, 'mini'))).join('')}</div><h4>Karten</h4>` : ''}
+      <div class="cs-pgrid">${list.map(x => tile('c' + x.id, x.v, G.draw(x.c, 'mini'), x.left)).join('') || '<p class="empty-note">Keine Karten.</p>'}</div>`;
     sh.hidden = false;
+    sh.body.querySelectorAll('.cs-pi.lazy').forEach(b => { if (pickIO) pickIO.observe(b); else { b.insertAdjacentHTML('beforeend', PICK.get(b.dataset.k)); b.classList.remove('lazy'); } });
     sh.body.onclick = e => {
       const b = e.target.closest('.cs-pi'); if (!b) return;
-      SFX.play('tap'); sh.hidden = true;
-      onPick(b.dataset.g ? { g: +b.dataset.g, card: gl.find(x => x.id === +b.dataset.g).card, grade: gl.find(x => x.id === +b.dataset.g).grade } : { card: +b.dataset.id });
+      SFX.play('tap'); sh.hidden = true; if (pickIO) pickIO.disconnect();
+      const k = b.dataset.k;
+      if (k[0] === 'g') { const g = gl.find(x => x.id === +k.slice(1)); onPick({ g: g.id, card: g.card, grade: g.grade }); }
+      else onPick({ card: +k.slice(1) });
     };
   }
 
@@ -92,42 +103,57 @@
 
   /* ---------- Kaugummi-Automat ---------- */
   const GUM_PRICE = 10000;
-  const BALLS = ['#ff6fae', '#ffd36b', '#6dffb0', '#5fd2ff', '#9b7bff', '#ff8a5c', '#ffffff', '#ff5f86', '#7ce0c3', '#ffb3d9', '#b8a6ff', '#ffe28a'];
-  let gumBusy = false, gumArm = 0;
-  function renderGum(prize) {
+  const BALLS = ['#ff4f8b', '#ffc53d', '#3ddc97', '#3cb7ff', '#8f6bff', '#ff7a45', '#ff5fd2', '#2ee6d6', '#ffd23f', '#b66dff'];
+  let gumBusy = false, gumArm = 0, gumArmN = 0;
+  const ballCSS = (c, i) => `--c:${c};--r:${(i * 47) % 360}deg`;
+  function renderGum(prizes) {
     const pos = []; for (let row = 0; row < 6; row++) { const y = 80 - row * 12.5, half = Math.sqrt(Math.max(0, 46 * 46 - (y - 50) * (y - 50))) - 9; for (let x = 50 - half; x <= 50 + half; x += 15) pos.push([x + (row % 2 ? 7 : 0) - 8.5, y - 8.5]); }
-    const balls = pos.slice(0, 30).map(([x, y], i) => `<i style="left:${x.toFixed(1)}%;top:${y.toFixed(1)}%;background:radial-gradient(circle at 32% 30%,#fff,${BALLS[(i * 7) % BALLS.length]} 38%,rgba(0,0,0,.35) 100%)"></i>`).join('');
-    $('#csView').innerHTML = `<div class="cs-head"><h2>Kaugummi-Automat</h2><p>10.000 Freakcoins pro Zug. In jedem Ball steckt etwas: Freakcoins, Packs oder eine Karte – mit viel Glück eine der 10 Promo-Karten.</p></div>
+    const balls = pos.slice(0, 30).map(([x, y], i) => `<i class="gb" style="left:${x.toFixed(1)}%;top:${y.toFixed(1)}%;${ballCSS(BALLS[(i * 7) % BALLS.length], i)}"></i>`).join('');
+    $('#csView').innerHTML = `<div class="cs-head"><h2>Kaugummi-Automat</h2><p>10.000 Freakcoins pro Kugel. In jeder Kugel steckt etwas: Freakcoins, Packs oder eine Karte – mit viel Glück eine der 10 Promo-Karten.</p></div>
       <div class="gm" id="gmMachine"><div class="gm-top"></div><div class="gm-glass">${balls}<span class="gm-shine"></span></div>
         <div class="gm-body"><div class="gm-plate">GEN&nbsp;1 · PROMO</div><button class="gm-crank" type="button" id="gmCrank" aria-label="Kurbel drehen"><i></i></button>
-        <div class="gm-chute"><span class="gm-ball" id="gmBall" hidden></span></div><div class="gm-coin">10K</div></div><div class="gm-foot"></div></div>
-      <div class="gm-res" id="gmRes">${prize ? prizeHTML(prize) : ''}</div>
-      <button class="btn wide prime" type="button" id="gmGo">Ziehen · ${B.amount(GUM_PRICE)}</button>
+        <div class="gm-chute" id="gmChute"></div><div class="gm-coin">10K</div></div><div class="gm-foot"></div></div>
+      <div class="gm-res" id="gmRes">${prizes ? resultHTML(prizes) : ''}</div>
+      <div class="gm-btns"><button class="btn prime" type="button" id="gmGo" data-n="1">1 Kugel · ${B.amount(GUM_PRICE)}</button><button class="btn prime gm-ten" type="button" id="gmGo10" data-n="10">10 Kugeln · ${B.amount(GUM_PRICE * 10)}</button></div>
       <ul class="cs-odds"><li><b>Coins</b> 40 % · 5.000–50.000</li><li><b>Packs</b> 30 % · 2–5</li><li><b>Karte</b> 29,9 %</li><li><b>Promo</b> 0,1 % · je Karte 1:10.000</li></ul>`;
   }
-  function prizeHTML(p) {
-    if (p.kind === 'coins') return `<div class="gm-pz">${B.coin('xl')}<b>+${fmtN(p.n)} Freakcoins</b></div>`;
-    if (p.kind === 'packs') return `<div class="gm-pz"><span class="gm-pk">${G.packHTML('cl-mini')}</span><b>${p.n} Packs</b><small>Liegen auf der Startseite bereit</small></div>`;
+  function prizeHTML(p, small) {
+    if (p.kind === 'coins') return `<div class="gm-pz${small ? ' sm' : ''}">${B.coin(small ? '' : 'xl')}<b>+${fmtN(p.n)}</b>${small ? '' : '<small>Freakcoins</small>'}</div>`;
+    if (p.kind === 'packs') return `<div class="gm-pz${small ? ' sm' : ''}"><span class="gm-pk">${G.packHTML('cl-mini')}</span><b>${p.n} Packs</b>${small ? '' : '<small>Liegen auf der Startseite bereit</small>'}</div>`;
     const c = B.cardOf(p.id);
-    return `<div class="gm-pz${p.promo ? ' promo' : ''}"><button type="button" class="gm-card" data-view="${p.id}">${G.draw(c, 'mini')}${p.isNew ? '<span class="newb">NEU</span>' : ''}</button>
-      <b>${p.promo ? 'PROMO-KARTE!' : esc(cname(p.id))}</b><small>${B.sym(c.rarity)} · ${esc(G.rarName(c))}</small></div>`;
+    return `<div class="gm-pz${p.promo ? ' promo' : ''}${small ? ' sm' : ''}"><button type="button" class="gm-card" data-view="${p.id}">${G.draw(c, 'mini')}${p.isNew ? '<span class="newb">NEU</span>' : ''}</button>
+      <b>${p.promo ? 'PROMO!' : esc(cname(p.id))}</b>${small ? '' : `<small>${B.sym(c.rarity)} · ${esc(G.rarName(c))}</small>`}</div>`;
   }
-  async function pull() {
+  function resultHTML(prizes) {
+    if (prizes.length === 1) return prizeHTML(prizes[0]);
+    const coins = prizes.filter(p => p.kind === 'coins').reduce((a, p) => a + p.n, 0), packs = prizes.filter(p => p.kind === 'packs').reduce((a, p) => a + p.n, 0);
+    const order = [...prizes].sort((a, b) => (b.promo ? 99 : b.kind === 'card' ? RANK[B.cardOf(b.id).rarity] : 0) - (a.promo ? 99 : a.kind === 'card' ? RANK[B.cardOf(a.id).rarity] : 0));
+    return `<div class="gm-sum">Zusammen: <b>+${fmtN(coins)} Coins</b> · <b>${packs} Packs</b> · <b>${prizes.filter(p => p.kind === 'card').length} Karten</b></div>
+      <div class="gm-grid">${order.map(p => prizeHTML(p, true)).join('')}</div>`;
+  }
+  async function pull(n) {
     if (gumBusy) return;
-    if (!B.canPay(GUM_PRICE)) { G.toast('Nicht genug Freakcoins – ein Zug kostet 10.000'); return; }
-    if (Date.now() - gumArm > 3000) { gumArm = Date.now(); $('#gmGo').innerHTML = `Sicher? ${B.amount(GUM_PRICE)} bezahlen`; $('#gmGo').classList.add('armed'); SFX.play('tap'); return; }
-    gumArm = 0; gumBusy = true; $('#gmGo').disabled = true; $('#gmRes').innerHTML = '';
-    let r; try { r = await API.post('/api/casino/gum', {}); } catch (e) { G.toast(e.message); gumBusy = false; renderGum(); return; }
+    const price = GUM_PRICE * n, btn = $(n === 10 ? '#gmGo10' : '#gmGo');
+    if (!B.canPay(price)) { G.toast(`Nicht genug Freakcoins – ${n === 10 ? '10 Kugeln kosten 100.000' : 'eine Kugel kostet 10.000'}`); return; }
+    if (Date.now() - gumArm > 3000 || gumArmN !== n) { gumArm = Date.now(); gumArmN = n; renderGum(); const b2 = $(n === 10 ? '#gmGo10' : '#gmGo'); b2.innerHTML = `Sicher? ${B.amount(price)}`; b2.classList.add('armed'); SFX.play('tap'); return; }
+    gumArm = 0; gumBusy = true; btn.disabled = true; $('#gmRes').innerHTML = '';
+    let r; try { r = await API.post('/api/casino/gum', { n }); } catch (e) { G.toast(e.message); gumBusy = false; renderGum(); return; }
     const m = $('#gmMachine'); m.classList.add('turn'); SFX.play('tick', .6);
-    for (let i = 0; i < 6; i++) { await wait(120); SFX.play('tick', .3 + i * .1); }
-    m.classList.add('shake'); await wait(500);
-    const ball = $('#gmBall'), col = r.prize.promo ? '#ffb3a6' : r.prize.kind === 'card' ? '#9b7bff' : r.prize.kind === 'packs' ? '#5fd2ff' : '#ffd36b';
-    ball.style.setProperty('--bc', col); ball.hidden = false; SFX.play('whoosh'); await wait(700);
-    ball.classList.add('pop'); SFX.play(r.prize.promo ? 'god' : r.prize.kind === 'card' && RANK[B.cardOf(r.prize.id).rarity] >= 5 ? 'reveal3' : 'reveal2');
-    burst(ball, r.prize.promo ? 'rainbow' : 'gold', r.prize.promo ? 180 : 60); if (r.prize.promo) FX.rain('rainbow', 160);
+    for (let i = 0; i < 6; i++) { await wait(110); SFX.play('tick', .3 + i * .1); }
+    m.classList.add('shake'); await wait(420);
+    const chute = $('#gmChute'), best = r.prizes.some(p => p.promo) ? 'promo' : r.prizes.some(p => p.kind === 'card' && RANK[B.cardOf(p.id).rarity] >= 5) ? 'rare' : '';
+    for (let i = 0; i < r.prizes.length; i++) {
+      const p = r.prizes[i];
+      chute.insertAdjacentHTML('beforeend', `<i class="gb gm-ball${p.promo ? ' promo' : ''}" style="${ballCSS(p.promo ? '#ffb3a6' : p.kind === 'card' ? '#8f6bff' : p.kind === 'packs' ? '#3cb7ff' : '#ffc53d', i)};--dx:${(i % 5 - 2) * 9}px"></i>`);
+      SFX.play('whoosh'); await wait(n > 1 ? 160 : 650);
+    }
+    await wait(250);
+    chute.querySelectorAll('.gm-ball').forEach(b => b.classList.add('pop'));
+    SFX.play(best === 'promo' ? 'god' : best === 'rare' ? 'reveal3' : 'reveal2');
+    burst(chute, best === 'promo' ? 'rainbow' : 'gold', best === 'promo' ? 180 : n > 1 ? 100 : 60); if (best === 'promo') FX.rain('rainbow', 160);
     await wait(380);
     B.setCoins(r.coins); if (r.me) G.setMe(r.me); G.S.col = r.col; G.renderHome && G.renderHome();
-    gumBusy = false; renderGum(r.prize);
+    gumBusy = false; renderGum(r.prizes);
   }
 
   /* ---------- Poker gegen den Bot ---------- */
@@ -194,7 +220,8 @@
       const rm = t.closest('[data-rm]'); if (rm && !spinning) { WSEL.splice(+rm.dataset.rm, 1); SFX.play('tap'); renderWheel(); return; }
       if (t.closest('#whGo')) spin();
     } else if (mode === 'gum') {
-      if (t.closest('#gmGo') || t.closest('#gmCrank')) pull();
+      if (t.closest('#gmGo') || t.closest('#gmCrank')) pull(1);
+      if (t.closest('#gmGo10')) pull(10);
       const v = t.closest('[data-view]'); if (v) G.openViewer(+v.dataset.view);
     } else if (mode === 'poker') {
       const lv = t.closest('[data-lvl]'); if (lv) { pokerStart(+lv.dataset.lvl); return; }
