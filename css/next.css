@@ -688,3 +688,7 @@ body{background:#000}
     radial-gradient(circle,#fff 0 6%,rgba(200,235,255,.8) 12%,transparent 32%);
   animation:miFl 1.4s ease-out var(--d) forwards}
 @keyframes miFl{0%{transform:rotate(var(--a)) translateX(0) scale(.2); opacity:0} 25%{opacity:1} 100%{transform:rotate(var(--a)) translateX(42vmin) scale(1) rotate(90deg); opacity:0}}
+
+/* Poker: verlorene Karte rot markiert */
+.pk-row [data-lost]{position:relative;border-radius:10px;box-shadow:0 0 0 3px #ff3b4e,0 0 22px rgba(255,40,60,.75);filter:saturate(.6)}
+.pk-row [data-lost]::after{content:'VERLOREN';position:absolute;left:50%;top:50%;translate:-50% -50%;rotate:-14deg;padding:4px 10px;border-radius:6px;background:#ff3b4e;color:#fff;font:900 15px/1 'Saira Condensed',sans-serif;letter-spacing:.1em;z-index:5}
