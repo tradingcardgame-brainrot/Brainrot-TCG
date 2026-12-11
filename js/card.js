@@ -55,11 +55,12 @@
     x1: { lad: 'x', n: 1, label: '1 Shiny-Stern' }, x2: { lad: 'x', n: 2, label: '2 Shiny-Sterne' },
     x3: { lad: 'x', n: 3, label: '3 Shiny-Sterne' },
     x4: { lad: 'x', n: 4, label: 'Promo · 4 Shiny-Sterne' }, x5: { lad: 'x', n: 4, label: 'Weihnachts-Promo' },
-    k1: { lad: 'k', n: 1, label: 'Krone' }, k2: { lad: 'k', n: 1, label: 'Krone' }
+    k1: { lad: 'k', n: 1, label: 'Krone' }, k2: { lad: 'k', n: 1, label: 'Krone' },
+    u1: { lad: 'u', n: 1, label: '1 von 1' }, u2: { lad: 'u', n: 1, label: '1 von 1' }
   };
-  const DESIGN = { p1: 'base', p2: 'base', p4: 'ex', s1: 'alt', s2: 'fullex', s3: 'rainbow', s4: 'altex', s5: 'gold', x1: 'shiny1', x2: 'shiny2', x3: 'shiny3', x4: 'rosegold', x5: 'xmas', k1: 'galaxy', k2: 'diamond' };
-  const DNAME = { base: 'Standard', holo: 'Holo', reverse: 'Reverse Holo', ex: 'EX', alt: 'Alt Art', fullex: 'Full Art EX', rainbow: 'Rainbow EX', altex: 'Alt Art EX', gold: 'Gold', shiny1: 'Shiny', shiny2: 'Shiny EX', shiny3: 'Ultra Rare Shiny EX', rosegold: 'Promo Roségold', xmas: 'Weihnachten', galaxy: 'Galaxy', diamond: 'Diamant' };
-  const LAYOUT = { base: 'win', holo: 'win', reverse: 'win', shiny1: 'win', ex: 'ex', alt: 'full', fullex: 'full', rainbow: 'full', altex: 'full', gold: 'full', shiny2: 'full', shiny3: 'full', rosegold: 'full', xmas: 'full', galaxy: 'full', diamond: 'full' };
+  const DESIGN = { p1: 'base', p2: 'base', p4: 'ex', s1: 'alt', s2: 'fullex', s3: 'rainbow', s4: 'altex', s5: 'gold', x1: 'shiny1', x2: 'shiny2', x3: 'shiny3', x4: 'rosegold', x5: 'xmas', k1: 'galaxy', k2: 'diamond', u1: 'hole', u2: 'icy' };
+  const DNAME = { base: 'Standard', holo: 'Holo', reverse: 'Reverse Holo', ex: 'EX', alt: 'Alt Art', fullex: 'Full Art EX', rainbow: 'Rainbow EX', altex: 'Alt Art EX', gold: 'Gold', shiny1: 'Shiny', shiny2: 'Shiny EX', shiny3: 'Ultra Rare Shiny EX', rosegold: 'Promo Roségold', xmas: 'Weihnachten', galaxy: 'Galaxy', diamond: 'Diamant', hole: 'Black Hole', icy: 'Gold Rainbow Galaxy Iced Out' };
+  const LAYOUT = { base: 'win', holo: 'win', reverse: 'win', shiny1: 'win', ex: 'ex', alt: 'full', fullex: 'full', rainbow: 'full', altex: 'full', gold: 'full', shiny2: 'full', shiny3: 'full', rosegold: 'full', xmas: 'full', galaxy: 'full', diamond: 'full', hole: 'full', icy: 'full' };
   const EXD = new Set(['ex', 'fullex', 'rainbow', 'altex', 'shiny2', 'shiny3']);
   const STAGE = { basis: 'Basis', entw1: '1. Entwicklung', entw2: '2. Entwicklung' };
   /* Welche Bilddateien ein Design nutzt + erwartetes Seitenverhältnis (Breite/Höhe) */
@@ -112,13 +113,27 @@
     const r = rng(id * 97 + 13); let h = '';
     for (let i = 0; i < n; i++) {
       const x = region ? 6 + r() * 88 : 6 + r() * 88, y = region ? 6 + r() * 88 : 5 + r() * 90;
-      h += `<i style="left:${x.toFixed(1)}%;top:${y.toFixed(1)}%;--s:${(3 + r() * 7).toFixed(1)};--d:${(-r() * 3).toFixed(2)}s;--t:${(2 + r() * 1.8).toFixed(2)}s;--h:${Math.floor(r() * 360)}"></i>`;
+      const sz = (3 + r() * 7).toFixed(1), d = (-r() * 3).toFixed(2), t = (2 + r() * 1.8).toFixed(2), hu = Math.floor(r() * 360);
+      // Leistung (ab 1.23, erst Admin + Tester über window.FAST_FX): feste Werte statt CSS-Variablen – sonst wird jeder Funke bei jeder Kippbewegung komplett neu berechnet
+      h += FAST() ? `<i style="left:${x.toFixed(1)}%;top:${y.toFixed(1)}%;width:${sz}cqw;height:${sz}cqw;animation-delay:${d}s;animation-duration:${t}s;color:hsla(${hu},100%,80%,.8)"></i>`
+        : `<i style="left:${x.toFixed(1)}%;top:${y.toFixed(1)}%;--s:${sz};--d:${d}s;--t:${t}s;--h:${hu}"></i>`;
     }
-    return `<div class="c-spark">${h}</div>`;
+    return `<div class="c-spark${FAST() ? ' fs' : ''}">${h}</div>`;
   }
+  /* Black Hole (ab 1.23): Teilchen, die spiralförmig in die Mitte gezogen werden (feste Werte je Teilchen) */
+  const FAST = () => !!window.FAST_FX;
+  function fall(id, n) {
+    const r = rng(id * 53 + 5); let h = '';
+    for (let i = 0; i < n; i++) { const a = Math.floor(r() * 360), k = ((38 + r() * 34) / 50).toFixed(2), d = (-r() * 5).toFixed(2), t = (3.2 + r() * 2.6).toFixed(2), sz = (.5 + r() * 1.1).toFixed(2), hu = r() > .5 ? 28 : 205;
+      h += `<b style="transform:rotate(${a}deg) scale(${k})"><i style="width:${sz}cqw;height:${(sz * .45).toFixed(2)}cqw;animation-delay:${d}s;animation-duration:${t}s;color:hsl(${hu},100%,72%)"></i></b>`; }
+    return `<div class="bh-fall">${h}</div>`;
+  }
+  const BH = '<div class="bh-space"></div><div class="bh"><i class="bh-glow"></i><div class="bh-back"><div class="bh-tilt"><i class="bh-disk"></i><i class="bh-disk2"></i></div></div><i class="bh-hz"></i><i class="bh-photon"></i><div class="bh-front"><div class="bh-tilt"><i class="bh-disk"></i><i class="bh-disk2"></i></div></div></div><div class="bh-grid"></div>';
+  const ICY = '<div class="c-gal ic"><i></i><b></b></div><div class="ic-rb"></div><div class="c-lat"></div><div class="ic-ice"></div><div class="ic-aice"></div><div class="ic-fl">' + [[12, 8], [86, 12], [50, 4], [8, 48], [92, 55], [18, 92], [80, 88], [62, 30], [30, 70]].map(([x, y], i) => `<i style="left:${x}%;top:${y}%;animation-delay:${(-i * .41).toFixed(2)}s"></i>`).join('') + '</div>';
   function orbs(id) {
     const r = rng(id * 31 + 7); let h = '';
-    for (let i = 0; i < 10; i++) h += `<span class="orb" style="--x:${(r() * 100).toFixed(1)}%;--d:${(-r() * 6).toFixed(2)}s;--t:${(4 + r() * 3).toFixed(2)}s;--h:${Math.floor(r() * 360)}"></span>`;
+    for (let i = 0; i < 10; i++) { const x = (r() * 100).toFixed(1), d = (-r() * 6).toFixed(2), t = (4 + r() * 3).toFixed(2), hu = Math.floor(r() * 360);
+      h += FAST() ? `<span class="orb fs" style="left:${x}%;animation-delay:${d}s;animation-duration:${t}s;color:hsla(${hu},100%,75%,.6)"></span>` : `<span class="orb" style="--x:${x}%;--d:${d}s;--t:${t}s;--h:${hu}"></span>`; }
     return h;
   }
   const tintOf = fx => { const t = fx.tint || {}, T = TINTS[t.f], a = Math.max(0, Math.min(100, +t.a || 0)) / 100; return T && a > 0 ? { T, a } : null; };
@@ -144,6 +159,7 @@
       if (d === 'shiny2') h += lay('cut', img.cut, fx.cut, 'contour', '', lo(img, 'cut'));
       h += lay('cut', img.cut, fx.cut, '', flt, lo(img, 'cut'));
     }
+    if (d === 'hole' && (img.art || img.cut)) { const k = img.art ? 'art' : 'cut', one = lay(k, img[k], fx[k], '', flt); h += `<div class="bh-lens">${[1, 2, 3].map(i => `<div class="bh-r bh-r${i}">${one}</div>`).join('')}</div>`; }
     if (tn && tn.T.o) h += `<div class="c-tint" style="background:${tn.T.o[0]};mix-blend-mode:${tn.T.o[1]};opacity:${(tn.T.o[2] * tn.a).toFixed(3)}"></div>`;
     return h;
   }
@@ -157,7 +173,7 @@
     const nmk = c.name ? Math.min(1, (EXD.has(d) ? 12 : 14.5) / Math.max(1, [...c.name].length)).toFixed(3) : 1;
     const hp = c.hp ? esc(c.hp) : '<span class="empty">–</span>';
     const atkList = (c.attacks && c.attacks.length ? c.attacks : [null, null]).slice(0, 2);
-    const crown = d === 'galaxy' || d === 'diamond';
+    const crown = d === 'galaxy' || d === 'diamond' || d === 'icy', one1 = d === 'hole' || d === 'icy';
     const promo = d === 'rosegold' || d === 'xmas'; // Promo: 1. Attacke ist die Special
     const atks = atkList.map((a, i) => a
       ? `<div class="atk${promo && !i ? ' sp' : ''}"><span class="cost">${(a.cost && a.cost.length ? a.cost : [c.type]).map(x => ti(x)).join('')}</span><span class="an fit">${promo && !i ? '<i class="spt">SPECIAL</i>' : ''}${esc(a.name)}</span><span class="ad">${esc(a.dmg)}</span></div>`
@@ -168,12 +184,12 @@
         <div class="sub fit">${STAGE[c.stage] || 'Basis'} · ${t.n}</div></div>
       ${L === 'win' ? art + strip : ''}
       <div class="bot">${L === 'ex' ? '<span class="chrome t"></span>' : ''}<div class="atks">${atks}</div>
-        <div class="ft">${rsym(c.rarity)}<span class="il fit">Illustr. ${c.illustrator ? esc(c.illustrator) : '–'}</span><span class="no">${crown ? `K · ${String(c.id - 300).padStart(2, '0')}/20` : d === 'xmas' ? `XMAS · ${String(c.id - 210).padStart(2, '0')}/05` : promo ? `P1 · ${String(c.id - 200).padStart(2, '0')}/10` : `G1 · ${pad(c.base || c.id)}/${SET.total}`}</span></div></div>`;
-    const spark = crown ? sparks(c.id, d === 'diamond' ? 40 : 30) : d === 'rosegold' ? sparks(c.id, 34) : d === 'xmas' ? sparks(c.id, 26) : d === 'gold' ? sparks(c.id, 12) : d === 'fullex' ? sparks(c.id, 14) : d === 'shiny2' ? sparks(c.id, 20) : d === 'shiny3' ? sparks(c.id, 28) : '';
+        <div class="ft">${rsym(c.rarity)}<span class="il fit">Illustr. ${c.illustrator ? esc(c.illustrator) : '–'}</span><span class="no">${one1 ? `${d === 'hole' ? 'BH' : 'GRG'} · 1/1` : crown ? `K · ${String(c.id - 300).padStart(2, '0')}/20` : d === 'xmas' ? `XMAS · ${String(c.id - 210).padStart(2, '0')}/05` : promo ? `P1 · ${String(c.id - 200).padStart(2, '0')}/10` : `G1 · ${pad(c.base || c.id)}/${SET.total}`}</span></div></div>`;
+    const spark = d === 'hole' ? fall(c.id, 22) : d === 'icy' ? sparks(c.id, 44) : crown ? sparks(c.id, d === 'diamond' ? 40 : 30) : d === 'rosegold' ? sparks(c.id, 34) : d === 'xmas' ? sparks(c.id, 26) : d === 'gold' ? sparks(c.id, 12) : d === 'fullex' ? sparks(c.id, 14) : d === 'shiny2' ? sparks(c.id, 20) : d === 'shiny3' ? sparks(c.id, 28) : '';
     return `<div class="card d-${d} L-${L} ${opt.cls || ''}" data-id="${c.id}" style="--a:${t.a};--b:${t.b};--foil:${fx.foil};--gl:${fx.glitter};--par:${fx.depth}">
       ${d === 'shiny3' || d === 'gold' || d === 'rosegold' ? orbs(c.id) : ''}
       <div class="c-rot"><div class="c-face">
-        <div class="c-base"></div><div class="c-foilframe"></div>${d === 'galaxy' ? '<div class="c-gal"><i></i><b></b></div><div class="c-lat"></div>' : d === 'diamond' ? '<div class="c-pave"></div><div class="c-lat"></div>' : d === 'xmas' ? '<div class="c-xm"><i></i><b></b></div><div class="c-cane"></div><span class="xmb"></span>' : ''}${crown ? '<span class="crownb"></span>' : ''}
+        <div class="c-base"></div><div class="c-foilframe"></div>${d === 'galaxy' ? '<div class="c-gal"><i></i><b></b></div><div class="c-lat"></div>' : d === 'diamond' ? '<div class="c-pave"></div><div class="c-lat"></div>' : d === 'xmas' ? '<div class="c-xm"><i></i><b></b></div><div class="c-cane"></div><span class="xmb"></span>' : ''}${d === 'hole' ? BH : d === 'icy' ? ICY : ''}${crown ? `<span class="crownb${d === 'icy' ? ' iced' : ''}"></span>` : ''}${one1 ? '<span class="oneb">1 OF 1</span>' : ''}
         ${L !== 'win' ? art : ''}${d === 'altex' ? '<div class="ring"></div>' : ''}
         <div class="c-ui">${ui}</div>
         <div class="c-glitter"></div><div class="c-bands"></div>${spark}<div class="c-glare"></div>
@@ -181,6 +197,16 @@
   }
 
   /* ---------- Texturen (einmal erzeugt, kein Download nötig) ---------- */
+  /* Leistung (ab 1.23, erst Admin + Tester): Texturen als kurze blob:-Adresse statt als riesige data:-URL in der CSS-Variable –
+     sonst liest der Browser bei jeder Kippbewegung hunderte KB Text pro Ebene neu ein. Aufruf: TCG.fastTex() */
+  const blobOf = d => { const m = /^data:([^;,]+)/.exec(d), b = atob(d.slice(d.indexOf(',') + 1)), u = new Uint8Array(b.length); for (let i = 0; i < b.length; i++) u[i] = b.charCodeAt(i); return URL.createObjectURL(new Blob([u], { type: m ? m[1] : 'image/png' })); };
+  function fastTex() {
+    const root = document.documentElement.style;
+    for (const k of ['--glitter', '--noise', '--galaxy', '--xmas', '--guil', '--gframe', '--swirlP', '--swirlV']) {
+      const v = root.getPropertyValue(k).trim(), m = /^url\((data:[^)]+)\)$/.exec(v);
+      if (m) try { root.setProperty(k, `url(${blobOf(m[1])})`); } catch { /* bleibt data:-URL */ }
+    }
+  }
   function textures() {
     const root = document.documentElement.style;
     const c = document.createElement('canvas'); c.width = c.height = 256; const x = c.getContext('2d');
@@ -476,5 +502,5 @@
     return { img, fx };
   }
 
-  window.TCG = { SET, resume, TYPES, BUILTIN, GLYPHS, addTypes, loadTypes, fit, RAR, DESIGN, DNAME, LAYOUT, NEEDS, WANTS_CUT, FX0, design, fxOf, render, textures, tilt, enableGyro, pad, esc, hasOwn, demoView, ti, TINTS, TINT_FOR };
+  window.TCG = { SET, resume, TYPES, BUILTIN, GLYPHS, addTypes, loadTypes, fit, RAR, DESIGN, DNAME, LAYOUT, NEEDS, WANTS_CUT, FX0, design, fxOf, render, textures, fastTex, tilt, enableGyro, pad, esc, hasOwn, demoView, ti, TINTS, TINT_FOR };
 })();

@@ -11,7 +11,7 @@
   const wait = ms => new Promise(r => setTimeout(r, ms));
   const owned = () => Object.entries(G.S.col).map(([id, n]) => ({ id: +id, n, c: B.cardOf(+id) })).filter(x => x.n > 0 && x.c);
   const NEWC = () => !!(G.S && G.S.admin); // die 35 neuen Karten (Promo 1, Weihnachten, Krone) – noch nur Admin
-  const CROWN = id => id >= 301 && id <= 320; // Kronen-Karten: nicht handel- und nicht einsetzbar
+  const CROWN = id => (id >= 301 && id <= 320) || id === 401 || id === 402; // Kronen- und 1-von-1-Karten: nicht handel- und nicht einsetzbar
 
   /* ---------- Tab „Markt“ heißt jetzt „Casino“, darin: Markt | Glücksrad | Automat | Poker ---------- */
   const tab = document.querySelector('.tabs button[data-v="market"]'), mv = $('#v-market');
@@ -248,9 +248,10 @@
     const grid = $('#albGrid'); if (!grid || !G.promos || !G.promos.length) return;
     let box = $('#albPromo'); if (!box) { grid.insertAdjacentHTML('afterend', '<div id="albPromo"></div>'); box = $('#albPromo'); box.addEventListener('click', e => { const b = e.target.closest('[data-id]'); if (b) G.openViewer(+b.dataset.id); }); }
     box.hidden = grid.hidden;
-    const P = G.promos.filter(c => c.rarity === 'x4'), X = G.promos.filter(c => c.rarity === 'x5'), K = G.promos.filter(c => c.rarity[0] === 'k');
+    const P = G.promos.filter(c => c.rarity === 'x4'), X = G.promos.filter(c => c.rarity === 'x5'), K = G.promos.filter(c => c.rarity[0] === 'k'), U = G.promos.filter(c => c.rarity[0] === 'u');
     box.innerHTML = extraRow('Promo 1', 'promo-h', P, c => `P${String(c.id - 200).padStart(2, '0')}`, '✦✦✦✦')
       + (X.length ? extraRow('Weihnachten', 'xmas-h', X, c => `X${String(c.id - 210).padStart(2, '0')}`, '❄') : '')
-      + (K.length ? extraRow('Kronen-Set', 'crown-h', K, c => `K${String(c.id - 300).padStart(2, '0')}`, '♛') : '');
+      + (K.length ? extraRow('Kronen-Set', 'crown-h', K, c => `K${String(c.id - 300).padStart(2, '0')}`, '♛') : '')
+      + (U.length ? extraRow('1 von 1', 'one-h', U, c => c.id === 401 ? 'BH' : 'GRG', '1/1') : '');
   };
 })();

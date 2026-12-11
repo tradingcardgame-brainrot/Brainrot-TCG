@@ -1,6 +1,26 @@
+/* 1.23: Auftritt der 1-von-1-Karten beim Ziehen – Black Hole saugt den Bildschirm ein, Iced Out explodiert in Regenbogen und Diamanten */
+window.MYTHIC_FX = (c, op) => {
+  const hole = c.rarity === 'u1', el = document.createElement('div');
+  el.className = 'myth ' + (hole ? 'myth-hole' : 'myth-icy');
+  el.innerHTML = hole ? '<i class="mh-v"></i><i class="mh-v2"></i><i class="mh-hz"></i><b class="myth-t">1 VON 1</b>'
+    : '<i class="mi-rays"></i><i class="mi-ring"></i>' + [...Array(10)].map((_, i) => `<i class="mi-fl" style="--a:${i * 36}deg;--d:${(i % 5) * 90}ms"></i>`).join('') + '<b class="myth-t">1 VON 1</b>';
+  (op || document.body).appendChild(el);
+  const r = (document.querySelector('#stage') || document.body).getBoundingClientRect(), x = r.left + r.width / 2, y = r.top + r.height / 2;
+  try {
+    SFX.play(hole ? 'impact' : 'god'); SFX.play('reveal4');
+    if (navigator.vibrate) navigator.vibrate(hole ? [60, 40, 120, 40, 260] : [40, 30, 40, 30, 200]);
+    const s = document.querySelector('#stage'); if (s) { s.classList.remove('shake'); void s.offsetWidth; s.classList.add('shake'); }
+    if (hole) { setTimeout(() => FX.burst(x, y, { n: 160, pal: 'gold', speed: 20 }), 1500); setTimeout(() => FX.rain('gold', 60), 1700); }
+    else { FX.burst(x, y, { n: 200, pal: 'rainbow', speed: 22 }); setTimeout(() => FX.rain('rainbow', 160), 200); setTimeout(() => FX.burst(x, y, { n: 120, pal: 'gold', speed: 16 }), 700); }
+  } catch { /* egal */ }
+  setTimeout(() => el.remove(), 3400);
+};
+
 /* 1.23 (seit 11.12.2026 für alle) – neue Oberfläche: schwarzer Look, Öffnen wie bei Pokémon (Stapel, 10er nacheinander) */
 (function () {
   window.OPEN_V2 = true;
+  /* Leistung (Test Admin + Tester): Funken ohne Variablen, Texturen als blob:-Adresse, Glitzer älterer Designs verschoben statt neu gemalt */
+  window.FAST_FX = true; document.documentElement.classList.add('fx2'); try { TCG.fastTex(); } catch { /* egal */ }
   window.TILT_SLEEP = true; // Leistung: unsichtbare Karten/Packs/Trophäen pausieren, Trophäen in Listen nur beim Antippen
   const m = document.querySelector('meta[name="theme-color"]'); if (m) m.content = '#000000';
   // Angriffswerte aus dem Kampfwerte-Entwurf sind seit 11.12.2026 fest in data/cards.json
@@ -39,3 +59,4 @@
   setInterval(() => { if (G.S) check(); }, 15000);
   apply();
 })();
+

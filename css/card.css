@@ -173,6 +173,10 @@
   translate:-50% -50%; mix-blend-mode:screen;
   background:radial-gradient(circle, #fff 0 7%, hsla(var(--h),100%,80%,.75) 13%, hsla(var(--h),100%,70%,0) 42%);
   animation:tw var(--t,2.6s) var(--d) infinite ease-in-out; opacity:.2}
+/* Leistung (ab 1.23, erst Admin + Tester: Klasse .fs): feste Werte statt Variablen, Funkeln ohne Kipp-Variable; Kippen hellt die ganze Ebene auf */
+.c-spark.fs i{background:radial-gradient(circle, #fff 0 7%, currentColor 13%, transparent 42%); animation:tw3 2.6s 0s infinite ease-in-out}
+.c-spark.fs{opacity:calc(.75 + var(--hyp) * .25)}
+@keyframes tw3{0%,100%{opacity:.12; scale:.45} 50%{opacity:1; scale:1.25}}
 .c-spark i::before,.c-spark i::after{content:''; position:absolute; left:50%; top:50%; width:100%; height:9%;
   translate:-50% -50%; border-radius:50%;
   background:linear-gradient(90deg, transparent, rgba(255,255,255,.95) 50%, transparent)}
@@ -328,7 +332,7 @@
   background:radial-gradient(closest-side, rgba(255,214,120,.8), rgba(255,170,40,.28) 62%, transparent);
   filter:blur(4.5cqw); animation:gpulse 3.4s ease-in-out infinite}
 @keyframes gpulse{50%{opacity:.55; transform:scale(.97)}}
-.d-gold .orb{--h:44 !important; width:1.6cqw; height:1.6cqw}
+.d-gold .orb{--h:44 !important; color:hsla(44,100%,75%,.6) !important; width:1.6cqw; height:1.6cqw}
 
 
 /* Gold · Regenbogen-Prisma: Rand, Relief-Kanten, Glanzlichter */
@@ -383,6 +387,7 @@
 .orb{position:absolute; z-index:-1; width:2.2cqw; height:2.2cqw; border-radius:50%; pointer-events:none;
   background:radial-gradient(circle,#fff,hsla(var(--h),100%,75%,.6) 40%,transparent 70%);
   animation:orb var(--t) var(--d) linear infinite; left:var(--x); bottom:-4%}
+.orb.fs{background:radial-gradient(circle,#fff,currentColor 40%,transparent 70%); animation:orb 5s 0s linear infinite}
 @keyframes orb{0%{transform:translateY(0) scale(.6); opacity:0} 15%{opacity:1} 100%{transform:translateY(-118cqw) scale(1.1); opacity:0}}
 
 /* Mini-Ansicht im Raster: ruhig, schnell */
@@ -453,7 +458,7 @@
 .d-rosegold::before{content:''; position:absolute; inset:-4%; z-index:-1; border-radius:9cqw;
   background:radial-gradient(closest-side, rgba(255,170,150,.85), rgba(255,110,150,.3) 62%, transparent);
   filter:blur(4.5cqw); animation:gpulse 3.4s ease-in-out infinite}
-.d-rosegold .orb{--h:350 !important}
+.d-rosegold .orb{--h:350 !important; color:hsla(350,100%,75%,.6) !important}
 .mini.d-rosegold::before{opacity:.35}
 
 /* ============ Kronen-Set (k1 Galaxy, k2 Diamant, ab 1.23): goldene Schrift, Gold-Gitter, Krone ============ */
@@ -502,7 +507,7 @@
 .d-galaxy .c-glitter{display:block; mix-blend-mode:color-dodge; background:var(--glitter) 0 0/22cqw 22cqw; background-position:calc(var(--px) * 6cqw) calc(var(--py) * 6cqw);
   opacity:calc((.25 + var(--hyp) * .5) * var(--gl))}
 .d-galaxy .c-bands{display:block; mix-blend-mode:overlay; background:linear-gradient(115deg, transparent 0 calc(var(--mx) - 20%), rgba(255,220,255,.6) var(--mx), transparent calc(var(--mx) + 20%))}
-.d-galaxy .c-spark i{mix-blend-mode:screen; background:radial-gradient(circle,#fff 0 8%,hsla(var(--h),100%,80%,.85) 14%,transparent 44%)}
+.d-galaxy .c-spark i{mix-blend-mode:screen; background:radial-gradient(circle,#fff 0 8%,currentColor 14%,transparent 44%)}
 .d-galaxy::before{content:''; position:absolute; inset:-5%; z-index:-1; border-radius:9cqw; background:conic-gradient(from var(--ang,0deg),#ff00c8,#6a00ff,#00e0ff,#ff3d7f,#ff00c8); filter:blur(5cqw); opacity:.75; animation:aura 6s linear infinite}
 .d-galaxy .c-glare{mix-blend-mode:soft-light; opacity:calc(.3 + var(--g) * .5); background:radial-gradient(circle at var(--mx) var(--my), #fff, rgba(255,255,255,.2) 25%, rgba(0,0,0,.4) 80%)}
 /* Diamant: Karte mit Diamanten besetzt (Pavé) */
@@ -518,7 +523,7 @@
   background-position:calc(var(--px) * 9cqw) calc(var(--py) * 9cqw), calc(var(--px) * -5cqw) calc(var(--py) * -5cqw); opacity:calc((.32 + var(--hyp) * .5) * var(--gl))}
 .d-diamond .c-artfoil{display:block; z-index:3; background:var(--holo); background-size:300% 300%; background-position:var(--mx) var(--my); mix-blend-mode:color-dodge; opacity:calc(.08 + var(--hyp) * .3)}
 .d-diamond .L-art img,.d-diamond .L-bg img{transition:opacity .3s}
-.d-diamond .c-spark i{mix-blend-mode:screen; --s:4 !important; background:radial-gradient(circle,#fff 0 9%,rgba(200,230,255,.9) 15%,transparent 44%)}
+.d-diamond .c-spark i{mix-blend-mode:screen; --s:4 !important; width:4cqw !important; height:4cqw !important; background:radial-gradient(circle,#fff 0 9%,rgba(200,230,255,.9) 15%,transparent 44%)}
 .d-diamond::before{content:''; position:absolute; inset:-4%; z-index:-1; border-radius:9cqw; background:radial-gradient(closest-side,rgba(220,235,255,.85),rgba(150,190,255,.3) 62%,transparent); filter:blur(4.5cqw); animation:gpulse 3s ease-in-out infinite}
 .d-diamond .c-glare{mix-blend-mode:overlay; opacity:calc(.4 + var(--g) * .6); background:radial-gradient(circle at var(--mx) var(--my), #fff, rgba(255,255,255,.25) 22%, rgba(0,0,0,.35) 80%)}
 /* kleine Karten: keine Dauer-Animation */
@@ -609,3 +614,175 @@
   -webkit-mask:radial-gradient(closest-side,#000 80%,transparent 100%); mask:radial-gradient(closest-side,#000 80%,transparent 100%);
   animation:galSpin 8s linear infinite; will-change:transform}
 .mini.d-xmas::before{opacity:.3; animation:none}
+
+/* ============ 1 von 1 (u1 Black Hole, u2 Gold Rainbow Galaxy Iced Out, ab 1.23) ============
+   Alles, was sich dauernd bewegt, läuft nur über transform/opacity (Grafikkarte) – nichts wird pro Bild neu gemalt. */
+.d-hole,.d-icy{--bw:0cqw; --scrim:transparent}
+.d-hole .top::before,.d-hole .bot::before,.d-icy .top::before,.d-icy .bot::before{display:none}
+.d-hole .c-ui,.d-icy .c-ui{inset:0; padding:8cqw 7.4cqw 6.8cqw}
+.d-hole .exb,.d-icy .exb{display:none}
+.d-hole .ft,.d-icy .ft{margin-top:2cqw}
+.oneb{position:absolute; z-index:4; right:8.4cqw; top:calc(93.7cqw - 6.6cqw)}
+.d-hole .oneb{top:calc(84.7cqw - 6.6cqw)}
+.oneb{ padding:.9cqw 1.8cqw .7cqw; border-radius:1.2cqw; pointer-events:none;
+  font:900 2.8cqw/1 'Saira Condensed',sans-serif; letter-spacing:.16em; color:#fff}
+.rs-u{width:3.6cqw; height:3.6cqw; border-radius:50%; background:radial-gradient(circle,#000 0 38%,#ff9a3c 46%,#fff 52%,#7a5cff 62%,transparent 70%)}
+.d-icy .rs-u{background:conic-gradient(#ffd76a,#ff6fae,#6dffb0,#5fd2ff,#c58bff,#ffd76a); clip-path:polygon(50% 0,64% 36%,100% 50%,64% 64%,50% 100%,36% 64%,0 50%,36% 36%)}
+
+/* ---------- Black Hole ---------- */
+.d-hole .c-base{background:#000}
+.bh-space{position:absolute; inset:-20%; z-index:0; background:var(--galaxy) 0 0/70cqw 70cqw; opacity:.85; filter:hue-rotate(-30deg) saturate(.8) brightness(.7); will-change:transform;
+  transform:translate3d(calc(var(--px) * 4cqw), calc(var(--py) * 4cqw), 0)}
+/* das Loch selbst: Scheibe (schräg, dreht sich), Photonenring, Ereignishorizont – wandert beim Kippen leicht gegen die Karte */
+.bh{position:absolute; z-index:1; left:50%; top:67%; width:0; height:0; will-change:transform;
+  transform:translate3d(calc(var(--px) * -5cqw), calc(var(--py) * -5cqw), 0)}
+.bh > i,.bh-tilt{position:absolute; left:0; top:0}
+.bh-hz{z-index:1}.bh-photon{z-index:2}.bh-front{z-index:3}
+.bh-tilt{width:0; height:0; transform:rotate(-16deg) scaleY(.34)}
+.bh-disk,.bh-disk2{position:absolute; left:-95cqw; top:-95cqw; width:190cqw; aspect-ratio:1; border-radius:50%; will-change:transform;
+  background:conic-gradient(from 0deg,#fff1d6,#ffb347,#ff6a24,#c2340a,#ff8a3c,#ffd9a0,#fff4e0,#ffb347,#ff5a1f,#b02a06,#ff8a3c,#fff1d6);
+  -webkit-mask:radial-gradient(closest-side,transparent 19%,#000 22%,#000 38%,rgba(0,0,0,.5) 58%,transparent 90%); mask:radial-gradient(closest-side,transparent 19%,#000 22%,#000 38%,rgba(0,0,0,.5) 58%,transparent 90%);
+  animation:galSpin 5s linear infinite}
+.bh-disk2{left:-70cqw; top:-70cqw; width:140cqw; mix-blend-mode:screen; opacity:.9; animation-duration:2.6s; animation-direction:reverse;
+  background:conic-gradient(#fff,transparent 12%,#9fd4ff 25%,transparent 40%,#fff 55%,transparent 70%,#ffd29a 85%,#fff)}
+.bh-front,.bh-back{position:absolute; left:-100cqw; top:0; width:200cqw; height:60cqw; overflow:hidden}
+.bh-back{top:-60cqw}
+.bh-front .bh-tilt{left:100cqw}
+.bh-back .bh-tilt{left:100cqw; top:60cqw}
+.bh-glow{width:120cqw; aspect-ratio:1; margin:-60cqw 0 0 -60cqw; border-radius:50%; background:radial-gradient(closest-side,rgba(255,150,60,.55),rgba(255,90,30,.25) 35%,rgba(110,70,255,.15) 60%,transparent)}
+.bh-photon{width:34cqw; aspect-ratio:1; margin:-17cqw 0 0 -17cqw; border-radius:50%; will-change:transform;
+  background:conic-gradient(#fff,#ffcf7a,#ff7a2a,#fff,#ffe8b8,#ff9a3c,#fff);
+  -webkit-mask:radial-gradient(closest-side,transparent 62%,#000 66%,#000 72%,transparent 82%); mask:radial-gradient(closest-side,transparent 62%,#000 66%,#000 72%,transparent 82%);
+  animation:galSpin 3.2s linear infinite reverse}
+.bh-hz{width:23cqw; aspect-ratio:1; margin:-11.5cqw 0 0 -11.5cqw; border-radius:50%; background:#000;
+  box-shadow:0 0 0 .6cqw rgba(255,190,110,.35), 0 0 6cqw 2cqw rgba(255,120,40,.35), inset 0 0 5cqw rgba(0,0,0,1)}
+/* Raumzeit-Gitter, das sich zur Mitte hin krümmt (fest gemalt, dreht sich nur) */
+.bh-grid{position:absolute; z-index:1; left:50%; top:67%; width:200cqw; aspect-ratio:1; margin:-100cqw 0 0 -100cqw; border-radius:50%; pointer-events:none; opacity:.4; will-change:transform;
+  background:repeating-radial-gradient(circle, transparent 0 4.6cqw, rgba(150,120,255,.55) 4.6cqw 4.85cqw),
+    repeating-conic-gradient(from 0deg, transparent 0 7deg, rgba(150,120,255,.45) 7deg 7.6deg);
+  -webkit-mask:radial-gradient(closest-side,transparent 18%,#000 26%,rgba(0,0,0,.6) 60%,transparent 100%); mask:radial-gradient(closest-side,transparent 18%,#000 26%,rgba(0,0,0,.6) 60%,transparent 100%);
+  animation:bhGrid 22s linear infinite}
+@keyframes bhGrid{from{transform:rotate(0) scale(1)} 50%{transform:rotate(180deg) scale(.86)} to{transform:rotate(360deg) scale(1)}}
+/* Bildfenster: Ränder lösen sich ins Loch auf, die Figur wird verdreht (Linsen-Effekt) */
+.d-hole .c-art{position:absolute; inset:20cqw 7cqw 55cqw; border-radius:1.6cqw; overflow:hidden; z-index:3; background:transparent;
+  -webkit-mask:radial-gradient(75% 72% at 50% 50%,#000 58%,rgba(0,0,0,.55) 80%,transparent 100%); mask:radial-gradient(75% 72% at 50% 50%,#000 58%,rgba(0,0,0,.55) 80%,transparent 100%)}
+.bh-lens{position:absolute; inset:0; z-index:1; pointer-events:none}
+.bh-r{position:absolute; inset:0; will-change:transform; animation:bhT1 4.2s ease-in-out infinite alternate}
+.bh-r1{ -webkit-mask:radial-gradient(circle at 50% 50%,#000 0 17cqw,transparent 21cqw); mask:radial-gradient(circle at 50% 50%,#000 0 17cqw,transparent 21cqw)}
+.bh-r2{animation-name:bhT2; animation-duration:5.1s; -webkit-mask:radial-gradient(circle at 50% 50%,transparent 17cqw,#000 21cqw 29cqw,transparent 33cqw); mask:radial-gradient(circle at 50% 50%,transparent 17cqw,#000 21cqw 29cqw,transparent 33cqw)}
+.bh-r3{animation-name:bhT3; animation-duration:6.3s; -webkit-mask:radial-gradient(circle at 50% 50%,transparent 29cqw,#000 33cqw 41cqw,transparent 46cqw); mask:radial-gradient(circle at 50% 50%,transparent 29cqw,#000 33cqw 41cqw,transparent 46cqw)}
+@keyframes bhT1{0%{transform:rotate(0) scale(1)} 70%{transform:rotate(-38deg) scale(1.16)} 76%{transform:rotate(-42deg) scale(1.16) skewX(9deg) translateX(1.2cqw)} 80%,100%{transform:rotate(-38deg) scale(1.16)}}
+@keyframes bhT2{0%{transform:rotate(0) scale(1)} 70%{transform:rotate(24deg) scale(1.08)} 76%{transform:rotate(26deg) scale(1.08) skewX(9deg) translateX(1.2cqw)} 80%,100%{transform:rotate(24deg) scale(1.08)}}
+@keyframes bhT3{0%{transform:rotate(0) scale(1)} 70%{transform:rotate(-12deg) scale(1.03)} 76%{transform:rotate(-13deg) scale(1.03) skewX(9deg) translateX(1.2cqw)} 80%,100%{transform:rotate(-12deg) scale(1.03)}}
+/* Einstein-Ring über dem Bild */
+.d-hole .c-artfoil{display:block; z-index:4; inset:auto; left:50%; top:50%; width:58cqw; aspect-ratio:1; margin:-29cqw 0 0 -29cqw; border-radius:50%;
+  background:conic-gradient(#fff,#ffd59a,#ff8a3c,#b9a0ff,#fff,#ffd59a,#fff); mix-blend-mode:screen; will-change:transform,opacity;
+  -webkit-mask:radial-gradient(closest-side,transparent 86%,#000 92%,transparent 99%); mask:radial-gradient(closest-side,transparent 86%,#000 92%,transparent 99%);
+  animation:bhRing 4.2s ease-in-out infinite alternate}
+@keyframes bhRing{from{transform:rotate(0) scale(.9); opacity:.25} to{transform:rotate(120deg) scale(1.06); opacity:.85}}
+/* Teilchen, die hineingezogen werden */
+.bh-fall{position:absolute; z-index:2; left:50%; top:67%; width:0; height:0; pointer-events:none}
+.bh-fall b{position:absolute; left:0; top:0; width:0; height:0}
+.bh-fall i{position:absolute; left:0; top:0; translate:-50% -50%; border-radius:50%;
+  background:currentColor; box-shadow:0 0 1.4cqw currentColor; will-change:transform,opacity;
+  animation:bhFall 4s cubic-bezier(.55,0,.9,.6) 0s infinite}
+@keyframes bhFall{0%{transform:rotate(0) translateX(50cqw) scaleX(1); opacity:0} 12%{opacity:1}
+  100%{transform:rotate(340deg) translateX(2cqw) scaleX(4); opacity:0}}
+/* Text: dunkle Glasflächen mit glühendem Rand, Name verzieht sich ab und zu */
+.d-hole .top,.d-hole .bot{position:relative; border-radius:1.6cqw; background:rgba(0,0,0,.5); box-shadow:inset 0 0 0 .3cqw rgba(255,150,70,.55), 0 0 2.4cqw rgba(255,110,30,.25)}
+.d-hole .top{margin:-1.4cqw -2cqw 0; padding:1.4cqw 2cqw}
+.d-hole .bot{margin-top:auto; padding:2.6cqw 3.2cqw 2.2cqw}
+.d-hole .nm,.d-hole .hp,.d-hole .ad,.d-hole .an,.d-hole .sub,.d-hole .no,.d-hole .il{color:#fff3e6; text-shadow:0 0 1cqw rgba(255,140,50,.55), 0 .2cqw .4cqw #000}
+.d-hole .nm{display:inline-block; transform-origin:0 60%; will-change:transform; animation:bhName 5s ease-in-out infinite}
+@keyframes bhName{0%,84%,100%{transform:none} 87%{transform:skewX(-14deg) scaleX(1.06)} 90%{transform:skewX(10deg) scaleX(.95) translateX(.6cqw)} 93%{transform:skewX(-4deg)}}
+.d-hole .hp small,.d-hole .ad{color:#ffb36b}
+.d-hole .atk + .atk{border-top-color:rgba(255,150,70,.3)}
+.d-hole .ti{background:radial-gradient(circle at 50% 50%,#000 0 34%,#ff8a3c 44%,#fff1d6 54%,#6b4cff 72%); box-shadow:0 0 .8cqw rgba(255,140,50,.6)}
+.d-hole .ti svg{fill:#fff}
+.d-hole .oneb{background:#000; box-shadow:inset 0 0 0 .3cqw #ff9a3c, 0 0 2cqw rgba(255,120,40,.6); color:#ffd9b0}
+.d-hole .c-glitter{display:none}
+.d-hole .c-bands{display:block; mix-blend-mode:screen; opacity:.5; background:linear-gradient(115deg, transparent 0 calc(var(--mx) - 14%), rgba(255,200,140,.45) var(--mx), transparent calc(var(--mx) + 14%))}
+.d-hole .c-glare{mix-blend-mode:soft-light; opacity:calc(.25 + var(--g) * .45); background:radial-gradient(circle at var(--mx) var(--my), #fff, rgba(255,255,255,.15) 25%, rgba(0,0,0,.5) 80%)}
+/* Aura: dunkler Sog mit orangem Rand */
+.d-hole::before{content:''; position:absolute; z-index:-1; left:50%; top:50%; width:160%; aspect-ratio:1; translate:-50% -50%; border-radius:50%;
+  background:conic-gradient(#ff7a2a,#000 15%,#6b4cff 30%,#000 45%,#ff9a3c 60%,#000 75%,#ffd59a 88%,#ff7a2a);
+  -webkit-mask:radial-gradient(closest-side,transparent 40%,#000 62%,transparent 100%); mask:radial-gradient(closest-side,transparent 40%,#000 62%,transparent 100%);
+  opacity:.85; animation:galSpin 4s linear infinite reverse; will-change:transform}
+
+/* ---------- Gold Rainbow Galaxy Iced Out ---------- */
+.d-icy .c-base{background:
+    linear-gradient(130deg,#6b4a0c,#e9c25a 14%,#fff2b8 26%,#d6a53a 38%,#8a6212 50%,#f3d27a 62%,#fff8d8 74%,#c8952c 86%,#6b4a0c);
+  background-size:260% 260%; background-position:var(--mx) var(--my)}
+/* Galaxy innen, in Regenbogenfarben */
+.c-gal.ic{inset:4.4cqw; border-radius:3.4cqw; z-index:0; mix-blend-mode:hard-light; opacity:.8}
+.c-gal.ic b{opacity:.6}
+.c-gal.ic::after{content:''; position:absolute; inset:0; background:linear-gradient(160deg,rgba(255,220,120,.55),rgba(255,190,60,.15) 40%,rgba(255,230,150,.5)); mix-blend-mode:color; pointer-events:none}
+.ic-rb{position:absolute; inset:-30%; z-index:1; pointer-events:none; mix-blend-mode:color-dodge; opacity:calc(.25 + var(--hyp) * .55); will-change:transform,opacity;
+  background:repeating-linear-gradient(115deg,#ff5f9e 0 4cqw,#ffb65c 8cqw,#fff36b 12cqw,#6dffb0 16cqw,#5fdcff 20cqw,#8b78ff 24cqw,#ff66d9 28cqw,#ff5f9e 32cqw);
+  transform:translate3d(calc(var(--px) * 22cqw), calc(var(--py) * 14cqw), 0)}
+.d-icy .c-lat{opacity:.85}
+/* Iced-out-Rahmen: dicht besetzt mit Diamanten in Goldfassung */
+.ic-ice{position:absolute; inset:1.2cqw; z-index:2; border-radius:4cqw; padding:3.4cqw; pointer-events:none;
+  background:
+    radial-gradient(circle at 35% 30%, #fff 0 9%, transparent 15%) 0 0/2.6cqw 2.6cqw,
+    radial-gradient(circle, #fff 0 20%, #dff1ff 34%, #8ea4c8 44%, #c79a2e 50%, #7a5608 55%) 0 0/2.6cqw 2.6cqw,
+    radial-gradient(circle, #fff 0 20%, #e6f4ff 34%, #9ab0d4 44%, #c79a2e 50%, #7a5608 55%) 1.3cqw 1.3cqw/2.6cqw 2.6cqw;
+  -webkit-mask:linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0); -webkit-mask-composite:xor;
+  mask:linear-gradient(#000 0 0) content-box exclude, linear-gradient(#000 0 0);
+  filter:drop-shadow(0 0 .5cqw rgba(0,0,0,.6))}
+.ic-aice{position:absolute; z-index:4; inset:calc(21cqw - 2.4cqw) calc(7cqw - 2.4cqw) calc(46cqw - 2.4cqw); padding:2.4cqw; border-radius:2.6cqw; pointer-events:none;
+  background:radial-gradient(circle, #fff 0 22%, #e6f4ff 36%, #9ab0d4 46%, #c79a2e 52%, #7a5608 57%) 0 0/2.4cqw 2.4cqw;
+  -webkit-mask:linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0); -webkit-mask-composite:xor; mask:linear-gradient(#000 0 0) content-box exclude, linear-gradient(#000 0 0)}
+.ic-ice::after{content:''; position:absolute; inset:0; border-radius:inherit; box-shadow:inset 0 0 0 .4cqw #ffe08a, 0 0 0 .4cqw #ffe08a}
+/* große Diamant-Blitze (Kreuzsterne) */
+.ic-fl{position:absolute; inset:0; z-index:7; pointer-events:none}
+.ic-fl i{position:absolute; width:16cqw; aspect-ratio:1; margin:-8cqw 0 0 -8cqw; will-change:transform,opacity; opacity:0;
+  background:linear-gradient(90deg,transparent 0 46%,#fff 49% 51%,transparent 54%) center/100% 18% no-repeat, linear-gradient(0deg,transparent 0 46%,#fff 49% 51%,transparent 54%) center/18% 100% no-repeat,
+    radial-gradient(circle,#fff 0 7%,rgba(200,235,255,.7) 14%,transparent 34%);
+  mix-blend-mode:screen; animation:icFl 3.6s ease-in-out infinite}
+@keyframes icFl{0%,62%,100%{opacity:0; transform:scale(.2) rotate(0)} 70%{opacity:1; transform:scale(1.15) rotate(45deg)} 80%{opacity:.2; transform:scale(.5) rotate(90deg)}}
+/* Bild: Goldrahmen mit Diamantkante, Regenbogenfeuer beim Kippen */
+.d-icy .c-art{position:absolute; inset:21cqw 7cqw 46cqw; border-radius:1.6cqw; overflow:hidden; z-index:3; background:#120a24;
+  box-shadow:0 0 0 .4cqw #ffe08a, 0 0 3cqw rgba(255,220,120,.6)}
+.d-icy .c-artfoil{display:block; z-index:3; background:var(--holo); background-size:300% 300%; background-position:var(--mx) var(--my); mix-blend-mode:color-dodge; opacity:calc(.05 + var(--hyp) * .2)}
+.d-icy .top,.d-icy .bot{position:relative; border-radius:1.6cqw; background:rgba(14,6,30,.66); box-shadow:inset 0 0 0 .32cqw #ffe08a, inset 0 0 0 .7cqw rgba(255,255,255,.25)}
+.d-icy .top{margin:-1.4cqw -2cqw 0; padding:1.4cqw 2cqw}
+.d-icy .bot{margin-top:auto; padding:2.6cqw 3.2cqw 2.2cqw}
+/* Schrift: Gold mit Regenbogenschimmer (fest gemalt) */
+.d-icy .nm,.d-icy .ad{background:linear-gradient(100deg,#fff3c0,#ffd76a 30%,#ff9fd0 45%,#9ff3ff 58%,#ffd76a 72%,#fff3c0); -webkit-background-clip:text; background-clip:text; color:transparent;
+  filter:drop-shadow(0 .25cqw .3cqw rgba(0,0,0,.7))}
+.d-icy .hp,.d-icy .an,.d-icy .sub,.d-icy .no,.d-icy .il{color:#fff6dc; text-shadow:0 .2cqw .4cqw rgba(0,0,0,.8)}
+.d-icy .hp small{color:#ffd76a}
+.d-icy .atk + .atk{border-top-color:rgba(255,224,138,.35)}
+.d-icy .ti{background:linear-gradient(160deg,#fff6cf,#d8a63c 50%,#6e4a0a); box-shadow:0 .25cqw .4cqw rgba(0,0,0,.5), inset 0 .25cqw .2cqw rgba(255,255,255,.7)}
+.d-icy .ti svg{fill:#2a1600}
+.d-icy .oneb{background:conic-gradient(#ffd76a,#ff6fae,#6dffb0,#5fd2ff,#c58bff,#ffd76a); color:#1a0f00; box-shadow:inset 0 0 0 .3cqw #fff, 0 0 2cqw rgba(255,220,120,.7)}
+.crownb.iced{background:
+    radial-gradient(circle, #fff 0 24%, #cfe8ff 40%, #8a6212 52%) 0 0/1.6cqw 1.6cqw,
+    linear-gradient(170deg,#fff8d6,#f1c75a 35%,#b07c14 65%,#ffe9a3)}
+.d-icy .c-glitter{display:block; inset:-9cqw; mix-blend-mode:color-dodge; background:var(--glitter) 0 0/14cqw 14cqw; will-change:transform;
+  opacity:calc((.45 + var(--hyp) * .55) * var(--gl)); transform:translate3d(calc(var(--px) * 9cqw), calc(var(--py) * 9cqw), 0)}
+.d-icy .c-glitter::after{content:''; position:absolute; inset:0; mix-blend-mode:color-dodge; background:var(--glitter) 0 0/34cqw 34cqw; will-change:transform;
+  transform:translate3d(calc(var(--px) * -14cqw), calc(var(--py) * -14cqw), 0)}
+.d-icy .c-bands{display:block; mix-blend-mode:overlay; background:linear-gradient(115deg, transparent 0 calc(var(--mx) - 18%), rgba(255,255,255,.75) var(--mx), transparent calc(var(--mx) + 18%))}
+.d-icy .c-bands::after{content:''; position:absolute; inset:-30%; background:linear-gradient(115deg, transparent 42%, rgba(255,255,255,.95) 50%, transparent 58%); mix-blend-mode:overlay; animation:sweep 2.8s cubic-bezier(.6,0,.3,1) infinite}
+.d-icy .c-spark i{mix-blend-mode:screen; animation-name:tw2; will-change:transform,opacity; background:radial-gradient(circle,#fff 0 9%,currentColor 15%,transparent 44%)}
+.d-icy .c-glare{mix-blend-mode:overlay; opacity:calc(.35 + var(--g) * .6); background:radial-gradient(circle at var(--mx) var(--my), #fff, rgba(255,255,255,.25) 22%, rgba(0,0,0,.35) 80%)}
+.d-icy::before{content:''; position:absolute; z-index:-1; left:50%; top:50%; width:155%; aspect-ratio:1; translate:-50% -50%; border-radius:50%;
+  background:conic-gradient(#ffd76a,#ff5f9e,#ffb65c,#6dffb0,#5fdcff,#8b78ff,#ff66d9,#ffd76a);
+  -webkit-mask:radial-gradient(closest-side,#000 70%,transparent 100%); mask:radial-gradient(closest-side,#000 70%,transparent 100%);
+  opacity:.85; animation:galSpin 5s linear infinite; will-change:transform}
+/* kleine Karten (Album, Listen): keine Dauer-Animationen */
+.mini .bh-disk,.mini .bh-disk2,.mini .bh-front .bh-tilt,.mini .bh-back .bh-tilt,.mini .bh-photon,.mini .bh-grid,.mini .bh-r,.mini.d-hole .c-artfoil,.mini.d-hole .nm,.mini .ic-fl i,.mini.d-hole::before,.mini.d-icy::before,.mini.d-icy .c-bands::after{animation:none}
+.mini .bh-fall,.mini .ic-fl{display:none}
+.mini.d-hole::before,.mini.d-icy::before{opacity:.35}
+
+/* ============ Leistung ältere Designs (ab 1.23, erst Admin + Tester: html.fx2): Glitzer verschieben statt neu malen, ✦✦✦-Aura als fertiger Kreis ============ */
+html.fx2 .d-fullex .c-glitter,html.fx2 .d-gold .c-glitter,html.fx2 .d-shiny2 .c-glitter,html.fx2 .d-shiny3 .c-glitter{inset:-9cqw; background-position:0 0; will-change:transform}
+html.fx2 .d-fullex .c-glitter,html.fx2 .d-shiny2 .c-glitter{transform:translate3d(calc(var(--px) * 6cqw), calc(var(--py) * 6cqw), 0)}
+html.fx2 .d-gold .c-glitter{transform:translate3d(calc(var(--px) * 5cqw), calc(var(--py) * 5cqw), 0)}
+html.fx2 .d-shiny3 .c-glitter{transform:translate3d(calc(var(--px) * 8cqw), calc(var(--py) * 8cqw), 0)}
+html.fx2 .d-shiny3::before{inset:auto; left:50%; top:50%; width:150%; aspect-ratio:1; height:auto; translate:-50% -50%; border-radius:50%; filter:none;
+  background:conic-gradient(#ff4fd8,#ffd84f,#4fff9a,#4fc8ff,#a64fff,#ff4fd8); -webkit-mask:radial-gradient(closest-side,#000 74%,transparent 100%); mask:radial-gradient(closest-side,#000 74%,transparent 100%);
+  animation:galSpin 5s linear infinite; will-change:transform}
+html.fx2 .mini.d-shiny3::before{animation:none}

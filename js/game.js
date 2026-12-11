@@ -3,8 +3,8 @@
 const $ = s => document.querySelector(s);
 const T = window.TCG;
 /* Pack-Timer, Zieh-Chancen und Sammlung liegen jetzt auf dem Server (server/src/index.js). Hier nur Anzeige. */
-const TIER = { p1: 0, p2: 0, p3: 1, p4: 1, s1: 2, s2: 2, s3: 2, x1: 2, s4: 3, x2: 3, s5: 4, x3: 4, x4: 4, x5: 4, k1: 4, k2: 4 };
-const GLOW = { p3: '#69bcff', p4: '#c6ccff', s1: '#ffd66b', s2: '#ffd66b', s3: '#ffd66b', s4: '#ffcf5a', s5: '#ffc93d', x1: 'rb', x2: 'rb', x3: 'rb', x4: 'rb', x5: 'rb', k1: 'rb', k2: 'rb' };
+const TIER = { p1: 0, p2: 0, p3: 1, p4: 1, s1: 2, s2: 2, s3: 2, x1: 2, s4: 3, x2: 3, s5: 4, x3: 4, x4: 4, x5: 4, k1: 4, k2: 4, u1: 5, u2: 5 };
+const GLOW = { p3: '#69bcff', p4: '#c6ccff', s1: '#ffd66b', s2: '#ffd66b', s3: '#ffd66b', s4: '#ffcf5a', s5: '#ffc93d', x1: 'rb', x2: 'rb', x3: 'rb', x4: 'rb', x5: 'rb', k1: 'rb', k2: 'rb', u1: 'rb', u2: 'rb' };
 
 /* ---------- Spielstand vom Server ---------- */
 const ls = {
@@ -213,6 +213,7 @@ function renderStack() {
   if (t === 1) { SFX.play('reveal2'); FX.burst(x, y, { n: 30, pal: p.c.rarity === 'p4' ? 'silver' : 'blue', speed: 8 }); }
   else if (t === 2) { flash(); SFX.play('reveal3'); FX.burst(x, y, { n: 70, pal, speed: 11 }); }
   else if (t === 3) { flash(); shake(); SFX.play('reveal3'); SFX.play('impact'); FX.burst(x, y, { n: 110, pal, speed: 14 }); }
+  if (t >= 5 && window.MYTHIC_FX) window.MYTHIC_FX(p.c, op); // 1 von 1: eigener Auftritt (ab 1.23)
   else if (t >= 4) { flash(); shake(); SFX.play('reveal4'); FX.burst(x, y, { n: 140, pal, speed: 17 }); setTimeout(() => FX.rain(pal, 70), 250); }
   else SFX.play('swipe');
   OP.busy = false;
@@ -384,7 +385,8 @@ async function reveal() {
     if (t === 1) { SFX.play('reveal2'); FX.burst(x, y, { n: 36, pal: c.rarity === 'p4' ? 'silver' : 'blue', speed: 9 }); }
     else if (t === 2) { SFX.play('reveal3'); FX.burst(x, y, { n: 80, pal, speed: 12 }); op.classList.add('rays'); }
     else if (t === 3) { SFX.play('reveal3'); SFX.play('impact'); FX.burst(x, y, { n: 120, pal, speed: 15 }); }
-    else if (t === 4) { SFX.play('reveal4'); FX.burst(x, y, { n: 140, pal, speed: 18 }); setTimeout(() => FX.rain(pal, 70), 250); }
+    else if (t >= 5 && window.MYTHIC_FX) window.MYTHIC_FX(c, op);
+    else if (t >= 4) { SFX.play('reveal4'); FX.burst(x, y, { n: 140, pal, speed: 18 }); setTimeout(() => FX.rain(pal, 70), 250); }
     else SFX.play('reveal1');
     await anim(flipEl, [{ transform: 'scaleX(0)' }, { transform: 'scaleX(1)' }], { duration: dur / 2 + (t >= 4 ? 450 : 0), easing: 'cubic-bezier(.2,.9,.3,1.15)', fill: 'forwards' });
     flipEl.getAnimations && flipEl.getAnimations().forEach(a => { if (!a.animationName) a.cancel(); });
@@ -579,7 +581,7 @@ window.G = {
 (async () => {
   T.textures(); clipPaths();
   await T.loadTypes();
-  try { const d = await (await fetch('data/cards.json', { cache: 'no-store' })).json(); const extra = c => c.rarity === 'x4' || c.rarity === 'x5' || c.rarity[0] === 'k'; cards = d.cards.filter(c => !extra(c)); PROMOS = d.cards.filter(extra); T.SET.total = d.total || cards.length; }
+  try { const d = await (await fetch('data/cards.json', { cache: 'no-store' })).json(); const extra = c => c.rarity === 'x4' || c.rarity === 'x5' || c.rarity[0] === 'k' || c.rarity[0] === 'u'; cards = d.cards.filter(c => !extra(c)); PROMOS = d.cards.filter(extra); T.SET.total = d.total || cards.length; }
   catch { toast('Kartendaten konnten nicht geladen werden'); return; }
   try { const r = await fetch('data/pack.json', { cache: 'no-store' }); if (r.ok) PACK = { ...PACK, ...(await r.json()) }; } catch { /* Standard-Pack */ }
   byRar = {}; byId = new Map(); cards.forEach(c => { (byRar[c.rarity] ||= []).push(c); byId.set(c.id, c); });

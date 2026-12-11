@@ -652,3 +652,39 @@ body{background:#000}
 
 /* 1.23: gesammelte Packs in 10er-Chargen öffnen */
 #v-home .cta.open10{min-height:48px;font-size:18px;margin-top:-4px;background:linear-gradient(100deg,#7ee8ff,#4f9dff,#8fd0ff);color:#fff;box-shadow:0 10px 26px rgba(79,157,255,.35),inset 0 -3px 0 rgba(0,0,0,.12)}
+.one-h h3{background:linear-gradient(90deg,#ff9a3c,#fff,#ffd76a,#ff6fae,#5fd2ff);-webkit-background-clip:text;background-clip:text;color:transparent}
+.one-h-miss{background:radial-gradient(circle at 50% 45%,#000 0 22%,rgba(255,140,50,.25) 30%,rgba(120,80,255,.12) 60%,transparent 80%)!important}
+
+/* ---------- 1.23: Auftritt der 1-von-1-Karten ---------- */
+.myth{position:fixed; inset:0; z-index:60; pointer-events:none; overflow:hidden; contain:strict}
+.myth i,.myth b{position:absolute; left:50%; top:50%}
+.myth-t{translate:-50% -50%; font:900 clamp(40px,14vw,72px)/1 'Saira Condensed',sans-serif; letter-spacing:.12em; white-space:nowrap; opacity:0; will-change:transform,opacity;
+  animation:mythT 3.2s cubic-bezier(.2,.9,.3,1) forwards}
+@keyframes mythT{0%,30%{opacity:0; transform:scale(2.4)} 42%{opacity:1; transform:scale(1)} 80%{opacity:1; transform:scale(1.04) translateY(-34vh)} 100%{opacity:0; transform:scale(1.04) translateY(-34vh)}}
+.myth-hole .myth-t{color:#ffd9b0; text-shadow:0 0 18px #ff7a2a,0 0 50px #ff5a1f}
+.myth-icy .myth-t{background:linear-gradient(90deg,#ffd76a,#ff6fae,#6dffb0,#5fd2ff,#c58bff,#ffd76a); -webkit-background-clip:text; background-clip:text; color:transparent; filter:drop-shadow(0 0 14px rgba(255,255,255,.8))}
+/* Black Hole: Strudel zieht alles ein, dann reißt es auf */
+.mh-v,.mh-v2{width:260vmax; aspect-ratio:1; margin:-130vmax 0 0 -130vmax; border-radius:50%; will-change:transform,opacity;
+  background:conic-gradient(#000,#ff7a2a 6%,#000 14%,#6b4cff 24%,#000 34%,#ffb347 44%,#000 54%,#ff5a1f 66%,#000 76%,#9fd4ff 86%,#000);
+  -webkit-mask:radial-gradient(closest-side,transparent 3%,#000 9%,#000 40%,transparent 70%); mask:radial-gradient(closest-side,transparent 3%,#000 9%,#000 40%,transparent 70%);
+  animation:mhV 3s cubic-bezier(.5,0,.3,1) forwards}
+.mh-v2{animation-name:mhV2; opacity:.6; mix-blend-mode:screen}
+@keyframes mhV{0%{transform:rotate(0) scale(.05); opacity:0} 15%{opacity:1} 50%{transform:rotate(-900deg) scale(.55); opacity:1} 62%{transform:rotate(-1100deg) scale(1.6); opacity:.8} 100%{transform:rotate(-1300deg) scale(2.2); opacity:0}}
+@keyframes mhV2{0%{transform:rotate(0) scale(.1); opacity:0} 20%{opacity:.6} 50%{transform:rotate(700deg) scale(.4)} 100%{transform:rotate(1100deg) scale(2); opacity:0}}
+.mh-hz{width:40vmin; aspect-ratio:1; margin:-20vmin 0 0 -20vmin; border-radius:50%; background:#000; box-shadow:0 0 0 3px rgba(255,190,110,.6),0 0 80px 30px rgba(255,110,30,.5); will-change:transform,opacity;
+  animation:mhHz 3s cubic-bezier(.5,0,.3,1) forwards}
+@keyframes mhHz{0%{transform:scale(0)} 45%{transform:scale(1.1)} 54%{transform:scale(.8)} 60%{transform:scale(6); opacity:1} 75%,100%{transform:scale(6); opacity:0}}
+/* Iced Out: Regenbogenstrahlen, Diamantblitze, Ring */
+.mi-rays{width:240vmax; aspect-ratio:1; margin:-120vmax 0 0 -120vmax; border-radius:50%; will-change:transform,opacity; mix-blend-mode:screen;
+  background:repeating-conic-gradient(rgba(255,215,106,.55) 0 4deg,transparent 4deg 12deg,rgba(255,111,174,.45) 12deg 16deg,transparent 16deg 24deg,rgba(95,210,255,.45) 24deg 28deg,transparent 28deg 36deg);
+  -webkit-mask:radial-gradient(closest-side,#000,transparent 80%); mask:radial-gradient(closest-side,#000,transparent 80%);
+  animation:miRays 3.2s ease-out forwards}
+@keyframes miRays{0%{transform:rotate(0) scale(.2); opacity:0} 12%{opacity:1} 100%{transform:rotate(120deg) scale(1.2); opacity:0}}
+.mi-ring{width:30vmin; aspect-ratio:1; margin:-15vmin 0 0 -15vmin; border-radius:50%; will-change:transform,opacity;
+  box-shadow:0 0 0 6px #fff,0 0 30px 10px #ffd76a,inset 0 0 30px 10px #5fd2ff; animation:miRing 1.6s cubic-bezier(.2,.9,.3,1) forwards}
+@keyframes miRing{0%{transform:scale(0); opacity:1} 100%{transform:scale(7); opacity:0}}
+.mi-fl{width:34vmin; aspect-ratio:1; margin:-17vmin 0 0 -17vmin; opacity:0; will-change:transform,opacity; mix-blend-mode:screen;
+  background:linear-gradient(90deg,transparent 0 47%,#fff 49.5% 50.5%,transparent 53%) center/100% 14% no-repeat, linear-gradient(0deg,transparent 0 47%,#fff 49.5% 50.5%,transparent 53%) center/14% 100% no-repeat,
+    radial-gradient(circle,#fff 0 6%,rgba(200,235,255,.8) 12%,transparent 32%);
+  animation:miFl 1.4s ease-out var(--d) forwards}
+@keyframes miFl{0%{transform:rotate(var(--a)) translateX(0) scale(.2); opacity:0} 25%{opacity:1} 100%{transform:rotate(var(--a)) translateX(42vmin) scale(1) rotate(90deg); opacity:0}}
