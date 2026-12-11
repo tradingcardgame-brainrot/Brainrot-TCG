@@ -174,15 +174,15 @@
     const g = PK && PK.game;
     if (!g || (!PRES && g.status !== 'open' && g.status !== 'owed')) {
       $('#csView').innerHTML = `<div class="cs-head"><h2>Poker</h2><p>Der Bot legt eine Karte offen hin. Du legst zwei Karten. Dann deckt der Bot seine zweite Karte auf – wer zusammen mehr Wert hat, gewinnt.</p>
-        <p class="cs-sub">Wert = Seltenheitswert (◆ = 1 … ✦✦✦ = 12${NEWC() ? ', Promo = 13' : ''}) × Note. Karten ohne Grading zählen × 5. Verlierst du, musst du eine deiner beiden Karten abgeben.</p></div>
-        <div class="pk-lv">${(PK ? PK.levels : []).map(l => `<button type="button" class="pk-lb lv${l.lvl}" data-lvl="${l.lvl}"><b>${esc(l.n)}</b><span>Gewinn ${B.amount(l.reward)}</span></button>`).join('')}</div>`;
+        <p class="cs-sub">Wert = Seltenheitswert (◆ = 1 … ✦✦✦ = 12${NEWC() ? ', Promo = 13' : ''}) × Note. Karten ohne Grading zählen × 5. Jedes Spiel kostet <b>5.000 Coins Einsatz</b> – gewinnst du, bekommst du ihn zurück plus Preisgeld, bei Unentschieden zurück. Verlierst du, ist der Einsatz weg und eine deiner beiden Karten wird zufällig abgezogen. Auch auf Einfach gewinnt der Bot manchmal.</p></div>
+        <div class="pk-lv">${(PK ? PK.levels : []).map(l => `<button type="button" class="pk-lb lv${l.lvl}" data-lvl="${l.lvl}"><b>${esc(l.n)}</b><span>Einsatz ${B.amount(5000)}</span><span>Gewinn ${B.amount(l.reward)}</span></button>`).join('')}</div>`;
       return;
     }
     const my = PSEL.reduce((a, x) => a + val(x.card, x.grade), 0), res = PRES;
     const owed = g.status === 'owed';
-    $('#csView').innerHTML = `<div class="cs-head pk-h"><h2>Poker · ${esc(PK.levels.find(l => l.lvl === g.lvl).n)}</h2><span>Gewinn ${B.amount(g.reward)}</span></div>
+    $('#csView').innerHTML = `<div class="cs-head pk-h"><h2>Poker · ${esc(PK.levels.find(l => l.lvl === g.lvl).n)}</h2><span>Einsatz ${B.amount(5000)} · Gewinn ${B.amount(g.reward)}</span></div>
       <div class="pk-side"><h4>Bot ${res ? `<b>${res.bot}</b>` : ''}</h4><div class="pk-row">${botCard(g.b1)}${res ? `<div class="pk-flip">${botCard(res.b2)}</div>` : botCard(g.b1, true)}</div></div>
-      <div class="pk-vs">${res ? (res.result === 'win' ? `<b class="cs-win">Gewonnen! +${fmtN(res.reward)} Coins</b>` : res.result === 'draw' ? '<b>Unentschieden – nichts passiert</b>' : `<b class="cs-lose">Verloren</b>`) : 'VS'}</div>
+      <div class="pk-vs">${res ? (res.result === 'win' ? `<b class="cs-win">Gewonnen! +${fmtN(res.reward)} Coins + Einsatz zurück</b>` : res.result === 'draw' ? '<b>Unentschieden – Einsatz zurück</b>' : `<b class="cs-lose">Verloren</b>`) : 'VS'}</div>
       <div class="pk-side me"><h4>Du <b>${res ? res.my : my}</b></h4><div class="pk-row">${(res ? res.mine : [PSEL[0], PSEL[1]]).map((x, i) => res ? myCard(x, i).replace('<button', res.lost && res.lost.card === x.card && (res.lost.g || 0) === (x.g || 0) ? '<div data-lost="1"' : '<div').replace('</button>', '</div>') : myCard(x, i)).join('')}</div></div>
       ${owed ? `<div class="pk-owe"><p>Wähle die Karte, die du abgibst:</p><div class="pk-oweb">${res.mine.map((x, i) => `<button class="btn" type="button" data-pay="${i}">${esc(cname(x.card))}${x.grade ? ` · Note ${x.grade === 11 ? 'AWL' : x.grade}` : ''}</button>`).join('')}</div></div>`
         : res ? '<button class="btn wide prime" type="button" id="pkAgain">Neues Spiel</button>'
