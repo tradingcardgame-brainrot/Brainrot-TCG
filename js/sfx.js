@@ -95,6 +95,7 @@
     return URL.createObjectURL(new Blob([b], { type: 'audio/wav' }));
   }
   function unlock() {
+    if (!enabled && window.MIX_AUDIO) return; // Ton aus: Audio gar nicht starten, damit Spotify & Co. weiterlaufen (Test Admin)
     if (unlocked) { if (ctx && ctx.state !== 'running') ctx.resume(); return; }
     try { if (navigator.audioSession) navigator.audioSession.type = 'playback'; } catch (e) {}
     const c = ac(); if (!c) return;
@@ -109,7 +110,9 @@
 
   window.SFX = {
     unlock() { unlock(); },
-    set on(v) { enabled = v; }, get on() { return enabled; },
+    set on(v) { enabled = v; if (!window.MIX_AUDIO) return;
+      if (!v) { try { if (navigator.audioSession) navigator.audioSession.type = 'ambient'; } catch (e) {} if (keepAlive) { keepAlive.pause(); keepAlive = null; } if (ctx) ctx.suspend().catch(() => {}); unlocked = false; }
+      else unlock(); }, get on() { return enabled; },
     play(name, ...args) {
       if (!enabled) return; if (!ac()) return; if (ctx.state !== 'running') ctx.resume().catch(() => {});
       if (files[name]) { const s = ctx.createBufferSource(); s.buffer = files[name]; s.connect(out); s.start(); return; }
