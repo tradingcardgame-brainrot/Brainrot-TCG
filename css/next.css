@@ -617,6 +617,8 @@ body{background:#000}
 .gm-pz.sm .gm-pk{transform:scale(.8)}
 .gm-pz.sm.promo b{font-size:13px}
 .crown-h h3{background:linear-gradient(90deg,#ffd76a,#fff,#c58bff,#5fd2ff,#ffd76a);-webkit-background-clip:text;background-clip:text;color:transparent}
+.xmas-h h3{background:linear-gradient(90deg,#ff4a5e,#fff,#3ddc6e,#ffe39a);-webkit-background-clip:text;background-clip:text;color:transparent}
+.xmas-h-miss{background:repeating-linear-gradient(45deg,rgba(200,16,46,.16) 0 8px,rgba(30,140,70,.14) 8px 16px)!important}
 .crown-h-miss{background:linear-gradient(160deg,rgba(255,215,106,.14),rgba(140,80,255,.1))!important}
 
 /* ---------- Spielhintergründe Galaxy / Diamant (1.23 Test) ---------- */

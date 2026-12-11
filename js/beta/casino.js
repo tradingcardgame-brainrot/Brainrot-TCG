@@ -1,0 +1,256 @@
+/* 1.23 – Casino: Markt, Glücksrad, Kaugummi-Automat, Poker gegen den Bot (seit 11.12.2026 für alle).
+   Promo 1, Weihnachts-Promo und Kronen-Set im Album: noch nur für den Admin (NEWC).
+   Server: /api/casino/* (Schlüssel „casino“), Promo/Weihnachten/Krone in Packs (Schlüssel „promo“, „xmas“, „crown“). */
+(function () {
+  const B = window.BETA, $ = B.$, esc = B.esc, fmtN = B.fmtN;
+  const RANK = { p1: 1, p2: 2, p3: 3, p4: 4, s1: 5, x1: 6, s2: 7, s3: 8, x2: 9, s4: 10, s5: 11, x3: 12, x4: 13, x5: 13 };
+  const rk = id => RANK[(B.cardOf(id) || {}).rarity] || 1;
+  const val = (card, grade) => rk(card) * (grade ? Math.min(grade, 11) : 5);
+  const cname = id => G.cname(B.cardOf(id));
+  const burst = (el, pal = 'gold', n = 70) => { try { const r = el.getBoundingClientRect(); FX.burst(r.left + r.width / 2, r.top + r.height / 2, { n, pal, speed: 11 }); } catch { /* egal */ } };
+  const wait = ms => new Promise(r => setTimeout(r, ms));
+  const owned = () => Object.entries(G.S.col).map(([id, n]) => ({ id: +id, n, c: B.cardOf(+id) })).filter(x => x.n > 0 && x.c);
+  const NEWC = () => !!(G.S && G.S.admin); // die 35 neuen Karten (Promo 1, Weihnachten, Krone) – noch nur Admin
+  const CROWN = id => id >= 301 && id <= 320; // Kronen-Karten: nicht handel- und nicht einsetzbar
+
+  /* ---------- Tab „Markt“ heißt jetzt „Casino“, darin: Markt | Glücksrad | Automat | Poker ---------- */
+  const tab = document.querySelector('.tabs button[data-v="market"]'), mv = $('#v-market');
+  if (!tab || !mv) return;
+  const setTabName = () => { [...tab.childNodes].forEach(n => { if (n.nodeType === 3 && n.textContent.trim()) n.textContent = 'Casino'; }); const sp = tab.querySelector('span'); if (sp && /Markt/.test(sp.textContent)) sp.textContent = 'Casino'; };
+  let mode = 'market';
+  function build() {
+    if ($('#csSeg')) return;
+    setTabName();
+    mv.insertAdjacentHTML('afterbegin', `<div class="seg cs-seg" id="csSeg">${[['market', 'Markt'], ['wheel', 'Glücksrad'], ['gum', 'Automat'], ['poker', 'Poker']].map(([k, t]) => `<button type="button" data-cs="${k}" aria-selected="${k === mode}">${t}</button>`).join('')}</div>`);
+    mv.insertAdjacentHTML('beforeend', '<div id="csView" hidden></div>');
+    $('#csSeg').addEventListener('click', e => { const b = e.target.closest('[data-cs]'); if (!b || b.dataset.cs === mode) return; mode = b.dataset.cs; SFX.play('tap'); apply(); });
+    $('#csView').addEventListener('click', onClick);
+  }
+  function apply() {
+    $('#csSeg').querySelectorAll('button').forEach(b => b.setAttribute('aria-selected', b.dataset.cs === mode));
+    [...mv.children].forEach(el => { if (el.id !== 'csSeg' && el.id !== 'csView') el.hidden = mode !== 'market'; });
+    $('#csView').hidden = mode === 'market';
+    if (mode === 'wheel') renderWheel(); else if (mode === 'gum') renderGum(); else if (mode === 'poker') loadPoker();
+    else $('#csView').innerHTML = '';
+  }
+  (B.ready ||= []).push(() => { build(); });
+  setTimeout(build, 1500);
+
+  /* ---------- Karten auswählen (Blatt) ---------- */
+  /* Leistung: im Auswahlfenster nur die Karten zeichnen, die gerade in der Nähe des Bildschirms sind */
+  const PICK = new Map();
+  const pickIO = 'IntersectionObserver' in window ? new IntersectionObserver(es => es.forEach(e => {
+    if (!e.isIntersecting) return; const b = e.target; pickIO.unobserve(b); const h = PICK.get(b.dataset.k); if (h != null) { b.insertAdjacentHTML('beforeend', h); b.classList.remove('lazy'); }
+  }), { rootMargin: '500px 0px' }) : null;
+  function pickSheet({ title, sub, extra = [], onPick, chosen = [] }) {
+    const sh = B.sheet('csPick');
+    if (pickIO) pickIO.disconnect(); PICK.clear();
+    const used = new Map(); chosen.forEach(x => { if (!x.g) used.set(x.card, (used.get(x.card) || 0) + 1); });
+    const list = owned().filter(x => !CROWN(x.id)).map(x => ({ ...x, left: x.n - (used.get(x.id) || 0), v: val(x.id, 0) })).filter(x => x.left > 0).sort((a, b) => b.v - a.v || a.id - b.id);
+    const gl = extra.filter(g => !chosen.some(x => x.g === g.id) && !CROWN(g.card)).sort((a, b) => val(b.card, b.grade) - val(a.card, a.grade));
+    const tile = (k, v, html, n) => { PICK.set(k, html); return `<button type="button" class="cs-pi lazy" data-k="${k}"><span class="cs-v">${v}</span>${n > 1 ? `<span class="cs-n">×${n}</span>` : ''}</button>`; };
+    sh.body.innerHTML = `<h3>${esc(title)}</h3><p class="cs-sub">${sub}</p>
+      ${gl.length ? `<h4>Gegradet</h4><div class="cs-pgrid">${gl.map(g => tile('g' + g.id, val(g.card, g.grade), B.slab(g, 'mini'))).join('')}</div><h4>Karten</h4>` : ''}
+      <div class="cs-pgrid">${list.map(x => tile('c' + x.id, x.v, G.draw(x.c, 'mini'), x.left)).join('') || '<p class="empty-note">Keine Karten.</p>'}</div>`;
+    sh.hidden = false;
+    sh.body.querySelectorAll('.cs-pi.lazy').forEach(b => { if (pickIO) pickIO.observe(b); else { b.insertAdjacentHTML('beforeend', PICK.get(b.dataset.k)); b.classList.remove('lazy'); } });
+    sh.body.onclick = e => {
+      const b = e.target.closest('.cs-pi'); if (!b) return;
+      SFX.play('tap'); sh.hidden = true; if (pickIO) pickIO.disconnect();
+      const k = b.dataset.k;
+      if (k[0] === 'g') { const g = gl.find(x => x.id === +k.slice(1)); onPick({ g: g.id, card: g.card, grade: g.grade }); }
+      else onPick({ card: +k.slice(1) });
+    };
+  }
+
+  /* ---------- Glücksrad ---------- */
+  const WHEEL_SEG = [10, 0, 100, 10, 0, 1000, 10, 100, 0, 10000, 10, 100]; // Anzeige; das Ergebnis würfelt der Server
+  const SEG_COL = { 0: '#2a2a2e', 10: '#3b5bdb', 100: '#2f9e44', 1000: '#f08c00', 10000: '#e03131' };
+  let WSEL = [], wRot = 0, spinning = false;
+  function renderWheel() {
+    const sum = WSEL.reduce((a, x) => a + rk(x.card), 0), n = WHEEL_SEG.length;
+    const conic = WHEEL_SEG.map((m, i) => `${SEG_COL[m]} ${i * 360 / n}deg ${(i + 1) * 360 / n}deg`).join(',');
+    $('#csView').innerHTML = `<div class="cs-head"><h2>Glücksrad</h2><p>Gib bis zu 5 Karten ab. Ihr Seltenheitswert (◆ = 1 … ✦✦✦ = 12${NEWC() ? ', Promo = 13' : ''}) wird zusammengezählt und mit dem Feld multipliziert, auf dem das Rad stehen bleibt.</p></div>
+      <div class="wh-wrap"><div class="wh-ptr"></div><div class="wh" id="whWheel" style="background:conic-gradient(${conic});transform:rotate(${wRot}deg)">
+        ${WHEEL_SEG.map((m, i) => `<span class="wh-l" style="--a:${(i + .5) * 360 / n}deg">×${fmtN(m)}</span>`).join('')}<i class="wh-hub"></i></div></div>
+      <div class="wh-slots">${[0, 1, 2, 3, 4].map(i => WSEL[i] ? `<button type="button" class="wh-slot full" data-rm="${i}"><span class="cs-v">${rk(WSEL[i].card)}</span>${G.draw(B.cardOf(WSEL[i].card), 'mini')}</button>` : `<button type="button" class="wh-slot" data-add="1">+</button>`).join('')}</div>
+      <div class="wh-sum">Wert <b>${sum}</b>${sum ? ` · möglich: ${fmtN(sum * 10)} bis ${fmtN(sum * 10000)} Coins` : ''}</div>
+      <button class="btn wide prime" type="button" id="whGo"${WSEL.length && !spinning ? '' : ' disabled'}>${WSEL.length ? `${WSEL.length} Karte${WSEL.length > 1 ? 'n' : ''} einsetzen und drehen` : 'Erst Karten wählen'}</button>
+      <ul class="cs-odds"><li><b>×10.000</b> 0,01 %</li><li><b>×1.000</b> 0,1 %</li><li><b>×100</b> 30 %</li><li><b>×10</b> 39,89 %</li><li><b>×0</b> 30 %</li></ul>
+      <p class="cs-note">Die Karten sind danach weg – egal, wo das Rad stehen bleibt.</p>`;
+  }
+  let whArm = 0;
+  async function spin() {
+    if (spinning || !WSEL.length) return;
+    if (Date.now() - whArm > 3000) { whArm = Date.now(); $('#whGo').textContent = `Sicher? ${WSEL.length} Karte${WSEL.length > 1 ? 'n' : ''} sind danach weg`; $('#whGo').classList.add('armed'); SFX.play('tap'); return; }
+    whArm = 0; spinning = true; $('#whGo').disabled = true;
+    let r; try { r = await API.post('/api/casino/wheel', { cards: WSEL.map(x => x.card) }); } catch (e) { G.toast(e.message); spinning = false; renderWheel(); return; }
+    G.S.col = r.col; WSEL = [];
+    const n = WHEEL_SEG.length, idx = WHEEL_SEG.map((m, i) => [m, i]).filter(([m]) => m === r.mult).map(([, i]) => i), seg = idx[Math.floor(Math.random() * idx.length)];
+    const target = 360 - (seg + .5) * 360 / n + (Math.random() - .5) * (300 / n);
+    wRot = wRot - (wRot % 360) + 360 * 6 + target;
+    const wh = $('#whWheel'); SFX.play('whoosh');
+    wh.style.transition = 'transform 4.6s cubic-bezier(.12,.75,.12,1)'; wh.style.transform = `rotate(${wRot}deg)`;
+    let tk = 0; const iv = setInterval(() => { if (++tk < 40) SFX.play('tick', Math.max(.1, 1 - tk / 40)); }, 110);
+    await wait(4700); clearInterval(iv);
+    spinning = false; B.setCoins(r.coins);
+    const big = r.mult >= 1000;
+    if (r.win) { SFX.play(big ? 'god' : r.mult >= 100 ? 'reveal3' : 'reveal2'); burst(wh, big ? 'rainbow' : 'gold', big ? 160 : 80); if (big) FX.rain('gold', 120); }
+    else SFX.play('tap');
+    renderWheel();
+    $('#csView .wh-sum').innerHTML = r.win ? `<b class="cs-win">×${fmtN(r.mult)} · +${fmtN(r.win)} Coins</b>` : '<b class="cs-lose">×0 · leider nichts</b>';
+    G.renderAlbum && !$('#v-album').hidden && G.renderAlbum();
+  }
+
+  /* ---------- Kaugummi-Automat ---------- */
+  const GUM_PRICE = 10000;
+  const BALLS = ['#ff4f8b', '#ffc53d', '#3ddc97', '#3cb7ff', '#8f6bff', '#ff7a45', '#ff5fd2', '#2ee6d6', '#ffd23f', '#b66dff'];
+  let gumBusy = false, gumArm = 0, gumArmN = 0;
+  const ballCSS = (c, i) => `--c:${c};--r:${(i * 47) % 360}deg`;
+  function renderGum(prizes) {
+    const pos = []; for (let row = 0; row < 6; row++) { const y = 80 - row * 12.5, half = Math.sqrt(Math.max(0, 46 * 46 - (y - 50) * (y - 50))) - 9; for (let x = 50 - half; x <= 50 + half; x += 15) pos.push([x + (row % 2 ? 7 : 0) - 8.5, y - 8.5]); }
+    const balls = pos.slice(0, 30).map(([x, y], i) => `<i class="gb" style="left:${x.toFixed(1)}%;top:${y.toFixed(1)}%;${ballCSS(BALLS[(i * 7) % BALLS.length], i)}"></i>`).join('');
+    $('#csView').innerHTML = `<div class="cs-head"><h2>Kaugummi-Automat</h2><p>10.000 Freakcoins pro Kugel. In jeder Kugel steckt etwas: Freakcoins, Packs oder eine Karte${NEWC() ? ' – mit viel Glück eine der 10 Promo-Karten' : ''}.</p></div>
+      <div class="gm" id="gmMachine"><div class="gm-top"></div><div class="gm-glass">${balls}<span class="gm-shine"></span></div>
+        <div class="gm-body"><div class="gm-plate">GEN&nbsp;1${NEWC() ? ' · PROMO' : ''}</div><button class="gm-crank" type="button" id="gmCrank" aria-label="Kurbel drehen"><i></i></button>
+        <div class="gm-chute" id="gmChute"></div><div class="gm-coin">10K</div></div><div class="gm-foot"></div></div>
+      <div class="gm-res" id="gmRes">${prizes ? resultHTML(prizes) : ''}</div>
+      <div class="gm-btns"><button class="btn prime" type="button" id="gmGo" data-n="1">1 Kugel · ${B.amount(GUM_PRICE)}</button><button class="btn prime gm-ten" type="button" id="gmGo10" data-n="10">10 Kugeln · ${B.amount(GUM_PRICE * 10)}</button></div>
+      <ul class="cs-odds"><li><b>Coins</b> 40 % · 5.000–50.000</li><li><b>Packs</b> 30 % · 2–5</li>${NEWC() ? '<li><b>Karte</b> 29,9 %</li><li><b>Promo</b> 0,1 % · je Karte 1:10.000</li>' : '<li><b>Karte</b> 30 %</li>'}</ul>`;
+  }
+  function prizeHTML(p, small) {
+    if (p.kind === 'coins') return `<div class="gm-pz${small ? ' sm' : ''}">${B.coin(small ? '' : 'xl')}<b>+${fmtN(p.n)}</b>${small ? '' : '<small>Freakcoins</small>'}</div>`;
+    if (p.kind === 'packs') return `<div class="gm-pz${small ? ' sm' : ''}"><span class="gm-pk">${G.packHTML('cl-mini')}</span><b>${p.n} Packs</b>${small ? '' : '<small>Liegen auf der Startseite bereit</small>'}</div>`;
+    const c = B.cardOf(p.id);
+    return `<div class="gm-pz${p.promo ? ' promo' : ''}${small ? ' sm' : ''}"><button type="button" class="gm-card" data-view="${p.id}">${G.draw(c, 'mini')}${p.isNew ? '<span class="newb">NEU</span>' : ''}</button>
+      <b>${p.promo ? 'PROMO!' : esc(cname(p.id))}</b>${small ? '' : `<small>${B.sym(c.rarity)} · ${esc(G.rarName(c))}</small>`}</div>`;
+  }
+  function resultHTML(prizes) {
+    if (prizes.length === 1) return prizeHTML(prizes[0]);
+    const coins = prizes.filter(p => p.kind === 'coins').reduce((a, p) => a + p.n, 0), packs = prizes.filter(p => p.kind === 'packs').reduce((a, p) => a + p.n, 0);
+    const order = [...prizes].sort((a, b) => (b.promo ? 99 : b.kind === 'card' ? RANK[B.cardOf(b.id).rarity] : 0) - (a.promo ? 99 : a.kind === 'card' ? RANK[B.cardOf(a.id).rarity] : 0));
+    return `<div class="gm-sum">Zusammen: <b>+${fmtN(coins)} Coins</b> · <b>${packs} Packs</b> · <b>${prizes.filter(p => p.kind === 'card').length} Karten</b></div>
+      <div class="gm-grid">${order.map(p => prizeHTML(p, true)).join('')}</div>`;
+  }
+  async function pull(n) {
+    if (gumBusy) return;
+    const price = GUM_PRICE * n, btn = $(n === 10 ? '#gmGo10' : '#gmGo');
+    if (!B.canPay(price)) { G.toast(`Nicht genug Freakcoins – ${n === 10 ? '10 Kugeln kosten 100.000' : 'eine Kugel kostet 10.000'}`); return; }
+    if (Date.now() - gumArm > 3000 || gumArmN !== n) { gumArm = Date.now(); gumArmN = n; renderGum(); const b2 = $(n === 10 ? '#gmGo10' : '#gmGo'); b2.innerHTML = `Sicher? ${B.amount(price)}`; b2.classList.add('armed'); SFX.play('tap'); return; }
+    gumArm = 0; gumBusy = true; btn.disabled = true; $('#gmRes').innerHTML = '';
+    let r; try { r = await API.post('/api/casino/gum', { n }); } catch (e) { G.toast(e.message); gumBusy = false; renderGum(); return; }
+    const m = $('#gmMachine'); m.classList.add('turn'); SFX.play('tick', .6);
+    for (let i = 0; i < 6; i++) { await wait(110); SFX.play('tick', .3 + i * .1); }
+    m.classList.add('shake'); await wait(420);
+    const chute = $('#gmChute'), best = r.prizes.some(p => p.promo) ? 'promo' : r.prizes.some(p => p.kind === 'card' && RANK[B.cardOf(p.id).rarity] >= 5) ? 'rare' : '';
+    for (let i = 0; i < r.prizes.length; i++) {
+      const p = r.prizes[i];
+      chute.insertAdjacentHTML('beforeend', `<i class="gb gm-ball${p.promo ? ' promo' : ''}" style="${ballCSS(p.promo ? '#ffb3a6' : p.kind === 'card' ? '#8f6bff' : p.kind === 'packs' ? '#3cb7ff' : '#ffc53d', i)};--dx:${(i % 5 - 2) * 9}px"></i>`);
+      SFX.play('whoosh'); await wait(n > 1 ? 160 : 650);
+    }
+    await wait(250);
+    chute.querySelectorAll('.gm-ball').forEach(b => b.classList.add('pop'));
+    SFX.play(best === 'promo' ? 'god' : best === 'rare' ? 'reveal3' : 'reveal2');
+    burst(chute, best === 'promo' ? 'rainbow' : 'gold', best === 'promo' ? 180 : n > 1 ? 100 : 60); if (best === 'promo') FX.rain('rainbow', 160);
+    await wait(380);
+    B.setCoins(r.coins); if (r.me) G.setMe(r.me); G.S.col = r.col; G.renderHome && G.renderHome();
+    gumBusy = false; renderGum(r.prizes);
+  }
+
+  /* ---------- Poker gegen den Bot ---------- */
+  let PK = null, PSEL = [], PRES = null, GRADED = [];
+  async function loadPoker() {
+    $('#csView').innerHTML = '<p class="empty-note">Lädt …</p>';
+    try { PK = await API.get('/api/casino/poker'); } catch (e) { $('#csView').innerHTML = `<p class="empty-note">${esc(e.message)}</p>`; return; }
+    if (!PK.game || PK.game.status !== 'owed') PRES = null;
+    if (PK.game && PK.game.status === 'owed') PRES = { ...PK.game.res, mine: PK.game.p };
+    renderPoker();
+  }
+  const botCard = (b, hidden) => hidden ? `<div class="pk-c back">${G.backHTML ? G.backHTML(B.cardOf(b.card || 1)) : ''}</div>`
+    : `<div class="pk-c"><span class="pk-v">${b.v}<small>${RANK[B.cardOf(b.card).rarity]} × ${b.grade ? (b.grade === 11 ? 'AWL' : 'Note ' + b.grade) : '5'}</small></span>${b.grade ? B.slab({ id: -b.card * 100 - b.grade, card: b.card, grade: b.grade, seed: b.card * 7 + b.grade, year: 2026, status: 'done' }, 'mini') : G.draw(B.cardOf(b.card), 'mini')}</div>`;
+  const myCard = (x, i) => x ? `<button type="button" class="pk-c mine" data-rm="${i}"><span class="pk-v">${val(x.card, x.grade)}<small>${RANK[B.cardOf(x.card).rarity]} × ${x.grade ? (x.grade === 11 ? 'AWL' : 'Note ' + x.grade) : '5'}</small></span>${x.g ? B.slab({ id: x.g, card: x.card, grade: x.grade, seed: (B.GC[x.g] || {}).seed || x.g, year: (B.GC[x.g] || {}).year || 2026, status: 'done' }, 'mini') : G.draw(B.cardOf(x.card), 'mini')}</button>`
+    : `<button type="button" class="pk-c empty" data-add="1"><span>+</span><small>Karte legen</small></button>`;
+  function renderPoker() {
+    const g = PK && PK.game;
+    if (!g || (!PRES && g.status !== 'open' && g.status !== 'owed')) {
+      $('#csView').innerHTML = `<div class="cs-head"><h2>Poker</h2><p>Der Bot legt eine Karte offen hin. Du legst zwei Karten. Dann deckt der Bot seine zweite Karte auf – wer zusammen mehr Wert hat, gewinnt.</p>
+        <p class="cs-sub">Wert = Seltenheitswert (◆ = 1 … ✦✦✦ = 12${NEWC() ? ', Promo = 13' : ''}) × Note. Karten ohne Grading zählen × 5. Verlierst du, musst du eine deiner beiden Karten abgeben.</p></div>
+        <div class="pk-lv">${(PK ? PK.levels : []).map(l => `<button type="button" class="pk-lb lv${l.lvl}" data-lvl="${l.lvl}"><b>${esc(l.n)}</b><span>Gewinn ${B.amount(l.reward)}</span></button>`).join('')}</div>`;
+      return;
+    }
+    const my = PSEL.reduce((a, x) => a + val(x.card, x.grade), 0), res = PRES;
+    const owed = g.status === 'owed';
+    $('#csView').innerHTML = `<div class="cs-head pk-h"><h2>Poker · ${esc(PK.levels.find(l => l.lvl === g.lvl).n)}</h2><span>Gewinn ${B.amount(g.reward)}</span></div>
+      <div class="pk-side"><h4>Bot ${res ? `<b>${res.bot}</b>` : ''}</h4><div class="pk-row">${botCard(g.b1)}${res ? `<div class="pk-flip">${botCard(res.b2)}</div>` : botCard(g.b1, true)}</div></div>
+      <div class="pk-vs">${res ? (res.result === 'win' ? `<b class="cs-win">Gewonnen! +${fmtN(res.reward)} Coins</b>` : res.result === 'draw' ? '<b>Unentschieden – nichts passiert</b>' : '<b class="cs-lose">Verloren</b>') : 'VS'}</div>
+      <div class="pk-side me"><h4>Du <b>${res ? res.my : my}</b></h4><div class="pk-row">${(res ? res.mine : [PSEL[0], PSEL[1]]).map((x, i) => res ? myCard(x, i).replace('<button', '<div').replace('</button>', '</div>') : myCard(x, i)).join('')}</div></div>
+      ${owed ? `<div class="pk-owe"><p>Wähle die Karte, die du abgibst:</p><div class="pk-oweb">${res.mine.map((x, i) => `<button class="btn" type="button" data-pay="${i}">${esc(cname(x.card))}${x.grade ? ` · Note ${x.grade === 11 ? 'AWL' : x.grade}` : ''}</button>`).join('')}</div></div>`
+        : res ? '<button class="btn wide prime" type="button" id="pkAgain">Neues Spiel</button>'
+        : `<button class="btn wide prime" type="button" id="pkGo"${PSEL.length === 2 ? '' : ' disabled'}>${PSEL.length === 2 ? 'Aufdecken' : 'Lege 2 Karten'}</button><button class="btn wide" type="button" id="pkQuit">Aufgeben</button>`}`;
+    if (res && !owed && res.result === 'win') setTimeout(() => { const el = $('#csView .pk-vs'); if (el) burst(el, 'gold', 90); }, 50);
+  }
+  async function pokerStart(lvl) {
+    try { const r = await API.post('/api/casino/poker/start', { lvl }); PK.game = r.game; PSEL = []; PRES = null; SFX.play('whoosh'); renderPoker(); }
+    catch (e) { G.toast(e.message); loadPoker(); }
+  }
+  async function pokerPick() {
+    if (!GRADED.length) { try { const r = await API.get('/api/grading'); GRADED = (r.list || []).filter(g => g.status === 'done' && g.grade); GRADED.forEach(g => { B.GC[g.id] = g; }); } catch { /* ohne Gradings */ } }
+    pickSheet({ title: 'Karte legen', sub: 'Die Zahl oben ist der Wert der Karte im Poker.', extra: GRADED, chosen: PSEL, onPick: x => { if (PSEL.length < 2) PSEL.push(x); renderPoker(); } });
+  }
+  async function pokerPlay() {
+    const g = PK.game; $('#pkGo').disabled = true;
+    let r; try { r = await API.post('/api/casino/poker/play', { game: g.id, picks: PSEL.map(x => (x.g ? { g: x.g } : { card: x.card })) }); } catch (e) { G.toast(e.message); renderPoker(); return; }
+    SFX.play('flip'); PRES = r; B.setCoins(r.coins);
+    if (r.result === 'lose') g.status = 'owed'; else g.status = 'done';
+    renderPoker();
+    SFX.play(r.result === 'win' ? 'reveal3' : r.result === 'lose' ? 'tap' : 'reveal2');
+    if (r.result === 'win' && g.lvl >= 3) FX.rain('gold', 90);
+  }
+  async function pokerPay(i) {
+    const g = PK.game;
+    try { const r = await API.post('/api/casino/poker/forfeit', { game: g.id, pick: i }); G.S.col = r.col; GRADED = []; G.toast(`${cname(r.lost.card)} abgegeben`); SFX.play('whoosh'); }
+    catch (e) { G.toast(e.message); return; }
+    PK.game = null; PSEL = []; PRES = null; loadPoker();
+  }
+
+  /* ---------- Klicks im Casino ---------- */
+  function onClick(e) {
+    const t = e.target;
+    if (mode === 'wheel') {
+      if (t.closest('[data-add]')) { pickSheet({ title: 'Karte fürs Glücksrad', sub: 'Die Zahl oben ist der Seltenheitswert.', chosen: WSEL, onPick: x => { if (WSEL.length < 5) WSEL.push(x); renderWheel(); } }); return; }
+      const rm = t.closest('[data-rm]'); if (rm && !spinning) { WSEL.splice(+rm.dataset.rm, 1); SFX.play('tap'); renderWheel(); return; }
+      if (t.closest('#whGo')) spin();
+    } else if (mode === 'gum') {
+      if (t.closest('#gmGo') || t.closest('#gmCrank')) pull(1);
+      if (t.closest('#gmGo10')) pull(10);
+      const v = t.closest('[data-view]'); if (v) G.openViewer(+v.dataset.view);
+    } else if (mode === 'poker') {
+      const lv = t.closest('[data-lvl]'); if (lv) { pokerStart(+lv.dataset.lvl); return; }
+      if (t.closest('#pkAgain')) { PK.game = null; PRES = null; PSEL = []; renderPoker(); return; }
+      if (t.closest('#pkQuit')) { PK.game = null; PSEL = []; renderPoker(); return; }
+      if (t.closest('#pkGo')) { pokerPlay(); return; }
+      const pay = t.closest('[data-pay]'); if (pay) { pokerPay(+pay.dataset.pay); return; }
+      if (PRES) return;
+      if (t.closest('[data-add]')) { pokerPick(); return; }
+      const rm = t.closest('[data-rm]'); if (rm) { PSEL.splice(+rm.dataset.rm, 1); SFX.play('tap'); renderPoker(); }
+    }
+  }
+
+  /* ---------- Promo 1 und Kronen-Set im Album (eigene Reihen unter dem Set) ---------- */
+  const extraRow = (title, cls, list, lab, sym) => {
+    const got = list.filter(c => G.S.col[c.id] > 0).length;
+    return `<div class="sec-h ${cls}"><h3>${title}</h3><span>${got} / ${list.length}</span></div><div class="alb-grid">${list.map(c => G.S.col[c.id] > 0
+      ? `<button class="slotc" type="button" data-id="${c.id}">${G.draw(c, 'mini')}${G.S.col[c.id] > 1 ? `<span class="cnt">×${G.S.col[c.id]}</span>` : ''}</button>`
+      : `<div class="slotc"><div class="miss promo-miss ${cls}-miss"><span class="q">?</span><span class="mn">${lab(c)}</span><span class="mr">${sym}</span></div></div>`).join('')}</div>`;
+  };
+  window.ALB_AFTER = () => {
+    if (!NEWC()) return;
+    const grid = $('#albGrid'); if (!grid || !G.promos || !G.promos.length) return;
+    let box = $('#albPromo'); if (!box) { grid.insertAdjacentHTML('afterend', '<div id="albPromo"></div>'); box = $('#albPromo'); box.addEventListener('click', e => { const b = e.target.closest('[data-id]'); if (b) G.openViewer(+b.dataset.id); }); }
+    box.hidden = grid.hidden;
+    const P = G.promos.filter(c => c.rarity === 'x4'), X = G.promos.filter(c => c.rarity === 'x5'), K = G.promos.filter(c => c.rarity[0] === 'k');
+    box.innerHTML = extraRow('Promo 1', 'promo-h', P, c => `P${String(c.id - 200).padStart(2, '0')}`, '✦✦✦✦')
+      + (X.length ? extraRow('Weihnachten', 'xmas-h', X, c => `X${String(c.id - 210).padStart(2, '0')}`, '❄') : '')
+      + (K.length ? extraRow('Kronen-Set', 'crown-h', K, c => `K${String(c.id - 300).padStart(2, '0')}`, '♛') : '');
+  };
+})();

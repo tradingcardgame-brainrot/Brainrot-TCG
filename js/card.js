@@ -54,12 +54,12 @@
     s5: { lad: 's', n: 5, label: '5 Sterne' },
     x1: { lad: 'x', n: 1, label: '1 Shiny-Stern' }, x2: { lad: 'x', n: 2, label: '2 Shiny-Sterne' },
     x3: { lad: 'x', n: 3, label: '3 Shiny-Sterne' },
-    x4: { lad: 'x', n: 4, label: 'Promo · 4 Shiny-Sterne' },
+    x4: { lad: 'x', n: 4, label: 'Promo · 4 Shiny-Sterne' }, x5: { lad: 'x', n: 4, label: 'Weihnachts-Promo' },
     k1: { lad: 'k', n: 1, label: 'Krone' }, k2: { lad: 'k', n: 1, label: 'Krone' }
   };
-  const DESIGN = { p1: 'base', p2: 'base', p4: 'ex', s1: 'alt', s2: 'fullex', s3: 'rainbow', s4: 'altex', s5: 'gold', x1: 'shiny1', x2: 'shiny2', x3: 'shiny3', x4: 'rosegold', k1: 'galaxy', k2: 'diamond' };
-  const DNAME = { base: 'Standard', holo: 'Holo', reverse: 'Reverse Holo', ex: 'EX', alt: 'Alt Art', fullex: 'Full Art EX', rainbow: 'Rainbow EX', altex: 'Alt Art EX', gold: 'Gold', shiny1: 'Shiny', shiny2: 'Shiny EX', shiny3: 'Ultra Rare Shiny EX', rosegold: 'Promo Roségold', galaxy: 'Galaxy', diamond: 'Diamant' };
-  const LAYOUT = { base: 'win', holo: 'win', reverse: 'win', shiny1: 'win', ex: 'ex', alt: 'full', fullex: 'full', rainbow: 'full', altex: 'full', gold: 'full', shiny2: 'full', shiny3: 'full', rosegold: 'full', galaxy: 'full', diamond: 'full' };
+  const DESIGN = { p1: 'base', p2: 'base', p4: 'ex', s1: 'alt', s2: 'fullex', s3: 'rainbow', s4: 'altex', s5: 'gold', x1: 'shiny1', x2: 'shiny2', x3: 'shiny3', x4: 'rosegold', x5: 'xmas', k1: 'galaxy', k2: 'diamond' };
+  const DNAME = { base: 'Standard', holo: 'Holo', reverse: 'Reverse Holo', ex: 'EX', alt: 'Alt Art', fullex: 'Full Art EX', rainbow: 'Rainbow EX', altex: 'Alt Art EX', gold: 'Gold', shiny1: 'Shiny', shiny2: 'Shiny EX', shiny3: 'Ultra Rare Shiny EX', rosegold: 'Promo Roségold', xmas: 'Weihnachten', galaxy: 'Galaxy', diamond: 'Diamant' };
+  const LAYOUT = { base: 'win', holo: 'win', reverse: 'win', shiny1: 'win', ex: 'ex', alt: 'full', fullex: 'full', rainbow: 'full', altex: 'full', gold: 'full', shiny2: 'full', shiny3: 'full', rosegold: 'full', xmas: 'full', galaxy: 'full', diamond: 'full' };
   const EXD = new Set(['ex', 'fullex', 'rainbow', 'altex', 'shiny2', 'shiny3']);
   const STAGE = { basis: 'Basis', entw1: '1. Entwicklung', entw2: '2. Entwicklung' };
   /* Welche Bilddateien ein Design nutzt + erwartetes Seitenverhältnis (Breite/Höhe) */
@@ -158,7 +158,7 @@
     const hp = c.hp ? esc(c.hp) : '<span class="empty">–</span>';
     const atkList = (c.attacks && c.attacks.length ? c.attacks : [null, null]).slice(0, 2);
     const crown = d === 'galaxy' || d === 'diamond';
-    const promo = d === 'rosegold'; // Promo: 1. Attacke ist die Special
+    const promo = d === 'rosegold' || d === 'xmas'; // Promo: 1. Attacke ist die Special
     const atks = atkList.map((a, i) => a
       ? `<div class="atk${promo && !i ? ' sp' : ''}"><span class="cost">${(a.cost && a.cost.length ? a.cost : [c.type]).map(x => ti(x)).join('')}</span><span class="an fit">${promo && !i ? '<i class="spt">SPECIAL</i>' : ''}${esc(a.name)}</span><span class="ad">${esc(a.dmg)}</span></div>`
       : `<div class="atk empty"><span class="cost">${ti(c.type)}</span><span class="an">Attacke</span><span class="ad">–</span></div>`).join('');
@@ -168,12 +168,12 @@
         <div class="sub fit">${STAGE[c.stage] || 'Basis'} · ${t.n}</div></div>
       ${L === 'win' ? art + strip : ''}
       <div class="bot">${L === 'ex' ? '<span class="chrome t"></span>' : ''}<div class="atks">${atks}</div>
-        <div class="ft">${rsym(c.rarity)}<span class="il fit">Illustr. ${c.illustrator ? esc(c.illustrator) : '–'}</span><span class="no">${crown ? `K · ${String(c.id - 300).padStart(2, '0')}/20` : promo ? `P1 · ${String(c.id - 200).padStart(2, '0')}/10` : `G1 · ${pad(c.base || c.id)}/${SET.total}`}</span></div></div>`;
-    const spark = crown ? sparks(c.id, d === 'diamond' ? 40 : 30) : d === 'rosegold' ? sparks(c.id, 34) : d === 'gold' ? sparks(c.id, 12) : d === 'fullex' ? sparks(c.id, 14) : d === 'shiny2' ? sparks(c.id, 20) : d === 'shiny3' ? sparks(c.id, 28) : '';
+        <div class="ft">${rsym(c.rarity)}<span class="il fit">Illustr. ${c.illustrator ? esc(c.illustrator) : '–'}</span><span class="no">${crown ? `K · ${String(c.id - 300).padStart(2, '0')}/20` : d === 'xmas' ? `XMAS · ${String(c.id - 210).padStart(2, '0')}/05` : promo ? `P1 · ${String(c.id - 200).padStart(2, '0')}/10` : `G1 · ${pad(c.base || c.id)}/${SET.total}`}</span></div></div>`;
+    const spark = crown ? sparks(c.id, d === 'diamond' ? 40 : 30) : d === 'rosegold' ? sparks(c.id, 34) : d === 'xmas' ? sparks(c.id, 26) : d === 'gold' ? sparks(c.id, 12) : d === 'fullex' ? sparks(c.id, 14) : d === 'shiny2' ? sparks(c.id, 20) : d === 'shiny3' ? sparks(c.id, 28) : '';
     return `<div class="card d-${d} L-${L} ${opt.cls || ''}" data-id="${c.id}" style="--a:${t.a};--b:${t.b};--foil:${fx.foil};--gl:${fx.glitter};--par:${fx.depth}">
       ${d === 'shiny3' || d === 'gold' || d === 'rosegold' ? orbs(c.id) : ''}
       <div class="c-rot"><div class="c-face">
-        <div class="c-base"></div><div class="c-foilframe"></div>${d === 'galaxy' ? '<div class="c-gal"><i></i><b></b></div><div class="c-lat"></div>' : d === 'diamond' ? '<div class="c-pave"></div><div class="c-lat"></div>' : ''}${crown ? '<span class="crownb"></span>' : ''}
+        <div class="c-base"></div><div class="c-foilframe"></div>${d === 'galaxy' ? '<div class="c-gal"><i></i><b></b></div><div class="c-lat"></div>' : d === 'diamond' ? '<div class="c-pave"></div><div class="c-lat"></div>' : d === 'xmas' ? '<div class="c-xm"><i></i><b></b></div><div class="c-cane"></div><span class="xmb"></span>' : ''}${crown ? '<span class="crownb"></span>' : ''}
         ${L !== 'win' ? art : ''}${d === 'altex' ? '<div class="ring"></div>' : ''}
         <div class="c-ui">${ui}</div>
         <div class="c-glitter"></div><div class="c-bands"></div>${spark}<div class="c-glare"></div>
@@ -220,6 +220,18 @@
     for (let i = 0; i < 900; i++) { const big = gr() > .97; gx.fillStyle = `rgba(255,255,255,${(.25 + gr() * .75).toFixed(2)})`; gx.beginPath(); gx.arc(gr() * 512, gr() * 512, big ? 1.2 + gr() * 1.3 : .3 + gr() * .6, 0, 7); gx.fill();
       if (big) { const cx2 = gr() * 512, cy2 = gr() * 512; gx.fillStyle = 'rgba(255,240,255,.9)'; gx.fillRect(cx2 - 6, cy2 - .4, 12, .8); gx.fillRect(cx2 - .4, cy2 - 6, .8, 12); } }
     root.setProperty('--galaxy', `url(${gv.toDataURL('image/jpeg', .9)})`);
+    /* Weihnachten (ab 1.23): Zuckerstangen-Camo in Rot/Grün/Weiß – einmal gemalt (kachelbar), danach nur verschoben */
+    const xv = document.createElement('canvas'); xv.width = xv.height = 512; const xx = xv.getContext('2d'), xr = rng(2412);
+    xx.fillStyle = '#0d3b1e'; xx.fillRect(0, 0, 512, 512);
+    const xtile = fn => { for (const ox of [-512, 0, 512]) for (const oy of [-512, 0, 512]) fn(ox, oy); };
+    const blob = (cx, cy, rad, ox, oy) => { xx.beginPath(); const n = 9; for (let i = 0; i <= n; i++) { const a = i / n * 6.283, rr2 = rad * (.62 + .38 * Math.sin(i * 2.3 + cx)); const px = cx + ox + Math.cos(a) * rr2, py = cy + oy + Math.sin(a) * rr2 * .8; i ? xx.lineTo(px, py) : xx.moveTo(px, py); } xx.closePath(); };
+    const stripes = (col, w) => { xx.save(); xx.clip(); xx.translate(256, 256); xx.rotate(-.7); xx.fillStyle = col; for (let y = -760; y < 760; y += w * 2) xx.fillRect(-760, y, 1520, w); xx.restore(); };
+    const layers = [['#1f6b34', 34, 70, 30], ['#0a2d17', 26, 60, 26], ['#b3122a', 20, 58, 26], ['#e8e3d8', 12, 44, 20]];
+    for (const [col, n, rmax, rmin] of layers) for (let i = 0; i < n; i++) {
+      const cx = xr() * 512, cy = xr() * 512, rad = rmin + xr() * (rmax - rmin), cane = col === '#e8e3d8' || (col === '#b3122a' && xr() > .55);
+      xtile((ox, oy) => { blob(cx, cy, rad, ox, oy); xx.fillStyle = col; xx.fill(); if (cane) { blob(cx, cy, rad, ox, oy); stripes(col === '#e8e3d8' ? '#c8102e' : '#f4efe6', 7); } });
+    }
+    root.setProperty('--xmas', `url(${xv.toDataURL('image/jpeg', .9)})`);
     /* Wellenmuster für die Ränder: einmal in Kartengröße gemalt, ohne Kachel-Nähte */
     const flow = (cols, bg, lw, seed) => {
       const W = 630, H = 880, cv = document.createElement('canvas'); cv.width = W; cv.height = H;

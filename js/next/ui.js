@@ -1,19 +1,12 @@
-/* 1.23 (Test: Admin + chrisslock) – neue Oberfläche: schwarzer Look, Öffnen wie bei Pokémon (Stapel, 10er nacheinander),
-   neue Angriffswerte aus dem Kampfwerte-Entwurf (data/atk.json – bei Freigabe fest in data/cards.json übernehmen) */
+/* 1.23 (seit 11.12.2026 für alle) – neue Oberfläche: schwarzer Look, Öffnen wie bei Pokémon (Stapel, 10er nacheinander) */
 (function () {
   window.OPEN_V2 = true;
   window.TILT_SLEEP = true; // Leistung: unsichtbare Karten/Packs/Trophäen pausieren, Trophäen in Listen nur beim Antippen
   const m = document.querySelector('meta[name="theme-color"]'); if (m) m.content = '#000000';
-  fetch('data/atk.json').then(r => r.json()).then(A => {
-    for (const [id, atks] of Object.entries(A)) {
-      const c = G.byId.get(+id); if (!c || !Array.isArray(c.attacks)) continue;
-      atks.forEach((a, i) => { if (c.attacks[i]) { c.attacks[i].dmg = a.dmg; c.attacks[i].cost = a.cost; } });
-    }
-    const av = document.getElementById('v-album'); if (av && !av.hidden && G.renderAlbum) G.renderAlbum();
-  }).catch(() => {});
+  // Angriffswerte aus dem Kampfwerte-Entwurf sind seit 11.12.2026 fest in data/cards.json
 })();
 
-/* 1.23 (Test): Spielhintergründe – Galaxy (ab einer Galaxy-Kronenkarte 301–310) und Diamant (311–320), im Profil auswählbar */
+/* 1.23 (nur Admin, solange die Kronen-Karten nicht freigegeben sind): Spielhintergründe – Galaxy (ab einer Galaxy-Kronenkarte 301–310) und Diamant (311–320), im Profil auswählbar */
 (function () {
   const KEY = 'tcg.bg', B = window.BETA;
   const owns = (a, b) => !!(G.S && Object.keys(G.S.col).some(id => +id >= a && +id <= b && G.S.col[id] > 0));
@@ -33,7 +26,7 @@
   }
   const OPTS = [['std', 'Schwarz', 'Standard'], ['galaxy', 'Galaxy', 'Ziehe eine Galaxy-Kronenkarte'], ['diamond', 'Diamant', 'Ziehe eine Diamant-Kronenkarte']];
   function profRow() {
-    const pv = document.getElementById('v-profile'), body = document.getElementById('profBody'); if (!pv || !body || !body.firstElementChild) return;
+    const pv = document.getElementById('v-profile'), body = document.getElementById('profBody'); if (!pv || !body || !body.firstElementChild || !(G.S && G.S.admin)) return;
     let box = document.getElementById('bgSet');
     if (!box) { body.insertAdjacentHTML('beforeend', '<div id="bgSet" class="bgset"></div>'); box = document.getElementById('bgSet');
       box.addEventListener('click', e => { const b = e.target.closest('[data-bg]'); if (!b || b.disabled) return; SFX.play('tap'); set(b.dataset.bg); profRow(); }); }

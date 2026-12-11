@@ -1,24 +1,25 @@
-/* 1.23 (Test: Admin) – Casino: Markt, Glücksrad, Kaugummi-Automat, Poker gegen den Bot. Dazu Promo-1-Karten im Album.
-   Server: /api/casino/* (Schlüssel „casino“), Promo in Packs (Schlüssel „promo“). */
+/* 1.23 – Casino: Markt, Glücksrad, Kaugummi-Automat, Poker gegen den Bot (seit 11.12.2026 für alle).
+   Promo 1, Weihnachts-Promo und Kronen-Set im Album: noch nur für den Admin (NEWC).
+   Server: /api/casino/* (Schlüssel „casino“), Promo/Weihnachten/Krone in Packs (Schlüssel „promo“, „xmas“, „crown“). */
 (function () {
   const B = window.BETA, $ = B.$, esc = B.esc, fmtN = B.fmtN;
-  const RANK = { p1: 1, p2: 2, p3: 3, p4: 4, s1: 5, x1: 6, s2: 7, s3: 8, x2: 9, s4: 10, s5: 11, x3: 12, x4: 13 };
+  const RANK = { p1: 1, p2: 2, p3: 3, p4: 4, s1: 5, x1: 6, s2: 7, s3: 8, x2: 9, s4: 10, s5: 11, x3: 12, x4: 13, x5: 13 };
   const rk = id => RANK[(B.cardOf(id) || {}).rarity] || 1;
   const val = (card, grade) => rk(card) * (grade ? Math.min(grade, 11) : 5);
   const cname = id => G.cname(B.cardOf(id));
   const burst = (el, pal = 'gold', n = 70) => { try { const r = el.getBoundingClientRect(); FX.burst(r.left + r.width / 2, r.top + r.height / 2, { n, pal, speed: 11 }); } catch { /* egal */ } };
   const wait = ms => new Promise(r => setTimeout(r, ms));
   const owned = () => Object.entries(G.S.col).map(([id, n]) => ({ id: +id, n, c: B.cardOf(+id) })).filter(x => x.n > 0 && x.c);
-  const isAdmin = () => !!(G.S && G.S.admin);
+  const NEWC = () => !!(G.S && G.S.admin); // die 35 neuen Karten (Promo 1, Weihnachten, Krone) – noch nur Admin
   const CROWN = id => id >= 301 && id <= 320; // Kronen-Karten: nicht handel- und nicht einsetzbar
 
   /* ---------- Tab „Markt“ heißt jetzt „Casino“, darin: Markt | Glücksrad | Automat | Poker ---------- */
   const tab = document.querySelector('.tabs button[data-v="market"]'), mv = $('#v-market');
   if (!tab || !mv) return;
-  const setTabName = () => { if (!isAdmin()) return; [...tab.childNodes].forEach(n => { if (n.nodeType === 3 && n.textContent.trim()) n.textContent = 'Casino'; }); const sp = tab.querySelector('span'); if (sp && /Markt/.test(sp.textContent)) sp.textContent = 'Casino'; };
+  const setTabName = () => { [...tab.childNodes].forEach(n => { if (n.nodeType === 3 && n.textContent.trim()) n.textContent = 'Casino'; }); const sp = tab.querySelector('span'); if (sp && /Markt/.test(sp.textContent)) sp.textContent = 'Casino'; };
   let mode = 'market';
   function build() {
-    if (!isAdmin() || $('#csSeg')) return;
+    if ($('#csSeg')) return;
     setTabName();
     mv.insertAdjacentHTML('afterbegin', `<div class="seg cs-seg" id="csSeg">${[['market', 'Markt'], ['wheel', 'Glücksrad'], ['gum', 'Automat'], ['poker', 'Poker']].map(([k, t]) => `<button type="button" data-cs="${k}" aria-selected="${k === mode}">${t}</button>`).join('')}</div>`);
     mv.insertAdjacentHTML('beforeend', '<div id="csView" hidden></div>');
@@ -69,7 +70,7 @@
   function renderWheel() {
     const sum = WSEL.reduce((a, x) => a + rk(x.card), 0), n = WHEEL_SEG.length;
     const conic = WHEEL_SEG.map((m, i) => `${SEG_COL[m]} ${i * 360 / n}deg ${(i + 1) * 360 / n}deg`).join(',');
-    $('#csView').innerHTML = `<div class="cs-head"><h2>Glücksrad</h2><p>Gib bis zu 5 Karten ab. Ihr Seltenheitswert (◆ = 1 … ✦✦✦ = 12, Promo = 13) wird zusammengezählt und mit dem Feld multipliziert, auf dem das Rad stehen bleibt.</p></div>
+    $('#csView').innerHTML = `<div class="cs-head"><h2>Glücksrad</h2><p>Gib bis zu 5 Karten ab. Ihr Seltenheitswert (◆ = 1 … ✦✦✦ = 12${NEWC() ? ', Promo = 13' : ''}) wird zusammengezählt und mit dem Feld multipliziert, auf dem das Rad stehen bleibt.</p></div>
       <div class="wh-wrap"><div class="wh-ptr"></div><div class="wh" id="whWheel" style="background:conic-gradient(${conic});transform:rotate(${wRot}deg)">
         ${WHEEL_SEG.map((m, i) => `<span class="wh-l" style="--a:${(i + .5) * 360 / n}deg">×${fmtN(m)}</span>`).join('')}<i class="wh-hub"></i></div></div>
       <div class="wh-slots">${[0, 1, 2, 3, 4].map(i => WSEL[i] ? `<button type="button" class="wh-slot full" data-rm="${i}"><span class="cs-v">${rk(WSEL[i].card)}</span>${G.draw(B.cardOf(WSEL[i].card), 'mini')}</button>` : `<button type="button" class="wh-slot" data-add="1">+</button>`).join('')}</div>
@@ -109,13 +110,13 @@
   function renderGum(prizes) {
     const pos = []; for (let row = 0; row < 6; row++) { const y = 80 - row * 12.5, half = Math.sqrt(Math.max(0, 46 * 46 - (y - 50) * (y - 50))) - 9; for (let x = 50 - half; x <= 50 + half; x += 15) pos.push([x + (row % 2 ? 7 : 0) - 8.5, y - 8.5]); }
     const balls = pos.slice(0, 30).map(([x, y], i) => `<i class="gb" style="left:${x.toFixed(1)}%;top:${y.toFixed(1)}%;${ballCSS(BALLS[(i * 7) % BALLS.length], i)}"></i>`).join('');
-    $('#csView').innerHTML = `<div class="cs-head"><h2>Kaugummi-Automat</h2><p>10.000 Freakcoins pro Kugel. In jeder Kugel steckt etwas: Freakcoins, Packs oder eine Karte – mit viel Glück eine der 10 Promo-Karten.</p></div>
+    $('#csView').innerHTML = `<div class="cs-head"><h2>Kaugummi-Automat</h2><p>10.000 Freakcoins pro Kugel. In jeder Kugel steckt etwas: Freakcoins, Packs oder eine Karte${NEWC() ? ' – mit viel Glück eine der 10 Promo-Karten' : ''}.</p></div>
       <div class="gm" id="gmMachine"><div class="gm-top"></div><div class="gm-glass">${balls}<span class="gm-shine"></span></div>
-        <div class="gm-body"><div class="gm-plate">GEN&nbsp;1 · PROMO</div><button class="gm-crank" type="button" id="gmCrank" aria-label="Kurbel drehen"><i></i></button>
+        <div class="gm-body"><div class="gm-plate">GEN&nbsp;1${NEWC() ? ' · PROMO' : ''}</div><button class="gm-crank" type="button" id="gmCrank" aria-label="Kurbel drehen"><i></i></button>
         <div class="gm-chute" id="gmChute"></div><div class="gm-coin">10K</div></div><div class="gm-foot"></div></div>
       <div class="gm-res" id="gmRes">${prizes ? resultHTML(prizes) : ''}</div>
       <div class="gm-btns"><button class="btn prime" type="button" id="gmGo" data-n="1">1 Kugel · ${B.amount(GUM_PRICE)}</button><button class="btn prime gm-ten" type="button" id="gmGo10" data-n="10">10 Kugeln · ${B.amount(GUM_PRICE * 10)}</button></div>
-      <ul class="cs-odds"><li><b>Coins</b> 40 % · 5.000–50.000</li><li><b>Packs</b> 30 % · 2–5</li><li><b>Karte</b> 29,9 %</li><li><b>Promo</b> 0,1 % · je Karte 1:10.000</li></ul>`;
+      <ul class="cs-odds"><li><b>Coins</b> 40 % · 5.000–50.000</li><li><b>Packs</b> 30 % · 2–5</li>${NEWC() ? '<li><b>Karte</b> 29,9 %</li><li><b>Promo</b> 0,1 % · je Karte 1:10.000</li>' : '<li><b>Karte</b> 30 %</li>'}</ul>`;
   }
   function prizeHTML(p, small) {
     if (p.kind === 'coins') return `<div class="gm-pz${small ? ' sm' : ''}">${B.coin(small ? '' : 'xl')}<b>+${fmtN(p.n)}</b>${small ? '' : '<small>Freakcoins</small>'}</div>`;
@@ -173,7 +174,7 @@
     const g = PK && PK.game;
     if (!g || (!PRES && g.status !== 'open' && g.status !== 'owed')) {
       $('#csView').innerHTML = `<div class="cs-head"><h2>Poker</h2><p>Der Bot legt eine Karte offen hin. Du legst zwei Karten. Dann deckt der Bot seine zweite Karte auf – wer zusammen mehr Wert hat, gewinnt.</p>
-        <p class="cs-sub">Wert = Seltenheitswert (◆ = 1 … ✦✦✦ = 12, Promo = 13) × Note. Karten ohne Grading zählen × 5. Verlierst du, musst du eine deiner beiden Karten abgeben.</p></div>
+        <p class="cs-sub">Wert = Seltenheitswert (◆ = 1 … ✦✦✦ = 12${NEWC() ? ', Promo = 13' : ''}) × Note. Karten ohne Grading zählen × 5. Verlierst du, musst du eine deiner beiden Karten abgeben.</p></div>
         <div class="pk-lv">${(PK ? PK.levels : []).map(l => `<button type="button" class="pk-lb lv${l.lvl}" data-lvl="${l.lvl}"><b>${esc(l.n)}</b><span>Gewinn ${B.amount(l.reward)}</span></button>`).join('')}</div>`;
       return;
     }
@@ -243,12 +244,13 @@
       : `<div class="slotc"><div class="miss promo-miss ${cls}-miss"><span class="q">?</span><span class="mn">${lab(c)}</span><span class="mr">${sym}</span></div></div>`).join('')}</div>`;
   };
   window.ALB_AFTER = () => {
-    if (!isAdmin()) return;
+    if (!NEWC()) return;
     const grid = $('#albGrid'); if (!grid || !G.promos || !G.promos.length) return;
     let box = $('#albPromo'); if (!box) { grid.insertAdjacentHTML('afterend', '<div id="albPromo"></div>'); box = $('#albPromo'); box.addEventListener('click', e => { const b = e.target.closest('[data-id]'); if (b) G.openViewer(+b.dataset.id); }); }
     box.hidden = grid.hidden;
-    const P = G.promos.filter(c => c.rarity === 'x4'), K = G.promos.filter(c => c.rarity[0] === 'k');
+    const P = G.promos.filter(c => c.rarity === 'x4'), X = G.promos.filter(c => c.rarity === 'x5'), K = G.promos.filter(c => c.rarity[0] === 'k');
     box.innerHTML = extraRow('Promo 1', 'promo-h', P, c => `P${String(c.id - 200).padStart(2, '0')}`, '✦✦✦✦')
+      + (X.length ? extraRow('Weihnachten', 'xmas-h', X, c => `X${String(c.id - 210).padStart(2, '0')}`, '❄') : '')
       + (K.length ? extraRow('Kronen-Set', 'crown-h', K, c => `K${String(c.id - 300).padStart(2, '0')}`, '♛') : '');
   };
 })();

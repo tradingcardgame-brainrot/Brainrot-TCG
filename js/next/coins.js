@@ -90,7 +90,7 @@
     b.classList.toggle('armed', armed);
     b.classList.toggle('poor', !canPay(PACK10_PRICE));
   }
-  /* ab 1.23 (Test, nur Admin): gesammelte Packs in 10er-Chargen öffnen */
+  /* ab 1.23 (seit 11.12.2026 für alle): gesammelte Packs in 10er-Chargen öffnen */
   function renderOpen10() {
     const ob = $('#openBtn'); if (!ob || !G.S) return;
     let b = $('#open10Btn');
@@ -105,7 +105,7 @@
       });
     }
     const k = G.S.test ? 10 : Math.min(10, G.avail());
-    b.hidden = !G.S.admin || k < 2;
+    b.hidden = k < 2;
     const t = k >= 10 ? '10 Packs öffnen' : `Alle ${k} Packs öffnen`;
     if (b.textContent !== t) b.textContent = t;
   }

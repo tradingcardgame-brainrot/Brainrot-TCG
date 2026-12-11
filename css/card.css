@@ -544,3 +544,68 @@
 .d-galaxy::before{inset:auto; left:50%; top:50%; width:150%; aspect-ratio:1; height:auto; translate:-50% -50%; border-radius:50%;
   background:conic-gradient(#ff00c8,#6a00ff,#00e0ff,#ff3d7f,#ff00c8); -webkit-mask:radial-gradient(closest-side,#000 80%,transparent 100%); mask:radial-gradient(closest-side,#000 80%,transparent 100%);
   animation:galSpin 6s linear infinite; will-change:transform}
+
+/* ============ Weihnachts-Promo (x5, ab 1.23): reaktives Zuckerstangen-Camo in Rot/Grün, Zuckerstangen-Rahmen, Stern ============ */
+.d-xmas{--bw:0cqw; --scrim:transparent}
+.d-xmas .c-base{background:#0b2e17; overflow:hidden}
+.c-xm{position:absolute; inset:0; overflow:hidden; border-radius:inherit; z-index:0; contain:paint}
+/* Camo bewegt sich beim Kippen (nur verschoben, nie neu gemalt) */
+.c-xm i,.c-xm b{position:absolute; inset:-14cqw; background:var(--xmas) 0 0/78cqw 78cqw; will-change:transform}
+.c-xm i{transform:translate3d(calc(var(--px) * 9cqw), calc(var(--py) * 9cqw), 0)}
+/* reaktive Ebene: leuchtende Rot-Grün-Version, wird stärker, je mehr man kippt, und läuft gegenläufig */
+.c-xm b{background-size:52cqw 52cqw; mix-blend-mode:color-dodge; filter:saturate(2.2) brightness(1.15); opacity:calc(.12 + var(--hyp) * .55);
+  transform:translate3d(calc(var(--px) * -14cqw), calc(var(--py) * -14cqw), 0)}
+/* Lichterkette: blinkt nur über die Deckkraft (schont den Akku) */
+.c-xm::after{content:''; position:absolute; inset:0; mix-blend-mode:screen; will-change:opacity; animation:xmBlink 2.4s steps(2,jump-none) infinite;
+  background:
+    radial-gradient(circle, rgba(255,60,60,.95) 0 .7cqw, rgba(255,60,60,0) 2.6cqw) 3cqw 4cqw/14cqw 14cqw,
+    radial-gradient(circle, rgba(80,255,120,.9) 0 .7cqw, rgba(80,255,120,0) 2.6cqw) 10cqw 11cqw/14cqw 14cqw}
+@keyframes xmBlink{0%{opacity:.35} 100%{opacity:.85}}
+.mini .c-xm::after{animation:none; opacity:.5}
+/* Zuckerstangen-Rahmen */
+.c-cane{position:absolute; inset:2cqw; z-index:1; border-radius:3.8cqw; padding:1.6cqw; pointer-events:none;
+  background:repeating-linear-gradient(45deg,#fbf6ee 0 1.5cqw,#c8102e 1.5cqw 3cqw);
+  -webkit-mask:linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0); -webkit-mask-composite:xor;
+  mask:linear-gradient(#000 0 0) content-box exclude, linear-gradient(#000 0 0);
+  filter:drop-shadow(0 0 .5cqw rgba(0,0,0,.55))}
+.c-cane::after{content:''; position:absolute; inset:0; border-radius:inherit; box-shadow:inset 0 0 0 .35cqw #f3c75a, 0 0 0 .3cqw #f3c75a}
+/* Stern oben (wie auf dem Weihnachtsbaum) */
+.xmb{position:absolute; left:50%; top:-1.6cqw; z-index:6; width:10cqw; height:10cqw; translate:-50% 0; pointer-events:none;
+  background:radial-gradient(circle at 40% 35%,#fffbe0,#ffd84a 40%,#c98a0c 80%);
+  clip-path:polygon(50% 0,61% 35%,98% 35%,68% 57%,79% 91%,50% 70%,21% 91%,32% 57%,2% 35%,39% 35%);
+  filter:drop-shadow(0 .4cqw .5cqw rgba(0,0,0,.6))}
+.d-xmas .top::before,.d-xmas .bot::before{display:none}
+.d-xmas .c-ui{inset:0; padding:8cqw 7.4cqw 6.8cqw}
+.d-xmas .c-art{position:absolute; inset:21cqw 7cqw 46cqw; border-radius:1.6cqw; overflow:hidden; z-index:3;
+  background:radial-gradient(120% 90% at 50% 30%,#2f7a45,#0a2a14);
+  box-shadow:0 0 0 .5cqw #fbf6ee, 0 0 0 1.1cqw #c8102e, 0 0 0 1.45cqw #f3c75a, 0 1.2cqw 2.4cqw rgba(0,0,0,.6)}
+.d-xmas .c-artfoil{display:block; z-index:3; background:linear-gradient(115deg,#ff3b4e,#fff3d6,#3dff7a,#ff3b4e,#fff3d6); background-size:300% 300%;
+  background-position:var(--mx) var(--my); mix-blend-mode:color-dodge; opacity:calc(.03 + var(--hyp) * .12)}
+.d-xmas .top{position:relative; margin:-1.4cqw -2cqw 0; padding:1.4cqw 2cqw; border-radius:1.6cqw; background:rgba(6,28,14,.72); box-shadow:inset 0 0 0 .3cqw rgba(243,199,90,.75)}
+.d-xmas .bot{margin-top:auto; padding:2.6cqw 3.2cqw 2.2cqw; border-radius:1.6cqw; background:rgba(6,28,14,.72); box-shadow:inset 0 0 0 .3cqw rgba(243,199,90,.75)}
+.d-xmas .nm,.d-xmas .hp,.d-xmas .ad,.d-xmas .an,.d-xmas .sub,.d-xmas .no,.d-xmas .il{color:#fff8ea; text-shadow:0 .25cqw .5cqw rgba(0,0,0,.7)}
+.d-xmas .nm,.d-xmas .ad{color:#ffe39a}
+.d-xmas .hp small{color:#ffe39a}
+.d-xmas .empty{opacity:.5}
+.d-xmas .atk + .atk{border-top-color:rgba(243,199,90,.35)}
+.d-xmas .exb{display:none}
+.d-xmas .ft{margin-top:2cqw}
+.d-xmas .ti{background:linear-gradient(160deg,#fff6ee,#e23246 55%,#7a0a18); box-shadow:0 .25cqw .4cqw rgba(0,0,0,.5), inset 0 .25cqw .2cqw rgba(255,255,255,.7)}
+.d-xmas .ti svg{fill:#fff8ea}
+.d-xmas .rs{background:linear-gradient(160deg,#fff,#ff4a5e 45%,#3ddc6e 75%,#0d5a26)}
+.d-xmas .spt{display:inline-block; margin-right:1.4cqw; padding:.5cqw 1.4cqw .4cqw; border-radius:1cqw; vertical-align:.3cqw;
+  font:900 2.9cqw/1 'Saira Condensed',sans-serif; font-style:normal; letter-spacing:.1em; color:#fff; -webkit-text-fill-color:#fff;
+  background:repeating-linear-gradient(45deg,#c8102e 0 1cqw,#e8323f 1cqw 2cqw); box-shadow:inset 0 0 0 .25cqw #f3c75a, 0 .2cqw .4cqw rgba(0,0,0,.4)}
+.d-xmas .atk.sp .ad{font-size:1.12em}
+/* Schnee-Glitzer (verschoben statt neu gemalt) */
+.d-xmas .c-glitter{display:block; inset:-9cqw; mix-blend-mode:screen; background:var(--glitter) 0 0/18cqw 18cqw; filter:grayscale(1) brightness(1.5); will-change:transform;
+  opacity:calc((.3 + var(--hyp) * .5) * var(--gl)); transform:translate3d(calc(var(--px) * 7cqw), calc(var(--py) * 7cqw), 0)}
+.d-xmas .c-bands{display:block; mix-blend-mode:overlay; background:linear-gradient(115deg, transparent 0 calc(var(--mx) - 20%), rgba(255,250,235,.6) var(--mx), transparent calc(var(--mx) + 20%))}
+.d-xmas .c-spark i{mix-blend-mode:screen; animation-name:tw2; will-change:transform,opacity; background:radial-gradient(circle,#fff 0 9%,rgba(255,240,200,.85) 15%,transparent 44%)}
+.d-xmas .c-glare{mix-blend-mode:soft-light; opacity:calc(.3 + var(--g) * .5); background:radial-gradient(circle at var(--mx) var(--my), #fff, rgba(255,255,255,.2) 25%, rgba(0,0,0,.4) 80%)}
+/* Aura: fertiger Rot-Grün-Kreis, der sich dreht */
+.d-xmas::before{content:''; position:absolute; z-index:-1; left:50%; top:50%; width:150%; aspect-ratio:1; translate:-50% -50%; border-radius:50%;
+  background:conic-gradient(#ff2d46,#ffe9b0,#1fd35e,#ff2d46,#fff,#1fd35e,#ff2d46); opacity:.7;
+  -webkit-mask:radial-gradient(closest-side,#000 80%,transparent 100%); mask:radial-gradient(closest-side,#000 80%,transparent 100%);
+  animation:galSpin 8s linear infinite; will-change:transform}
+.mini.d-xmas::before{opacity:.3; animation:none}

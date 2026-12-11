@@ -9,7 +9,7 @@ const SESSION_DAYS = 120;
 const ORIGINS = ['https://tradingcardgame-brainrot.github.io', 'http://localhost:8777', 'http://127.0.0.1:8777'];
 
 /* Karten-Nummern je Seltenheit (fest laut GDD, identisch mit data/cards.json) */
-const RANGE = { p1: [1, 40], p2: [41, 60], p3: [61, 90], p4: [91, 105], s1: [106, 120], s2: [121, 130], s3: [131, 138], s4: [139, 143], s5: [144, 145], x1: [146, 155], x2: [156, 160], x3: [161, 162], x4: [201, 210], k1: [301, 310], k2: [311, 320] }; // x4 = Promo 1, k1/k2 = Kronen-Set Galaxy/Diamant (ab 1.23)
+const RANGE = { p1: [1, 40], p2: [41, 60], p3: [61, 90], p4: [91, 105], s1: [106, 120], s2: [121, 130], s3: [131, 138], s4: [139, 143], s5: [144, 145], x1: [146, 155], x2: [156, 160], x3: [161, 162], x4: [201, 210], x5: [211, 215], k1: [301, 310], k2: [311, 320] }; // x4 = Promo 1, x5 = Weihnachts-Promo, k1/k2 = Kronen-Set Galaxy/Diamant (ab 1.23)
 const TOTAL = 162;                           // höchste Kartennummer
 /* Aus dem Spiel genommene Karten: Nummer bleibt frei („Mythos“), zählt nicht zum Set. 093 entfernt am 10.12.2026 */
 const EXCLUDED = new Set([93]);
@@ -31,11 +31,11 @@ const SWAPS_PER_DAY = 5;                     // Tausche pro Tag mit derselben Pe
 const TIERS = ['Pappe', 'Bronze', 'Silber', 'Titan', 'Gold', 'Roségold', 'Chrom', 'Rainbow', 'Shiny', 'Iced out'];
 const QUARTER = 91.3125 * 864e5;             // 3 Monate
 /* Versionen: 1.20 ist live (inkl. 1.10). Neue Funktionen gelten nur für den Admin, bis sie hier freigegeben werden. */
-const RELEASED = new Set(['flags', 'avatar', 'leaderboard', 'coins', 'market', 'clans', 'grading', 'mgrade']); // 1.10 + 1.20 freigegeben am 10.12.2026
+const RELEASED = new Set(['flags', 'avatar', 'leaderboard', 'coins', 'market', 'clans', 'grading', 'mgrade', 'casino', 'open10']); // 1.10 + 1.20 am 10.12.2026, 1.23 (Casino, 10 Packs öffnen) am 11.12.2026 – Promo/Krone/Weihnachten noch nur Admin
 const on = (u, f) => RELEASED.has(f) || !!u.admin;
 const beta = (u, f) => { if (!on(u, f)) fail(403, 'Diese Funktion ist noch nicht freigegeben'); };
 /* Gewichtung für die Seltenheits-Rangliste (grob: wie selten pro Pack) */
-const RARE_W = { p1: 1, p2: 2, p3: 4, p4: 4, s1: 16, s2: 40, s3: 80, s4: 300, s5: 800, x1: 40, x2: 200, x3: 1000, x4: 5000, k1: 20000, k2: 20000 };
+const RARE_W = { p1: 1, p2: 2, p3: 4, p4: 4, s1: 16, s2: 40, s3: 80, s4: 300, s5: 800, x1: 40, x2: 200, x3: 1000, x4: 5000, x5: 1500, k1: 20000, k2: 20000 };
 const RARE_SQL = 'CASE ' + Object.entries(SPECIAL).map(([id, v]) => `WHEN c.card = ${id} THEN ${RARE_W[v.rar]} `).join('') + Object.entries(RANGE).map(([k, [a, b]]) => `WHEN c.card BETWEEN ${a} AND ${b} THEN ${RARE_W[k]}`).join(' ') + ' ELSE 0 END';
 const berlinDay = (t = Date.now()) => new Date(t).toLocaleDateString('sv-SE', { timeZone: 'Europe/Berlin' });
 
@@ -118,7 +118,7 @@ async function checkPw(pw, stored) {
   return d === 0;
 }
 const validName = n => typeof n === 'string' && /^[\p{L}\p{N} _.\-]{2,16}$/u.test(n) && n.trim() === n && !/\s{2}/.test(n);
-const cardOk = id => Number.isInteger(id) && !EXCLUDED.has(id) && ((id >= 1 && id <= TOTAL) || (id >= RANGE.x4[0] && id <= RANGE.x4[1]) || (id >= RANGE.k1[0] && id <= RANGE.k2[1]) || !!SPECIAL[id]);
+const cardOk = id => Number.isInteger(id) && !EXCLUDED.has(id) && ((id >= 1 && id <= TOTAL) || (id >= RANGE.x4[0] && id <= RANGE.x5[1]) || (id >= RANGE.k1[0] && id <= RANGE.k2[1]) || !!SPECIAL[id]);
 /* Kronen-Karten (301–320): nicht handelbar (Markt, Tausch, Clan-Spende), nicht im Glücksrad/Poker */
 const isCrown = id => id >= 301 && id <= 320;
 const noCrown = id => { if (isCrown(id)) fail(409, 'Kronen-Karten kann man nicht handeln oder abgeben'); };
@@ -328,6 +328,7 @@ async function openPack(db, u, extra = []) {
 async function openPacks(db, u, n, extra = []) {
   const rolls = [...Array(n)].map(() => roll(u));
   if (on(u, 'promo')) rolls.forEach(r => { if (Math.random() < 10 / 20000) r.ids[r.ids.length - 1] = cardOf('x4'); }); // je Promo-Karte 1:20.000 pro Pack
+  if (on(u, 'xmas')) rolls.forEach(r => { if (Math.random() < 5 / 2500) r.ids[r.ids.length - 1] = cardOf('x5'); }); // je Weihnachts-Karte 1:2.500 pro Pack
   if (on(u, 'crown')) rolls.forEach(r => { if (Math.random() < 20 / 100000) r.ids[r.ids.length - 1] = cardOf(Math.random() < .5 ? 'k1' : 'k2'); }); // je Kronen-Karte 1:100.000 pro Pack
   const have = await all(db, 'SELECT card, n FROM col WHERE uid = ?', u.id);
   const owned = new Set(have.filter(r => r.n > 0).map(r => r.card));
@@ -1142,12 +1143,12 @@ route('GET', '/api/beta/summary', async ({ db, u }) => {
 /* ---------- Ab hier: Version 1.22 (erst nur Admin) – Grading ---------- */
 const GRADE_MS = 3 * 60 * 1000; // 3 Minuten beim Grading
 /* Preis je Seltenheit (Freakcoins): ◆ 10.000 … Gold 100.000 */
-const GRADE_PRICE = { p1: 10000, p2: 12500, p3: 15000, p4: 20000, s1: 25000, x1: 30000, s2: 35000, s3: 50000, x2: 60000, s4: 75000, s5: 100000, x3: 150000, x4: 250000, k1: 1000000, k2: 1000000 };
+const GRADE_PRICE = { p1: 10000, p2: 12500, p3: 15000, p4: 20000, s1: 25000, x1: 30000, s2: 35000, s3: 50000, x2: 60000, s4: 75000, s5: 100000, x3: 150000, x4: 250000, x5: 200000, k1: 1000000, k2: 1000000 };
 /* Wahrscheinlichkeit je Note in Promille (Summe 1000). 11 = „All White Label“ (perfekte 10, sehr selten) */
 const GRADE_ODDS = [[11, 1], [10, 20], [9, 60], [8, 160], [7, 220], [6, 220], [5, 170], [4, 80], [3, 40], [2, 20], [1, 9]];
 /* Promo- und Kronen-Karten: meist 8–10, selten All White Label (Promille) */
 const GRADE_ODDS_TOP = [[11, 20], [10, 230], [9, 350], [8, 400]];
-const rollGrade = (card = 0) => { const T = RAR_OF(card) === 'x4' || isCrown(card) ? GRADE_ODDS_TOP : GRADE_ODDS; let r = Math.random() * 1000; for (const [g, w] of T) if ((r -= w) < 0) return g; return 8; };
+const rollGrade = (card = 0) => { const T = RAR_OF(card) === 'x4' || RAR_OF(card) === 'x5' || isCrown(card) ? GRADE_ODDS_TOP : GRADE_ODDS; let r = Math.random() * 1000; for (const [g, w] of T) if ((r -= w) < 0) return g; return 8; };
 function gInfo(r, now = Date.now()) {
   const done = r.status !== 'grading' || r.ready <= now;
   return { id: r.id, card: r.card, year: r.year, status: r.status === 'grading' && done ? 'done' : r.status, ready: r.ready,
@@ -1246,7 +1247,7 @@ async function listGraded(db, u, body) {
 
 /* ============ 1.23 (erst nur Admin): Casino – Glücksrad, Automat, Poker ============ */
 /* Seltenheitswert (Rang 1–13): ◆=1 … ✦✦✦=12, Promo=13 */
-const RANK = { p1: 1, p2: 2, p3: 3, p4: 4, s1: 5, x1: 6, s2: 7, s3: 8, x2: 9, s4: 10, s5: 11, x3: 12, x4: 13, k1: 14, k2: 14 };
+const RANK = { p1: 1, p2: 2, p3: 3, p4: 4, s1: 5, x1: 6, s2: 7, s3: 8, x2: 9, s4: 10, s5: 11, x3: 12, x4: 13, x5: 13, k1: 14, k2: 14 };
 const rankOf = id => RANK[RAR_OF(id)] || 1;
 const takeN = (db, uid, card, k) => [
   db.prepare('INSERT INTO guard (x) SELECT 1 WHERE NOT EXISTS (SELECT 1 FROM col WHERE uid = ? AND card = ? AND n >= ?)').bind(uid, card, k),
@@ -1292,7 +1293,8 @@ route('POST', '/api/casino/gum', async ({ db, u, body }) => {
   for (let i = 0; i < n; i++) {
     const r = Math.random() * 1000;
     let prize;
-    if (r < 1) prize = { kind: 'card', id: cardOf('x4'), promo: true };
+    if (r < 1 && on(u, 'promo')) prize = { kind: 'card', id: cardOf('x4'), promo: true };
+    else if (r < 1) prize = { kind: 'card', id: cardOf(weighted(GUM_RAR)) }; // Promo-Karten noch nicht für alle
     else if (r < 400) prize = { kind: 'coins', n: weighted(GUM_COINS) };
     else if (r < 700) prize = { kind: 'packs', n: weighted(GUM_PACKS) };
     else prize = { kind: 'card', id: cardOf(weighted(GUM_RAR)) };
@@ -1316,7 +1318,8 @@ const POKER = {
   4: { n: 'Pro', reward: 50000, rars: [['s1', 8], ['x1', 10], ['s2', 12], ['s3', 14], ['x2', 16], ['s4', 15], ['s5', 12], ['x3', 10], ['x4', 3]], graded: .85, gr: [7, 10] }
 };
 const pval = (card, grade) => rankOf(card) * (grade ? Math.min(grade, 11) : 5);
-const botCard = L => { const card = cardOf(weighted(L.rars)); const grade = Math.random() < L.graded ? L.gr[0] + Math.floor(Math.random() * (L.gr[1] - L.gr[0] + 1)) : 0; return { card, grade, v: pval(card, grade) }; };
+const botRars = (L, u) => on(u, 'promo') ? L.rars : L.rars.map(([r, w]) => [r === 'x4' ? 'x3' : r, w]); // Promo-Karten noch nicht für alle
+const botCard = (L, u) => { const card = cardOf(weighted(botRars(L, u))); const grade = Math.random() < L.graded ? L.gr[0] + Math.floor(Math.random() * (L.gr[1] - L.gr[0] + 1)) : 0; return { card, grade, v: pval(card, grade) }; };
 const pokerOut = g => ({ id: g.id, lvl: g.lvl, b1: JSON.parse(g.b1), status: g.status, p: g.p ? JSON.parse(g.p) : null, res: g.res ? JSON.parse(g.res) : null, reward: POKER[g.lvl].reward });
 route('GET', '/api/casino/poker', async ({ db, u }) => {
   beta(u, 'casino');
@@ -1329,7 +1332,7 @@ route('POST', '/api/casino/poker/start', async ({ db, u, body }) => {
   const old = await one(db, `SELECT * FROM poker WHERE uid = ? AND status IN ('open', 'owed') ORDER BY id DESC LIMIT 1`, u.id);
   if (old && old.status === 'owed') fail(409, 'Gib zuerst die Karte aus dem letzten Spiel ab');
   if (old) await run(db, `UPDATE poker SET status = 'quit' WHERE id = ?`, old.id);
-  const L = POKER[lvl], b1 = botCard(L), b2 = botCard(L);
+  const L = POKER[lvl], b1 = botCard(L, u), b2 = botCard(L, u);
   const r = await run(db, 'INSERT INTO poker (uid, lvl, b1, b2, t) VALUES (?, ?, ?, ?, ?)', u.id, lvl, JSON.stringify(b1), JSON.stringify(b2), Date.now());
   return { game: pokerOut(await one(db, 'SELECT * FROM poker WHERE id = ?', r.meta.last_row_id)) };
 });
