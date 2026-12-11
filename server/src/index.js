@@ -1319,6 +1319,7 @@ route('POST', '/api/casino/gum', async ({ db, u, body }) => {
 
 /* Poker gegen den Bot: Bot legt eine Karte offen, Spieler legt 2, Bot deckt seine 2. auf – höhere Summe gewinnt.
    Wert = Seltenheitswert × Note (ohne Grading × 5, All White Label × 11). Verlieren: eine der eigenen Karten abgeben. */
+const POKER_FEE = 5000;
 const POKER = {
   1: { n: 'Einfach', reward: 500, rars: [['p1', 50], ['p2', 30], ['p3', 15], ['p4', 5]], graded: 0, gr: [5, 5] },
   2: { n: 'Mittel', reward: 2000, rars: [['p1', 15], ['p2', 20], ['p3', 22], ['p4', 18], ['s1', 12], ['x1', 8], ['s2', 5]], graded: .4, gr: [3, 8] },
@@ -1341,8 +1342,13 @@ route('POST', '/api/casino/poker/start', async ({ db, u, body }) => {
   if (old && old.status === 'owed') fail(409, 'Gib zuerst die Karte aus dem letzten Spiel ab');
   if (old) await run(db, `UPDATE poker SET status = 'quit' WHERE id = ?`, old.id);
   const L = POKER[lvl], b1 = botCard(L, u), b2 = botCard(L, u);
-  const r = await run(db, 'INSERT INTO poker (uid, lvl, b1, b2, t) VALUES (?, ?, ?, ?, ?)', u.id, lvl, JSON.stringify(b1), JSON.stringify(b2), Date.now());
-  return { game: pokerOut(await one(db, 'SELECT * FROM poker WHERE id = ?', r.meta.last_row_id)) };
+  const ins = db.prepare('INSERT INTO poker (uid, lvl, b1, b2, t) VALUES (?, ?, ?, ?, ?)').bind(u.id, lvl, JSON.stringify(b1), JSON.stringify(b2), Date.now());
+  let id;
+  if (on(u, 'pfee')) { // Test Admin: 5.000 Coins Einsatz pro Spiel, bei Sieg zurück + Preisgeld, bei Unentschieden zurück
+    await ensureWallet(db, u.id);
+    try { id = (await db.batch([debit(db, u.id, POKER_FEE), ins]))[1].meta.last_row_id; } catch { fail(409, `Du brauchst ${POKER_FEE.toLocaleString('de-DE')} Coins Einsatz`); }
+  } else id = (await ins.run()).meta.last_row_id;
+  return { game: pokerOut(await one(db, 'SELECT * FROM poker WHERE id = ?', id)), coins: await coinsOf(db, u) };
 });
 route('POST', '/api/casino/poker/play', async ({ db, u, body }) => {
   beta(u, 'casino');
@@ -1366,9 +1372,10 @@ route('POST', '/api/casino/poker/play', async ({ db, u, body }) => {
   const result = my > bot ? 'win' : my < bot ? 'lose' : 'draw', reward = result === 'win' ? POKER[g.lvl].reward : 0;
   // verloren: eine der beiden Karten wird sofort zufällig abgezogen (im selben Datenbank-Schritt – nicht umgehbar durch Schließen)
   const lost = result === 'lose' ? mine[Math.random() < .5 ? 0 : 1] : null;
+  const back = on(u, 'pfee') && result !== 'lose' ? POKER_FEE : 0; // Einsatz zurück
   const res = { result, my, bot, b2, reward, lost };
   const stmts = [db.prepare('UPDATE poker SET status = ?, p = ?, res = ? WHERE id = ? AND status = ?').bind(lost ? 'paid' : 'done', JSON.stringify(mine), JSON.stringify(res), g.id, 'open')];
-  if (reward) { await ensureWallet(db, u.id); stmts.push(credit(db, u.id, reward)); }
+  if (reward + back) { await ensureWallet(db, u.id); stmts.push(credit(db, u.id, reward + back)); }
   if (lost && lost.g) stmts.push(db.prepare('INSERT INTO guard (x) SELECT 1 WHERE NOT EXISTS (SELECT 1 FROM graded WHERE id = ? AND uid = ? AND status = ?)').bind(lost.g, u.id, 'done'), db.prepare(`UPDATE graded SET status = 'lost' WHERE id = ?`).bind(lost.g));
   else if (lost) stmts.push(...takeN(db, u.id, lost.card, 1));
   await batchOr(db, stmts, 'Das ging gerade nicht – bitte noch mal versuchen');

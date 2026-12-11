@@ -190,7 +190,7 @@
     if (res && !owed && res.result === 'win') setTimeout(() => { const el = $('#csView .pk-vs'); if (el) burst(el, 'gold', 90); }, 50);
   }
   async function pokerStart(lvl) {
-    try { const r = await API.post('/api/casino/poker/start', { lvl }); PK.game = r.game; PSEL = []; PRES = null; SFX.play('whoosh'); renderPoker(); }
+    try { const r = await API.post('/api/casino/poker/start', { lvl }); PK.game = r.game; if (r.coins != null) B.setCoins(r.coins); PSEL = []; PRES = null; SFX.play('whoosh'); renderPoker(); }
     catch (e) { G.toast(e.message); loadPoker(); }
   }
   async function pokerPick() {
