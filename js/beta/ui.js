@@ -20,6 +20,7 @@ window.MYTHIC_FX = (c, op) => {
 (function () {
   window.OPEN_V2 = true;
   /* Leistung (Test Admin + Tester): Funken ohne Variablen, Texturen als blob:-Adresse, Glitzer älterer Designs verschoben statt neu gemalt */
+  window.OPEN_ALL = true; // 10er-Packs mit einem Mal aufreißen (für alle seit 11.12.2026)
   window.MIX_AUDIO = true; try { if (!SFX.on) SFX.on = false; } catch { /* egal */ }
   window.FAST_FX = true; document.documentElement.classList.add('fx2'); try { TCG.fastTex(); } catch { /* egal */ }
   window.TILT_SLEEP = true; // Leistung: unsichtbare Karten/Packs/Trophäen pausieren, Trophäen in Listen nur beim Antippen
