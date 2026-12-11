@@ -182,7 +182,7 @@
     const owed = g.status === 'owed';
     $('#csView').innerHTML = `<div class="cs-head pk-h"><h2>Poker · ${esc(PK.levels.find(l => l.lvl === g.lvl).n)}</h2><span>Gewinn ${B.amount(g.reward)}</span></div>
       <div class="pk-side"><h4>Bot ${res ? `<b>${res.bot}</b>` : ''}</h4><div class="pk-row">${botCard(g.b1)}${res ? `<div class="pk-flip">${botCard(res.b2)}</div>` : botCard(g.b1, true)}</div></div>
-      <div class="pk-vs">${res ? (res.result === 'win' ? `<b class="cs-win">Gewonnen! +${fmtN(res.reward)} Coins</b>` : res.result === 'draw' ? '<b>Unentschieden – nichts passiert</b>' : '<b class="cs-lose">Verloren</b>') : 'VS'}</div>
+      <div class="pk-vs">${res ? (res.result === 'win' ? `<b class="cs-win">Gewonnen! +${fmtN(res.reward)} Coins</b>` : res.result === 'draw' ? '<b>Unentschieden – nichts passiert</b>' : `<b class="cs-lose">Verloren${res.lost ? ` – ${esc(cname(res.lost.card))} ist weg` : ''}</b>`) : 'VS'}</div>
       <div class="pk-side me"><h4>Du <b>${res ? res.my : my}</b></h4><div class="pk-row">${(res ? res.mine : [PSEL[0], PSEL[1]]).map((x, i) => res ? myCard(x, i).replace('<button', '<div').replace('</button>', '</div>') : myCard(x, i)).join('')}</div></div>
       ${owed ? `<div class="pk-owe"><p>Wähle die Karte, die du abgibst:</p><div class="pk-oweb">${res.mine.map((x, i) => `<button class="btn" type="button" data-pay="${i}">${esc(cname(x.card))}${x.grade ? ` · Note ${x.grade === 11 ? 'AWL' : x.grade}` : ''}</button>`).join('')}</div></div>`
         : res ? '<button class="btn wide prime" type="button" id="pkAgain">Neues Spiel</button>'
@@ -201,7 +201,8 @@
     const g = PK.game; $('#pkGo').disabled = true;
     let r; try { r = await API.post('/api/casino/poker/play', { game: g.id, picks: PSEL.map(x => (x.g ? { g: x.g } : { card: x.card })) }); } catch (e) { G.toast(e.message); renderPoker(); return; }
     SFX.play('flip'); PRES = r; B.setCoins(r.coins);
-    if (r.result === 'lose') g.status = 'owed'; else g.status = 'done';
+    g.status = 'done';
+    if (r.lost) { G.S.col = r.col; GRADED = []; setTimeout(() => G.toast(`Verloren – ${cname(r.lost.card)} wurde abgezogen`), 600); }
     renderPoker();
     SFX.play(r.result === 'win' ? 'reveal3' : r.result === 'lose' ? 'tap' : 'reveal2');
     if (r.result === 'win' && g.lvl >= 3) FX.rain('gold', 90);

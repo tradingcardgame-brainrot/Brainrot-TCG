@@ -1360,11 +1360,16 @@ route('POST', '/api/casino/poker/play', async ({ db, u, body }) => {
   for (const [id, k] of cnt) { const h = await one(db, 'SELECT n FROM col WHERE uid = ? AND card = ?', u.id, id); if (!h || h.n < k) fail(409, 'Diese Karte hast du nicht (oft genug)'); }
   const b1 = JSON.parse(g.b1), b2 = JSON.parse(g.b2), my = mine[0].v + mine[1].v, bot = b1.v + b2.v;
   const result = my > bot ? 'win' : my < bot ? 'lose' : 'draw', reward = result === 'win' ? POKER[g.lvl].reward : 0;
-  const res = { result, my, bot, b2, reward };
-  const stmts = [db.prepare('UPDATE poker SET status = ?, p = ?, res = ? WHERE id = ? AND status = ?').bind(result === 'lose' ? 'owed' : 'done', JSON.stringify(mine), JSON.stringify(res), g.id, 'open')];
+  // verloren: eine der beiden Karten wird sofort zufällig abgezogen (im selben Datenbank-Schritt – nicht umgehbar durch Schließen)
+  const lost = result === 'lose' ? mine[Math.random() < .5 ? 0 : 1] : null;
+  const res = { result, my, bot, b2, reward, lost };
+  const stmts = [db.prepare('UPDATE poker SET status = ?, p = ?, res = ? WHERE id = ? AND status = ?').bind(lost ? 'paid' : 'done', JSON.stringify(mine), JSON.stringify(res), g.id, 'open')];
   if (reward) { await ensureWallet(db, u.id); stmts.push(credit(db, u.id, reward)); }
+  if (lost && lost.g) stmts.push(db.prepare('INSERT INTO guard (x) SELECT 1 WHERE NOT EXISTS (SELECT 1 FROM graded WHERE id = ? AND uid = ? AND status = ?)').bind(lost.g, u.id, 'done'), db.prepare(`UPDATE graded SET status = 'lost' WHERE id = ?`).bind(lost.g));
+  else if (lost) stmts.push(...takeN(db, u.id, lost.card, 1));
   await batchOr(db, stmts, 'Das ging gerade nicht – bitte noch mal versuchen');
-  return { ...res, mine, coins: await coinsOf(db, u) };
+  if (lost && lost.g) { const sc = JSON.parse(u.showcase || '[]'), key = 'g' + lost.g; if (sc.includes(key)) await run(db, 'UPDATE users SET showcase = ? WHERE id = ?', JSON.stringify(sc.map(v => (v === key ? null : v))), u.id); }
+  return { ...res, mine, coins: await coinsOf(db, u), ...(lost ? { col: await colOf(db, u.id) } : {}) };
 });
 route('POST', '/api/casino/poker/forfeit', async ({ db, u, body }) => {
   beta(u, 'casino');
