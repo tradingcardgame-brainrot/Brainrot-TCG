@@ -67,7 +67,7 @@
   /* ---------- Pack mit Freakcoins kaufen ---------- */
   let buyArm = 0, buyArm10 = 0;
   function renderBuy() {
-    renderBuy1(); renderBuy10();
+    renderBuy1(); renderBuy10(); renderOpen10();
   }
   /* 10 Packs auf einmal für 4.500 */
   function renderBuy10() {
@@ -89,6 +89,25 @@
     if (b.dataset.k !== key) { b.dataset.k = key; b.innerHTML = armed ? `Sicher? ${amount(PACK10_PRICE)} bezahlen` : `10 Packs kaufen · ${amount(PACK10_PRICE)} <small>−10 %</small>`; }
     b.classList.toggle('armed', armed);
     b.classList.toggle('poor', !canPay(PACK10_PRICE));
+  }
+  /* ab 1.23 (Test, nur Admin): gesammelte Packs in 10er-Chargen öffnen */
+  function renderOpen10() {
+    const ob = $('#openBtn'); if (!ob || !G.S) return;
+    let b = $('#open10Btn');
+    if (!b) {
+      ob.insertAdjacentHTML('afterend', `<button class="cta open10" id="open10Btn" type="button" hidden></button>`);
+      b = $('#open10Btn');
+      b.addEventListener('click', () => {
+        if (G.opening) return;
+        const k = G.S.test ? 10 : Math.min(10, G.avail());
+        if (k < 2) { G.toast('Dafür brauchst du mindestens 2 Packs'); return; }
+        G.startOpen({ fetch: () => API.post('/api/open10'), sumText: n => `${k} Packs · ${n ? `${n} neue Karte${n > 1 ? 'n' : ''}` : 'keine neuen Karten'}` });
+      });
+    }
+    const k = G.S.test ? 10 : Math.min(10, G.avail());
+    b.hidden = !G.S.admin || k < 2;
+    const t = k >= 10 ? '10 Packs öffnen' : `Alle ${k} Packs öffnen`;
+    if (b.textContent !== t) b.textContent = t;
   }
   function renderBuy1() {
     const hv = $('#v-home'); if (!hv || !G.S) return;

@@ -647,3 +647,6 @@ body{background:#000}
 .mat-freak .tro-body{animation-timing-function:steps(24)}
 .mat-freak .tro-l,.tro-tier.mat-freak{animation-timing-function:steps(24)!important}
 .tro-stars i{filter:none;will-change:transform,opacity}
+
+/* 1.23: gesammelte Packs in 10er-Chargen öffnen */
+#v-home .cta.open10{min-height:48px;font-size:18px;margin-top:-4px;background:linear-gradient(100deg,#7ee8ff,#4f9dff,#8fd0ff);color:#fff;box-shadow:0 10px 26px rgba(79,157,255,.35),inset 0 -3px 0 rgba(0,0,0,.12)}

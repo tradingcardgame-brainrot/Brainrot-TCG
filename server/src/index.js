@@ -304,6 +304,20 @@ route('POST', '/api/open', async ({ db, u }) => {
   }
   return openPack(db, u);
 });
+/* ab 1.23 (Test, nur Admin): gesammelte Packs in 10er-Chargen öffnen – erst Timer-Packs, dann Bonus-Packs */
+route('POST', '/api/open10', async ({ db, u }) => {
+  beta(u, 'open10');
+  const now = Date.now(); tick(u, now);
+  const test = u.admin && u.test;
+  const n = test ? 10 : Math.min(10, u.packs_n + u.bonus);
+  if (n < 2) fail(409, 'Dafür brauchst du mindestens 2 Packs');
+  if (!test) {
+    const a = Math.min(u.packs_n, n);
+    if (a > 0) { if (u.packs_n >= MAXP) u.packs_t = now; u.packs_n -= a; }
+    u.bonus -= n - a;
+  }
+  return openPacks(db, u, n);
+});
 /* Pack ziehen und in die Sammlung legen (u ist bereits um das verbrauchte Pack verringert) */
 async function openPack(db, u, extra = []) {
   const r = await openPacks(db, u, 1, extra);
