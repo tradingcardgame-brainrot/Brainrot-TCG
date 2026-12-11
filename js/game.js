@@ -14,6 +14,7 @@ const ls = {
 ['tcg.g1.save', 'tcg.g1.v2'].forEach(k => { try { localStorage.removeItem(k); } catch { /* alte lokale Spielstände verwerfen */ } });
 const SETK = 'tcg.g1.settings';
 const SET = { sfx: true, demo: null, ...(ls.get(SETK) || {}) }; // Geräte-Einstellungen
+SFX.on = SET.sfx; // sofort, damit bei Ton aus nie Audio startet (Musik anderer Apps läuft weiter)
 const saveSet = () => ls.set(SETK, SET);
 let S = null; // { name, admin, test, packs:{n,t}, bonus, opened, god, showcase, period, max, col }
 let PERIOD = 6 * 3600 * 1000, MAXP = 4;
