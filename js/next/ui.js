@@ -21,6 +21,7 @@ window.MYTHIC_FX = (c, op) => {
   window.OPEN_V2 = true;
   /* Leistung (Test Admin + Tester): Funken ohne Variablen, Texturen als blob:-Adresse, Glitzer älterer Designs verschoben statt neu gemalt */
   window.MIX_AUDIO = true; try { if (!SFX.on) SFX.on = false; } catch { /* egal */ }
+  window.OPEN_ALL = true; // Test: 10er-Packs mit einem Mal aufreißen
   window.FAST_FX = true; document.documentElement.classList.add('fx2'); try { TCG.fastTex(); } catch { /* egal */ }
   window.TILT_SLEEP = true; // Leistung: unsichtbare Karten/Packs/Trophäen pausieren, Trophäen in Listen nur beim Antippen
   const m = document.querySelector('meta[name="theme-color"]'); if (m) m.content = '#000000';

@@ -183,7 +183,7 @@ function showPack() {
   OP.phase = 'tear';
   stage.innerHTML = packHTML();
   if (OP.multi) { $('#opCount').textContent = `Pack ${OP.k + 1}/${OP.multi}`; $('#opSkip').hidden = false; }
-  setInfo(`<span class="hint">${OP.multi ? `Pack ${OP.k + 1} von ${OP.multi} · ` : ''}Zum Öffnen über die obere Kante wischen</span><br><button class="tearbtn" type="button" id="tearBtn">Aufreißen</button>`);
+  setInfo(`<span class="hint">${OP.multi ? `${window.OPEN_ALL ? `Alle ${OP.multi} Packs auf einmal · ` : `Pack ${OP.k + 1} von ${OP.multi} · `}` : ''}Zum Öffnen über die obere Kante wischen</span><br><button class="tearbtn" type="button" id="tearBtn">Aufreißen</button>`);
   SFX.play('whoosh');
   const pack = stage.querySelector('.pack');
   pack.animate([{ transform: 'translateY(40vh) scale(.7)', opacity: 0 }, { transform: 'none', opacity: 1 }], { duration: 520, easing: 'cubic-bezier(.2,.9,.3,1.15)' });
@@ -233,7 +233,7 @@ async function takeTop(dy = 0) {
 }
 function afterPack() {
   OP.busy = false; op.classList.remove('dim', 'dim2', 'rays');
-  if (OP.multi && OP.k < OP.multi - 1) { OP.k++; OP.god = !!OP.packs[OP.k].god; op.classList.toggle('god', OP.god); showPack(); }
+  if (OP.multi && OP.k < OP.multi - 1) { OP.k++; OP.god = !!OP.packs[OP.k].god; op.classList.toggle('god', OP.god); if (window.OPEN_ALL) { SFX.play('whoosh'); startStack(); } else showPack(); } // OPEN_ALL (Test Admin): alle Packs auf einmal aufgerissen, dann Stapel für Stapel
   else summary();
 }
 /* 10er-Kauf: alle Packs auf einmal zeigen und zusammen aufreißen */
