@@ -47,7 +47,7 @@ window.MYTHIC_FX = (c, op) => {
   }
   const OPTS = [['std', 'Schwarz', 'Standard'], ['galaxy', 'Galaxy', 'Ziehe eine Galaxy-Kronenkarte'], ['diamond', 'Diamant', 'Ziehe eine Diamant-Kronenkarte']];
   function profRow() {
-    const pv = document.getElementById('v-profile'), body = document.getElementById('profBody'); if (!pv || !body || !body.firstElementChild || !(G.S && G.S.admin)) return;
+    const pv = document.getElementById('v-profile'), body = document.getElementById('profBody'); if (!pv || !body || !body.firstElementChild) return;
     let box = document.getElementById('bgSet');
     if (!box) { body.insertAdjacentHTML('beforeend', '<div id="bgSet" class="bgset"></div>'); box = document.getElementById('bgSet');
       box.addEventListener('click', e => { const b = e.target.closest('[data-bg]'); if (!b || b.disabled) return; SFX.play('tap'); set(b.dataset.bg); profRow(); }); }

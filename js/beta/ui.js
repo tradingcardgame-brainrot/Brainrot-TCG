@@ -19,6 +19,9 @@ window.MYTHIC_FX = (c, op) => {
 /* 1.23 (seit 11.12.2026 für alle) – neue Oberfläche: schwarzer Look, Öffnen wie bei Pokémon (Stapel, 10er nacheinander) */
 (function () {
   window.OPEN_V2 = true;
+  /* Leistung (Test Admin + Tester): Funken ohne Variablen, Texturen als blob:-Adresse, Glitzer älterer Designs verschoben statt neu gemalt */
+  window.MIX_AUDIO = true; try { if (!SFX.on) SFX.on = false; } catch { /* egal */ }
+  window.FAST_FX = true; document.documentElement.classList.add('fx2'); try { TCG.fastTex(); } catch { /* egal */ }
   window.TILT_SLEEP = true; // Leistung: unsichtbare Karten/Packs/Trophäen pausieren, Trophäen in Listen nur beim Antippen
   const m = document.querySelector('meta[name="theme-color"]'); if (m) m.content = '#000000';
   // Angriffswerte aus dem Kampfwerte-Entwurf sind seit 11.12.2026 fest in data/cards.json
@@ -44,7 +47,7 @@ window.MYTHIC_FX = (c, op) => {
   }
   const OPTS = [['std', 'Schwarz', 'Standard'], ['galaxy', 'Galaxy', 'Ziehe eine Galaxy-Kronenkarte'], ['diamond', 'Diamant', 'Ziehe eine Diamant-Kronenkarte']];
   function profRow() {
-    const pv = document.getElementById('v-profile'), body = document.getElementById('profBody'); if (!pv || !body || !body.firstElementChild || !(G.S && G.S.admin)) return;
+    const pv = document.getElementById('v-profile'), body = document.getElementById('profBody'); if (!pv || !body || !body.firstElementChild) return;
     let box = document.getElementById('bgSet');
     if (!box) { body.insertAdjacentHTML('beforeend', '<div id="bgSet" class="bgset"></div>'); box = document.getElementById('bgSet');
       box.addEventListener('click', e => { const b = e.target.closest('[data-bg]'); if (!b || b.disabled) return; SFX.play('tap'); set(b.dataset.bg); profRow(); }); }
