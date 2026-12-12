@@ -201,9 +201,10 @@ function renderStack() {
   op.classList.remove('dim', 'dim2', 'rays');
   $('#opCount').textContent = OP.multi ? `Pack ${OP.k + 1}/${OP.multi} · ${i + 1}/${L.length}` : `${i + 1} / ${L.length}`;
   const behind = L.slice(i + 1, i + 3).map((q, j) => `<div class="stk-c stk-b" style="--j:${j + 1}">${draw(q.c, 'mini')}</div>`).reverse().join('');
-  stage.innerHTML = `<div class="stk">${behind}<div class="stk-c stk-top arrive" style="--j:0">${draw(p.c, 'gyro')}${p.isNew ? '<span class="newb">NEU</span>' : ''}</div></div>`;
+  const quick = window.FAST_SWIPE && OP.q > 0 && t < 3; // FAST_SWIPE: beim schnellen Durchwischen die Zwischenkarten leicht zeichnen (kein Kippen, keine Effekte)
+  stage.innerHTML = `<div class="stk">${behind}<div class="stk-c stk-top${quick ? '' : ' arrive'}" style="--j:0">${draw(p.c, quick ? 'mini' : 'gyro')}${p.isNew ? '<span class="newb">NEU</span>' : ''}</div></div>`;
   const top = stage.querySelector('.stk-top'), cardEl = top.querySelector('.card');
-  if (cardEl) T.tilt(cardEl, { idle: t >= 1 });
+  if (cardEl && !quick) T.tilt(cardEl, { idle: t >= 1 });
   const rb = GLOW[p.c.rarity] === 'rb', gold = p.c.rarity === 's5', pal = rb ? 'rainbow' : 'gold', cls = rb ? 'rbt' : t >= 2 ? 'gdt' : '';
   setInfo(`<span class="rn ${cls}">${T.esc(cname(p.c))}</span><span class="rl">${rarName(p.c)}${p.isNew ? ' · neu im Album' : ''}</span><span class="hint" style="display:block;margin-top:8px">${i + 1 < L.length ? 'Nach oben wischen für die nächste Karte' : 'Nach oben wischen'}</span>`);
   // Seltene Karten: Effekte, sobald sie oben auf dem Stapel liegen

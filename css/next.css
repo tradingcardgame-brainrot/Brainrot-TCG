@@ -810,3 +810,10 @@ body{background:#000}
 .pk2 .pack.out{animation:pkDrop .6s cubic-bezier(.55,0,.85,.35) forwards}
 @keyframes pkDrop{0%{transform:none;opacity:1} 25%{transform:translateY(-3%) scale(1.03)} 100%{transform:translateY(85vh) rotate(6deg) scale(.9);opacity:0}}
 @media (prefers-reduced-motion:reduce){.pk2 .op .pack .p-rot{animation:none}}
+
+/* 12.12.2026 Test: Glücksrad-Felder größer und mittig */
+.wh-slots{display:grid!important;grid-template-columns:repeat(3,minmax(0,30%));justify-content:center;gap:4%;margin:12px auto}
+.wh-slot{width:100%!important;max-width:none!important}
+/* Grading-Detail: nur Noten mit Anzahl */
+.gr-pick .gr-gch{display:inline-flex;flex-direction:column;align-items:center;min-width:56px;padding:6px 10px}
+.gr-pick .gr-gch b{font:900 24px/1 'Saira Condensed',sans-serif}.gr-pick .gr-gch small{font-size:12px;opacity:.8}

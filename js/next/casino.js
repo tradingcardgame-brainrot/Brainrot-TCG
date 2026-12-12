@@ -120,7 +120,7 @@
         ${WHEEL_SEG.map((m, i) => `<span class="wh-l" style="--a:${(i + .5) * 360 / n}deg">×${fmtN(m)}</span>`).join('')}<i class="wh-hub"></i></div></div>
       <div class="wh-slots">${[...Array(WMAX).keys()].map(i => WSEL[i] ? `<button type="button" class="wh-slot full" data-rm="${i}"><span class="cs-v">${rk(WSEL[i].card)}</span><span class="cs-n">×${G.S.col[WSEL[i].card] || 0}</span>${G.draw(B.cardOf(WSEL[i].card), 'mini')}</button>` : `<button type="button" class="wh-slot" data-add="1">+</button>`).join('')}</div>
       <div class="wh-sum">Wert <b>${sum}</b>${sum ? ` · möglich: ${fmtN(sum * 5)} bis ${fmtN(sum * 1000000)} Coins` : ''}</div>
-      <div class="wh-auto"><button class="btn" type="button" id="whAuto">Autofill</button><button class="btn" type="button" id="whFilt">Filter</button>${WSEL.length ? '<button class="btn" type="button" id="whClr">Leeren</button>' : ''}</div>
+      <div class="wh-auto"><button class="btn" type="button" id="whAuto">Autofill …</button>${WSEL.length ? '<button class="btn" type="button" id="whClr">Leeren</button>' : ''}</div>
       <button class="btn wide prime" type="button" id="whGo"${WSEL.length && !spinning ? '' : ' disabled'}>${WSEL.length ? `${WSEL.length} Karte${WSEL.length > 1 ? 'n' : ''} einsetzen und drehen` : 'Erst Karten wählen'}</button>
       <ul class="cs-odds"><li><b>×1 Mio</b> 0,001 %</li><li><b>×30.000</b> 0,099 %</li><li><b>×2.000</b> 0,3 %</li><li><b>×200</b> 2 %</li><li><b>×25</b> 8 %</li><li><b>×5</b> 28 %</li><li><b>×0</b> 61,6 %</li></ul>
       <p class="cs-note">Die Karten sind danach weg – egal, wo das Rad stehen bleibt.</p>`;
@@ -267,7 +267,7 @@
     const t = e.target;
     if (mode === 'wheel') {
       if (t.closest('[data-add]')) { pickSheet({ title: 'Karten fürs Glücksrad', sub: `Bis zu ${WMAX - WSEL.length} antippen – die Zahl oben ist der Seltenheitswert.`, chosen: WSEL, multi: WMAX - WSEL.length, onMulti: xs => { WSEL.push(...xs.slice(0, WMAX - WSEL.length)); renderWheel(); } }); return; }
-      if (t.closest('#whAuto')) { autofill(); return; }
+      if (t.closest('#whAuto')) { wfSheet(); return; } // erst Filter einstellen, dann „Auffüllen“
       if (t.closest('#whFilt')) { wfSheet(); return; }
       if (t.closest('#whClr')) { WSEL = []; SFX.play('tap'); renderWheel(); return; }
       const rm = t.closest('[data-rm]'); if (rm && !spinning) { WSEL.splice(+rm.dataset.rm, 1); SFX.play('tap'); renderWheel(); return; }

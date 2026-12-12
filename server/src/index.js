@@ -92,6 +92,8 @@ const SCHEMA = [
   `CREATE INDEX IF NOT EXISTS graded_uid ON graded (uid, status)`,
   /* 1.23: 1-von-1-Karten – wer sie als Erster zieht, hat das einzige Exemplar (Admin-Ziehungen zählen nicht) */
   `CREATE TABLE IF NOT EXISTS oneone (card INTEGER PRIMARY KEY, uid INTEGER NOT NULL, t INTEGER NOT NULL)`,
+  /* 12.12.2026: begrenzte Exemplare je Karte (Black Hole 401 = 1 von 5), k = laufende Nummer */
+  `CREATE TABLE IF NOT EXISTS limited (card INTEGER NOT NULL, k INTEGER NOT NULL, uid INTEGER NOT NULL, t INTEGER NOT NULL, PRIMARY KEY (card, k))`,
   `CREATE TABLE IF NOT EXISTS firstpull (uid INTEGER NOT NULL, card INTEGER NOT NULL, t INTEGER NOT NULL, PRIMARY KEY (uid, card))`,
   /* Sperre für den Tausch: Einfügen schlägt immer fehl → ganzer Tausch wird zurückgerollt */
   `CREATE TABLE IF NOT EXISTS guard (x INTEGER CHECK (x = 0))`,
@@ -334,7 +336,10 @@ async function openPacks(db, u, n, extra = []) {
   /* 1 von 1: je Karte 1:500.000 pro Pack – das Exemplar wird vorab reserviert, damit es nie zweimal vergeben wird */
   const claimed = [];
   if (on(u, 'one')) for (const r of rolls) for (const id of [401, 402]) if (Math.random() < 1 / 500000) {
-    if (!u.admin) { const c = await db.prepare('INSERT INTO oneone (card, uid, t) VALUES (?, ?, ?) ON CONFLICT (card) DO NOTHING').bind(id, u.id, Date.now()).run(); if (!c.meta || !c.meta.changes) continue; claimed.push(id); }
+    if (!u.admin && id === 401 && on(u, 'bh5')) { // Black Hole: 5 Exemplare (ein alter 1-von-1-Eintrag zählt mit)
+      const c = await db.prepare('INSERT INTO limited (card, k, uid, t) SELECT ?, COALESCE(MAX(k), 0) + 1, ?, ? FROM limited WHERE card = ? HAVING COALESCE(MAX(k), 0) + (SELECT COUNT(*) FROM oneone WHERE card = ?) < 5').bind(id, u.id, Date.now(), id, id).run();
+      if (!c.meta || !c.meta.changes) continue; claimed.push(-id);
+    } else if (!u.admin) { const c = await db.prepare('INSERT INTO oneone (card, uid, t) VALUES (?, ?, ?) ON CONFLICT (card) DO NOTHING').bind(id, u.id, Date.now()).run(); if (!c.meta || !c.meta.changes) continue; claimed.push(id); }
     r.ids[r.ids.length - 1] = id; break; // höchstens eine 1-von-1-Karte pro Pack
   }
   if (on(u, 'crown')) rolls.forEach(r => { if (Math.random() < (u.admin ? 20 : 10) / 100000) r.ids[r.ids.length - 1] = cardOf(!u.admin || Math.random() < .5 ? 'k1' : 'k2'); }); // Diamant (k2) noch nur Admin // je Kronen-Karte 1:100.000 pro Pack
@@ -350,7 +355,7 @@ async function openPacks(db, u, n, extra = []) {
     db.prepare('UPDATE users SET packs_n = ?, packs_t = ?, bonus = ?, opened = ?, god = ? WHERE id = ?').bind(u.packs_n, u.packs_t, u.bonus, u.opened, u.god, u.id),
     ...[...cnt].map(([id, k]) => db.prepare('INSERT INTO col (uid, card, n) VALUES (?, ?, ?) ON CONFLICT (uid, card) DO UPDATE SET n = n + excluded.n').bind(u.id, id, k)),
     ...[...cnt.keys()].map(id => db.prepare('INSERT OR IGNORE INTO firstpull (uid, card, t) VALUES (?, ?, ?)').bind(u.id, id, now))
-  ]); } catch (e) { for (const id of claimed) await run(db, 'DELETE FROM oneone WHERE card = ? AND uid = ?', id, u.id); throw e; }
+  ]); } catch (e) { for (const id of claimed) { if (id < 0) await run(db, 'DELETE FROM limited WHERE card = ? AND uid = ? AND k = (SELECT MAX(k) FROM limited WHERE card = ? AND uid = ?)', -id, u.id, -id, u.id); else await run(db, 'DELETE FROM oneone WHERE card = ? AND uid = ?', id, u.id); } throw e; }
   await statsOf(db, u.id);
   await run(db, 'UPDATE stats SET pulled = pulled + ? WHERE uid = ?', ids.length, u.id);
   const out = { packs, me: meOf(u) };

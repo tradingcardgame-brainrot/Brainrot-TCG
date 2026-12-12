@@ -2,7 +2,7 @@
 window.MYTHIC_FX = (c, op) => {
   const hole = c.rarity === 'u1', el = document.createElement('div');
   el.className = 'myth ' + (hole ? 'myth-hole' : 'myth-icy');
-  el.innerHTML = hole ? '<i class="mh-v"></i><i class="mh-v2"></i><i class="mh-hz"></i><b class="myth-t">1 VON 1</b>'
+  el.innerHTML = hole ? '<i class="mh-v"></i><i class="mh-v2"></i><i class="mh-hz"></i><b class="myth-t">1 VON ' + (window.BH5 ? 5 : 1) + '</b>'
     : '<i class="mi-rays"></i><i class="mi-ring"></i>' + [...Array(10)].map((_, i) => `<i class="mi-fl" style="--a:${i * 36}deg;--d:${(i % 5) * 90}ms"></i>`).join('') + '<b class="myth-t">1 VON 1</b>';
   (op || document.body).appendChild(el);
   const r = (document.querySelector('#stage') || document.body).getBoundingClientRect(), x = r.left + r.width / 2, y = r.top + r.height / 2;
@@ -23,6 +23,7 @@ window.MYTHIC_FX = (c, op) => {
   window.MIX_AUDIO = true; try { if (!SFX.on) SFX.on = false; } catch { /* egal */ }
   window.OPEN_ALL = true; // Test: 10er-Packs mit einem Mal aufreißen
   document.documentElement.classList.add('pk2'); // Test 12.12.2026: Packs wie echte Packs + neue Öffnungsanimation
+  window.BH5 = true; try { TCG.RAR.u1.label = '1 von 5'; } catch { /* egal */ } // Test 12.12.2026: Black Hole = 1 von 5
   window.FAST_SWIPE = true; // Test 12.12.2026: schneller wischen beim Öffnen
   window.FAST_FX = true; document.documentElement.classList.add('fx2'); try { TCG.fastTex(); } catch { /* egal */ }
   window.TILT_SLEEP = true; // Leistung: unsichtbare Karten/Packs/Trophäen pausieren, Trophäen in Listen nur beim Antippen
