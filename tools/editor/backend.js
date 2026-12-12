@@ -113,11 +113,11 @@
       files.push({ path: 'data/pack.json', text: JSON.stringify(pack, null, 2) + '\n' });
       // Slot-Bilder (A/B/C) → slot/<K>-<Zeit>.<ext>, data/slot.json
       let slot = null;
-      for (const K of ['A', 'B', 'C']) {
+      for (const K of ['A', 'B', 'C', 'M', 'S', 'W']) {
         const v = images['s' + K]; if (v === 'keep' || v === undefined) continue;
         slot = slot || JSON.parse((await ghText('data/slot.json')) || '{}');
         const old = (slot[K] || {}).img; if (old && /^slot\//.test(old)) files.push({ path: old, del: true });
-        slot[K] = { ...(slot[K] || {}), name: (slot[K] || {}).name || `Bild ${'ABC'.indexOf(K) + 1}`, img: '' };
+        slot[K] = { ...(slot[K] || {}), name: (slot[K] || {}).name || ({ A: 'Bild 1', B: 'Bild 2', C: 'Bild 3', M: '3×3-Symbol', S: 'Scatter', W: 'Wild' })[K], img: '' };
         if (v === null) continue;
         const d = dataUrl(v), path = `slot/${K}-${st}.${d.ext}`;
         files.push({ path, b64: d.b64 }); fresh[path] = v; slot[K].img = path;

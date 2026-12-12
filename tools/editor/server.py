@@ -134,7 +134,7 @@ def save_gen(req):
     # Slot-Bilder (A/B/C) → slot/<K>-<Zeit>.<ext>, data/slot.json
     slotf = os.path.join(ROOT, 'data', 'slot.json')
     sl = None
-    for K in ('A', 'B', 'C'):
+    for K in ('A', 'B', 'C', 'M', 'S', 'W'):
         v = imgs.get('s' + K, 'keep')
         if v == 'keep':
             continue
@@ -143,7 +143,7 @@ def save_gen(req):
         old = (sl.get(K) or {}).get('img') or ''
         if old.startswith('slot/') and os.path.exists(os.path.join(ROOT, old)):
             os.remove(os.path.join(ROOT, old))
-        sl[K] = {**(sl.get(K) or {}), 'name': (sl.get(K) or {}).get('name') or f'Bild {"ABC".index(K) + 1}', 'img': ''}
+        sl[K] = {**(sl.get(K) or {}), 'name': (sl.get(K) or {}).get('name') or {'A': 'Bild 1', 'B': 'Bild 2', 'C': 'Bild 3', 'M': '3×3-Symbol', 'S': 'Scatter', 'W': 'Wild'}[K], 'img': ''}
         if v is None:
             continue
         ext, data = decode(v)

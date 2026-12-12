@@ -1073,3 +1073,46 @@ body{background:#000}
 @keyframes slShine2{0%,55%{translate:0 0}100%{translate:475% 0}}
 .sl3-info.hot b{will-change:transform}
 .sl3-cell.flick .sy{will-change:transform,opacity}
+/* ============ 12.12.2026 Test: Slot – Walzen-Gefühl, Mini-Walzen, Scatter neu, 3×3-Bild ============ */
+.sl3-col.thud .sl3-strip{animation:none}
+.sl3-col.spin .sl3-cell .sy{transform:scaleY(1.14);opacity:.88}
+.sl3-col.spin::after{background:repeating-linear-gradient(180deg,rgba(255,255,255,.07) 0 3px,transparent 3px 14px)}
+/* Mini-Walze im Feld */
+.sl3-cell.cspin{display:block;padding:0;overflow:hidden;position:relative}
+.sl3-mini{will-change:transform}
+.sl3-mc{width:var(--cw);height:var(--cw);padding:3%;display:grid;place-items:center}
+.sl3-mc .sy{transform:scaleY(1.12);opacity:.85}
+.sl3-cell.cspin::after{content:'';position:absolute;inset:0;pointer-events:none;background:linear-gradient(180deg,rgba(0,0,0,.6),transparent 30%,transparent 70%,rgba(0,0,0,.6))}
+.sl3-cell.drop .sy{animation:slDrop .38s cubic-bezier(.3,1.5,.5,1)}
+@keyframes slDrop{0%{transform:translateY(-70%) scaleY(1.15);opacity:.4}100%{transform:none;opacity:1}}
+/* Scatter neu: Portal mit Strahlen, Stern, Puls-Ring, Gold-Schrift */
+.sy-s{overflow:hidden;background:radial-gradient(circle at 50% 42%,#5b1490,#260645 55%,#0c0118);box-shadow:inset 0 0 0 2px #ffd43b,inset 0 0 0 4px #7a3d00,inset 0 0 18px rgba(255,170,0,.7),0 0 14px rgba(255,190,0,.55)}
+.sy-s i{inset:-40%;border-radius:0;background:repeating-conic-gradient(from 0deg,rgba(255,215,80,.55) 0 7deg,transparent 7deg 22deg);-webkit-mask:radial-gradient(circle,#000 18%,transparent 62%);mask:radial-gradient(circle,#000 18%,transparent 62%);animation:galSpin 7s linear infinite}
+.sy-s u{position:absolute;left:50%;top:44%;width:62%;aspect-ratio:1;translate:-50% -50%;border-radius:50%;border:2px solid rgba(255,230,140,.9);box-shadow:0 0 12px #ffcc33,inset 0 0 10px #ffcc33;animation:slRing2 1.4s ease-out infinite;will-change:transform,opacity}
+@keyframes slRing2{0%{transform:scale(.6);opacity:1}100%{transform:scale(1.35);opacity:0}}
+.sy-s em{position:absolute;left:50%;top:42%;width:58%;aspect-ratio:1;translate:-50% -50%;clip-path:polygon(50% 0,61% 35%,98% 35%,68% 57%,79% 91%,50% 70%,21% 91%,32% 57%,2% 35%,39% 35%);
+  background:linear-gradient(160deg,#fffbe0,#ffd43b 35%,#ff9500 70%,#b35400);filter:drop-shadow(0 0 6px #ffcc00);animation:slStar 1.6s ease-in-out infinite alternate;will-change:transform}
+@keyframes slStar{to{transform:scale(1.12) rotate(8deg)}}
+.sy-s img{position:absolute;left:50%;top:42%;width:64%;height:64%;translate:-50% -50%;object-fit:cover;border-radius:50%;box-shadow:0 0 0 2px #ffd43b,0 0 14px #ffb700}
+.sy-s b{position:absolute;bottom:6%;left:0;right:0;text-align:center;font:400 calc(var(--cw) * .19)/1 'Bungee','Arial Black',sans-serif;letter-spacing:.03em;
+  background:linear-gradient(180deg,#fffbe0,#ffd43b 45%,#ff8a00);-webkit-background-clip:text;background-clip:text;color:transparent;-webkit-text-stroke:.6px #4a1a00;filter:drop-shadow(0 2px 0 #2a0800)}
+.sl3-pi .sy-s b{font-size:calc(var(--cw) * .12)}
+.sl3-col.spin .sy-s u,.sl3-col.spin .sy-s em,.sl3-mc .sy-s u,.sl3-mc .sy-s em{animation:none}
+.sl3-cell.win .sy-s{box-shadow:inset 0 0 0 2px #fff,inset 0 0 20px #ffcc00,0 0 22px #ffcc00}
+/* Wild mit Bild */
+.sy-wi{overflow:hidden;padding:0}.sy-wi img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
+.sy-wi b{position:absolute;bottom:4%;left:0;right:0;text-align:center;font-size:calc(var(--cw) * .2)}
+/* 3×3-Symbol: Auftritt, eigenes Bild, Glanzrahmen */
+.sl3-mega.in{animation:slMegaIn .55s cubic-bezier(.3,1.5,.5,1) both}
+@keyframes slMegaIn{0%{scale:1.35;opacity:0}100%{scale:1;opacity:1}}
+.sl3-mega.pic{padding:0;background:#000}
+.sl3-mega img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
+.sl3-mega.pic i{opacity:.35;mix-blend-mode:screen}
+.sl3-mega s{position:absolute;inset:0;border-radius:inherit;pointer-events:none;box-shadow:inset 0 0 0 3px #ffd43b,inset 0 0 0 5px #7a3d00,inset 0 0 26px rgba(255,200,0,.6),0 0 30px rgba(255,80,220,.6)}
+.sl3-cell.mp{padding:0}
+.sy-mp{border-radius:0;background-size:300% 300%;background-repeat:no-repeat;box-shadow:inset 0 0 0 1px rgba(255,212,59,.35)}
+.sy-mp.np{background-image:radial-gradient(circle at 50% 50%,#ff4fd8,#7a1cff 45%,#1a0640);display:grid;place-items:center}
+.sy-mp.np b{font:400 calc(var(--cw) * .42)/1 'Bungee','Arial Black',sans-serif;color:#ffd43b;text-shadow:0 0 12px #ff2bd6,0 3px 0 #3a1080}
+.sl3-col.spin .sl3-cell.mp .sy{transform:none;opacity:1}
+.sy-s em{width:68%;top:40%;filter:drop-shadow(0 0 8px #ffcc00) drop-shadow(0 0 2px #fff)}
+.sy-s i{background:repeating-conic-gradient(from 0deg,rgba(255,225,110,.8) 0 6deg,rgba(255,60,200,.25) 6deg 12deg,transparent 12deg 22deg)}

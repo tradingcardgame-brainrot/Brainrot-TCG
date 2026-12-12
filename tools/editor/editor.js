@@ -463,7 +463,10 @@ const GEN = {
     icon: { n: 'App-Icon', w: 512, h: 512, hint: 'Quadratisch, mind. 512 × 512', reset: false },
     sA: { n: 'Slot-Bild 1 (Bronze)', w: 512, h: 512, hint: 'Quadratisch · kleinstes der 3 Bild-Symbole', reset: true },
     sB: { n: 'Slot-Bild 2 (Silber)', w: 512, h: 512, hint: 'Quadratisch · mittleres Bild-Symbol', reset: true },
-    sC: { n: 'Slot-Bild 3 (Gold)', w: 512, h: 512, hint: 'Quadratisch · bringt am meisten', reset: true }
+    sC: { n: 'Slot-Bild 3 (Gold)', w: 512, h: 512, hint: 'Quadratisch · bringt am meisten', reset: true },
+    sM: { n: 'Slot: großes 3×3-Symbol', w: 1024, h: 1024, hint: 'Quadratisch · füllt die mittleren 3×3 Felder', reset: true },
+    sS: { n: 'Slot: Scatter-Bild', w: 512, h: 512, hint: 'Quadratisch · erscheint rund in der Mitte des Scatter-Symbols (leer = Stern)', reset: true },
+    sW: { n: 'Slot: Wild-Bild', w: 512, h: 512, hint: 'Quadratisch · „WILD“ steht unten drauf (leer = Regenbogen)', reset: true }
   },
   slot: {},
   setDirty(v) { this.dirty = v; $('#gnDirty').textContent = v ? '● Nicht gespeichert' : ''; },
@@ -507,7 +510,7 @@ const GEN = {
   },
   async save() {
     $('#gnSave').disabled = true;
-    const images = {}; ['cover', 'back', 'icon', 'sA', 'sB', 'sC'].forEach(k => { images[k] = this.pend[k] === undefined ? 'keep' : this.pend[k]; });
+    const images = {}; ['cover', 'back', 'icon', 'sA', 'sB', 'sC', 'sM', 'sS', 'sW'].forEach(k => { images[k] = this.pend[k] === undefined ? 'keep' : this.pend[k]; });
     try {
       const j = await BE.post('/api/gen', { pack: { name: $('#gnName').value, subtitle: $('#gnSub').value }, images });
       this.pack = j.pack; if (j.slot) this.slot = j.slot; else try { this.slot = (await BE.json('data/slot.json')) || {}; } catch { /* egal */ } this.pend = {}; ver = Date.now(); this.setDirty(false); this.render();
