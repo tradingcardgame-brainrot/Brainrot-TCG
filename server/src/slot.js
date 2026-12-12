@@ -11,21 +11,25 @@
      den übrigen Symbolen, die Wilds bleiben kleben. */
 export const SL = {
   BETS: [1000, 2000, 5000, 10000, 20000, 50000, 100000],
-  W: { T: 21, J: 19, Q: 17, K: 15, A: 8.5, B: 5.6, C: 3.5, W: 3.0, S: 3.2 }, // Quote gesamt ~93,5 % (Simulation /tmp/slot/sim2.mjs)
+  W: { T: 21, J: 19, Q: 17, K: 15, A: 8.5, B: 5.6, C: 3.5, W: 2.5, S: 2.6 }, // Quote gesamt ~93–94 % inkl. Freispiele (Simulation /tmp/slot/sim3.mjs)
   PAY: { T: [5, 15, 50], J: [5, 15, 60], Q: [5, 20, 75], K: [8, 25, 100], A: [15, 60, 250], B: [25, 100, 500], C: [50, 250, 1500] },
   LINES: [[1, 1, 1, 1, 1], [0, 0, 0, 0, 0], [2, 2, 2, 2, 2], [0, 1, 2, 1, 0], [2, 1, 0, 1, 2], [1, 2, 2, 2, 1], [1, 0, 0, 0, 1], [2, 2, 1, 0, 0], [0, 0, 1, 2, 2], [0, 1, 1, 1, 2]],
   ORDER: ['T', 'J', 'Q', 'K', 'A', 'B', 'C'],
-  SCAT: 10, MAX: 5000,
+  SCAT: 0, MAX: 5000, // 3 Scatter = Freispiel-Rad (kein Sofortgewinn)
   P_RING: .00263, P_MEGA: 1 / 55, P_MEGA_NAT: 1 / 4000,
   MEGA_OUT: [['center', 35], ['off', 10], ['part', 30], ['none', 25]],
   RING_BOOST: 2, RING_SCAT: .16, SCAT_FS: 10,
-  SG2_W: .017, SG2_X: .008
+  SG2_W: .017, SG2_X: .008,
+  /* Freispiel-Rad bei 3+ Scattern: Ring ×4, 3×3 ×4, Book-Freispiele, Turbo-Rad (Karten) */
+  FS_WHEEL: [['ring4', 40], ['mega4', 40], ['book', 19], ['turbo', 1]],
+  BOOK_SPINS: 10, BOOK_MAX: 60, BOOK_X: .7, BOOK_SYM: [['T', 20], ['J', 18], ['Q', 16], ['K', 14], ['A', 10], ['B', 7], ['C', 4]],
+  TURBO: [['none', 50], ['promo', 20], ['crown', 30]]
 };
 const wpick = (list, R) => { let r = R() * list.reduce((a, x) => a + x[1], 0); for (const x of list) if ((r -= x[1]) < 0) return x[0]; return list[list.length - 1][0]; };
 const pick = (c, R, W = SL.W) => wpick(Object.keys(W).filter(k => k !== 'S' || c % 2 === 0).map(k => [k, W[k]]), R);
 const grid = R => [0, 1, 2, 3, 4].map(c => [0, 1, 2].map(() => pick(c, R)));
 
-export function evalGrid(g, bet, mult = 1) {
+export function evalGrid(g, bet, mult = 1, scatPays = true) {
   const lb = bet / 10, wins = []; let win = 0;
   SL.LINES.forEach((L, li) => {
     const s = L.map((r, c) => g[c][r]); let base = s.find(x => x !== 'W'); if (base === 'S' || base === 'M') return; if (!base) base = 'C';
@@ -33,7 +37,7 @@ export function evalGrid(g, bet, mult = 1) {
     if (n >= 3 && SL.PAY[base]) { const w = Math.round(SL.PAY[base][n - 3] * lb * mult); win += w; wins.push({ line: li, sym: base, n, win: w, cells: L.slice(0, n).map((r, c) => [c, r]) }); }
   });
   const scat = []; g.forEach((col, c) => col.forEach((x, r) => { if (x === 'S') scat.push([c, r]); }));
-  let scatWin = 0; if (scat.length >= 3) { scatWin = SL.SCAT * bet * mult; win += scatWin; }
+  let scatWin = 0; if (scat.length >= 3 && scatPays && SL.SCAT) { scatWin = SL.SCAT * bet * mult; win += scatWin; }
   return { wins, win, scat, scatWin };
 }
 
@@ -69,6 +73,42 @@ function ringFs(bet, X, R) {
   return { sym: X, cells, count: n, mult: 1, spins };
 }
 
+/* ---------- Freispiel-Rad ---------- */
+function ringSpin(bet, R) { const g = grid(R), base = evalGrid(g, bet, 1, false), ring = ringFs(bet, g[2][1], R); return { grid: g, base, ring, win: base.win + ring.spins.reduce((a, x) => a + x.win, 0) }; }
+function megaSpin(bet, R) {
+  const g = grid(R), pos = wpick(SL.MEGA_OUT, R), o = { mega: { pos } };
+  if (pos === 'center' || pos === 'off') { o.mega.off = pos === 'off' ? (R() < .5 ? -1 : 1) : 0; for (const c of [1, 2, 3]) g[c] = ['M', 'M', 'M']; }
+  else if (pos === 'part') { const off = R() < .5 ? -2 : 2; o.mega.off = off; for (const c of [1, 2, 3]) g[c] = [0, 1, 2].map(rr => (rr - off >= 0 && rr - off <= 2 ? 'M' : g[c][rr])); }
+  o.grid = g; o.base = evalGrid(g, bet, 1, false); o.win = o.base.win;
+  if (o.mega.off === 0 || o.mega.off === 1 || o.mega.off === -1) { o.sg2 = sg2(bet, R); o.win += o.sg2.final.win; }
+  return o;
+}
+/* Book-Freispiele: Zufallssymbol; liegt es in ≥2 Walzen (egal wo), werden diese Walzen ganz damit gefüllt und zahlen auf allen
+   10 Linien, egal wie weit auseinander (Gewinne × BOOK_X). Scatter: je +1 Freispiel, 3 in einem Dreh: +10 und ein 2. Symbol. */
+const bookPay = (k, n) => (n < 2 ? 0 : (n === 2 ? SL.PAY[k][0] * .4 : SL.PAY[k][n - 3]) * SL.BOOK_X); // × Einsatz (10 Linien × Linieneinsatz)
+function book(bet, R) {
+  const syms = [wpick(SL.BOOK_SYM, R)], spins = []; let left = SL.BOOK_SPINS, n = 0;
+  while (left > 0 && n < SL.BOOK_MAX) {
+    left--; n++;
+    const g = grid(R), base = evalGrid(g, bet, 1, false), exp = [];
+    let win = base.win;
+    for (const k of syms) { const cols = [0, 1, 2, 3, 4].filter(c => g[c].includes(k)); const w = Math.round(bookPay(k, cols.length) * bet); if (w) { exp.push({ sym: k, cols, win: w }); win += w; } }
+    const sc = g.flat().filter(x => x === 'S').length; let add = 0, newSym = null;
+    if (sc >= 3) { add = 10; const rest = SL.BOOK_SYM.filter(([k]) => !syms.includes(k)); if (rest.length && syms.length < 2) { newSym = wpick(rest, R); syms.push(newSym); } } else add = sc;
+    left += add;
+    spins.push({ grid: g, base, exp, add, newSym, win });
+  }
+  return { syms: [syms[0]], spins, win: spins.reduce((a, x) => a + x.win, 0) };
+}
+function freeSpins(bet, R) {
+  const type = wpick(SL.FS_WHEEL, R), fs = { type };
+  if (type === 'ring4') { fs.seq = Array.from({ length: 4 }, () => ringSpin(bet, R)); fs.win = fs.seq.reduce((a, x) => a + x.win, 0); }
+  else if (type === 'mega4') { fs.seq = Array.from({ length: 4 }, () => megaSpin(bet, R)); fs.win = fs.seq.reduce((a, x) => a + x.win, 0); }
+  else if (type === 'book') { fs.book = book(bet, R); fs.win = fs.book.win; }
+  else { fs.prize = wpick(SL.TURBO, R); fs.win = 0; }
+  return fs;
+}
+
 /* ---------- Ein kompletter Dreh inkl. Ereignissen ---------- */
 export function play(bet, R = Math.random) {
   const out = { bet, kind: 'base', win: 0 };
@@ -94,6 +134,7 @@ export function play(bet, R = Math.random) {
   } else {
     const ev = evalGrid(g, bet); Object.assign(out, { grid: g, base: ev }); out.win += ev.win;
   }
+  if (out.base && out.base.scat.length >= 3) { out.fs = freeSpins(bet, R); out.win += out.fs.win; }
   out.win = Math.min(Math.round(out.win), SL.MAX * bet);
   return out;
 }

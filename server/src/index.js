@@ -1356,10 +1356,24 @@ route('POST', '/api/casino/slot/spin', async ({ db, u, body }) => {
   const bet = +(body && body.bet); if (!SL.BETS.includes(bet)) fail(400, 'Ungültiger Einsatz');
   await ensureWallet(db, u.id);
   const o = slotPlay(bet); // alles (auch Ring-/3×3-Ereignis, Spezialspiel, Freispiele) wird hier vorab berechnet
-  if (!u.admin) { const stmts = [debit(db, u.id, bet)]; if (o.win) stmts.push(credit(db, u.id, o.win)); try { await db.batch(stmts); } catch { fail(409, 'Nicht genug Freakcoins'); } } // Admin: unendlich Coins
-  return { ...o, coins: await coinsOf(db, u) };
+  const stmts = [];
+  if (!u.admin) { stmts.push(debit(db, u.id, bet)); if (o.win) stmts.push(credit(db, u.id, o.win)); } // Admin: unendlich Coins
+  // Turbo-Rad: Promo-/Weihnachtskarte oder Krone; bei Krone 1:100.000 doch eine 1-von-1-Karte, wenn noch eine frei ist
+  if (o.fs && o.fs.type === 'turbo' && o.fs.prize !== 'none') {
+    let id = o.fs.prize === 'promo' ? cardOf(Math.random() < .5 ? 'x4' : 'x5') : cardOf(u.admin && Math.random() < .5 ? 'k2' : 'k1');
+    if (o.fs.prize === 'crown' && Math.random() < 1 / 100000) for (const one of [401, 402]) {
+      if (u.admin) { id = one; break; }
+      const c = one === 401 && on(u, 'bh5')
+        ? await db.prepare('INSERT INTO limited (card, k, uid, t) SELECT ?, COALESCE(MAX(k), 0) + 1, ?, ? FROM limited WHERE card = ? HAVING COALESCE(MAX(k), 0) + (SELECT COUNT(*) FROM oneone WHERE card = ?) < 5').bind(one, u.id, Date.now(), one, one).run()
+        : await db.prepare('INSERT INTO oneone (card, uid, t) VALUES (?, ?, ?) ON CONFLICT (card) DO NOTHING').bind(one, u.id, Date.now()).run();
+      if (c.meta && c.meta.changes) { id = one; o.fs.one = true; break; }
+    }
+    o.fs.card = id; stmts.push(...giveN(db, u.id, id));
+  }
+  if (stmts.length) try { await db.batch(stmts); } catch { fail(409, 'Nicht genug Freakcoins'); }
+  return { ...o, coins: await coinsOf(db, u), ...(o.fs && o.fs.card ? { col: await colOf(db, u.id) } : {}) };
 });
-route('GET', '/api/casino/slot', async ({ u }) => { beta(u, 'slot'); return { bets: SL.BETS, pay: SL.PAY, lines: SL.LINES, scat: SL.SCAT, order: SL.ORDER }; });
+route('GET', '/api/casino/slot', async ({ u }) => { beta(u, 'slot'); return { bets: SL.BETS, pay: SL.PAY, lines: SL.LINES, scat: SL.SCAT, order: SL.ORDER, wheel: SL.FS_WHEEL, turbo: SL.TURBO }; });
 
 /* Poker gegen den Bot: Bot legt eine Karte offen, Spieler legt 2, Bot deckt seine 2. auf – höhere Summe gewinnt.
    Wert = Seltenheitswert × Note (ohne Grading × 5, All White Label × 11). Verlieren: eine der eigenen Karten abgeben. */

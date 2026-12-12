@@ -934,3 +934,15 @@ body{background:#000}
 .sl3-mega b{position:relative;font:900 calc(var(--cw) * .5)/1 'Saira Condensed',sans-serif;color:#fff;letter-spacing:.04em;text-shadow:0 0 14px #ff2bd6,0 3px 0 #3a1080}
 .sl3-mega small{position:relative;font:900 calc(var(--cw) * .3)/1 'Saira Condensed',sans-serif;color:#ffd43b}
 .sl3-mega.part{opacity:.9}
+
+/* 12.12.2026 Test: Slot Etappe 5 – Freispiel-Rad, Book, Turbo */
+.sl3-wov{position:absolute;inset:0;z-index:9;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:6px;background:rgba(5,4,12,.82);backdrop-filter:none;animation:slPop .35s ease-out}
+.sl3-wov h4{margin:0;font:900 20px/1 'Saira Condensed',sans-serif;letter-spacing:.1em;color:#ffd43b;text-shadow:0 0 12px #ff9f00}
+.sl3-wov h4 b{font-size:28px}
+.sl3-wh{position:relative;width:min(48vw,200px);aspect-ratio:1}
+.sl3-whd{position:absolute;inset:0;border-radius:50%;box-shadow:0 0 0 4px #ffd43b,0 0 24px rgba(255,212,59,.6);will-change:transform}
+.sl3-whd span{position:absolute;left:50%;top:50%;transform:rotate(var(--a)) translateY(-34%) ;transform-origin:0 0;translate:-50% 0;font:900 13px/1 'Saira Condensed',sans-serif;color:#fff;text-shadow:0 1px 2px #000;white-space:nowrap;
+  transform:rotate(var(--a)) translate(-50%,-300%)}
+.sl3-whp{position:absolute;left:50%;top:-10px;translate:-50% 0;width:0;height:0;border-left:11px solid transparent;border-right:11px solid transparent;border-top:20px solid #fff;filter:drop-shadow(0 2px 3px #000)}
+.sl3-bsym{display:flex;gap:6px;margin:4px 0;--cw:40px}.sl3-bsym .sy{width:40px;height:40px}
+.sl3-tcard{width:min(42vw,170px);container-type:inline-size}
