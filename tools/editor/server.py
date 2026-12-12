@@ -131,6 +131,30 @@ def save_gen(req):
         with open(os.path.join(PACKS, name), 'wb') as f:
             f.write(data)
         pack[slot] = f'packs/{name}'
+    # Slot-Bilder (A/B/C) → slot/<K>-<Zeit>.<ext>, data/slot.json
+    slotf = os.path.join(ROOT, 'data', 'slot.json')
+    sl = None
+    for K in ('A', 'B', 'C'):
+        v = imgs.get('s' + K, 'keep')
+        if v == 'keep':
+            continue
+        if sl is None:
+            sl = json.load(open(slotf, encoding='utf-8')) if os.path.exists(slotf) else {}
+        old = (sl.get(K) or {}).get('img') or ''
+        if old.startswith('slot/') and os.path.exists(os.path.join(ROOT, old)):
+            os.remove(os.path.join(ROOT, old))
+        sl[K] = {**(sl.get(K) or {}), 'name': (sl.get(K) or {}).get('name') or f'Bild {"ABC".index(K) + 1}', 'img': ''}
+        if v is None:
+            continue
+        ext, data = decode(v)
+        os.makedirs(os.path.join(ROOT, 'slot'), exist_ok=True)
+        name = f'slot/{K}-{stamp}.{ext}'
+        with open(os.path.join(ROOT, name), 'wb') as f:
+            f.write(data)
+        sl[K]['img'] = name
+    if sl is not None:
+        with open(slotf, 'w', encoding='utf-8') as f:
+            f.write(json.dumps(sl, ensure_ascii=False, indent=2) + '\n')
     icon = imgs.get('icon', 'keep')
     if isinstance(icon, dict):
         os.makedirs(ICONS, exist_ok=True)

@@ -1346,6 +1346,38 @@ route('POST', '/api/casino/gum', async ({ db, u, body }) => {
   return { prize: prizes[0], prizes, coins: await coinsOf(db, u), me: meOf(u), col: await colOf(db, u.id) };
 });
 
+/* ============ Slot (Test Admin, Schlüssel 'slot', 12.12.2026) ============
+   5 Walzen × 3 Reihen, 10 Linien (wie Book of Dead), Gewinne von links ab 3 gleichen. Symbole: T(10) J Q K = klein,
+   A/B/C = Bild 1–3 (C Gold = höchstes), W = Wild (ersetzt alles außer Scatter), S = Scatter (nur Walze 1, 3, 5).
+   Quote per Simulation ~94 % (/tmp/slot/sim.mjs). 3+ Scatter: vorerst 10× Einsatz (Freispiele kommen in Etappe 5). */
+const SLOT_BETS = [1000, 2000, 5000, 10000, 20000, 50000, 100000];
+const SLOT_W = { T: 20, J: 18, Q: 16, K: 14, A: 8, B: 5.5, C: 3.5, W: 5.8, S: 3.2 };
+const SLOT_PAY = { T: [5, 15, 50], J: [5, 15, 60], Q: [5, 20, 75], K: [8, 25, 100], A: [15, 60, 250], B: [25, 100, 500], C: [50, 250, 1500] }; // × Linieneinsatz
+const SLOT_LINES = [[1, 1, 1, 1, 1], [0, 0, 0, 0, 0], [2, 2, 2, 2, 2], [0, 1, 2, 1, 0], [2, 1, 0, 1, 2], [1, 2, 2, 2, 1], [1, 0, 0, 0, 1], [2, 2, 1, 0, 0], [0, 0, 1, 2, 2], [0, 1, 1, 1, 2]];
+const SLOT_SCAT = 10, SLOT_MAX = 5000;
+const slotPick = col => { const ks = Object.keys(SLOT_W).filter(k => k !== 'S' || col % 2 === 0); return weighted(ks.map(k => [k, SLOT_W[k]])); };
+function slotEval(g, bet) {
+  const lb = bet / 10, wins = []; let win = 0;
+  SLOT_LINES.forEach((L, li) => {
+    const s = L.map((r, c) => g[c][r]); let base = s.find(x => x !== 'W'); if (base === 'S') return; if (!base) base = 'C';
+    let n = 0; for (const x of s) { if (x === base || x === 'W') n++; else break; }
+    if (n >= 3 && SLOT_PAY[base]) { const w = Math.round(SLOT_PAY[base][n - 3] * lb); win += w; wins.push({ line: li, sym: base, n, win: w, cells: L.slice(0, n).map((r, c) => [c, r]) }); }
+  });
+  const sc = []; g.forEach((col, c) => col.forEach((x, r) => { if (x === 'S') sc.push([c, r]); }));
+  let scatWin = 0; if (sc.length >= 3) { scatWin = SLOT_SCAT * bet; win += scatWin; }
+  return { wins, win: Math.min(win, SLOT_MAX * bet), scat: sc, scatWin };
+}
+route('POST', '/api/casino/slot/spin', async ({ db, u, body }) => {
+  beta(u, 'slot');
+  const bet = +(body && body.bet); if (!SLOT_BETS.includes(bet)) fail(400, 'Ungültiger Einsatz');
+  await ensureWallet(db, u.id);
+  const g = [0, 1, 2, 3, 4].map(c => [0, 1, 2].map(() => slotPick(c)));
+  const ev = slotEval(g, bet);
+  if (!u.admin) { const stmts = [debit(db, u.id, bet)]; if (ev.win) stmts.push(credit(db, u.id, ev.win)); try { await db.batch(stmts); } catch { fail(409, 'Nicht genug Freakcoins'); } } // Admin: unendlich Coins
+  return { grid: g, bet, ...ev, coins: await coinsOf(db, u) };
+});
+route('GET', '/api/casino/slot', async ({ u }) => { beta(u, 'slot'); return { bets: SLOT_BETS, pay: SLOT_PAY, lines: SLOT_LINES, scat: SLOT_SCAT }; });
+
 /* Poker gegen den Bot: Bot legt eine Karte offen, Spieler legt 2, Bot deckt seine 2. auf – höhere Summe gewinnt.
    Wert = Seltenheitswert × Note (ohne Grading × 5, All White Label × 11). Verlieren: eine der eigenen Karten abgeben. */
 const POKER_FEE = 5000;

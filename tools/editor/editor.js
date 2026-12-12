@@ -460,16 +460,22 @@ const GEN = {
   SPEC: {
     cover: { n: 'Pack-Cover', w: 1000, h: 1667, hint: '3:5 Hochformat · obere 13 % reißen beim Öffnen ab', reset: true },
     back: { n: 'Kartenrückseite', w: 1260, h: 1760, hint: '63:88 wie eine Karte · gilt für alle Karten', reset: true },
-    icon: { n: 'App-Icon', w: 512, h: 512, hint: 'Quadratisch, mind. 512 × 512', reset: false }
+    icon: { n: 'App-Icon', w: 512, h: 512, hint: 'Quadratisch, mind. 512 × 512', reset: false },
+    sA: { n: 'Slot-Bild 1 (Bronze)', w: 512, h: 512, hint: 'Quadratisch · kleinstes der 3 Bild-Symbole', reset: true },
+    sB: { n: 'Slot-Bild 2 (Silber)', w: 512, h: 512, hint: 'Quadratisch · mittleres Bild-Symbol', reset: true },
+    sC: { n: 'Slot-Bild 3 (Gold)', w: 512, h: 512, hint: 'Quadratisch · bringt am meisten', reset: true }
   },
+  slot: {},
   setDirty(v) { this.dirty = v; $('#gnDirty').textContent = v ? '● Nicht gespeichert' : ''; },
   src(k) {
     if (this.pend[k] !== undefined) return k === 'icon' ? this.pend.icon && this.pend.icon.i512 : this.pend[k];
     if (k === 'icon') return BE.fresh['icons/icon-512.png'] || `icons/icon-512.png?v=${ver}`;
+    if (k[0] === 's' && k.length === 2) { const im = (this.slot[k[1]] || {}).img; return im ? (BE.fresh[im] || `${im}?v=${ver}`) : null; }
     return this.pack[k] ? (BE.fresh[this.pack[k]] || `${this.pack[k]}?v=${ver}`) : null;
   },
   async open() {
     try { this.pack = (await BE.json('data/pack.json')) || {}; } catch (e) { this.pack = {}; toast(e.message, true); }
+    try { this.slot = (await BE.json('data/slot.json')) || {}; } catch { this.slot = {}; }
     this.pend = {}; this.setDirty(false);
     $('#gnName').value = this.pack.name || ''; $('#gnSub').value = this.pack.subtitle || '';
     this.render(); $('#genDlg').showModal();
@@ -501,10 +507,10 @@ const GEN = {
   },
   async save() {
     $('#gnSave').disabled = true;
-    const images = {}; ['cover', 'back', 'icon'].forEach(k => { images[k] = this.pend[k] === undefined ? 'keep' : this.pend[k]; });
+    const images = {}; ['cover', 'back', 'icon', 'sA', 'sB', 'sC'].forEach(k => { images[k] = this.pend[k] === undefined ? 'keep' : this.pend[k]; });
     try {
       const j = await BE.post('/api/gen', { pack: { name: $('#gnName').value, subtitle: $('#gnSub').value }, images });
-      this.pack = j.pack; this.pend = {}; ver = Date.now(); this.setDirty(false); this.render();
+      this.pack = j.pack; if (j.slot) this.slot = j.slot; else try { this.slot = (await BE.json('data/slot.json')) || {}; } catch { /* egal */ } this.pend = {}; ver = Date.now(); this.setDirty(false); this.render();
       toast(images.icon !== 'keep' ? 'Gespeichert · fürs neue Icon die App auf dem iPhone neu zum Home-Bildschirm hinzufügen' : 'Gespeichert');
     } catch (e) { toast(srvErr(e), true); }
     finally { $('#gnSave').disabled = false; }
