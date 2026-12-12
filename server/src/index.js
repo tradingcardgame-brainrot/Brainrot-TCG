@@ -1273,6 +1273,8 @@ const batchOr = async (db, stmts, msg) => { try { await db.batch(stmts); } catch
 const WHEEL = [[1000000, 1], [100000, 10], [10000, 3000], [0, 3000], [1000, 3989]];
 /* Test Admin (Schlüssel 'wheel3', 12.12.2026): max. 3 Karten, im Schnitt ~50 Coins pro Wertpunkt (Gewichte von 100.000) */
 const WHEEL3 = [[1000000, 1], [30000, 99], [2000, 300], [200, 2000], [25, 8000], [5, 28000], [0, 61600]]; // seit 11.12.2026 je zwei Nullen mehr
+/* Test 12.12.2026: alle Karten, die man je besessen hat (für dauerhaft freigeschaltete Hintergründe) */
+route('GET', '/api/pulled', async ({ db, u }) => ({ cards: (await all(db, 'SELECT card FROM firstpull WHERE uid = ? UNION SELECT card FROM col WHERE uid = ? AND n > 0 UNION SELECT card FROM graded WHERE uid = ?', u.id, u.id, u.id)).map(r => r.card) }));
 route('POST', '/api/casino/wheel', async ({ db, u, body }) => {
   beta(u, 'casino');
   const ids = Array.isArray(body.cards) ? body.cards : [];

@@ -218,15 +218,17 @@ function renderStack() {
   else if (t >= 4) { flash(); shake(); SFX.play('reveal4'); FX.burst(x, y, { n: 140, pal, speed: 17 }); setTimeout(() => FX.rain(pal, 70), 250); }
   else SFX.play('swipe');
   OP.busy = false;
+  if (OP.q > 0 && t < 3) { OP.q--; setTimeout(() => takeTop(), 40); } else OP.q = 0; // FAST_SWIPE: zu schnelle Wischer werden nachgeholt statt verschluckt (nicht bei seltenen Karten)
 }
 async function takeTop(dy = 0) {
-  if (!OP || OP.phase !== 'stack' || OP.busy) return;
+  if (!OP || OP.phase !== 'stack') return;
+  if (OP.busy) { if (window.FAST_SWIPE) OP.q = Math.min((OP.q || 0) + 1, 2); return; }
   OP.busy = true;
   const top = stage.querySelector('.stk-top');
   SFX.play('swipe');
   if (top) { top.classList.remove('arrive'); top.style.transition = 'transform .34s cubic-bezier(.4,0,.9,.6),opacity .34s'; top.style.transform = `translateY(calc(${Math.min(0, dy)}px - 110vh)) rotate(${(Math.random() - .5) * 14}deg)`; top.style.opacity = '0'; }
   stage.querySelectorAll('.stk-b').forEach(b => b.classList.add('up'));
-  await wait(300);
+  await wait(window.FAST_SWIPE ? 170 : 300);
   OP.si++;
   if (OP.si < OP.stack.length) renderStack();
   else afterPack();

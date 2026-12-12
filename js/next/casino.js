@@ -16,18 +16,20 @@
   /* ---------- Tab „Markt“ heißt jetzt „Casino“, darin: Markt | Glücksrad | Automat | Poker ---------- */
   const tab = document.querySelector('.tabs button[data-v="market"]'), mv = $('#v-market');
   if (!tab || !mv) return;
-  const setTabName = () => { [...tab.childNodes].forEach(n => { if (n.nodeType === 3 && n.textContent.trim()) n.textContent = 'Casino'; }); const sp = tab.querySelector('span'); if (sp && /Markt/.test(sp.textContent)) sp.textContent = 'Casino'; };
-  let mode = 'market';
+  const setTabName = () => { [...tab.childNodes].forEach(n => { if (n.nodeType === 3 && n.textContent.trim()) n.textContent = 'Markt'; }); const sp = tab.querySelector('span'); if (sp && /Casino/.test(sp.textContent)) sp.textContent = 'Markt'; };
+  let mode = 'market', lastCs = 'wheel'; // Test 12.12.2026: Tab „Markt“ → oben Markt | Casino, im Casino Glücksrad | Automat | Poker
   function build() {
     if ($('#csSeg')) return;
     setTabName();
-    mv.insertAdjacentHTML('afterbegin', `<div class="seg cs-seg" id="csSeg">${[['market', 'Markt'], ['wheel', 'Glücksrad'], ['gum', 'Automat'], ['poker', 'Poker']].map(([k, t]) => `<button type="button" data-cs="${k}" aria-selected="${k === mode}">${t}</button>`).join('')}</div>`);
+    mv.insertAdjacentHTML('afterbegin', `<div id="csSeg"><div class="seg cs-top">${[['market', 'Markt'], ['casino', 'Casino']].map(([k, t]) => `<button type="button" data-top="${k}">${t}</button>`).join('')}</div><div class="seg cs-seg" id="csSub">${[['wheel', 'Glücksrad'], ['gum', 'Automat'], ['poker', 'Poker']].map(([k, t]) => `<button type="button" data-cs="${k}">${t}</button>`).join('')}</div></div>`);
     mv.insertAdjacentHTML('beforeend', '<div id="csView" hidden></div>');
-    $('#csSeg').addEventListener('click', e => { const b = e.target.closest('[data-cs]'); if (!b || b.dataset.cs === mode) return; mode = b.dataset.cs; SFX.play('tap'); apply(); });
+    $('#csSeg').addEventListener('click', e => { const t = e.target.closest('[data-top]'), b = e.target.closest('[data-cs]'); const nm = t ? (t.dataset.top === 'market' ? 'market' : lastCs) : b ? b.dataset.cs : null; if (!nm || nm === mode) return; mode = nm; if (mode !== 'market') lastCs = mode; SFX.play('tap'); apply(); });
     $('#csView').addEventListener('click', onClick);
   }
   function apply() {
-    $('#csSeg').querySelectorAll('button').forEach(b => b.setAttribute('aria-selected', b.dataset.cs === mode));
+    $('#csSeg').querySelectorAll('[data-cs]').forEach(b => b.setAttribute('aria-selected', b.dataset.cs === mode));
+    $('#csSeg').querySelectorAll('[data-top]').forEach(b => b.setAttribute('aria-selected', (b.dataset.top === 'market') === (mode === 'market')));
+    $('#csSub').hidden = mode === 'market';
     [...mv.children].forEach(el => { if (el.id !== 'csSeg' && el.id !== 'csView') el.hidden = mode !== 'market'; });
     $('#csView').hidden = mode === 'market';
     if (mode === 'wheel') renderWheel(); else if (mode === 'gum') renderGum(); else if (mode === 'poker') loadPoker();

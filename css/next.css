@@ -718,3 +718,40 @@ body{background:#000}
 .gr-ic::before{content:'';position:absolute;left:8%;right:8%;top:4%;height:7%;border-radius:3px;background:#c8102e}
 .gr-ic .card{pointer-events:none}
 .gr-ic b{position:absolute;left:50%;top:55%;translate:-50% -50%;z-index:5;padding:2px 8px;border-radius:8px;background:rgba(0,0,0,.72);color:#fff;font:900 22px/1 'Saira Condensed',sans-serif;box-shadow:0 0 0 2px #ffd43b}
+
+/* 12.12.2026 Test: Markt | Casino */
+.cs-top{margin-bottom:8px}.cs-top button{font-size:16px;font-weight:800}
+#csSub[hidden]{display:none!important}
+
+/* 12.12.2026 Test: Hintergründe pro Seltenheit (nur transform-Animationen) */
+[data-bg] .sky{overflow:hidden}
+[data-bg] .sky::before,[data-bg] .sky::after{content:'';position:absolute;display:block!important;pointer-events:none}
+[data-bg="s3"] .sky{background:radial-gradient(120% 80% at 30% 10%,#3a3f47,#121418 60%,#08090b)}
+[data-bg="s3"] .sky::before{inset:-256px;background:var(--glitter) 0 0/256px 256px;filter:grayscale(1);mix-blend-mode:screen;opacity:.18;animation:bgDrift3 70s linear infinite}
+[data-bg="s4"] .sky{background:radial-gradient(120% 90% at 70% 0%,#163a7a,#07142e 55%,#02060f)}
+[data-bg="s4"] .sky::before{inset:-256px;background:var(--glitter) 0 0/256px 256px;filter:hue-rotate(200deg);mix-blend-mode:screen;opacity:.22;animation:bgDrift3 60s linear infinite}
+[data-bg="s5"] .sky{background:radial-gradient(120% 90% at 50% 0%,#6b4a0c,#2a1c03 55%,#0c0800)}
+[data-bg="s5"] .sky::before{inset:-256px;background:var(--glitter) 0 0/256px 256px;filter:sepia(1) saturate(3);mix-blend-mode:screen;opacity:.3;animation:bgDrift3 55s linear infinite}
+[data-bg="x1"] .sky{background:linear-gradient(160deg,#062a2e,#160a2e 55%,#050510)}
+[data-bg="x1"] .sky::before{inset:-50%;background:radial-gradient(closest-side,rgba(60,220,210,.25),transparent),radial-gradient(closest-side at 70% 70%,rgba(160,90,255,.25),transparent);animation:galSpin 80s linear infinite}
+[data-bg="x2"] .sky{background:linear-gradient(160deg,#2e0630,#061e30 55%,#050510)}
+[data-bg="x2"] .sky::before{inset:-50%;background:radial-gradient(closest-side,rgba(255,80,200,.28),transparent),radial-gradient(closest-side at 70% 70%,rgba(60,200,255,.28),transparent);animation:galSpin 70s linear infinite reverse}
+[data-bg="x3"] .sky{background:#07070b}
+[data-bg="x3"] .sky::before{left:50%;top:50%;width:180vmax;aspect-ratio:1;margin:-90vmax 0 0 -90vmax;border-radius:50%;background:conic-gradient(#ff4fd8,#ffd84f,#4fff9a,#4fc8ff,#a64fff,#ff4fd8);opacity:.22;-webkit-mask:radial-gradient(closest-side,#000,transparent);mask:radial-gradient(closest-side,#000,transparent);animation:galSpin 60s linear infinite}
+[data-bg="x4"] .sky{background:radial-gradient(120% 90% at 40% 0%,#6e2f36,#2a0f14 55%,#0d0406)}
+[data-bg="x4"] .sky::before{inset:-256px;background:var(--glitter) 0 0/256px 256px;filter:sepia(.6) hue-rotate(-30deg) saturate(2);mix-blend-mode:screen;opacity:.25;animation:bgDrift3 65s linear infinite}
+[data-bg="x5"] .sky{background:#06200f}
+[data-bg="x5"] .sky::before{inset:-400px;background:var(--xmas) 0 0/400px 400px;opacity:.35;filter:brightness(.6);animation:bgDrift 120s linear infinite}
+[data-bg="u1"] .sky{background:#000}
+[data-bg="u1"] .sky::before{left:50%;top:40%;width:160vmax;aspect-ratio:1;margin:-80vmax 0 0 -80vmax;border-radius:50%;background:conic-gradient(#ff7a2a,#000 12%,#6b4cff 25%,#000 40%,#ffb347 55%,#000 70%,#ff5a1f 85%,#ff7a2a);opacity:.35;-webkit-mask:radial-gradient(closest-side,transparent 8%,#000 14%,transparent 80%);mask:radial-gradient(closest-side,transparent 8%,#000 14%,transparent 80%);animation:galSpin 40s linear infinite}
+[data-bg="u2"] .sky{background:radial-gradient(120% 90% at 50% 0%,#5a420c,#1a1205 55%,#070502)}
+[data-bg="u2"] .sky::before{left:50%;top:50%;width:180vmax;aspect-ratio:1;margin:-90vmax 0 0 -90vmax;border-radius:50%;background:conic-gradient(#ffd76a,#ff5f9e,#ffb65c,#6dffb0,#5fdcff,#8b78ff,#ffd76a);opacity:.18;animation:galSpin 70s linear infinite}
+[data-bg="u2"] .sky::after{inset:-256px;background:var(--glitter) 0 0/256px 256px;mix-blend-mode:screen;opacity:.3;animation:bgDrift3 50s linear infinite}
+@media (prefers-reduced-motion:reduce){[data-bg] .sky::before,[data-bg] .sky::after{animation:none}}
+.bg-o-s3 i{background:radial-gradient(#3a3f47,#08090b)}.bg-o-s4 i{background:radial-gradient(#1f4ea0,#02060f)}.bg-o-s5 i{background:radial-gradient(#c9952e,#2a1c03)}
+.bg-o-x1 i{background:linear-gradient(135deg,#0a5a60,#3a1a70)}.bg-o-x2 i{background:linear-gradient(135deg,#7a1a78,#105a80)}.bg-o-x3 i{background:conic-gradient(#ff4fd8,#ffd84f,#4fff9a,#4fc8ff,#a64fff,#ff4fd8)}
+.bg-o-x4 i{background:linear-gradient(135deg,#e8a0a8,#6e2f36)}.bg-o-x5 i{background:var(--xmas) center/120px}.bg-o-u1 i{background:radial-gradient(circle,#000 0 25%,#ff7a2a 32%,#000 60%)}
+.bg-o-u2 i{background:conic-gradient(#ffd76a,#ff5f9e,#6dffb0,#5fdcff,#ffd76a)}
+
+/* 12.12.2026 Test: Suche im Album */
+.albq{margin:6px 0 4px}.albq .inp{width:100%;margin-bottom:6px}

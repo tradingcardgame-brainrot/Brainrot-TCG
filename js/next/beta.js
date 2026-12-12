@@ -187,7 +187,8 @@
       + (!inList && !(d.cat === 'coins' && G.S.admin) ? `<div class="rk-row me sticky"><span class="rk-pos">${d.me.rank}</span><span class="rk-who">${BETA.av(me, '') || `<span class="av">${esc([...me][0].toUpperCase())}</span>`}<span class="rk-n">Du</span></span><span class="rk-v">${val({ v: d.me.v, sub: '–' }, d.cat)}</span></div>` : '');
   }
   BETA.openRank = openRank;
-  BETA.profExtra = () => `<div class="sec-h"><h3>Ranglisten</h3></div><div class="rk-links">
+  BETA.profExtra = () => ''; // Test 12.12.2026: Ranglisten sind jetzt im Tab „Social“
+  const RK_LINKS = () => `<div class="sec-h"><h3>Ranglisten</h3></div><div class="rk-links">
     <button class="rk-link" type="button" data-rank="players"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 4h6v17H9zM2.5 10h5.5v11H2.5zM16 13h5.5v8H16z"/></svg><span>Spieler<small>Karten, Freakcoins, Packs …</small></span></button>
     <button class="rk-link" type="button" data-rank="clans"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2 4 5v6c0 5 3.4 9.4 8 11 4.6-1.6 8-6 8-11V5z"/></svg><span>Clans<small>Rating, Karten, Freakcoins</small></span></button></div>`;
 
@@ -250,6 +251,15 @@
     const r = e.target.closest('[data-rank]'); if (r) { e.stopPropagation(); SFX.play('tap'); openRank(r.dataset.rank); }
   }, true);
   // Navigation (nur Admin-Beta): Home · Album · Markt · Freunde · Profil
+  // Test 12.12.2026: „Freunde“ heißt „Social“, Ranglisten oben im Social-Tab
+  const socBtn = document.querySelector('.tabs button[data-v="social"]');
+  if (socBtn) [...socBtn.childNodes].forEach(n => { if (n.nodeType === 3 && n.textContent.trim()) n.textContent = 'Social'; });
+  const socBody = $('#socBody');
+  if (socBody) {
+    const addRk = () => { if (!$('#socRk')) socBody.insertAdjacentHTML('afterbegin', `<div id="socRk">${RK_LINKS()}</div>`); };
+    new MutationObserver(addRk).observe(socBody, { childList: true }); addRk();
+    socBody.addEventListener('click', e => { const r = e.target.closest('[data-rank]'); if (r) { e.stopPropagation(); SFX.play('tap'); openRank(r.dataset.rank); } }, true);
+  }
   const homeBtn = document.querySelector('.tabs button[data-v="home"]');
   if (homeBtn && homeBtn.lastChild.nodeType === 3) homeBtn.lastChild.textContent = 'Home';
   // Einstellungen: Beta-Bereich

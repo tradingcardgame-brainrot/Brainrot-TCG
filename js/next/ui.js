@@ -22,38 +22,46 @@ window.MYTHIC_FX = (c, op) => {
   /* Leistung (Test Admin + Tester): Funken ohne Variablen, Texturen als blob:-Adresse, Glitzer älterer Designs verschoben statt neu gemalt */
   window.MIX_AUDIO = true; try { if (!SFX.on) SFX.on = false; } catch { /* egal */ }
   window.OPEN_ALL = true; // Test: 10er-Packs mit einem Mal aufreißen
+  window.FAST_SWIPE = true; // Test 12.12.2026: schneller wischen beim Öffnen
   window.FAST_FX = true; document.documentElement.classList.add('fx2'); try { TCG.fastTex(); } catch { /* egal */ }
   window.TILT_SLEEP = true; // Leistung: unsichtbare Karten/Packs/Trophäen pausieren, Trophäen in Listen nur beim Antippen
   const m = document.querySelector('meta[name="theme-color"]'); if (m) m.content = '#000000';
   // Angriffswerte aus dem Kampfwerte-Entwurf sind seit 11.12.2026 fest in data/cards.json
 })();
 
-/* 1.23 (nur Admin, solange die Kronen-Karten nicht freigegeben sind): Spielhintergründe – Galaxy (ab einer Galaxy-Kronenkarte 301–310) und Diamant (311–320), im Profil auswählbar */
+/* Spielhintergründe (Test 12.12.2026): einer pro seltener Stufe; einmal freigeschaltet = für immer (auch nach Grading/Verkauf).
+   Freischaltung: Karte dieser Stufe besitzt/besaß man (Server /api/pulled + aktuelle Sammlung), gemerkt in localStorage tcg.bgu */
 (function () {
-  const KEY = 'tcg.bg', B = window.BETA;
-  const owns = (a, b) => !!(G.S && Object.keys(G.S.col).some(id => +id >= a && +id <= b && G.S.col[id] > 0));
-  const unlocked = () => ({ std: true, galaxy: owns(301, 310), diamond: owns(311, 320) });
-  const get = () => { try { return localStorage.getItem(KEY) || 'std'; } catch { return 'std'; } };
-  const set = v => { try { localStorage.setItem(KEY, v); } catch { /* egal */ } apply(); };
+  const KEY = 'tcg.bg', UK = 'tcg.bgu', B = window.BETA;
+  const OPTS = [['std', 'Schwarz', null], ['s3', '★★★ Silber', 's3'], ['s4', '★★★★ Saphir', 's4'], ['s5', 'Gold', 's5'], ['x1', '✦ Shiny', 'x1'], ['x2', '✦✦ Shiny', 'x2'],
+    ['x3', '✦✦✦ Regenbogen', 'x3'], ['x4', 'Roségold', 'x4'], ['x5', 'Weihnachten', 'x5'], ['galaxy', 'Galaxy', 'k1'], ['diamond', 'Diamant', 'k2'], ['u1', 'Black Hole', 'u1'], ['u2', 'Iced Out', 'u2']];
+  const RNAME = { s3: '★★★', s4: '★★★★', s5: 'Gold', x1: '✦', x2: '✦✦', x3: '✦✦✦', x4: 'Promo', x5: 'Weihnachts', k1: 'Galaxy-Kronen', k2: 'Diamant-Kronen', u1: 'Black-Hole', u2: 'Iced-Out' };
+  const lsGet = (k, d) => { try { return JSON.parse(localStorage.getItem(k)) ?? d; } catch { return d; } };
+  const lsSet = (k, v) => { try { localStorage.setItem(k, JSON.stringify(v)); } catch { /* egal */ } };
+  let U = new Set(lsGet(UK, []));
+  const addCards = ids => { let ch = []; for (const id of ids) { const c = B.cardOf(+id); if (!c) continue; const o = OPTS.find(x => x[2] === c.rarity); if (o && !U.has(o[0])) { U.add(o[0]); ch.push(o); } } if (ch.length) lsSet(UK, [...U]); return ch; };
+  const unlocked = k => k === 'std' || U.has(k);
+  const get = () => { try { return JSON.parse(localStorage.getItem(KEY)) || 'std'; } catch { try { return localStorage.getItem(KEY) || 'std'; } catch { return 'std'; } } };
+  const set = v => { lsSet(KEY, v); apply(); };
   function apply() {
-    const u = unlocked(); let v = get(); if (!u[v]) v = 'std';
+    let v = get(); if (!unlocked(v)) v = 'std';
     const h = document.documentElement; h.classList.toggle('bg-galaxy', v === 'galaxy'); h.classList.toggle('bg-diamond', v === 'diamond');
+    if (v === 'std' || v === 'galaxy' || v === 'diamond') h.removeAttribute('data-bg'); else h.dataset.bg = v;
   }
-  // neu freigeschaltet → einmal Bescheid geben und gleich einschalten
-  let seen = null;
+  let first = true;
   function check() {
-    const u = unlocked();
-    if (seen) for (const k of ['galaxy', 'diamond']) if (u[k] && !seen[k]) { G.toast(`Neuer Spielhintergrund: ${k === 'galaxy' ? 'Galaxy' : 'Diamant'} – im Profil umstellbar`); set(k); }
-    seen = u; apply(); profRow();
+    const ch = addCards(Object.keys((G.S && G.S.col) || {}).filter(id => G.S.col[id] > 0));
+    if (!first) for (const o of ch) { G.toast(`Neuer Spielhintergrund: ${o[1]} – im Profil umstellbar`); set(o[0]); }
+    first = false; apply(); profRow();
   }
-  const OPTS = [['std', 'Schwarz', 'Standard'], ['galaxy', 'Galaxy', 'Ziehe eine Galaxy-Kronenkarte'], ['diamond', 'Diamant', 'Ziehe eine Diamant-Kronenkarte']];
+  API.get('/api/pulled').then(r => { addCards(r.cards || []); apply(); profRow(); }).catch(() => {});
   function profRow() {
     const pv = document.getElementById('v-profile'), body = document.getElementById('profBody'); if (!pv || !body || !body.firstElementChild) return;
     let box = document.getElementById('bgSet');
     if (!box) { body.insertAdjacentHTML('beforeend', '<div id="bgSet" class="bgset"></div>'); box = document.getElementById('bgSet');
       box.addEventListener('click', e => { const b = e.target.closest('[data-bg]'); if (!b || b.disabled) return; SFX.play('tap'); set(b.dataset.bg); profRow(); }); }
-    const u = unlocked(), cur = get();
-    box.innerHTML = `<div class="sec-h"><h3>Spielhintergrund</h3></div><div class="bg-opts">${OPTS.map(([k, n, hint]) => `<button type="button" class="bg-o bg-o-${k}" data-bg="${k}" aria-pressed="${(u[cur] ? cur : 'std') === k}"${u[k] ? '' : ' disabled'}><i></i><b>${n}</b><small>${u[k] ? (cur === k ? 'Aktiv' : 'Tippen zum Wählen') : '🔒 ' + hint}</small></button>`).join('')}</div>`;
+    const cur = unlocked(get()) ? get() : 'std';
+    box.innerHTML = `<div class="sec-h"><h3>Spielhintergrund</h3><span>${U.size + 1}/${OPTS.length}</span></div><div class="bg-opts">${OPTS.map(([k, n]) => `<button type="button" class="bg-o bg-o-${k}" data-bg="${k}" aria-pressed="${cur === k}"${unlocked(k) ? '' : ' disabled'}><i></i><b>${n}</b><small>${unlocked(k) ? (cur === k ? 'Aktiv' : 'Tippen zum Wählen') : `🔒 Ziehe eine ${RNAME[k === 'galaxy' ? 'k1' : k === 'diamond' ? 'k2' : k]}-Karte`}</small></button>`).join('')}</div>`;
   }
   new MutationObserver(() => { if (!document.getElementById('bgSet')) profRow(); }).observe(document.getElementById('profBody'), { childList: true });
   const op = G.onPack; G.onPack = (res, src) => { op && op(res, src); setTimeout(check, 400); };
