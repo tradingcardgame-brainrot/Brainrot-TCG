@@ -1,5 +1,14 @@
 {
-"A": {"name": "Bild 1", "img": ""},
-"B": {"name": "Bild 2", "img": ""},
-"C": {"name": "Bild 3", "img": ""}
+  "A": {
+    "name": "Bild 1",
+    "img": "slot/A-20261212-174800.jpg"
+  },
+  "B": {
+    "name": "Bild 2",
+    "img": "slot/B-20261212-174800.jpg"
+  },
+  "C": {
+    "name": "Bild 3",
+    "img": "slot/C-20261212-174800.jpg"
+  }
 }
