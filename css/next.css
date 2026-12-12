@@ -755,3 +755,58 @@ body{background:#000}
 
 /* 12.12.2026 Test: Suche im Album */
 .albq{margin:6px 0 4px}.albq .inp{width:100%;margin-bottom:6px}
+
+/* ============ 12.12.2026 Test: Münze im App-Icon-Stil ============ */
+.fc2{position:relative;display:block;width:100%;height:100%;border-radius:50%}
+.fc2 > i{position:absolute;border-radius:50%}
+.fc2-rim{inset:0;background:
+  repeating-conic-gradient(from 0deg,rgba(0,0,0,.18) 0 3deg,rgba(255,255,255,.12) 3deg 6deg),
+  linear-gradient(145deg,#fff6b0,#ffd400 30%,#c99700 55%,#fff08a 75%,#a87a00);
+  box-shadow:inset 0 0 0 .6px rgba(90,60,0,.8),inset 0 -1.5px 1.5px rgba(80,50,0,.5),inset 0 1.5px 1.5px rgba(255,255,255,.7)}
+.fc2-face{inset:13%;overflow:hidden;background:#ffe600;box-shadow:inset 0 0 0 .8px rgba(120,80,0,.9),inset 0 1.5px 2px rgba(0,0,0,.35),0 0 0 .6px rgba(255,255,220,.8)}
+.fc2-face img{width:118%;height:118%;margin:-9%;display:block;object-fit:cover;filter:saturate(1.1) contrast(1.05)}
+.fc2-shine{inset:0;background:linear-gradient(135deg,rgba(255,255,255,.75) 0 18%,transparent 34%,transparent 62%,rgba(255,255,255,.25) 72%,transparent 80%);mix-blend-mode:screen}
+
+/* ============ 12.12.2026 Test: Packs sehen aus wie echte Folienpacks (html.pk2) ============ */
+/* Folie: Metallrand, Prägestreifen oben/unten, Kissenwölbung, Knitterfalten, seitliche Naht */
+.pk2 .pack .p-body,.pk2 .pack .p-top{background:linear-gradient(100deg,#8e96a8,#f2f4fa 18%,#aeb5c6 34%,#e9ecf4 52%,#9aa2b4 70%,#f4f6fb 86%,#8a91a3)}
+.pk2 .pack.has-cover .p-body .p-cov{left:4.2cqw!important;width:calc(100% - 8.4cqw)!important;border-radius:1.2cqw;
+  box-shadow:0 0 0 .5cqw rgba(255,255,255,.55),0 0 0 .9cqw rgba(0,0,0,.25)}
+.pk2 .pack.has-cover .p-top .p-cov{opacity:.35;filter:blur(1px) saturate(.6)}
+.pk2 .pack .p-top::after,.pk2 .pack .p-body::after{height:11cqw;z-index:4;
+  background:
+    linear-gradient(180deg,rgba(255,255,255,.55),rgba(255,255,255,0) 30%,rgba(0,0,0,.25) 70%,rgba(255,255,255,.35)),
+    repeating-linear-gradient(90deg,rgba(255,255,255,.55) 0 .45cqw,rgba(70,75,90,.55) .45cqw 1.3cqw),
+    linear-gradient(100deg,#9aa2b4,#f4f6fb 30%,#b7bdcc 60%,#eef0f6);
+  box-shadow:0 0 1.2cqw rgba(0,0,0,.35)}
+.pk2 .pack .p-top::after{top:auto;bottom:0;height:100%}
+.pk2 .pack .p-body::after{content:'GEN 1 · BOOSTER';display:flex;align-items:center;justify-content:center;color:rgba(40,45,60,.65);
+  font:900 3.6cqw/1 'Saira Condensed',sans-serif;letter-spacing:.3em;text-shadow:0 .2cqw 0 rgba(255,255,255,.7)}
+/* Kissenwölbung + Knitter (über dem Bild, nur fest gemalt) */
+.pk2 .pack .p-body .p-glare{z-index:3;mix-blend-mode:normal;opacity:1;background:
+  radial-gradient(circle at var(--mx) var(--my),rgba(255,255,255,calc(.12 + var(--g) * .35)),transparent 30%),
+  linear-gradient(90deg,rgba(0,0,0,.42),rgba(0,0,0,0) 9%,rgba(255,255,255,.14) 22%,rgba(255,255,255,0) 32%,rgba(255,255,255,0) 68%,rgba(255,255,255,.12) 80%,rgba(0,0,0,0) 91%,rgba(0,0,0,.45)),
+  linear-gradient(180deg,rgba(0,0,0,.2),transparent 12%,transparent 85%,rgba(0,0,0,.3)),
+  repeating-linear-gradient(95deg,transparent 0 9cqw,rgba(255,255,255,.07) 9.4cqw,transparent 10.6cqw 17cqw),
+  repeating-linear-gradient(8deg,transparent 0 14cqw,rgba(0,0,0,.06) 14.4cqw,transparent 15.4cqw 23cqw)}
+/* Naht hinten links (dünne Prägelinie) */
+.pk2 .pack .p-rot::after{content:'';position:absolute;top:13%;bottom:7%;left:1.6cqw;width:.5cqw;border-radius:1cqw;background:linear-gradient(180deg,rgba(255,255,255,.6),rgba(0,0,0,.25));opacity:.6;pointer-events:none}
+/* Kanten: weicher Rand, echter Schatten auf dem „Boden“ */
+.pk2 .pack .p-rot{filter:drop-shadow(0 0 .6cqw rgba(255,255,255,.25)) drop-shadow(calc(var(--px) * -4cqw) calc(7cqw + var(--py) * -3cqw) 6cqw rgba(0,0,0,.65))}
+.pk2 .pack::after{content:'';position:absolute;left:12%;right:12%;bottom:-9cqw;height:7cqw;border-radius:50%;background:radial-gradient(closest-side,rgba(0,0,0,.55),transparent);pointer-events:none;
+  transform:translateX(calc(var(--px) * 5cqw)) scaleX(calc(1 - var(--py) * .1))}
+.pk2 .pack.out::after,.pk2 .pack.torn::after{opacity:0;transition:opacity .3s}
+
+/* ============ Öffnungsanimation ============ */
+/* vor dem Aufreißen: Packränder schimmern, Pack atmet */
+.pk2 .op .pack:not(.torn) .p-rot{animation:pkBreath 2.6s ease-in-out infinite}
+@keyframes pkBreath{50%{scale:1.015}}
+/* aufgerissen: Lichtstrahl aus dem Pack, Inhalt leuchtet */
+.pk2 .pack.torn .p-body::before{top:-34cqw;height:60cqw;left:-10%;right:-10%;border-radius:0;
+  background:radial-gradient(60% 50% at 50% 60%,rgba(255,255,255,.95),rgba(255,240,200,.55) 35%,transparent 70%);animation:pkBeam 1.1s ease-out forwards}
+@keyframes pkBeam{0%{opacity:0;transform:scaleY(.2)} 30%{opacity:1;transform:scaleY(1.1)} 100%{opacity:.7;transform:scaleY(1)}}
+.pk2 .pack.torn .p-top{transition:transform .55s cubic-bezier(.2,.8,.3,1),opacity .55s}
+/* raus: Pack fällt nach unten weg statt wegzufliegen – die Karten kommen „aus dem Pack“ */
+.pk2 .pack.out{animation:pkDrop .6s cubic-bezier(.55,0,.85,.35) forwards}
+@keyframes pkDrop{0%{transform:none;opacity:1} 25%{transform:translateY(-3%) scale(1.03)} 100%{transform:translateY(85vh) rotate(6deg) scale(.9);opacity:0}}
+@media (prefers-reduced-motion:reduce){.pk2 .op .pack .p-rot{animation:none}}
