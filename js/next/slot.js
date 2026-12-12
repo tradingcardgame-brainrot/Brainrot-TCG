@@ -94,43 +94,134 @@
   function setCol(c, html) { const st = colEl(c).querySelector('.sl3-strip'); if (st._a) { st._a.cancel(); st._a = null; } st._k = 0; st.style.transform = ''; st.innerHTML = html; }
   /* Walzen-Mechanik (Web-Animationen, feste Pixel): Anlauf (kurz hoch, dann beschleunigen) → gleichmäßiger Endlos-Lauf
      → Abbremsen mit gleicher Anfangsgeschwindigkeit, kurz übers Ziel und zurückfedern. Kurze Streifen (iOS: hohe Ebenen werden schwarz). */
-  const LOOPN = 8, LOOPMS = 540; // ~15 Felder/s: kleinere Sprünge pro Bild wirken flüssiger
-  const stripOf = c => colEl(c).querySelector('.sl3-strip');
-  /* Flüssig: Der Streifen wird nur beim Start einmal gebaut (4 gleiche Abschnitte à 8 Felder + aktuelle Felder).
-     Beim Stoppen wird nichts neu gebaut – nur die 3 Zielfelder, die gerade oben unsichtbar sind, bekommen das Ergebnis.
-     Während der Bewegung ändert sich kein Stil in der Walze (sonst muss iOS die ganze Ebene neu zeichnen). */
-  function prep(c, rate = 1) {
-    const col = colEl(c), strip = stripOf(c), h = cellH();
-    const cur = [0, 1, 2].map(r => { const el = cell(c, r); return (el && el.dataset.sym) || rnd(c); });
-    const ex = Array.from({ length: LOOPN }, () => rnd(c));
-    if (strip._a) strip._a.cancel();
-    col.classList.add('spin'); col.classList.remove('tease', 'thud');
-    strip._rate = rate; strip._k = 0;
-    const bl = k => `<div class="sl3-cell bl" data-sym="${k}">${sym(k)}</div>`; // Bewegungsunschärfe fest eingebaut (kein Umschalten während der Fahrt)
-    strip.innerHTML = [...ex, ...ex, ...ex, ...ex].map(bl).join('') + [...cur, rnd(c)].map(cellHTML).join('');
-    const s0 = -4 * LOOPN * h; strip.style.transform = `translateY(${s0}px)`;
-    const a = strip.animate([{ transform: `translateY(${s0}px)`, easing: 'cubic-bezier(.3,0,.5,1)' }, { transform: `translateY(${s0 - .32 * h}px)`, offset: .25, easing: 'cubic-bezier(.5,0,.75,.6)' }, { transform: `translateY(${-2 * LOOPN * h}px)` }], { duration: 480, fill: 'forwards' });
-    strip._a = a;
-    strip._p = a.finished.then(() => { if (strip._a !== a) return; const L = strip.animate([{ transform: `translateY(${-3 * LOOPN * h}px)` }, { transform: `translateY(${-2 * LOOPN * h}px)` }], { duration: LOOPMS / (strip._rate || 1), iterations: Infinity }); a.cancel(); strip._a = L; }).catch(() => {});
+  /* ===== Walzen auf Canvas (12.12.2026): Während der Drehung zeichnet eine Zeichenfläche pro Walze die Symbole selbst
+     (vorgezeichnete Bilder, 4 Bilder pro Walze und Frame) – keine Seitenelemente bewegen sich. Nach dem Stopp übernimmt
+     wieder die normale Walze (für Gewinnlinien usw.). ===== */
+  const LOOPV = 16; // Felder pro Sekunde
+  const DPR = Math.min(window.devicePixelRatio || 1, 3);
+  const SPR = {}, IMG = {};
+  const imgOf = src => { if (!src) return null; let im = IMG[src]; if (!im) { im = IMG[src] = new Image(); im.onload = () => { for (const k in SPR) delete SPR[k]; }; im.src = src; } return im.complete && im.naturalWidth ? im : null; };
+  if (document.fonts && document.fonts.load) Promise.all(["400 40px 'Lilita One'", "400 40px 'Bungee'"].map(f => document.fonts.load(f).catch(() => {}))).then(() => { for (const k in SPR) delete SPR[k]; });
+  const mix = (hex, w) => { const n = parseInt(hex.slice(1), 16), f = x => Math.round(x + (255 - x) * w); return `rgb(${f(n >> 16)},${f((n >> 8) & 255)},${f(n & 255)})`; };
+  function rrect(x, a, b, w, h, r) { x.beginPath(); x.moveTo(a + r, b); x.arcTo(a + w, b, a + w, b + h, r); x.arcTo(a + w, b + h, a, b + h, r); x.arcTo(a, b + h, a, b, r); x.arcTo(a, b, a + w, b, r); x.closePath(); }
+  function txt(x, t, size, font, y, S, fill, stroke) { x.font = `400 ${size}px ${font}`; x.textAlign = 'center'; x.textBaseline = 'middle'; if (stroke) { x.lineWidth = stroke[1]; x.strokeStyle = stroke[0]; x.lineJoin = 'round'; x.strokeText(t, S / 2, y); } x.fillStyle = fill; x.fillText(t, S / 2, y); }
+  function drawSym(x, k, S) {
+    const p = S * .03, w = S - 2 * p, r = w * .07;
+    if (k[0] === 'M') { // Teil des 3×3-Symbols: 'M:c:my'
+      const [, c, my] = k.split(':').map(Number), im = imgOf((ART.M || {}).img);
+      if (isNaN(c)) { x.fillStyle = '#0e0b1c'; x.fillRect(0, 0, S, S); return true; }
+      if (im) { const iw = im.naturalWidth / 3, ih = im.naturalHeight / 3; x.drawImage(im, (c - 1) * iw, my * ih, iw, ih, 0, 0, S, S); }
+      else { const g = x.createRadialGradient((1.5 - (c - 1)) * S, (1.5 - my) * S, 0, (1.5 - (c - 1)) * S, (1.5 - my) * S, 2.1 * S); g.addColorStop(0, '#ff4fd8'); g.addColorStop(.45, '#7a1cff'); g.addColorStop(1, '#1a0640'); x.fillStyle = g; x.fillRect(0, 0, S, S); if (c === 2 && my === 1) txt(x, '3×3', S * .42, "'Bungee','Arial Black',sans-serif", S / 2, S, '#ffd43b', ['#3a1080', S * .03]); }
+      x.strokeStyle = 'rgba(255,212,59,.35)'; x.lineWidth = 1; x.strokeRect(.5, .5, S - 1, S - 1); return true;
+    }
+    if (!k) { return true; }
+    if (LOW[k]) {
+      const [t, c1, c2] = LOW[k], g = x.createRadialGradient(S / 2, S * .35, 0, S / 2, S * .35, w * .75);
+      g.addColorStop(0, mix(c1, .6)); g.addColorStop(.45, c1); g.addColorStop(1, c2); rrect(x, p, p, w, w, r); x.fillStyle = g; x.fill();
+      x.save(); x.shadowColor = 'rgba(0,0,0,.5)'; x.shadowOffsetY = S * .035; txt(x, t, S * (t === '10' ? .58 : .66), "'Lilita One','Arial Black',sans-serif", S * .53, S, '#fff', ['rgba(0,0,0,.4)', S * .045]); x.restore();
+      return true;
+    }
+    if (k === 'A' || k === 'B' || k === 'C') {
+      const a = ART[k] || {}, im = imgOf(a.img), rim = { A: '#cd7f32', B: '#c0c8d4', C: '#ffd43b' }[k];
+      rrect(x, p, p, w, w, r); x.fillStyle = '#120e24'; x.fill();
+      if (im) { x.save(); rrect(x, p + w * .04, p + w * .04, w * .92, w * .92, r * .7); x.clip(); const sc = Math.max(w * .92 / im.naturalWidth, w * .92 / im.naturalHeight), dw = im.naturalWidth * sc, dh = im.naturalHeight * sc; x.drawImage(im, S / 2 - dw / 2, S / 2 - dh / 2, dw, dh); x.restore(); }
+      else { txt(x, k === 'A' ? '①' : k === 'B' ? '②' : '③', S * .45, 'system-ui', S / 2, S, '#fff'); if (a.img) return false; }
+      rrect(x, p + 1.5, p + 1.5, w - 3, w - 3, r); x.lineWidth = S * .04; x.strokeStyle = rim; x.stroke(); return true;
+    }
+    if (k === 'W') {
+      const im = imgOf((ART.W || {}).img);
+      x.save(); rrect(x, p, p, w, w, r); x.clip();
+      if (im) { const sc = Math.max(w / im.naturalWidth, w / im.naturalHeight), dw = im.naturalWidth * sc, dh = im.naturalHeight * sc; x.drawImage(im, S / 2 - dw / 2, S / 2 - dh / 2, dw, dh); }
+      else { const g = x.createConicGradient ? x.createConicGradient(0, S / 2, S / 2) : x.createLinearGradient(0, 0, S, S); ['#ff4fd8', '#ffd84f', '#4fff9a', '#4fc8ff', '#a64fff', '#ff4fd8'].forEach((cl, i) => g.addColorStop(i / 5, cl)); x.fillStyle = g; x.fillRect(0, 0, S, S); }
+      x.restore(); rrect(x, p + 1.5, p + 1.5, w - 3, w - 3, r); x.lineWidth = S * .035; x.strokeStyle = 'rgba(255,255,255,.75)'; x.stroke();
+      txt(x, 'WILD', S * (im ? .2 : .25), "'Bungee','Arial Black',sans-serif", im ? S * .84 : S / 2, S, '#fff', ['#4a1060', S * .04]);
+      return !(ART.W || {}).img || !!im;
+    }
+    if (k === 'S') {
+      const cx = S / 2, cy = S * .42, im = imgOf((ART.S || {}).img);
+      x.save(); rrect(x, p, p, w, w, r); x.clip();
+      let g = x.createRadialGradient(cx, cy, 0, cx, cy, w * .8); g.addColorStop(0, '#5b1490'); g.addColorStop(.55, '#260645'); g.addColorStop(1, '#0c0118'); x.fillStyle = g; x.fillRect(0, 0, S, S);
+      for (let i = 0; i < 16; i++) { const a0 = i / 16 * Math.PI * 2; x.beginPath(); x.moveTo(cx, cy); x.arc(cx, cy, w * .7, a0, a0 + Math.PI / 30); x.closePath(); x.fillStyle = i % 2 ? 'rgba(255,60,200,.3)' : 'rgba(255,225,110,.7)'; x.fill(); }
+      g = x.createRadialGradient(cx, cy, w * .12, cx, cy, w * .62); g.addColorStop(0, 'rgba(38,6,69,0)'); g.addColorStop(1, 'rgba(18,2,32,1)'); x.fillStyle = g; x.fillRect(0, 0, S, S);
+      if (im) { x.save(); x.beginPath(); x.arc(cx, cy, w * .32, 0, Math.PI * 2); x.clip(); x.drawImage(im, cx - w * .32, cy - w * .32, w * .64, w * .64); x.restore(); x.beginPath(); x.arc(cx, cy, w * .32, 0, Math.PI * 2); x.lineWidth = S * .025; x.strokeStyle = '#ffd43b'; x.stroke(); }
+      else {
+        x.beginPath(); for (let i = 0; i < 10; i++) { const rr = i % 2 ? w * .14 : w * .34, a = -Math.PI / 2 + i * Math.PI / 5; x.lineTo(cx + Math.cos(a) * rr, cy + Math.sin(a) * rr); } x.closePath();
+        g = x.createLinearGradient(cx - w * .3, cy - w * .3, cx + w * .3, cy + w * .3); g.addColorStop(0, '#fffbe0'); g.addColorStop(.35, '#ffd43b'); g.addColorStop(.7, '#ff9500'); g.addColorStop(1, '#b35400');
+        x.shadowColor = '#ffcc00'; x.shadowBlur = S * .08; x.fillStyle = g; x.fill(); x.shadowBlur = 0;
+      }
+      g = x.createLinearGradient(0, S * .74, 0, S * .94); g.addColorStop(0, '#fffbe0'); g.addColorStop(.45, '#ffd43b'); g.addColorStop(1, '#ff8a00');
+      txt(x, 'BONUS', S * .19, "'Bungee','Arial Black',sans-serif", S * .84, S, g, ['#4a1a00', S * .025]);
+      x.restore(); rrect(x, p + 1.5, p + 1.5, w - 3, w - 3, r); x.lineWidth = S * .035; x.strokeStyle = '#ffd43b'; x.stroke();
+      return !(ART.S || {}).img || !!im;
+    }
+    return true;
   }
-  function slow(c, rate) { const st = stripOf(c); st._rate = rate; if (st._a && st._a.effect.getTiming().iterations === Infinity) st._a.playbackRate = (LOOPMS / st._a.effect.getTiming().duration) * rate; }
+  function sprite(k, blur, S) {
+    const key = k + (blur ? '~' : '') + S; if (SPR[key]) return SPR[key];
+    const cv = document.createElement('canvas'); cv.width = cv.height = S; const x = cv.getContext('2d');
+    if (blur) { const b = sprite(k, false, S); for (let i = -3; i <= 3; i++) { x.globalAlpha = .2; x.drawImage(b, 0, i * S * .045); } x.globalAlpha = 1; SPR[key] = cv; return cv; }
+    if (drawSym(x, k, S)) SPR[key] = cv; return cv;
+  }
+  /* Walzen-Zustand: pos = Index des obersten sichtbaren Feldes (sinkt, wenn sich die Walze nach unten dreht) */
+  const RL = [];
+  const bezier = (x1, y1, x2, y2) => { const cx = 3 * x1, bx = 3 * (x2 - x1) - cx, ax = 1 - cx - bx, cy = 3 * y1, by = 3 * (y2 - y1) - cy, ay = 1 - cy - by; return t => { let u = t; for (let i = 0; i < 8; i++) { const xx = ((ax * u + bx) * u + cx) * u - t, d = (3 * ax * u + 2 * bx) * u + cx; if (Math.abs(xx) < 1e-5 || !d) break; u = Math.min(1, Math.max(0, u - xx / d)); } return ((ay * u + by) * u + cy) * u; }; };
+  const symAt = (R, i) => { if (!(i in R.seq)) R.seq[i] = rnd(R.c); return R.seq[i]; };
+  let rafOn = false;
+  function frame(now) {
+    let any = false;
+    for (const R of RL) {
+      if (!R || !R.on) continue; any = true;
+      const dt = Math.min(.05, (now - (R.last || now)) / 1000); R.last = now; const t = now - R.t0, before = R.pos;
+      if (R.mode === 'run') {
+        if (t < 110) R.pos = .3 * Math.sin(t / 110 * Math.PI / 2);
+        else { R.v += (R.vt - R.v) * Math.min(1, dt * (R.v < R.vt * .9 && t < 500 ? 9 : 4)); R.pos -= R.v * dt; if (!R.ready && t > 380) { R.ready = true; R.res && R.res(); } }
+      } else if (R.mode === 'land') {
+        const k = Math.min(1, (now - R.l0) / R.ms);
+        if (k < .86) R.pos = R.p0 + (R.pe - .15 - R.p0) * R.e1(k / .86);
+        else R.pos = R.pe - .15 + .15 * R.e2((k - .86) / .14);
+        if (!R.hit && k >= .86) { R.hit = true; R.onHit(); }
+        if (k >= 1) { R.pos = R.pe; R.mode = 'done'; }
+      }
+      const sp = Math.abs(R.pos - before) / (dt || .016);
+      draw(R, sp > 4);
+      if (R.mode === 'done') { R.on = false; R.done(); }
+    }
+    if (any) requestAnimationFrame(frame); else rafOn = false;
+  }
+  function draw(R, blur) {
+    const cv = R.cv, x = R.x, H = cv.height / 3, S = Math.round(H), i0 = Math.floor(R.pos);
+    x.clearRect(0, 0, cv.width, cv.height);
+    for (let i = i0; i <= i0 + 3; i++) x.drawImage(sprite(symAt(R, i), blur, S), 0, Math.round((i - R.pos) * H), cv.width, H);
+  }
+  function canvasOf(c) {
+    const col = colEl(c); let cv = col.querySelector('.sl3-cv');
+    const W = Math.round(col.clientWidth * DPR), Hh = Math.round(cellH() * 3 * DPR);
+    if (!cv) { col.insertAdjacentHTML('afterbegin', '<canvas class="sl3-cv"></canvas>'); cv = col.querySelector('.sl3-cv'); }
+    if (cv.width !== W || cv.height !== Hh) { cv.width = W; cv.height = Hh; }
+    return cv;
+  }
+  function prep(c, rate = 1) {
+    const col = colEl(c), cv = canvasOf(c);
+    const cur = [0, 1, 2].map(r => { const el = cell(c, r); if (!el) return rnd(c); const k = el.dataset.sym || ''; return k === 'M' ? 'M' : k; });
+    const R = RL[c] = { c, cv, x: cv.getContext('2d'), seq: {}, pos: 0, v: 0, vt: LOOPV * rate, mode: 'run', t0: performance.now(), last: 0, on: true, ready: false };
+    cur.forEach((k, i) => { R.seq[i] = k; }); R.seq[3] = rnd(c);
+    R.wait = new Promise(res => { R.res = res; });
+    draw(R, false); col.classList.add('spin', 'cv'); col.classList.remove('tease');
+    if (!rafOn) { rafOn = true; requestAnimationFrame(frame); }
+  }
+  function slow(c, rate) { const R = RL[c]; if (R && R.on) R.vt = LOOPV * rate; }
   async function land(c, final, ms, _more, ease = 'cubic-bezier(.4,.8,.45,1)') {
-    const strip = stripOf(c), h = cellH();
-    if (strip._p) { const p = strip._p; strip._p = null; await p; }
-    if (!strip._a) { setCol(c, final.map(cellHTML).join('')); return; } // stand schon (z. B. Fehlerfall)
-    const v = (strip._rate || 1) * LOOPN / LOOPMS * 1000, e = (ease.match(/[\d.]+/g) || [.4, .8]).map(Number), slope = e[1] / e[0] || 2;
-    const cur = new DOMMatrixReadOnly(getComputedStyle(strip).transform).m42 || 0;
-    const top = -cur / h, T = Math.max(4, Math.min(Math.floor(top) - 1, Math.round(v * ms * .86 / 1000 / slope)));
-    const k = Math.max(0, Math.round(top - T));
-    final.forEach((sy, r) => { const el = strip.children[k + r]; if (el) el.outerHTML = sy === 'M' ? megaCell(c, r) : cellHTML(sy); });
-    strip._a.cancel();
-    strip.style.transform = `translateY(${-k * h}px)`; strip._k = k;
-    const a = strip.animate([{ transform: `translateY(${cur}px)`, easing: ease }, { transform: `translateY(${-k * h + .15 * h}px)`, offset: .86, easing: 'cubic-bezier(.35,0,.45,1)' }, { transform: `translateY(${-k * h}px)` }], { duration: ms });
-    strip._a = a;
-    setTimeout(() => { thud(c); SFX.play('tap'); if (navigator.vibrate) navigator.vibrate(8); }, ms * .86);
-    await a.finished.catch(() => {});
-    if (strip._a === a) strip._a = null;
-    strip._rate = 0; colEl(c).classList.remove('spin', 'tease');
+    const R = RL[c];
+    if (!R || !R.on) { setCol(c, final.map(cellHTML).join('')); return; }
+    await R.wait;
+    const e = (ease.match(/[\d.]+/g) || [.4, .8, .45, 1]).map(Number), slope = e[1] / e[0] || 2;
+    const T = Math.max(4, Math.round(R.v * ms * .86 / 1000 / slope));
+    const pe = Math.round(R.pos - T);
+    final.forEach((k, r) => { R.seq[pe + r] = k === 'M' ? (c >= 1 && c <= 3 && r - MOFF >= 0 && r - MOFF <= 2 ? `M:${c}:${r - MOFF}` : 'M') : k; });
+    Object.assign(R, { mode: 'land', p0: R.pos, pe, ms, l0: performance.now(), e1: bezier(...e), e2: bezier(.35, 0, .45, 1), hit: false, onHit: () => { thud(c); SFX.play('tap'); if (navigator.vibrate) navigator.vibrate(8); } });
+    await new Promise(res => { R.done = res; });
+    setCol(c, final.map((k, r) => k === 'M' ? megaCell(c, r) : cellHTML(k)).join(''));
+    requestAnimationFrame(() => colEl(c).classList.remove('spin', 'tease', 'cv'));
   }
   /* Einzelfeld als Mini-Walze (Ring, Spezialspiel) */
   function cellSpin(el, c, ms = 420) {

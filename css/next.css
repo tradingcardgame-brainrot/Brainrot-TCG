@@ -1122,3 +1122,6 @@ body{background:#000}
 .sl3-col.spin::after{will-change:transform}
 .sl3-cell.bl .sy{transform:scaleY(1.18);opacity:.82;-webkit-mask-image:linear-gradient(180deg,transparent,#000 28%,#000 72%,transparent);mask-image:linear-gradient(180deg,transparent,#000 28%,#000 72%,transparent)}
 .sl3-cell.bl .sy-s i,.sl3-cell.bl .sy-s u,.sl3-cell.bl .sy-s em{animation:none}
+/* Walzen-Canvas */
+.sl3-cv{position:absolute;left:0;top:0;width:100%;height:100%;z-index:1;display:none;pointer-events:none}
+.sl3-col.cv .sl3-cv{display:block}.sl3-col.cv .sl3-strip{visibility:hidden}.sl3-col.cv::after{display:none}
