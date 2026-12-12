@@ -155,7 +155,7 @@
   function render(body) {
     if (D.error) { body.innerHTML = `<p class="empty-note">${esc(D.error)}</p>`; return; }
     body.innerHTML = D.clan ? inClan() : noClan();
-    if (D.clan && G.S.admin) { const card = body.querySelector('.cl-card'); if (card) card.insertAdjacentHTML('afterend', '<div id="c2box" class="c2"><p class="loading">Boss lädt …</p></div>'); c2load(); } // Clan 2.0 (Test Admin)
+    if (D.clan) { const card = body.querySelector('.cl-card'); if (card) card.insertAdjacentHTML('afterend', '<div id="c2box" class="c2"><p class="loading">Boss lädt …</p></div>'); c2load(); } // Clan 2.0 (Test Admin)
     mountTro(body);
     body.onclick = onClick; body.onsubmit = onSubmit;
     if (D.clan) loadClanTasks(); else loadList();

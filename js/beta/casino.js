@@ -16,21 +16,25 @@
   /* ---------- Tab „Markt“ heißt jetzt „Casino“, darin: Markt | Glücksrad | Automat | Poker ---------- */
   const tab = document.querySelector('.tabs button[data-v="market"]'), mv = $('#v-market');
   if (!tab || !mv) return;
-  const setTabName = () => { [...tab.childNodes].forEach(n => { if (n.nodeType === 3 && n.textContent.trim()) n.textContent = 'Casino'; }); const sp = tab.querySelector('span'); if (sp && /Markt/.test(sp.textContent)) sp.textContent = 'Casino'; };
-  let mode = 'market';
+  const setTabName = () => { [...tab.childNodes].forEach(n => { if (n.nodeType === 3 && n.textContent.trim()) n.textContent = 'Markt'; }); const sp = tab.querySelector('span'); if (sp && /Casino/.test(sp.textContent)) sp.textContent = 'Markt'; };
+  let mode = 'market', lastCs = 'wheel'; // Test 12.12.2026: Tab „Markt“ → oben Markt | Casino, im Casino Glücksrad | Automat | Poker
   function build() {
     if ($('#csSeg')) return;
     setTabName();
-    mv.insertAdjacentHTML('afterbegin', `<div class="seg cs-seg" id="csSeg">${[['market', 'Markt'], ['wheel', 'Glücksrad'], ['gum', 'Automat'], ['poker', 'Poker']].map(([k, t]) => `<button type="button" data-cs="${k}" aria-selected="${k === mode}">${t}</button>`).join('')}</div>`);
+    mv.insertAdjacentHTML('afterbegin', `<div id="csSeg"><div class="seg cs-top">${[['market', 'Markt'], ['casino', 'Casino']].map(([k, t]) => `<button type="button" data-top="${k}">${t}</button>`).join('')}</div><div class="seg cs-seg" id="csSub">${[['slot', 'Slot'], ['wheel', 'Glücksrad'], ['gum', 'Automat'], ['poker', 'Poker']].map(([k, t]) => `<button type="button" data-cs="${k}">${t}</button>`).join('')}</div></div>`);
     mv.insertAdjacentHTML('beforeend', '<div id="csView" hidden></div>');
-    $('#csSeg').addEventListener('click', e => { const b = e.target.closest('[data-cs]'); if (!b || b.dataset.cs === mode) return; mode = b.dataset.cs; SFX.play('tap'); apply(); });
+    $('#csSeg').addEventListener('click', e => { const t = e.target.closest('[data-top]'), b = e.target.closest('[data-cs]'); const nm = t ? (t.dataset.top === 'market' ? 'market' : lastCs) : b ? b.dataset.cs : null; if (!nm || nm === mode) return; mode = nm; if (mode !== 'market') lastCs = mode; SFX.play('tap'); apply(); });
     $('#csView').addEventListener('click', onClick);
   }
   function apply() {
-    $('#csSeg').querySelectorAll('button').forEach(b => b.setAttribute('aria-selected', b.dataset.cs === mode));
+    $('#csSeg').querySelectorAll('[data-cs]').forEach(b => b.setAttribute('aria-selected', b.dataset.cs === mode));
+    $('#csSeg').querySelectorAll('[data-top]').forEach(b => b.setAttribute('aria-selected', (b.dataset.top === 'market') === (mode === 'market')));
+    $('#csSub').hidden = mode === 'market';
     [...mv.children].forEach(el => { if (el.id !== 'csSeg' && el.id !== 'csView') el.hidden = mode !== 'market'; });
     $('#csView').hidden = mode === 'market';
-    if (mode === 'wheel') renderWheel(); else if (mode === 'gum') renderGum(); else if (mode === 'poker') loadPoker();
+    if (mode !== 'slot' && window.SLOT) SLOT.stop();
+    if (mode === 'slot') { if (window.SLOT) SLOT.render($('#csView')); else $('#csView').innerHTML = '<p class="empty-note">Lädt …</p>'; }
+    else if (mode === 'wheel') renderWheel(); else if (mode === 'gum') renderGum(); else if (mode === 'poker') loadPoker();
     else $('#csView').innerHTML = '';
   }
   (B.ready ||= []).push(() => { build(); });
@@ -42,18 +46,31 @@
   const pickIO = 'IntersectionObserver' in window ? new IntersectionObserver(es => es.forEach(e => {
     if (!e.isIntersecting) return; const b = e.target; pickIO.unobserve(b); const h = PICK.get(b.dataset.k); if (h != null) { b.insertAdjacentHTML('beforeend', h); b.classList.remove('lazy'); }
   }), { rootMargin: '500px 0px' }) : null;
-  function pickSheet({ title, sub, extra = [], onPick, chosen = [] }) {
+  function pickSheet({ title, sub, extra = [], onPick, chosen = [], multi = 0, onMulti }) {
     const sh = B.sheet('csPick');
     if (pickIO) pickIO.disconnect(); PICK.clear();
     const used = new Map(); chosen.forEach(x => { if (!x.g) used.set(x.card, (used.get(x.card) || 0) + 1); });
     const list = owned().filter(x => !CROWN(x.id)).map(x => ({ ...x, left: x.n - (used.get(x.id) || 0), v: val(x.id, 0) })).filter(x => x.left > 0).sort((a, b) => b.v - a.v || a.id - b.id);
     const gl = extra.filter(g => !chosen.some(x => x.g === g.id) && !CROWN(g.card)).sort((a, b) => val(b.card, b.grade) - val(a.card, a.grade));
-    const tile = (k, v, html, n) => { PICK.set(k, html); return `<button type="button" class="cs-pi lazy" data-k="${k}"><span class="cs-v">${v}</span>${n > 1 ? `<span class="cs-n">×${n}</span>` : ''}</button>`; };
+    const tile = (k, v, html, n) => { PICK.set(k, html); return `<button type="button" class="cs-pi lazy" data-k="${k}"><span class="cs-v">${v}</span><span class="cs-n">×${n || 1}</span></button>`; };
     sh.body.innerHTML = `<h3>${esc(title)}</h3><p class="cs-sub">${sub}</p>
       ${gl.length ? `<h4>Gegradet</h4><div class="cs-pgrid">${gl.map(g => tile('g' + g.id, val(g.card, g.grade), B.slab(g, 'mini'))).join('')}</div><h4>Karten</h4>` : ''}
-      <div class="cs-pgrid">${list.map(x => tile('c' + x.id, x.v, G.draw(x.c, 'mini'), x.left)).join('') || '<p class="empty-note">Keine Karten.</p>'}</div>`;
+      <div class="cs-pgrid">${list.map(x => tile('c' + x.id, x.v, G.draw(x.c, 'mini'), x.left)).join('') || '<p class="empty-note">Keine Karten.</p>'}</div>
+      ${multi ? `<button class="btn wide prime cs-done" type="button" id="csDone">Fertig</button>` : ''}`;
     sh.hidden = false;
     sh.body.querySelectorAll('.cs-pi.lazy').forEach(b => { if (pickIO) pickIO.observe(b); else { b.insertAdjacentHTML('beforeend', PICK.get(b.dataset.k)); b.classList.remove('lazy'); } });
+    if (multi) { // Mehrfachauswahl: antippen = eine mehr, bis die Plätze voll sind; nochmal bei vollem Stand = wieder raus
+      const sel = new Map(), left = new Map(list.map(x => [x.id, x.left])), tot = () => [...sel.values()].reduce((a, b) => a + b, 0);
+      const done = sh.body.querySelector('#csDone'), upd = () => { done.textContent = tot() ? `${tot()} Karte${tot() > 1 ? 'n' : ''} übernehmen` : 'Fertig'; };
+      sh.body.onclick = e => {
+        if (e.target.closest('#csDone')) { sh.hidden = true; if (pickIO) pickIO.disconnect(); onMulti([...sel].flatMap(([id, k]) => Array(k).fill({ card: id }))); return; }
+        const b = e.target.closest('.cs-pi'); if (!b || b.dataset.k[0] !== 'c') return;
+        const id = +b.dataset.k.slice(1), k = sel.get(id) || 0;
+        if (tot() < multi && k < left.get(id)) sel.set(id, k + 1); else sel.delete(id);
+        SFX.play('tap'); b.classList.toggle('on', sel.has(id)); b.dataset.sel = sel.get(id) || ''; upd();
+      };
+      upd(); return;
+    }
     sh.body.onclick = e => {
       const b = e.target.closest('.cs-pi'); if (!b) return;
       SFX.play('tap'); sh.hidden = true; if (pickIO) pickIO.disconnect();
@@ -64,19 +81,50 @@
   }
 
   /* ---------- Glücksrad ---------- */
-  const WHEEL_SEG = [1000, 0, 10000, 1000, 0, 100000, 1000, 10000, 0, 1000000, 1000, 10000]; // Anzeige; das Ergebnis würfelt der Server
-  const SEG_COL = { 0: '#2a2a2e', 1000: '#3b5bdb', 10000: '#2f9e44', 100000: '#f08c00', 1000000: '#e03131' };
+  /* Test Admin (12.12.2026): 3 Karten, neue Felder – im Schnitt ~50 Coins pro Wertpunkt, 1 Mio nur mit sehr seltenen Karten und Glück */
+  const WHEEL_SEG = [5, 0, 25, 5, 0, 200, 5, 25, 0, 2000, 5, 0, 30000, 25, 0, 1000000]; // Anzeige; das Ergebnis würfelt der Server
+  const SEG_COL = { 0: '#2a2a2e', 5: '#3b5bdb', 25: '#2f9e44', 200: '#0c8599', 2000: '#f08c00', 30000: '#c2255c', 1000000: '#e03131' };
+  const WMAX = 3;
+  /* Autofill-Filter (bleiben gespeichert) */
+  const WF_KEY = 'tcg.whf'; let WF = { dup: true, low: true, off: [] };
+  try { WF = { ...WF, ...JSON.parse(localStorage.getItem(WF_KEY) || '{}') }; } catch { /* egal */ }
+  const saveWF = () => { try { localStorage.setItem(WF_KEY, JSON.stringify(WF)); } catch { /* egal */ } };
+  const RLIST = [['p', '◆'], ['s', '★'], ['x1', '✦'], ['x2', '✦✦'], ['x3', '✦✦✦'], ['x', 'Promo'], ['k', 'Krone'], ['u', '1 von 1']];
+  const rGroup = r => r === 'x1' || r === 'x2' || r === 'x3' ? r : r[0];
+  function autofill() {
+    const used = new Map(); WSEL.forEach(x => used.set(x.card, (used.get(x.card) || 0) + 1));
+    const pool = owned().filter(x => !CROWN(x.id) && !WF.off.includes(rGroup(x.c.rarity)))
+      .map(x => ({ id: x.id, left: x.n - (WF.dup ? 1 : 0) - (used.get(x.id) || 0), r: rk(x.id) })).filter(x => x.left > 0)
+      .sort((a, b) => (WF.low ? a.r - b.r : b.r - a.r) || a.id - b.id);
+    for (const x of pool) while (x.left-- > 0 && WSEL.length < WMAX) WSEL.push({ card: x.id });
+    if (!pool.length) G.toast('Keine passenden Karten – Filter prüfen'); SFX.play('tap'); renderWheel();
+  }
+  function wfSheet() {
+    const sh = B.sheet('whFilt');
+    const draw = () => { sh.body.innerHTML = `<h3>Autofill-Filter</h3><p class="cs-sub">Bleiben gespeichert.</p>
+      <label class="wf-row"><input type="checkbox" id="wfDup"${WF.dup ? ' checked' : ''}> Nur Doppelte (eine bleibt immer)</label>
+      <label class="wf-row"><input type="checkbox" id="wfLow"${WF.low ? ' checked' : ''}> Niedrigste Seltenheit zuerst</label>
+      <h4>Seltenheiten</h4><div class="wf-chips">${RLIST.map(([k, l]) => `<button type="button" class="wf-c${WF.off.includes(k) ? '' : ' on'}" data-wf="${k}">${l}</button>`).join('')}</div>
+      <button class="btn wide prime" type="button" id="wfGo">Auffüllen</button>`; };
+    draw(); sh.hidden = false;
+    sh.body.onclick = e => {
+      const c = e.target.closest('[data-wf]'); if (c) { const k = c.dataset.wf; WF.off = WF.off.includes(k) ? WF.off.filter(x => x !== k) : [...WF.off, k]; saveWF(); draw(); return; }
+      if (e.target.closest('#wfGo')) { sh.hidden = true; autofill(); }
+    };
+    sh.body.onchange = () => { WF.dup = sh.body.querySelector('#wfDup').checked; WF.low = sh.body.querySelector('#wfLow').checked; saveWF(); };
+  }
   let WSEL = [], wRot = 0, spinning = false;
   function renderWheel() {
     const sum = WSEL.reduce((a, x) => a + rk(x.card), 0), n = WHEEL_SEG.length;
     const conic = WHEEL_SEG.map((m, i) => `${SEG_COL[m]} ${i * 360 / n}deg ${(i + 1) * 360 / n}deg`).join(',');
-    $('#csView').innerHTML = `<div class="cs-head"><h2>Glücksrad</h2><p>Gib bis zu 5 Karten ab. Ihr Seltenheitswert (◆ = 1 … ✦✦✦ = 12${NEWC() ? ', Promo = 13' : ''}) wird zusammengezählt und mit dem Feld multipliziert, auf dem das Rad stehen bleibt.</p></div>
+    $('#csView').innerHTML = `<div class="cs-head"><h2>Glücksrad</h2><p>Gib bis zu 3 Karten ab. Ihr Seltenheitswert (◆ = 1 … ✦✦✦ = 12${NEWC() ? ', Promo = 13' : ''}) wird zusammengezählt und mit dem Feld multipliziert, auf dem das Rad stehen bleibt.</p></div>
       <div class="wh-wrap"><div class="wh-ptr"></div><div class="wh" id="whWheel" style="background:conic-gradient(${conic});transform:rotate(${wRot}deg)">
         ${WHEEL_SEG.map((m, i) => `<span class="wh-l" style="--a:${(i + .5) * 360 / n}deg">×${fmtN(m)}</span>`).join('')}<i class="wh-hub"></i></div></div>
-      <div class="wh-slots">${[0, 1, 2, 3, 4].map(i => WSEL[i] ? `<button type="button" class="wh-slot full" data-rm="${i}"><span class="cs-v">${rk(WSEL[i].card)}</span>${G.draw(B.cardOf(WSEL[i].card), 'mini')}</button>` : `<button type="button" class="wh-slot" data-add="1">+</button>`).join('')}</div>
-      <div class="wh-sum">Wert <b>${sum}</b>${sum ? ` · möglich: ${fmtN(sum * 1000)} bis ${fmtN(sum * 1000000)} Coins` : ''}</div>
+      <div class="wh-slots">${[...Array(WMAX).keys()].map(i => WSEL[i] ? `<button type="button" class="wh-slot full" data-rm="${i}"><span class="cs-v">${rk(WSEL[i].card)}</span><span class="cs-n">×${G.S.col[WSEL[i].card] || 0}</span>${G.draw(B.cardOf(WSEL[i].card), 'mini')}</button>` : `<button type="button" class="wh-slot" data-add="1">+</button>`).join('')}</div>
+      <div class="wh-sum">Wert <b>${sum}</b>${sum ? ` · möglich: ${fmtN(sum * 5)} bis ${fmtN(sum * 1000000)} Coins` : ''}</div>
+      <div class="wh-auto"><button class="btn" type="button" id="whAuto">Autofill …</button>${WSEL.length ? '<button class="btn" type="button" id="whClr">Leeren</button>' : ''}</div>
       <button class="btn wide prime" type="button" id="whGo"${WSEL.length && !spinning ? '' : ' disabled'}>${WSEL.length ? `${WSEL.length} Karte${WSEL.length > 1 ? 'n' : ''} einsetzen und drehen` : 'Erst Karten wählen'}</button>
-      <ul class="cs-odds"><li><b>×1 Mio</b> 0,01 %</li><li><b>×100.000</b> 0,1 %</li><li><b>×10.000</b> 30 %</li><li><b>×1.000</b> 39,89 %</li><li><b>×0</b> 30 %</li></ul>
+      <ul class="cs-odds"><li><b>×1 Mio</b> 0,001 %</li><li><b>×30.000</b> 0,099 %</li><li><b>×2.000</b> 0,3 %</li><li><b>×200</b> 2 %</li><li><b>×25</b> 8 %</li><li><b>×5</b> 28 %</li><li><b>×0</b> 61,6 %</li></ul>
       <p class="cs-note">Die Karten sind danach weg – egal, wo das Rad stehen bleibt.</p>`;
   }
   let whArm = 0;
@@ -94,8 +142,8 @@
     let tk = 0; const iv = setInterval(() => { if (++tk < 40) SFX.play('tick', Math.max(.1, 1 - tk / 40)); }, 110);
     await wait(4700); clearInterval(iv);
     spinning = false; B.setCoins(r.coins);
-    const big = r.mult >= 100000;
-    if (r.win) { SFX.play(big ? 'god' : r.mult >= 10000 ? 'reveal3' : 'reveal2'); burst(wh, big ? 'rainbow' : 'gold', big ? 160 : 80); if (big) FX.rain('gold', 120); }
+    const big = r.mult >= 2000;
+    if (r.win) { SFX.play(big ? 'god' : r.mult >= 200 ? 'reveal3' : 'reveal2'); burst(wh, big ? 'rainbow' : 'gold', big ? 160 : 80); if (big) FX.rain('gold', 120); }
     else SFX.play('tap');
     renderWheel();
     $('#csView .wh-sum').innerHTML = r.win ? `<b class="cs-win">×${fmtN(r.mult)} · +${fmtN(r.win)} Coins</b>` : '<b class="cs-lose">×0 · leider nichts</b>';
@@ -105,18 +153,20 @@
   /* ---------- Kaugummi-Automat ---------- */
   const GUM_PRICE = 10000;
   const BALLS = ['#ff4f8b', '#ffc53d', '#3ddc97', '#3cb7ff', '#8f6bff', '#ff7a45', '#ff5fd2', '#2ee6d6', '#ffd23f', '#b66dff'];
-  let gumBusy = false, gumArm = 0, gumArmN = 0;
+  let gumBusy = false, gumArm = 0, gumArmN = 0, GUMR = false; // GUMR: seltene Kugeln (seit 12.12.2026 für alle)
+  const RGUM_PRICE = 100000, gPrice = () => (GUMR ? RGUM_PRICE : GUM_PRICE);
   const ballCSS = (c, i) => `--c:${c};--r:${(i * 47) % 360}deg`;
   function renderGum(prizes) {
     const pos = []; for (let row = 0; row < 6; row++) { const y = 80 - row * 12.5, half = Math.sqrt(Math.max(0, 46 * 46 - (y - 50) * (y - 50))) - 9; for (let x = 50 - half; x <= 50 + half; x += 15) pos.push([x + (row % 2 ? 7 : 0) - 8.5, y - 8.5]); }
     const balls = pos.slice(0, 30).map(([x, y], i) => `<i class="gb" style="left:${x.toFixed(1)}%;top:${y.toFixed(1)}%;${ballCSS(BALLS[(i * 7) % BALLS.length], i)}"></i>`).join('');
     $('#csView').innerHTML = `<div class="cs-head"><h2>Kaugummi-Automat</h2><p>10.000 Freakcoins pro Kugel. In jeder Kugel steckt etwas: Freakcoins, Packs oder eine Karte${NEWC() ? ' – mit viel Glück eine der 10 Promo-Karten' : ''}.</p></div>
-      <div class="gm" id="gmMachine"><div class="gm-top"></div><div class="gm-glass">${balls}<span class="gm-shine"></span></div>
-        <div class="gm-body"><div class="gm-plate">GEN&nbsp;1${NEWC() ? ' · PROMO' : ''}</div><button class="gm-crank" type="button" id="gmCrank" aria-label="Kurbel drehen"><i></i></button>
-        <div class="gm-chute" id="gmChute"></div><div class="gm-coin">10K</div></div><div class="gm-foot"></div></div>
+      ${true ? `<div class="gm-mode"><button type="button" class="${GUMR ? '' : 'on'}" data-gm="0">Normal · 10K</button><button type="button" class="${GUMR ? 'on' : ''}" data-gm="1">Selten · 100K</button></div>` : ''}
       <div class="gm-res" id="gmRes">${prizes ? resultHTML(prizes) : ''}</div>
-      <div class="gm-btns"><button class="btn prime" type="button" id="gmGo" data-n="1">1 Kugel · ${B.amount(GUM_PRICE)}</button><button class="btn prime gm-ten" type="button" id="gmGo10" data-n="10">10 Kugeln · ${B.amount(GUM_PRICE * 10)}</button></div>
-      <ul class="cs-odds"><li><b>Coins</b> 40 % · 5.000–50.000</li><li><b>Packs</b> 30 % · 2–5</li>${NEWC() ? '<li><b>Karte</b> 29,9 %</li><li><b>Promo</b> 0,1 % · je Karte 1:10.000</li>' : '<li><b>Karte</b> 30 %</li>'}</ul>`;
+      <div class="gm${GUMR ? ' rare' : ''}" id="gmMachine"><div class="gm-top"></div><div class="gm-glass">${balls}<span class="gm-shine"></span></div>
+        <div class="gm-body"><div class="gm-plate">GEN&nbsp;1${NEWC() ? ' · PROMO' : ''}</div><button class="gm-crank" type="button" id="gmCrank" aria-label="Kurbel drehen"><i></i></button>
+        <div class="gm-chute" id="gmChute"></div><div class="gm-coin">${GUMR ? '100K' : '10K'}</div></div><div class="gm-foot"></div></div>
+      <div class="gm-btns"><button class="btn prime" type="button" id="gmGo" data-n="1">1 ${GUMR ? 'seltene ' : ''}Kugel · ${B.amount(gPrice())}</button><button class="btn prime gm-ten" type="button" id="gmGo10" data-n="10">10 Kugeln · ${B.amount(gPrice() * 10)}</button></div>
+      ${GUMR ? '<ul class="cs-odds"><li><b>Meist Minus</b> 95 % · 1.000–30.000 Coins, 2–8 Packs oder eine ★★–Gold-Karte</li><li><b>Coins</b> 2,6 % · 150.000–1,5 Mio</li><li><b>Packs</b> 1,4 % · 40–200</li><li><b>✦✦✦</b> 0,6 %</li><li><b>Promo/Weihnachten</b> 0,32 %</li><li><b>Krone</b> 0,08 %</li></ul>' : ''}${GUMR ? '' : `<ul class="cs-odds"><li><b>Coins</b> 40 % · 5.000–50.000</li><li><b>Packs</b> 30 % · 2–5</li>${NEWC() ? '<li><b>Karte</b> 29,9 %</li><li><b>Promo</b> 0,1 % · je Karte 1:10.000</li>' : '<li><b>Karte</b> 30 %</li>'}</ul>`}`;
   }
   function prizeHTML(p, small) {
     if (p.kind === 'coins') return `<div class="gm-pz${small ? ' sm' : ''}">${B.coin(small ? '' : 'xl')}<b>+${fmtN(p.n)}</b>${small ? '' : '<small>Freakcoins</small>'}</div>`;
@@ -134,15 +184,15 @@
   }
   async function pull(n) {
     if (gumBusy) return;
-    const price = GUM_PRICE * n, btn = $(n === 10 ? '#gmGo10' : '#gmGo');
-    if (!B.canPay(price)) { G.toast(`Nicht genug Freakcoins – ${n === 10 ? '10 Kugeln kosten 100.000' : 'eine Kugel kostet 10.000'}`); return; }
+    const price = gPrice() * n, btn = $(n === 10 ? '#gmGo10' : '#gmGo');
+    if (!B.canPay(price)) { G.toast(`Nicht genug Freakcoins – ${n === 10 ? '10 Kugeln kosten' : 'eine Kugel kostet'} ${fmtN(price)}`); return; }
     if (Date.now() - gumArm > 3000 || gumArmN !== n) { gumArm = Date.now(); gumArmN = n; renderGum(); const b2 = $(n === 10 ? '#gmGo10' : '#gmGo'); b2.innerHTML = `Sicher? ${B.amount(price)}`; b2.classList.add('armed'); SFX.play('tap'); return; }
     gumArm = 0; gumBusy = true; btn.disabled = true; $('#gmRes').innerHTML = '';
-    let r; try { r = await API.post('/api/casino/gum', { n }); } catch (e) { G.toast(e.message); gumBusy = false; renderGum(); return; }
+    let r; try { r = await API.post('/api/casino/gum', { n, rare: GUMR }); } catch (e) { G.toast(e.message); gumBusy = false; renderGum(); return; }
     const m = $('#gmMachine'); m.classList.add('turn'); SFX.play('tick', .6);
     for (let i = 0; i < 6; i++) { await wait(110); SFX.play('tick', .3 + i * .1); }
     m.classList.add('shake'); await wait(420);
-    const chute = $('#gmChute'), best = r.prizes.some(p => p.promo) ? 'promo' : r.prizes.some(p => p.kind === 'card' && RANK[B.cardOf(p.id).rarity] >= 5) ? 'rare' : '';
+    const chute = $('#gmChute'), best = r.prizes.some(p => p.promo || (p.big && p.kind !== 'card')) ? 'promo' : r.prizes.some(p => p.kind === 'card' && RANK[B.cardOf(p.id).rarity] >= 5) ? 'rare' : '';
     for (let i = 0; i < r.prizes.length; i++) {
       const p = r.prizes[i];
       chute.insertAdjacentHTML('beforeend', `<i class="gb gm-ball${p.promo ? ' promo' : ''}" style="${ballCSS(p.promo ? '#ffb3a6' : p.kind === 'card' ? '#8f6bff' : p.kind === 'packs' ? '#3cb7ff' : '#ffc53d', i)};--dx:${(i % 5 - 2) * 9}px"></i>`);
@@ -218,12 +268,16 @@
   function onClick(e) {
     const t = e.target;
     if (mode === 'wheel') {
-      if (t.closest('[data-add]')) { pickSheet({ title: 'Karte fürs Glücksrad', sub: 'Die Zahl oben ist der Seltenheitswert.', chosen: WSEL, onPick: x => { if (WSEL.length < 5) WSEL.push(x); renderWheel(); } }); return; }
+      if (t.closest('[data-add]')) { pickSheet({ title: 'Karten fürs Glücksrad', sub: `Bis zu ${WMAX - WSEL.length} antippen – die Zahl oben ist der Seltenheitswert.`, chosen: WSEL, multi: WMAX - WSEL.length, onMulti: xs => { WSEL.push(...xs.slice(0, WMAX - WSEL.length)); renderWheel(); } }); return; }
+      if (t.closest('#whAuto')) { wfSheet(); return; } // erst Filter einstellen, dann „Auffüllen“
+      if (t.closest('#whFilt')) { wfSheet(); return; }
+      if (t.closest('#whClr')) { WSEL = []; SFX.play('tap'); renderWheel(); return; }
       const rm = t.closest('[data-rm]'); if (rm && !spinning) { WSEL.splice(+rm.dataset.rm, 1); SFX.play('tap'); renderWheel(); return; }
       if (t.closest('#whGo')) spin();
     } else if (mode === 'gum') {
       if (t.closest('#gmGo') || t.closest('#gmCrank')) pull(1);
       if (t.closest('#gmGo10')) pull(10);
+      const gm = t.closest('[data-gm]'); if (gm && !gumBusy) { GUMR = gm.dataset.gm === '1'; gumArm = 0; SFX.play('tap'); renderGum(); return; }
       const v = t.closest('[data-view]'); if (v) G.openViewer(+v.dataset.view);
     } else if (mode === 'poker') {
       const lv = t.closest('[data-lvl]'); if (lv) { pokerStart(+lv.dataset.lvl); return; }

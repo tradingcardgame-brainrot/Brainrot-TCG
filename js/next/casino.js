@@ -153,14 +153,14 @@
   /* ---------- Kaugummi-Automat ---------- */
   const GUM_PRICE = 10000;
   const BALLS = ['#ff4f8b', '#ffc53d', '#3ddc97', '#3cb7ff', '#8f6bff', '#ff7a45', '#ff5fd2', '#2ee6d6', '#ffd23f', '#b66dff'];
-  let gumBusy = false, gumArm = 0, gumArmN = 0, GUMR = false; // GUMR: seltene Kugeln (Test Admin)
+  let gumBusy = false, gumArm = 0, gumArmN = 0, GUMR = false; // GUMR: seltene Kugeln (seit 12.12.2026 für alle)
   const RGUM_PRICE = 100000, gPrice = () => (GUMR ? RGUM_PRICE : GUM_PRICE);
   const ballCSS = (c, i) => `--c:${c};--r:${(i * 47) % 360}deg`;
   function renderGum(prizes) {
     const pos = []; for (let row = 0; row < 6; row++) { const y = 80 - row * 12.5, half = Math.sqrt(Math.max(0, 46 * 46 - (y - 50) * (y - 50))) - 9; for (let x = 50 - half; x <= 50 + half; x += 15) pos.push([x + (row % 2 ? 7 : 0) - 8.5, y - 8.5]); }
     const balls = pos.slice(0, 30).map(([x, y], i) => `<i class="gb" style="left:${x.toFixed(1)}%;top:${y.toFixed(1)}%;${ballCSS(BALLS[(i * 7) % BALLS.length], i)}"></i>`).join('');
     $('#csView').innerHTML = `<div class="cs-head"><h2>Kaugummi-Automat</h2><p>10.000 Freakcoins pro Kugel. In jeder Kugel steckt etwas: Freakcoins, Packs oder eine Karte${NEWC() ? ' – mit viel Glück eine der 10 Promo-Karten' : ''}.</p></div>
-      ${ADM() ? `<div class="gm-mode"><button type="button" class="${GUMR ? '' : 'on'}" data-gm="0">Normal · 10K</button><button type="button" class="${GUMR ? 'on' : ''}" data-gm="1">Selten · 100K</button></div>` : ''}
+      ${true ? `<div class="gm-mode"><button type="button" class="${GUMR ? '' : 'on'}" data-gm="0">Normal · 10K</button><button type="button" class="${GUMR ? 'on' : ''}" data-gm="1">Selten · 100K</button></div>` : ''}
       <div class="gm-res" id="gmRes">${prizes ? resultHTML(prizes) : ''}</div>
       <div class="gm${GUMR ? ' rare' : ''}" id="gmMachine"><div class="gm-top"></div><div class="gm-glass">${balls}<span class="gm-shine"></span></div>
         <div class="gm-body"><div class="gm-plate">GEN&nbsp;1${NEWC() ? ' · PROMO' : ''}</div><button class="gm-crank" type="button" id="gmCrank" aria-label="Kurbel drehen"><i></i></button>

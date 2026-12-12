@@ -111,15 +111,24 @@
   av.insertAdjacentHTML('beforeend', '<div id="grView" hidden></div>');
 
   /* ---------- Sortieren: Nummer / seltenste zuerst / häufigste zuerst (Album + Gradings) ---------- */
-  const RANK = ['p1', 'p2', 'p3', 'p4', 's1', 'x1', 's2', 's3', 'x2', 's4', 's5', 'x3']; // wie die Grading-Preise: je seltener, desto weiter hinten
+  const RANK = ['p1', 'p2', 'p3', 'p4', 's1', 'x1', 's2', 's3', 'x2', 's4', 's5', 'x3', 'x5', 'x4', 'k1', 'k2', 'u1', 'u2']; // je seltener, desto weiter hinten – Spezialkarten (Weihnachten, Promo, Krone, 1 von 1) ganz oben bei „Seltenste zuerst“
   const rk = c => { const i = RANK.indexOf(c && c.rarity); return i < 0 ? 0 : i; };
   const num = c => (c && (c.base || c.id)) || 0;
   let sortMode = 'nr'; try { sortMode = localStorage.getItem('tcg.sort') || 'nr'; } catch { /* egal */ }
   const cmp = (a, b) => sortMode === 'grade' ? num(a) - num(b) : sortMode === 'rare' ? rk(b) - rk(a) || num(a) - num(b) : sortMode === 'common' ? rk(a) - rk(b) || num(a) - num(b) : num(a) - num(b);
-  window.ALB_SORT = list => sortMode === 'nr' || sortMode === 'grade' ? list : [...list].sort(cmp);
+  /* Suche + Zusatzfilter (Test 12.12.2026), gilt für Album und Gradings */
+  let Q = '', XF = '';
+  const SPEC = c => rk(c) >= 12;
+  const hit = c => (!Q || String(G.cname(c) || '').toLowerCase().includes(Q) || String(num(c)) === Q) && (XF !== 'spec' || SPEC(c)) && (XF !== 'dup' || (G.S.col[c.id] || 0) > 1);
+  window.ALB_SORT = list => { list = Q || XF ? list.filter(hit) : list; return sortMode === 'nr' || sortMode === 'grade' ? list : [...list].sort(cmp); };
   const sortBar = () => { const el = $('#albSort'); if (!el) return; const gb = el.querySelector('[data-s="grade"]'); gb.hidden = view !== 'graded';
     const eff = view !== 'graded' && sortMode === 'grade' ? 'nr' : sortMode; el.querySelectorAll('[data-s]').forEach(x => x.setAttribute('aria-pressed', x.dataset.s === eff)); };
   $('#albSeg').insertAdjacentHTML('afterend', `<div class="sortrow" id="albSort"><span>Sortieren</span>${[['grade', 'Beste Note'], ['nr', 'Nummer'], ['rare', 'Seltenste zuerst'], ['common', 'Häufigste zuerst']].map(([k, t]) => `<button class="chip" type="button" data-s="${k}" aria-pressed="${k === sortMode}">${t}</button>`).join('')}</div>`);
+  $('#albSort').insertAdjacentHTML('afterend', `<div class="albq" id="albQ"><input class="inp" id="albQi" type="search" placeholder="Karte suchen (Name oder Nummer)" autocomplete="off" autocapitalize="off" spellcheck="false">
+    <div class="sortrow"><button class="chip" type="button" data-xf="dup" aria-pressed="false">Doppelte</button><button class="chip" type="button" data-xf="spec" aria-pressed="false">Spezialkarten</button></div></div>`);
+  let qT = 0;
+  $('#albQi').addEventListener('input', e => { clearTimeout(qT); qT = setTimeout(() => { Q = e.target.value.trim().toLowerCase(); G.renderAlbum(); if (view === 'graded') renderGr(); }, 180); });
+  $('#albQ').addEventListener('click', e => { const b = e.target.closest('[data-xf]'); if (!b) return; XF = XF === b.dataset.xf ? '' : b.dataset.xf; $('#albQ').querySelectorAll('[data-xf]').forEach(x => x.setAttribute('aria-pressed', x.dataset.xf === XF)); SFX.play('tap'); G.renderAlbum(); if (view === 'graded') renderGr(); });
   $('#albSort').addEventListener('click', e => {
     const b = e.target.closest('[data-s]'); if (!b || b.dataset.s === sortMode) return;
     sortMode = b.dataset.s; try { localStorage.setItem('tcg.sort', sortMode); } catch { /* egal */ }
@@ -176,6 +185,7 @@
     const m = new Map();
     done.forEach(g => { if (!m.has(g.card)) m.set(g.card, []); m.get(g.card).push(g); });
     return [...m].map(([card, list]) => { list.sort(byGrade); return { card, list, best: list[0], c: B.cardOf(card) }; })
+      .filter(x => (!Q && !XF) || ((!Q || String(G.cname(x.c) || '').toLowerCase().includes(Q) || String(num(x.c)) === Q) && (XF !== 'spec' || SPEC(x.c)) && (XF !== 'dup' || x.list.length > 1)))
       .sort((a, b) => (sortMode === 'grade' ? b.best.grade - a.best.grade || b.list.length - a.list.length : 0) || cmp(a.c, b.c) || a.card - b.card);
   }
   /* Karte antippen: beste Hülle groß, Note auswählen, alle anderen Hüllen dieser Karte sehen */
@@ -188,8 +198,8 @@
     function render() {
       sh.body.innerHTML = `<div class="sl-stage">${slab(sel, 'big')}</div>
         <h3 class="sl-title">${esc(G.cname(c))}</h3><p class="sl-sub">${sel.grade === 11 ? '<b class="awl-t">ALL WHITE LABEL</b> · perfekte 10' : `Note ${sel.grade} · ${WORD[sel.grade]}`} · gezogen ${sel.year}</p>
-        ${list.length > 1 ? `<div class="gr-pick"><span class="gr-pl">Note</span>${grades.map(gr => { const n = list.filter(g => g.grade === gr).length; return `<button type="button" class="gr-gch${gr === 11 ? ' awl' : ''}" data-grade="${gr}" aria-pressed="${sel.grade === gr}">${gl(gr)}${n > 1 ? `<small>×${n}</small>` : ''}</button>`; }).join('')}</div>
-          <div class="gr-strip">${list.map(g => `<button type="button" class="gr-si" data-pick="${g.id}" aria-pressed="${g.id === sel.id}">${slab(g, 'mini')}<span>${gl(g.grade)}${g.status === 'listed' ? ' · Markt' : ''}</span></button>`).join('')}</div>` : ''}
+        ${list.length > 1 ? `<div class="gr-pick"><span class="gr-pl">Note</span>${grades.map(gr => { const n = list.filter(g => g.grade === gr).length; return `<button type="button" class="gr-gch${gr === 11 ? ' awl' : ''}" data-grade="${gr}" aria-pressed="${sel.grade === gr}"><b>${gl(gr)}</b><small>×${n}</small></button>`; }).join('')}</div>
+          ` : ''}
         ${sel.status === 'done' ? `<div class="sl-acts"><button class="btn" type="button" id="slVit">In die Vitrine</button><button class="btn prime" type="button" id="slSell">Auf den Markt</button></div>` : sel.status === 'listed' ? '<p class="hint-s">Diese Hülle steht gerade auf dem Markt.</p>' : ''}`;
       const el = sh.body.querySelector('.sl-stage .slab'); T.tilt(el, { idle: true, strength: .7 });
       if ($('#slVit')) $('#slVit').onclick = () => vitSlot(sel);
@@ -276,6 +286,8 @@
     if (mine) { if ($('#slVit')) $('#slVit').onclick = () => vitSlot(g); if ($('#slSell')) $('#slSell').onclick = () => sellForm(g); }
   }
   B.openSlab = openSlab;
+  B.gradedDone = () => LIST.filter(g => g.status === 'done'); // für den Markt (Test 12.12.2026)
+  B.sellSlab = id => { const g = LIST.find(x => x.id === id); if (g) sellForm(g); };
   // Vitrine im eigenen Profil: gegradeten Platz antippen → Hülle ansehen
   $('#profBody').addEventListener('click', e => { const v = e.target.closest('.vs.vs-g'); if (v) { e.stopPropagation(); openSlab(v.dataset.id); } }, true);
   function vitSlot(g) {

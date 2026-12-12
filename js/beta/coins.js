@@ -8,23 +8,8 @@
     <radialGradient id="fc-face" cx=".36" cy=".3" r=".8"><stop offset="0" stop-color="#fff6c4"/><stop offset=".32" stop-color="#ffd24a"/><stop offset=".72" stop-color="#e3970f"/><stop offset="1" stop-color="#8a5200"/></radialGradient>
     <linearGradient id="fc-rim" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#fff0b0"/><stop offset=".45" stop-color="#e0a020"/><stop offset=".7" stop-color="#9a5e00"/><stop offset="1" stop-color="#ffd56a"/></linearGradient>
   </defs></svg>`);
-  const COIN = `<svg viewBox="0 0 64 64" aria-hidden="true">
-    <circle cx="32" cy="32" r="30.5" fill="url(#fc-rim)"/>
-    <circle cx="32" cy="32" r="27.5" fill="none" stroke="#9a5e00" stroke-width="2.2" stroke-dasharray="1.6 2.6"/>
-    <circle cx="32" cy="32" r="24.5" fill="url(#fc-face)" stroke="#7a4300" stroke-width="1.6"/>
-    <path d="M14.5 17.5 28 21.2" stroke="#3d1d00" stroke-width="3" stroke-linecap="round"/>
-    <path d="M36.5 19.5 47.5 14.8" stroke="#3d1d00" stroke-width="3" stroke-linecap="round"/>
-    <circle cx="22.5" cy="27.5" r="7.2" fill="#fffbe6" stroke="#3d1d00" stroke-width="2"/>
-    <circle cx="24.6" cy="28.8" r="2.3" fill="#140800"/>
-    <path d="M18.6 31.6c1.5.9 3 .9 4.2.4" stroke="#c0392b" stroke-width=".9" fill="none" opacity=".8"/>
-    <circle cx="42" cy="25.8" r="4.4" fill="#fffbe6" stroke="#3d1d00" stroke-width="2"/>
-    <path d="M42 25.8m-1.9 0a1.9 1.9 0 1 0 1.9-1.9" stroke="#140800" stroke-width="1.2" fill="none"/>
-    <path d="M16.5 37.5Q31 55 48.5 35Q33 45 16.5 37.5z" fill="#2e0f00"/>
-    <path d="M18.6 38.4l2.6 3.6 2.4-2.6 2.4 4 2.5-3.2 2.6 3.8 2.8-3.4 2.4 2.6 2.6-3.6 2.4 1.9 3-4.6Q33 44.4 18.6 38.4z" fill="#fffbe6" stroke="#3d1d00" stroke-width=".7" stroke-linejoin="round"/>
-    <path d="M30.5 46.2q2.6 9.6 8.6 3.6q-1.8-2.6-.8-4.8z" fill="#ff5f86" stroke="#7a1030" stroke-width=".9"/>
-    <path d="M44.5 30.5l3.6 2.6-2.2 2.8 3.4 2.6" stroke="#6b3a00" stroke-width="1.4" fill="none" stroke-linecap="round"/>
-    <ellipse cx="21" cy="13.5" rx="8" ry="2.6" fill="#fff" opacity=".55" transform="rotate(-24 21 13.5)"/>
-  </svg>`;
+  /* Test 12.12.2026: Münze im App-Icon-Stil – goldener Prägerand, Icon als Prägung in der Mitte, Glanz */
+  const COIN = `<i class="fc2"><i class="fc2-rim"></i><i class="fc2-face"><img src="icons/icon-192.png" alt="" draggable="false"></i><i class="fc2-shine"></i></i>`;
   B.coin = (cls = '') => `<span class="fc ${cls}">${COIN}</span>`;
   const amount = n => `<span class="fcv">${B.coin('sm')}${fmtN(n)}</span>`;
   B.amount = amount;
