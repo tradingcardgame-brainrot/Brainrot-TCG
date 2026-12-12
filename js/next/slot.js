@@ -272,7 +272,8 @@
 
   /* normaler Dreh (auch für Scatter-Freispiele): Walze 1 → Mitte → Walze 5, bei 2 Scatter Spannung */
   async function stopNormal(g) {
-    await land(0, g[0], 380);
+    { const R = RL[0]; if (R && R.on) await wait(Math.max(0, 720 - (performance.now() - R.t0))); } // Walze 1 läuft erst ein paar Runden
+    await land(0, g[0], 640);
     await Promise.all([1, 2, 3].map((c, i) => wait(i * 45).then(() => land(c, g[c], 420))));
     if ([g[0], g[2]].filter(col => col.includes('S')).length >= 2) {
       colEl(4).classList.add('tease'); $('#slMach').classList.add('tease'); SFX.play('reveal2');
