@@ -1132,3 +1132,35 @@ body{background:#000}
 .bi-sg2{background:conic-gradient(#ff4fd8,#ffd84f,#4fff9a,#4fc8ff,#a64fff,#ff4fd8)}
 .sl3-bt{flex:1;display:flex;flex-direction:column;gap:2px}.sl3-bt b{font:400 15px/1.1 'Bungee','Arial Black',sans-serif}.sl3-bt small{font-size:11.5px;line-height:1.3;color:#c9c2ee}
 .sl3-bp{flex:none;text-align:right;display:flex;flex-direction:column}.sl3-bp b{font:900 17px/1.1 'Saira Condensed',sans-serif;color:#ffd43b}.sl3-bp small{font-size:10.5px;color:#9d95c9}
+/* ============ 12.12.2026: Effekte bei Ereignissen + großer Gewinn ============ */
+.sl3-cab.ev::after{content:'';position:absolute;inset:-3px;border-radius:inherit;pointer-events:none;z-index:5;box-shadow:0 0 0 3px #ffd43b,0 0 30px #ff9f00,inset 0 0 30px rgba(255,180,0,.5);animation:evPulse .5s ease-in-out infinite alternate;will-change:opacity}
+@keyframes evPulse{from{opacity:.35}to{opacity:1}}
+.sl3-hype{position:fixed;inset:0;z-index:9000;pointer-events:none;display:grid;place-items:center;overflow:hidden}
+.sl3-hype .hp-fl{position:absolute;inset:0;background:radial-gradient(circle at 50% 42%,rgba(255,255,255,.9),rgba(255,200,60,.35) 30%,rgba(0,0,0,.55) 70%);animation:hpFl 1.4s ease-out forwards}
+.hp-rainbow .hp-fl{background:radial-gradient(circle at 50% 42%,rgba(255,255,255,.9),rgba(255,80,220,.35) 30%,rgba(0,0,0,.6) 70%)}
+@keyframes hpFl{0%{opacity:1}25%{opacity:.75}100%{opacity:.45}}
+.sl3-hype .hp-rays{position:absolute;left:50%;top:42%;width:240vmax;height:240vmax;translate:-50% -50%;background:repeating-conic-gradient(rgba(255,220,100,.32) 0 6deg,transparent 6deg 18deg);-webkit-mask:radial-gradient(circle,#000 8%,transparent 45%);mask:radial-gradient(circle,#000 8%,transparent 45%);animation:galSpin 6s linear infinite;will-change:transform}
+.hp-rainbow .hp-rays{background:repeating-conic-gradient(rgba(255,80,220,.35) 0 6deg,rgba(80,200,255,.3) 6deg 12deg,transparent 12deg 18deg)}
+.sl3-hype .hp-ring{position:absolute;left:50%;top:42%;width:60vmin;aspect-ratio:1;translate:-50% -50%;border-radius:50%;border:6px solid #ffd43b;box-shadow:0 0 40px #ffb700,inset 0 0 30px #ffb700;animation:hpRing .9s cubic-bezier(.2,.7,.3,1) forwards;will-change:transform,opacity}
+.sl3-hype .hp-ring.b{border-color:#ff4fd8;animation-delay:.18s;opacity:0}
+@keyframes hpRing{0%{transform:scale(.1);opacity:1}100%{transform:scale(2.6);opacity:0}}
+.hp-t{position:relative;top:-8vh;display:flex;flex-direction:column;align-items:center;gap:6px;animation:hpIn .6s cubic-bezier(.3,1.6,.5,1) both;text-align:center;padding:0 12px}
+.hp-t b{font:400 clamp(34px,11vw,64px)/1 'Bungee','Arial Black',sans-serif;letter-spacing:.02em;background:linear-gradient(180deg,#fffbe0,#ffd43b 45%,#ff8a00);-webkit-background-clip:text;background-clip:text;color:transparent;-webkit-text-stroke:2px #5a2a00;filter:drop-shadow(0 4px 0 #2a0800) drop-shadow(0 0 22px rgba(255,190,0,.8))}
+.hp-rainbow .hp-t b{background:linear-gradient(90deg,#ff4fd8,#ffd84f,#4fff9a,#4fc8ff,#a64fff);-webkit-background-clip:text;background-clip:text;-webkit-text-stroke:2px #2a0640;filter:drop-shadow(0 4px 0 #12021f) drop-shadow(0 0 22px rgba(255,80,220,.8))}
+.hp-t small{font:800 15px/1.2 system-ui;color:#fff;text-shadow:0 2px 6px #000}
+@keyframes hpIn{0%{transform:scale(3);opacity:0}100%{transform:none;opacity:1}}
+.sl3-hype.out{animation:hpOut .3s ease-in forwards}@keyframes hpOut{to{opacity:0;transform:scale(1.15)}}
+/* großer Gewinn */
+.sl3-bw{position:fixed;inset:0;z-index:9500;display:grid;place-items:center;overflow:hidden;background:radial-gradient(circle at 50% 45%,rgba(60,20,0,.55),rgba(0,0,0,.88) 70%);animation:bwIn .35s ease-out both}
+@keyframes bwIn{from{opacity:0}}
+.sl3-bw.out{animation:hpOut .35s ease-in forwards}
+.bw-rays{position:absolute;left:50%;top:45%;width:260vmax;height:260vmax;translate:-50% -50%;background:repeating-conic-gradient(rgba(255,210,80,.28) 0 5deg,transparent 5deg 15deg);-webkit-mask:radial-gradient(circle,#000 6%,transparent 42%);mask:radial-gradient(circle,#000 6%,transparent 42%);animation:galSpin 9s linear infinite;will-change:transform}
+.sl3-bw[data-t="2"] .bw-rays,.sl3-bw[data-t="3"] .bw-rays,.sl3-bw[data-t="4"] .bw-rays,.sl3-bw[data-t="5"] .bw-rays{background:repeating-conic-gradient(rgba(255,80,220,.32) 0 5deg,rgba(80,200,255,.28) 5deg 10deg,transparent 10deg 15deg);animation-duration:5s}
+.bw-glow{position:absolute;left:50%;top:45%;width:80vmin;aspect-ratio:1;translate:-50% -50%;border-radius:50%;background:radial-gradient(circle,rgba(255,200,60,.55),transparent 65%);animation:evPulse .6s ease-in-out infinite alternate}
+.bw-in{position:relative;display:flex;flex-direction:column;align-items:center;gap:10px;text-align:center;padding:0 10px}
+.bw-t{font:400 clamp(30px,10vw,58px)/1.05 'Bungee','Arial Black',sans-serif;background:linear-gradient(180deg,#fffbe0,#ffd43b 45%,#ff8a00);-webkit-background-clip:text;background-clip:text;color:transparent;-webkit-text-stroke:2px #5a2a00;filter:drop-shadow(0 4px 0 #2a0800) drop-shadow(0 0 20px rgba(255,190,0,.8))}
+.bw-t.t2,.bw-t.t3,.bw-t.t4,.bw-t.t5{background:linear-gradient(90deg,#ff4fd8,#ffd84f,#4fff9a,#4fc8ff,#a64fff,#ff4fd8);background-size:200% 100%;-webkit-background-clip:text;background-clip:text;-webkit-text-stroke:2px #2a0640;filter:drop-shadow(0 4px 0 #12021f) drop-shadow(0 0 24px rgba(255,80,220,.9))}
+.bw-t.t5{font-size:clamp(26px,9vw,50px)}
+.bw-n{font:900 clamp(46px,16vw,92px)/1 'Saira Condensed',sans-serif;color:#fff;letter-spacing:.01em;text-shadow:0 0 18px #ffb700,0 0 40px rgba(255,150,0,.7),0 5px 0 #7a4a00;font-variant-numeric:tabular-nums}
+.sl3-bw.fin .bw-n{color:#ffe680}
+.bw-in small{font:700 12px/1 system-ui;color:rgba(255,255,255,.6);margin-top:12px}
