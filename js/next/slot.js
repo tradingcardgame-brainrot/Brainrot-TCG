@@ -80,29 +80,30 @@
   });
 
   /* ---------- Walzen ---------- */
-  const cellH = () => { const c = root.querySelector('.sl3-cell'); return c ? c.getBoundingClientRect().height : 60; };
+  let CH = 0; const cellH = () => { if (CH) return CH; const c = root.querySelector('.sl3-cell'); const h = c ? c.getBoundingClientRect().height : 60; if (c) { CH = h; setTimeout(() => { CH = 0; }, 3000); } return h; };
   const colEl = c => root.querySelector(`.sl3-col[data-c="${c}"]`);
   const cell = (c, r) => colEl(c).querySelector('.sl3-strip').children[r];
   /* Walzen: kurzer Endlos-Streifen (24 Felder) statt sehr hoher Streifen – iOS zeigt zu hohe bewegte Ebenen schwarz */
   function prep(c) {
-    const col = colEl(c), strip = col.querySelector('.sl3-strip'), extra = Array.from({ length: 12 }, () => rnd(c));
+    const col = colEl(c), strip = col.querySelector('.sl3-strip'), extra = Array.from({ length: 8 }, () => rnd(c));
     strip.style.transition = 'none'; strip.style.transform = '';
     strip.innerHTML = [...extra, ...extra].map(cellHTML).join('');
-    strip.style.animation = 'slLoop .85s linear infinite';
+    if (strip._a) strip._a.cancel(); const h = cellH(); // Web-Animation mit festen Pixeln: keine CSS-Variable im Keyframe (sonst Stil-Neuberechnung je Bild)
+    strip._a = strip.animate([{ transform: `translateY(${-8 * h}px)` }, { transform: 'translateY(0)' }], { duration: 570, iterations: Infinity });
     col.classList.add('spin');
   }
   function land(c, final, ms, more = 10, ease = 'cubic-bezier(.2,.7,.3,1.06)') {
-    more = Math.min(more, 18);
+    more = Math.min(more, 16);
     const strip = colEl(c).querySelector('.sl3-strip'), h = cellH(), add = Array.from({ length: more }, () => rnd(c));
     const cur = new DOMMatrixReadOnly(getComputedStyle(strip).transform).m42 || 0;
     const kids = [...strip.children], idx = Math.max(0, Math.min(kids.length - 3, Math.round(-cur / h)));
     const vis = kids.slice(idx, idx + 3).map(x => x.dataset.sym); while (vis.length < 3) vis.push(rnd(c));
     const frac = cur + idx * h;
-    strip.style.animation = 'none'; strip.style.transition = 'none';
+    if (strip._a) { strip._a.cancel(); strip._a = null; } strip.style.transition = 'none';
     strip.innerHTML = [...final, ...add, ...vis].map(cellHTML).join('');
     strip.style.transform = `translateY(${-(3 + more) * h + frac}px)`;
     void strip.offsetWidth; strip.style.transition = `transform ${ms}ms ${ease}`; strip.style.transform = 'translateY(0)';
-    return wait(ms).then(() => { strip.style.transition = 'none'; strip.style.transform = ''; strip.style.animation = ''; strip.innerHTML = final.map(cellHTML).join(''); colEl(c).classList.remove('spin', 'tease'); thud(c); SFX.play('tap'); if (navigator.vibrate) navigator.vibrate(8); });
+    return wait(ms).then(() => { strip.style.transition = 'none'; strip.style.transform = ''; while (strip.children.length > 3) strip.lastElementChild.remove(); /* obere 3 = Ergebnis */ colEl(c).classList.remove('spin', 'tease'); thud(c); SFX.play('tap'); if (navigator.vibrate) navigator.vibrate(8); });
   }
   function press() {
     const g = $('#slGo'); if (!g || busy) return;
