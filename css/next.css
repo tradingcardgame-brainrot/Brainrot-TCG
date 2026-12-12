@@ -1116,3 +1116,9 @@ body{background:#000}
 .sl3-col.spin .sl3-cell.mp .sy{transform:none;opacity:1}
 .sy-s em{width:68%;top:40%;filter:drop-shadow(0 0 8px #ffcc00) drop-shadow(0 0 2px #fff)}
 .sy-s i{background:repeating-conic-gradient(from 0deg,rgba(255,225,110,.8) 0 6deg,rgba(255,60,200,.25) 6deg 12deg,transparent 12deg 22deg)}
+/* 12.12.2026 flüssig: keine Stiländerung der Symbole während der Drehung */
+.sl3-col.spin .sl3-cell .sy{transform:none;opacity:1}
+.sl3-fl{position:absolute;inset:0;z-index:3;pointer-events:none;opacity:0;background:linear-gradient(180deg,rgba(255,255,255,.3),transparent 45%);will-change:opacity}
+.sl3-col.spin::after{will-change:transform}
+.sl3-cell.bl .sy{transform:scaleY(1.18);opacity:.82;-webkit-mask-image:linear-gradient(180deg,transparent,#000 28%,#000 72%,transparent);mask-image:linear-gradient(180deg,transparent,#000 28%,#000 72%,transparent)}
+.sl3-cell.bl .sy-s i,.sl3-cell.bl .sy-s u,.sl3-cell.bl .sy-s em{animation:none}

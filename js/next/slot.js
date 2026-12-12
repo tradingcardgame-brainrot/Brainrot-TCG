@@ -90,44 +90,47 @@
   /* ---------- Walzen ---------- */
   let CH = 0; const cellH = () => { if (CH) return CH; const c = root.querySelector('.sl3-cell'); const h = c ? c.getBoundingClientRect().height : 60; if (c) { CH = h; setTimeout(() => { CH = 0; }, 3000); } return h; };
   const colEl = c => root.querySelector(`.sl3-col[data-c="${c}"]`);
-  const cell = (c, r) => colEl(c).querySelector('.sl3-strip').children[r];
+  const cell = (c, r) => { const st = colEl(c).querySelector('.sl3-strip'); return st.children[(st._k || 0) + r]; };
+  function setCol(c, html) { const st = colEl(c).querySelector('.sl3-strip'); if (st._a) { st._a.cancel(); st._a = null; } st._k = 0; st.style.transform = ''; st.innerHTML = html; }
   /* Walzen-Mechanik (Web-Animationen, feste Pixel): Anlauf (kurz hoch, dann beschleunigen) → gleichmäßiger Endlos-Lauf
      → Abbremsen mit gleicher Anfangsgeschwindigkeit, kurz übers Ziel und zurückfedern. Kurze Streifen (iOS: hohe Ebenen werden schwarz). */
-  const LOOPN = 8, LOOPMS = 360;
+  const LOOPN = 8, LOOPMS = 540; // ~15 Felder/s: kleinere Sprünge pro Bild wirken flüssiger
   const stripOf = c => colEl(c).querySelector('.sl3-strip');
+  /* Flüssig: Der Streifen wird nur beim Start einmal gebaut (4 gleiche Abschnitte à 8 Felder + aktuelle Felder).
+     Beim Stoppen wird nichts neu gebaut – nur die 3 Zielfelder, die gerade oben unsichtbar sind, bekommen das Ergebnis.
+     Während der Bewegung ändert sich kein Stil in der Walze (sonst muss iOS die ganze Ebene neu zeichnen). */
   function prep(c, rate = 1) {
     const col = colEl(c), strip = stripOf(c), h = cellH();
-    const cur = [...strip.children].slice(0, 3).map(x => x.dataset.sym || rnd(c)); while (cur.length < 3) cur.push(rnd(c));
+    const cur = [0, 1, 2].map(r => { const el = cell(c, r); return (el && el.dataset.sym) || rnd(c); });
     const ex = Array.from({ length: LOOPN }, () => rnd(c));
     if (strip._a) strip._a.cancel();
-    strip.style.transition = 'none'; strip.style.transform = ''; strip._rate = rate;
-    strip.innerHTML = [...ex, ...ex, ...cur, rnd(c)].map(cellHTML).join('');
-    const s0 = -2 * LOOPN * h;
-    const a = strip.animate([{ transform: `translateY(${s0}px)`, easing: 'cubic-bezier(.3,0,.5,1)' }, { transform: `translateY(${s0 - .32 * h}px)`, offset: .22, easing: 'cubic-bezier(.5,0,.75,.6)' }, { transform: `translateY(${-LOOPN * h}px)` }], { duration: 420, fill: 'forwards' });
+    col.classList.add('spin'); col.classList.remove('tease', 'thud');
+    strip._rate = rate; strip._k = 0;
+    const bl = k => `<div class="sl3-cell bl" data-sym="${k}">${sym(k)}</div>`; // Bewegungsunschärfe fest eingebaut (kein Umschalten während der Fahrt)
+    strip.innerHTML = [...ex, ...ex, ...ex, ...ex].map(bl).join('') + [...cur, rnd(c)].map(cellHTML).join('');
+    const s0 = -4 * LOOPN * h; strip.style.transform = `translateY(${s0}px)`;
+    const a = strip.animate([{ transform: `translateY(${s0}px)`, easing: 'cubic-bezier(.3,0,.5,1)' }, { transform: `translateY(${s0 - .32 * h}px)`, offset: .25, easing: 'cubic-bezier(.5,0,.75,.6)' }, { transform: `translateY(${-2 * LOOPN * h}px)` }], { duration: 480, fill: 'forwards' });
     strip._a = a;
-    strip._p = a.finished.then(() => { if (strip._a !== a) return; a.cancel(); strip._a = strip.animate([{ transform: `translateY(${-LOOPN * h}px)` }, { transform: 'translateY(0)' }], { duration: LOOPMS / (strip._rate || 1), iterations: Infinity }); }).catch(() => {});
-    setTimeout(() => col.classList.add('spin'), 120);
+    strip._p = a.finished.then(() => { if (strip._a !== a) return; const L = strip.animate([{ transform: `translateY(${-3 * LOOPN * h}px)` }, { transform: `translateY(${-2 * LOOPN * h}px)` }], { duration: LOOPMS / (strip._rate || 1), iterations: Infinity }); a.cancel(); strip._a = L; }).catch(() => {});
   }
   function slow(c, rate) { const st = stripOf(c); st._rate = rate; if (st._a && st._a.effect.getTiming().iterations === Infinity) st._a.playbackRate = (LOOPMS / st._a.effect.getTiming().duration) * rate; }
   async function land(c, final, ms, _more, ease = 'cubic-bezier(.4,.8,.45,1)') {
     const strip = stripOf(c), h = cellH();
     if (strip._p) { const p = strip._p; strip._p = null; await p; }
+    if (!strip._a) { setCol(c, final.map(cellHTML).join('')); return; } // stand schon (z. B. Fehlerfall)
     const v = (strip._rate || 1) * LOOPN / LOOPMS * 1000, e = (ease.match(/[\d.]+/g) || [.4, .8]).map(Number), slope = e[1] / e[0] || 2;
-    const more = Math.max(1, Math.min(18, Math.round(v * ms * .86 / 1000 / slope) - 3));
-    const add = Array.from({ length: more }, () => rnd(c));
     const cur = new DOMMatrixReadOnly(getComputedStyle(strip).transform).m42 || 0;
-    const kids = [...strip.children], idx = Math.max(0, Math.min(kids.length - 3, Math.round(-cur / h)));
-    const vis = kids.slice(idx, idx + 3).map(x => x.dataset.sym); while (vis.length < 3) vis.push(rnd(c));
-    const frac = cur + idx * h;
-    if (strip._a) { strip._a.cancel(); strip._a = null; }
-    strip.innerHTML = final.map((k, r) => k === 'M' ? megaCell(c, r) : cellHTML(k)).join('') + [...add, ...vis].map(cellHTML).join('');
-    const a = strip.animate([{ transform: `translateY(${-(3 + more) * h + frac}px)`, easing: ease }, { transform: `translateY(${.15 * h}px)`, offset: .86, easing: 'cubic-bezier(.35,0,.45,1)' }, { transform: 'translateY(0)' }], { duration: ms, fill: 'forwards' });
+    const top = -cur / h, T = Math.max(4, Math.min(Math.floor(top) - 1, Math.round(v * ms * .86 / 1000 / slope)));
+    const k = Math.max(0, Math.round(top - T));
+    final.forEach((sy, r) => { const el = strip.children[k + r]; if (el) el.outerHTML = sy === 'M' ? megaCell(c, r) : cellHTML(sy); });
+    strip._a.cancel();
+    strip.style.transform = `translateY(${-k * h}px)`; strip._k = k;
+    const a = strip.animate([{ transform: `translateY(${cur}px)`, easing: ease }, { transform: `translateY(${-k * h + .15 * h}px)`, offset: .86, easing: 'cubic-bezier(.35,0,.45,1)' }, { transform: `translateY(${-k * h}px)` }], { duration: ms });
     strip._a = a;
-    setTimeout(() => { colEl(c).classList.remove('spin'); thud(c); SFX.play('tap'); if (navigator.vibrate) navigator.vibrate(8); }, ms * .86);
+    setTimeout(() => { thud(c); SFX.play('tap'); if (navigator.vibrate) navigator.vibrate(8); }, ms * .86);
     await a.finished.catch(() => {});
-    if (strip._a === a) { a.cancel(); strip._a = null; }
-    strip._rate = 0; while (strip.children.length > 3) strip.lastElementChild.remove();
-    colEl(c).classList.remove('tease');
+    if (strip._a === a) strip._a = null;
+    strip._rate = 0; colEl(c).classList.remove('spin', 'tease');
   }
   /* Einzelfeld als Mini-Walze (Ring, Spezialspiel) */
   function cellSpin(el, c, ms = 420) {
@@ -147,7 +150,11 @@
     const m = g.getBoundingClientRect(); FX.burst(m.left + m.width / 2, m.top + m.height / 2, { n: 26, pal: 'gold', speed: 7 });
     if (navigator.vibrate) navigator.vibrate(18);
   }
-  function thud(c) { const col = colEl(c); col.classList.remove('thud'); void col.offsetWidth; col.classList.add('thud'); const m = $('#slMach'); if (m) { m.classList.remove('bump'); void m.offsetWidth; m.classList.add('bump'); } }
+  function thud(c) { // nur Web-Animationen (Deckkraft/Verschiebung), kein Neuzeichnen der Walzen
+    const col = colEl(c); let f = col.querySelector('.sl3-fl'); if (!f) { col.insertAdjacentHTML('beforeend', '<i class="sl3-fl"></i>'); f = col.querySelector('.sl3-fl'); }
+    f.animate([{ opacity: 1 }, { opacity: 0 }], { duration: 300, easing: 'ease-out' });
+    const m = $('#slMach'); if (m) m.animate([{ transform: 'none' }, { transform: 'translateY(2px)' }, { transform: 'none' }], { duration: 170 });
+  }
   function winCount(n, cls) {
     const el = $('#slWin'); if (!el) return; el.className = cls + ' count'; let lt = 0; const t0 = performance.now(), d = Math.min(1600, 400 + n / bet * 60);
     const step = t => { const k = Math.min(1, (t - t0) / d), v = Math.round(n * (1 - Math.pow(1 - k, 3))); el.textContent = '+' + fmtN(v); if (t - lt > 75 && k < 1) { lt = t; SFX.play('tick', .35); } if (k < 1) requestAnimationFrame(step); else { el.classList.remove('count'); el.classList.add('done'); } };
@@ -229,7 +236,7 @@
       info(`<b>FREISPIEL ${i + 1}</b>${show()}<span>noch ${left - 1} · Gewinn ${fmtN(sum)}</span>`, 'hot');
       await spinTo(s);
       for (const e of s.exp) { // Walzen aufklappen
-        for (const c of e.cols) { const strip = colEl(c).querySelector('.sl3-strip'); strip.innerHTML = [e.sym, e.sym, e.sym].map(cellHTML).join(''); [...strip.children].forEach(x => x.classList.add('win', 'pop')); SFX.play('reveal2'); await wait(260); }
+        for (const c of e.cols) { setCol(c, [e.sym, e.sym, e.sym].map(cellHTML).join('')); [0, 1, 2].map(r => cell(c, r)).forEach(x => x.classList.add('win', 'pop')); SFX.play('reveal2'); await wait(260); }
         sum += e.win; winCount(sum, 'plus'); info(`<b>+${fmtN(e.win)}</b>${show()}<span>${e.cols.length} Walzen</span>`, 'hot'); await wait(1300);
       }
       sum += s.base.win;
@@ -269,7 +276,7 @@
     info('<b>SPEZIALSPIEL</b><span>Wilds kleben · ✕ streicht Symbole</span>', 'hot'); await wait(1200);
     const mg = $('#slMega'); if (mg) mg.remove();
     const g = [0, 1, 2, 3, 4].map(() => ['', '', '']);
-    [0, 1, 2, 3, 4].forEach(c => { colEl(c).querySelector('.sl3-strip').innerHTML = g[c].map(() => cellHTML('')).join(''); });
+    [0, 1, 2, 3, 4].forEach(c => setCol(c, g[c].map(() => cellHTML('')).join('')));
     const dots = n => `<span class="sl3-dots">${[0, 1, 2].map(i => `<i class="${i < n ? 'on' : ''}"></i>`).join('')}</span>`;
     for (const rd of s.rounds) {
       info(`<b>SPEZIALSPIEL</b>${dots(rd.spins)}`, 'hot');
@@ -321,7 +328,7 @@
       const s = rg.spins[i]; clearWins();
       info(`<b>FREISPIEL ${i + 1}/${rg.spins.length}</b><span>Gewinn bisher ${fmtN(sum)}</span>`, 'hot');
       if (X === 'S') { [0, 1, 2, 3, 4].forEach(prep); SFX.play('whoosh'); await stopNormal(s.grid); }
-      else { [1, 2, 3].forEach(c => { colEl(c).querySelector('.sl3-strip').innerHTML = [X, X, X].map(cellHTML).join(''); }); [0, 4].forEach(prep); SFX.play('whoosh'); await land(0, s.grid[0], 700); await land(4, s.grid[4], 760); }
+      else { [1, 2, 3].forEach(c => setCol(c, [X, X, X].map(cellHTML).join(''))); [0, 4].forEach(prep); SFX.play('whoosh'); await land(0, s.grid[0], 700); await land(4, s.grid[4], 760); }
       grid = s.grid; sum += s.win; showWins(s); if (s.win) { winCount(sum, 'plus'); SFX.play(s.win >= bet * 10 ? 'reveal3' : 'reveal2'); }
       await wait(s.win ? 1000 : 300);
     }
