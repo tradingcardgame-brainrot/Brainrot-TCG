@@ -87,6 +87,60 @@
       if (await B.act(b, () => API.post('/api/clan/invite', { name: p.name }))) { G.toast(`${p.name} ist in ${G.S.clan.name} eingeladen`); b.disabled = true; b.textContent = 'Eingeladen'; }
     });
   };
+  /* ============ Clan 2.0 (Test Admin, 12.12.2026): Wochen-Boss + Clan-Krieg ============ */
+  let C2 = null;
+  const RNK = { p1: 1, p2: 2, p3: 3, p4: 4, s1: 5, x1: 6, s2: 7, s3: 8, x2: 9, s4: 10, s5: 11, x3: 12, x4: 13, x5: 13, k1: 14, k2: 14, u1: 15, u2: 15 };
+  const est = id => Math.round((RNK[(B.cardOf(id) || {}).rarity] || 1) ** 1.6 * 2000);
+  const tleft = ms => { const d = Math.floor(ms / 864e5), h = Math.floor(ms / 36e5) % 24; return d ? `${d} T ${h} Std` : `${h} Std`; };
+  async function c2load() { try { C2 = await API.get('/api/clan/boss'); } catch (e) { const el = $('#c2box'); if (el) el.innerHTML = `<p class="empty-note">${esc(e.message)}</p>`; return; } c2draw(); }
+  function c2draw() {
+    const el = $('#c2box'); if (!el || !C2) return;
+    const b = C2.boss, pct = Math.max(0, b.hp / b.maxhp * 100), w = C2.war;
+    el.innerHTML = `<div class="c2-boss">
+        <div class="c2-bh"><span class="c2-lv">Level ${b.lvl}</span><h3>${esc(b.name)}</h3><small>Wochen-Boss · noch ${tleft(C2.endsIn)}</small></div>
+        <div class="c2-mon lv${Math.min(8, b.lvl)}"><i class="c2-eye l"></i><i class="c2-eye r"></i><i class="c2-mouth"></i><i class="c2-horn l"></i><i class="c2-horn r"></i></div>
+        <div class="c2-hp"><i style="width:${pct}%"></i><span>${fmtN(b.hp)} / ${fmtN(b.maxhp)}</span></div>
+        <button class="btn wide prime c2-atk" type="button" id="c2Atk"${C2.left > 0 ? '' : ' disabled'}>${C2.left > 0 ? `⚔️ Angreifen · noch ${C2.left}× heute` : 'Heute keine Angriffe mehr'}</button>
+        <p class="c2-note">Setze eine deiner Karten ein – je seltener, desto mehr Schaden. Die Karte bleibt bei dir, ist aber diese Woche verbraucht. Besiegt ihr den Boss, kommt ein stärkerer – mit besserer Belohnung.</p>
+        ${C2.rewards.map(r => `<button class="btn wide c2-rew" type="button" data-c2claim="${r.lvl}">🏆 Level ${r.lvl} besiegt! ${r.packs} Packs + ${fmtN(r.coins)} Coins abholen</button>`).join('')}
+        ${C2.hits.length ? `<div class="sec-h"><h3>Schaden diese Woche</h3></div><div class="c2-list">${C2.hits.map((h, i) => `<div><span>${i + 1}. ${esc(h.name)}</span><b>${fmtN(h.dmg)}</b><small>${h.hits} Angriffe</small></div>`).join('')}</div>` : ''}
+      </div>
+      <div class="c2-war"><div class="sec-h"><h3>⚔️ Clan-Krieg</h3><span>noch ${tleft(w.endsIn)}</span></div>
+        <p class="c2-note">Die Clans mit dem meisten Boss-Schaden der Woche gewinnen: Platz 1: 25 Packs + 250.000 · Platz 2: 15 Packs + 150.000 · Platz 3: 10 Packs + 75.000 – für jedes Mitglied, das Schaden gemacht hat.</p>
+        ${w.last.prize ? `<button class="btn wide prime c2-rew" type="button" data-c2claim="war">🥇 Letzte Woche Platz ${w.last.place}! ${w.last.prize.packs} Packs + ${fmtN(w.last.prize.coins)} Coins abholen</button>` : ''}
+        <div class="c2-list war">${w.top.length ? w.top.map((x, i) => `<div class="${x.name === D.clan.name ? 'me' : ''}"><span>${['🥇', '🥈', '🥉'][i] || (i + 1) + '.'} ${esc(x.name)}</span><b>${fmtN(x.pts)}</b></div>`).join('') : '<p class="empty-note">Noch kein Clan hat diese Woche angegriffen.</p>'}</div>
+        ${w.rank > 10 ? `<p class="c2-note">Dein Clan: Platz ${w.rank} · ${fmtN(w.pts)}</p>` : ''}
+      </div>`;
+  }
+  function c2pick() {
+    const sh = B.sheet('c2Pick'), used = new Set(C2.used);
+    const list = Object.entries(G.S.col).map(([id, n]) => ({ id: +id, n, c: B.cardOf(+id) })).filter(x => x.n > 0 && x.c && !used.has(x.id)).sort((a, b) => est(b.id) - est(a.id) || a.id - b.id);
+    sh.body.innerHTML = `<h3>Karte für den Angriff</h3><p class="cs-sub">Zahl = ungefährer Schaden. Jede Karte einmal pro Woche.</p>
+      <div class="cs-pgrid">${list.map(x => `<button type="button" class="cs-pi" data-c2card="${x.id}"><span class="cs-v c2-v">${fmtN(est(x.id))}</span><span class="cs-n">×${x.n}</span>${G.draw(x.c, 'mini')}</button>`).join('') || '<p class="empty-note">Keine Karten mehr übrig für diese Woche.</p>'}</div>`;
+    sh.hidden = false;
+    sh.body.onclick = async e => {
+      const b = e.target.closest('[data-c2card]'); if (!b) return;
+      sh.hidden = true; await c2hit(+b.dataset.c2card);
+    };
+  }
+  async function c2hit(card) {
+    const btn = $('#c2Atk'); if (btn) btn.disabled = true;
+    let r; try { r = await API.post('/api/clan/boss/hit', { card }); } catch (e) { G.toast(e.message); c2draw(); return; }
+    const mon = $('#c2box .c2-mon'), rc = mon && mon.getBoundingClientRect();
+    if (mon) { mon.insertAdjacentHTML('beforeend', `<b class="c2-dmg${r.crit ? ' crit' : ''}">-${fmtN(r.dmg)}${r.crit ? ' VOLLTREFFER!' : ''}</b>`); mon.classList.add('hit'); }
+    SFX.play(r.crit ? 'reveal3' : 'impact'); if (navigator.vibrate) navigator.vibrate(r.crit ? [40, 30, 80] : 40);
+    if (rc) FX.burst(rc.left + rc.width / 2, rc.top + rc.height / 2, { n: r.crit ? 120 : 50, pal: 'gold', speed: 12 });
+    await new Promise(res => setTimeout(res, 1100));
+    C2 = r;
+    if (r.killed) { SFX.play('god'); FX.rain && FX.rain('gold', 160); G.toast(`Level ${r.killedLvl} besiegt! Belohnung abholen`); }
+    c2draw();
+  }
+  document.addEventListener('click', async e => {
+    if (e.target.closest('#c2Atk')) { e.stopPropagation(); if (C2 && C2.left > 0) c2pick(); return; }
+    const c = e.target.closest('[data-c2claim]');
+    if (c) { e.stopPropagation(); c.disabled = true; try { const r = await API.post('/api/clan/boss/claim', { k: c.dataset.c2claim }); C2 = r; if (r.me) G.setMe(r.me); if (r.money) B.setCoins(r.money); SFX.play('god'); G.toast(`+${r.packs} Packs · +${fmtN(r.coins)} Coins`); c2draw(); } catch (er) { G.toast(er.message); c.disabled = false; } }
+  }, true);
+
   async function refresh() {
     try { D = await API.get('/api/clan'); } catch (e) { D = { error: e.message }; }
     G.S.clan = D && D.clan ? { id: D.clan.id, name: D.clan.name } : null;
@@ -101,6 +155,7 @@
   function render(body) {
     if (D.error) { body.innerHTML = `<p class="empty-note">${esc(D.error)}</p>`; return; }
     body.innerHTML = D.clan ? inClan() : noClan();
+    if (D.clan && G.S.admin) { const card = body.querySelector('.cl-card'); if (card) card.insertAdjacentHTML('afterend', '<div id="c2box" class="c2"><p class="loading">Boss lädt …</p></div>'); c2load(); } // Clan 2.0 (Test Admin)
     mountTro(body);
     body.onclick = onClick; body.onsubmit = onSubmit;
     if (D.clan) loadClanTasks(); else loadList();

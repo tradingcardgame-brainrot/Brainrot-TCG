@@ -86,6 +86,12 @@ const SCHEMA = [
   `CREATE TABLE IF NOT EXISTS creq (cid INTEGER NOT NULL, uid INTEGER NOT NULL, kind TEXT NOT NULL, t INTEGER NOT NULL, PRIMARY KEY (cid, uid))`,
   `CREATE TABLE IF NOT EXISTS clog (id INTEGER PRIMARY KEY, cid INTEGER NOT NULL, uid INTEGER, kind TEXT NOT NULL, data TEXT NOT NULL DEFAULT '', t INTEGER NOT NULL)`,
   `CREATE INDEX IF NOT EXISTS clog_cid ON clog (cid, id)`,
+  /* Clan 2.0 (Test Admin, Schlüssel 'clan2', 12.12.2026): Wochen-Boss, Treffer je Mitglied, benutzte Karten, Belohnungen */
+  `CREATE TABLE IF NOT EXISTS cboss (cid INTEGER NOT NULL, wk TEXT NOT NULL, lvl INTEGER NOT NULL, hp INTEGER NOT NULL, maxhp INTEGER NOT NULL, PRIMARY KEY (cid, wk))`,
+  `CREATE TABLE IF NOT EXISTS cbhit (cid INTEGER NOT NULL, wk TEXT NOT NULL, uid INTEGER NOT NULL, dmg INTEGER NOT NULL DEFAULT 0, hits INTEGER NOT NULL DEFAULT 0, hday TEXT NOT NULL DEFAULT '', hn INTEGER NOT NULL DEFAULT 0, PRIMARY KEY (cid, wk, uid))`,
+  `CREATE TABLE IF NOT EXISTS cbused (uid INTEGER NOT NULL, wk TEXT NOT NULL, card INTEGER NOT NULL, PRIMARY KEY (uid, wk, card))`,
+  `CREATE TABLE IF NOT EXISTS cbkill (cid INTEGER NOT NULL, wk TEXT NOT NULL, lvl INTEGER NOT NULL, t INTEGER NOT NULL, PRIMARY KEY (cid, wk, lvl))`,
+  `CREATE TABLE IF NOT EXISTS cbclaim (uid INTEGER NOT NULL, k TEXT NOT NULL, t INTEGER NOT NULL, PRIMARY KEY (uid, k))`,
   `CREATE TABLE IF NOT EXISTS cweek (cid INTEGER NOT NULL, wk TEXT NOT NULL, k TEXT NOT NULL, n INTEGER NOT NULL DEFAULT 0, done INTEGER NOT NULL DEFAULT 0, PRIMARY KEY (cid, wk, k))`,
   /* 1.22: Grading (gegradete Einzelkarten in Hülle) + erstes Ziehdatum je Karte */
   `CREATE TABLE IF NOT EXISTS graded (id INTEGER PRIMARY KEY, uid INTEGER NOT NULL, card INTEGER NOT NULL, grade INTEGER NOT NULL, seed INTEGER NOT NULL,
@@ -732,7 +738,8 @@ const MILES = [
 const CWEEK = [
   { k: 'cpacks', n: '40 Clan-Packs öffnen', goal: 40, r: 500 },
   { k: 'donate', n: '30 Karten an den Clan spenden', goal: 30, r: 500 },
-  { k: 'mpacks', n: 'Gemeinsam 150 eigene Packs öffnen', goal: 150, r: 750 }
+  { k: 'mpacks', n: 'Gemeinsam 150 eigene Packs öffnen', goal: 150, r: 750 },
+  { k: 'cboss', n: 'Gemeinsam 1.000.000 Boss-Schaden', goal: 1000000, r: 1000, c2: true } // nur Clan 2.0
 ];
 const berlinParts = (t = Date.now()) => {
   const p = Object.fromEntries(new Intl.DateTimeFormat('en-GB', { timeZone: 'Europe/Berlin', hourCycle: 'h23', year: 'numeric', month: '2-digit', day: '2-digit', hour: '2-digit', minute: '2-digit', second: '2-digit', weekday: 'short' }).formatToParts(t).map(x => [x.type, x.value]));
@@ -803,7 +810,8 @@ async function tasksOf(db, u) {
   if (mem) {
     const wk = weekKey(), rows = await all(db, 'SELECT k, n, done FROM cweek WHERE cid = ? AND wk = ?', mem.cid, wk);
     const W = Object.fromEntries(rows.map(r => [r.k, r]));
-    clan = { wk, endsIn: nextWeekIn(), list: CWEEK.map(c => { const w = W[c.k] || { n: 0, done: 0 }; return { k: c.k, n: c.n, goal: c.goal, have: Math.min(c.goal, w.n), r: c.r, done: !!w.done,
+    const c2 = on(u, 'clan2');
+    clan = { wk, endsIn: nextWeekIn(), list: CWEEK.filter(c => c2 || !c.c2).map(c => { const w = W[c.k] || { n: 0, done: 0 }; return { k: c.k, n: c.n, goal: c.goal, have: Math.min(c.goal, w.n), r: c2 ? c.r * 10 : c.r, packs: c2 ? 3 : 0, done: !!w.done,
       claimed: C.has(`c:${mem.cid}:${wk}:${c.k}`), late: !!w.done && mem.joined > w.done }; }) };
   }
   const resetIn = (() => { const b = berlinParts(); return ((24 - b.h) * 3600 - b.m * 60 - b.s) * 1000; })();
@@ -820,7 +828,8 @@ route('POST', '/api/tasks/claim', async ({ db, u, body }) => {
   if (!item) fail(404, 'Aufgabe nicht gefunden');
   if (item.have < item.goal) fail(409, 'Noch nicht geschafft');
   await ensureWallet(db, u.id);
-  try { await db.batch([db.prepare('INSERT INTO claims (uid, k, t) VALUES (?, ?, ?)').bind(u.id, key, Date.now()), credit(db, u.id, item.r)]); }
+  if (item.packs) u.bonus += item.packs; // Clan 2.0: Wochenaufgaben geben zusätzlich Packs
+  try { await db.batch([db.prepare('INSERT INTO claims (uid, k, t) VALUES (?, ?, ?)').bind(u.id, key, Date.now()), credit(db, u.id, item.r), ...(item.packs ? [db.prepare('UPDATE users SET bonus = bonus + ? WHERE id = ?').bind(item.packs, u.id)] : [])]); }
   catch { fail(409, 'Schon abgeholt'); }
   return { ok: true, reward: item.r, coins: await coinsOf(db, u), tasks: await tasksOf(db, u) };
 });
@@ -1186,6 +1195,78 @@ route('POST', '/api/clan/pack', async ({ db, u }) => {
   ]);
   return { god, pulls, clan: true, packs: clanPacks({ ...c, pday: pk.day, pn: pk.used + 1 }) };
 });
+/* ============ Clan 2.0 (Test Admin, Schlüssel 'clan2') ============
+   Wochen-Boss: jedes Mitglied greift bis zu 5× am Tag mit einer eigenen Karte an (die Karte bleibt, ist aber diese Woche verbraucht).
+   Schaden = Seltenheitswert^1,6 × 2.000 × 0,75–1,25 (10 % Volltreffer ×2). Besiegt → nächstes Level mit 1,6× Leben.
+   Belohnung je besiegtem Level für alle, die diese Woche Schaden gemacht haben: (3 + 2×Level) Packs + Level × 20.000 Coins.
+   Clan-Krieg: Wochen-Rangliste nach Boss-Schaden; Platz 1–3 bekommt nach der Woche Packs + Coins (für alle, die Schaden gemacht haben). */
+const BOSS_HITS = 5, BOSS_BASE = 400000, BOSS_GROW = 1.6;
+const BOSS_NAMES = ['Skibidi-Koloss', 'Sigma-Titan', 'Rizz-Hydra', 'Ohio-Overlord', 'Gyatt-Golem', 'Fanum-Fürst', 'Mewing-Monster', 'Brainrot-Gott'];
+const WAR_PRIZE = [[25, 250000], [15, 150000], [10, 75000]];
+const bossHp = (members, lvl) => Math.round(BOSS_BASE * Math.max(1, members) * BOSS_GROW ** (lvl - 1));
+const prevWeek = () => weekKey(Date.now() - 7 * 864e5);
+async function bossOf(db, cid, wk) {
+  let b = await one(db, 'SELECT * FROM cboss WHERE cid = ? AND wk = ?', cid, wk);
+  if (!b) { const m = (await one(db, 'SELECT COUNT(*) AS n FROM cmembers WHERE cid = ?', cid)).n, hp = bossHp(m, 1);
+    await run(db, 'INSERT OR IGNORE INTO cboss (cid, wk, lvl, hp, maxhp) VALUES (?, ?, 1, ?, ?)', cid, wk, hp, hp); b = await one(db, 'SELECT * FROM cboss WHERE cid = ? AND wk = ?', cid, wk); }
+  return b;
+}
+async function warTop(db, wk, lim = 10) {
+  return all(db, `SELECT h.cid, cl.name, SUM(h.dmg) AS pts FROM cbhit h JOIN clans cl ON cl.id = h.cid WHERE h.wk = ? GROUP BY h.cid ORDER BY pts DESC, h.cid LIMIT ?`, wk, lim);
+}
+async function clan2State(db, u) {
+  const c = await myClan(db, u), wk = weekKey(), day = berlinDay(), b = await bossOf(db, c.id, wk);
+  const hits = await all(db, 'SELECT us.name, h.dmg, h.hits, h.uid FROM cbhit h JOIN users us ON us.id = h.uid WHERE h.cid = ? AND h.wk = ? ORDER BY h.dmg DESC', c.id, wk);
+  const me = await one(db, 'SELECT * FROM cbhit WHERE cid = ? AND wk = ? AND uid = ?', c.id, wk, u.id);
+  const used = (await all(db, 'SELECT card FROM cbused WHERE uid = ? AND wk = ?', u.id, wk)).map(r => r.card);
+  const kills = (await all(db, 'SELECT lvl FROM cbkill WHERE cid = ? AND wk = ? ORDER BY lvl', c.id, wk)).map(r => r.lvl);
+  const claimed = new Set((await all(db, 'SELECT k FROM cbclaim WHERE uid = ?', u.id)).map(r => r.k));
+  const rewards = me && me.dmg > 0 ? kills.filter(l => !claimed.has(`b:${wk}:${l}`)).map(l => ({ lvl: l, packs: 3 + 2 * l, coins: l * 20000 })) : [];
+  const top = await warTop(db, wk), mine = top.findIndex(x => x.cid === c.id);
+  let rank = mine + 1; if (!rank) { const myPts = hits.reduce((a, x) => a + x.dmg, 0); rank = myPts ? (await one(db, 'SELECT COUNT(*) AS n FROM (SELECT cid, SUM(dmg) AS p FROM cbhit WHERE wk = ? GROUP BY cid HAVING p > ?)', wk, myPts)).n + 1 : 0; }
+  // Krieg der letzten Woche
+  const pw = prevWeek(), ptop = await warTop(db, pw, 3), pPlace = ptop.findIndex(x => x.cid === c.id) + 1;
+  const pHit = await one(db, 'SELECT dmg FROM cbhit WHERE cid = ? AND wk = ? AND uid = ?', c.id, pw, u.id);
+  const war = { top, rank, pts: hits.reduce((a, x) => a + x.dmg, 0), endsIn: nextWeekIn(), last: { top: ptop, place: pPlace,
+    prize: pPlace && pHit && pHit.dmg > 0 && !claimed.has(`w:${pw}`) ? { packs: WAR_PRIZE[pPlace - 1][0], coins: WAR_PRIZE[pPlace - 1][1] } : null } };
+  return { boss: { lvl: b.lvl, hp: b.hp, maxhp: b.maxhp, name: BOSS_NAMES[(b.lvl - 1) % BOSS_NAMES.length] }, hits: hits.map(({ name, dmg, hits }) => ({ name, dmg, hits })),
+    left: BOSS_HITS - (me && me.hday === day ? me.hn : 0), used, kills, rewards, war, endsIn: nextWeekIn() };
+}
+route('GET', '/api/clan/boss', async ({ db, u }) => { beta(u, 'clan2'); return clan2State(db, u); });
+route('POST', '/api/clan/boss/hit', async ({ db, u, body }) => {
+  beta(u, 'clan2');
+  const c = await myClan(db, u), wk = weekKey(), day = berlinDay(), card = +(body && body.card);
+  if (!cardOk(card)) fail(400, 'Ungültige Karte');
+  const own = await one(db, 'SELECT n FROM col WHERE uid = ? AND card = ?', u.id, card); if (!own || own.n < 1) fail(409, 'Diese Karte hast du nicht');
+  const me = await one(db, 'SELECT * FROM cbhit WHERE cid = ? AND wk = ? AND uid = ?', c.id, wk, u.id);
+  if (me && me.hday === day && me.hn >= BOSS_HITS) fail(409, `Du hast heute schon ${BOSS_HITS}× angegriffen – morgen wieder`);
+  const r = await db.prepare('INSERT INTO cbused (uid, wk, card) VALUES (?, ?, ?) ON CONFLICT DO NOTHING').bind(u.id, wk, card).run();
+  if (!r.meta || !r.meta.changes) fail(409, 'Diese Karte hast du diese Woche schon eingesetzt');
+  const b = await bossOf(db, c.id, wk), crit = Math.random() < .1;
+  let dmg = Math.round((RANK[RAR_OF(card)] || 1) ** 1.6 * 2000 * (.75 + Math.random() * .5) * (crit ? 2 : 1));
+  const killed = dmg >= b.hp, stmts = [
+    db.prepare(`INSERT INTO cbhit (cid, wk, uid, dmg, hits, hday, hn) VALUES (?, ?, ?, ?, 1, ?, 1) ON CONFLICT (cid, wk, uid) DO UPDATE SET dmg = dmg + excluded.dmg, hits = hits + 1, hn = CASE WHEN hday = excluded.hday THEN hn + 1 ELSE 1 END, hday = excluded.hday`).bind(c.id, wk, u.id, dmg, day),
+    cweekStmt(db, c.id, 'cboss', dmg)];
+  if (killed) { const m = (await one(db, 'SELECT COUNT(*) AS n FROM cmembers WHERE cid = ?', c.id)).n, hp = bossHp(m, b.lvl + 1);
+    stmts.push(db.prepare('UPDATE cboss SET lvl = lvl + 1, hp = ?, maxhp = ? WHERE cid = ? AND wk = ? AND lvl = ?').bind(hp, hp, c.id, wk, b.lvl),
+      db.prepare('INSERT OR IGNORE INTO cbkill (cid, wk, lvl, t) VALUES (?, ?, ?, ?)').bind(c.id, wk, b.lvl, Date.now()), clog(db, c.id, u.id, 'boss', { lvl: b.lvl })); }
+  else stmts.push(db.prepare('UPDATE cboss SET hp = hp - ? WHERE cid = ? AND wk = ?').bind(dmg, c.id, wk));
+  await db.batch(stmts);
+  return { dmg, crit, killed, killedLvl: killed ? b.lvl : 0, ...(await clan2State(db, u)) };
+});
+route('POST', '/api/clan/boss/claim', async ({ db, u, body }) => {
+  beta(u, 'clan2');
+  const st = await clan2State(db, u), wk = weekKey(), what = String(body && body.k || '');
+  let packs = 0, coins = 0, key = '';
+  if (what === 'war') { if (!st.war.last.prize) fail(409, 'Keine Kriegs-Belohnung offen'); ({ packs, coins } = st.war.last.prize); key = `w:${prevWeek()}`; }
+  else { const rw = st.rewards.find(x => x.lvl === +what); if (!rw) fail(409, 'Keine Belohnung offen'); packs = rw.packs; coins = rw.coins; key = `b:${wk}:${rw.lvl}`; }
+  await ensureWallet(db, u.id);
+  try { await db.batch([db.prepare('INSERT INTO cbclaim (uid, k, t) VALUES (?, ?, ?)').bind(u.id, key, Date.now()), credit(db, u.id, coins), db.prepare('UPDATE users SET bonus = bonus + ? WHERE id = ?').bind(packs, u.id)]); }
+  catch { fail(409, 'Schon abgeholt'); }
+  u.bonus += packs;
+  return { packs, coins, me: meOf(u), money: await coinsOf(db, u), ...(await clan2State(db, u)) };
+});
+
 /* Clan-Ranglisten */
 const CLB = {
   rating: `${CLAN_RATING}`,
