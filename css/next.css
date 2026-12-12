@@ -828,7 +828,7 @@ body{background:#000}
 .sl3-col{position:relative;height:calc(var(--cw) * 3);overflow:hidden;border-radius:9px;background:linear-gradient(180deg,#1a1530,#0e0b1c 50%,#1a1530)}
 .sl3-col.mid{background:linear-gradient(180deg,#201a3a,#120e24 50%,#201a3a)}
 .sl3-col::before{content:'';position:absolute;inset:0;z-index:2;pointer-events:none;background:linear-gradient(180deg,rgba(0,0,0,.65),transparent 18%,transparent 82%,rgba(0,0,0,.65))}
-.sl3-col.spin::after{content:'';position:absolute;inset:-100% 0;z-index:1;pointer-events:none;background:repeating-linear-gradient(180deg,rgba(255,255,255,.06) 0 6px,transparent 6px 22px);animation:slBlur .18s linear infinite}
+.sl3-col.spin::after{content:'';position:absolute;inset:-100% 0;z-index:1;pointer-events:none;background:repeating-linear-gradient(180deg,rgba(255,255,255,.06) 0 6px,transparent 6px 22px);animation:slBlur .09s linear infinite}
 @keyframes slBlur{to{transform:translateY(22px)}}
 .sl3-col.tease{box-shadow:0 0 0 2px #ffd43b,0 0 26px #ffb700;animation:slTease .5s ease-in-out infinite alternate}
 @keyframes slTease{to{box-shadow:0 0 0 3px #fff3a6,0 0 40px #ffcc00}}

@@ -83,10 +83,10 @@
   const colEl = c => root.querySelector(`.sl3-col[data-c="${c}"]`);
   const cell = (c, r) => colEl(c).querySelector('.sl3-strip').children[r];
   function prep(c) {
-    const col = colEl(c), strip = col.querySelector('.sl3-strip'), extra = Array.from({ length: 30 }, () => rnd(c));
+    const col = colEl(c), strip = col.querySelector('.sl3-strip'), extra = Array.from({ length: 80 }, () => rnd(c));
     strip.innerHTML = [...extra, ...grid[c]].map(cellHTML).join('');
-    const h = cellH(); strip.style.transition = 'none'; strip.style.transform = `translateY(${-30 * h}px)`;
-    void strip.offsetWidth; strip.style.transition = 'transform 9s linear'; strip.style.transform = `translateY(${-30 * h + h * .6}px)`;
+    const h = cellH(); strip.style.transition = 'none'; strip.style.transform = `translateY(${-80 * h}px)`;
+    void strip.offsetWidth; strip.style.transition = 'transform 5s linear'; strip.style.transform = `translateY(${-80 * h + 70 * h}px)`; // ~14 Symbole/s, solange der Server antwortet
     col.classList.add('spin');
   }
   function land(c, final, ms, more = 10, ease = 'cubic-bezier(.2,.7,.3,1.06)') {
@@ -118,26 +118,26 @@
 
   /* normaler Dreh (auch für Scatter-Freispiele): Walze 1 → Mitte → Walze 5, bei 2 Scatter Spannung */
   async function stopNormal(g) {
-    await land(0, g[0], 900, 8);
-    await Promise.all([1, 2, 3].map(c => land(c, g[c], 1150, 12)));
+    await land(0, g[0], 420, 9);
+    await Promise.all([1, 2, 3].map(c => land(c, g[c], 480, 11)));
     if ([g[0], g[2]].filter(col => col.includes('S')).length >= 2) {
       colEl(4).classList.add('tease'); $('#slMach').classList.add('tease'); SFX.play('reveal2');
-      await land(4, g[4], 3600, 26, 'cubic-bezier(.25,.1,.2,1)'); $('#slMach').classList.remove('tease');
-    } else await land(4, g[4], 750, 10);
+      await land(4, g[4], 2200, 30, 'cubic-bezier(.25,.1,.2,1)'); $('#slMach').classList.remove('tease');
+    } else await land(4, g[4], 400, 9);
   }
 
   /* ein Dreh auf ein vorgegebenes Ergebnis (für Freispiele) */
   async function spinTo(o, mega) {
     clearWins(); fx().innerHTML = '';
-    [0, 1, 2, 3, 4].forEach(prep); SFX.play('whoosh'); await wait(250);
+    [0, 1, 2, 3, 4].forEach(prep); SFX.play('whoosh'); await wait(120);
     if (o.ring) { fx().insertAdjacentHTML('beforeend', '<i class="sl3-ring fall" style="left:50%;top:50%"></i>'); await wait(700); SFX.play('impact'); }
     const g = o.grid;
     if (mega) {
-      await land(0, g[0], 700, 8); await land(4, g[4], 600, 8);
-      [1, 2, 3].forEach(c => colEl(c).classList.add('tease')); $('#slMach').classList.add('tease'); await wait(600);
-      await Promise.all([1, 2, 3].map(c => land(c, g[c], 1800, 22, 'cubic-bezier(.25,.1,.2,1)'))); $('#slMach').classList.remove('tease');
+      await land(0, g[0], 420, 9); await land(4, g[4], 400, 9);
+      [1, 2, 3].forEach(c => colEl(c).classList.add('tease')); $('#slMach').classList.add('tease'); await wait(400);
+      await Promise.all([1, 2, 3].map(c => land(c, g[c], 1400, 26, 'cubic-bezier(.25,.1,.2,1)'))); $('#slMach').classList.remove('tease');
     } else await stopNormal(g);
-    grid = g; if (o.base && o.base.win) { showWins(o.base); SFX.play('reveal2'); await wait(1100); }
+    grid = g; if (o.base && o.base.win) { showWins(o.base); SFX.play('reveal2'); await wait(800); }
   }
 
   /* ---------- Freispiel-Rad ---------- */
@@ -265,7 +265,7 @@
       if (X === 'S') { [0, 1, 2, 3, 4].forEach(prep); SFX.play('whoosh'); await stopNormal(s.grid); }
       else { [1, 2, 3].forEach(c => { colEl(c).querySelector('.sl3-strip').innerHTML = [X, X, X].map(cellHTML).join(''); }); [0, 4].forEach(prep); SFX.play('whoosh'); await land(0, s.grid[0], 700, 8); await land(4, s.grid[4], 700, 8); }
       grid = s.grid; sum += s.win; showWins(s); if (s.win) { winTxt('+' + fmtN(sum), 'plus'); SFX.play(s.win >= bet * 10 ? 'reveal3' : 'reveal2'); }
-      await wait(s.win ? 1400 : 600);
+      await wait(s.win ? 1000 : 300);
     }
     $('#slCab').classList.remove('fs');
     return sum;
@@ -283,9 +283,9 @@
     if (r.ring) { fx().insertAdjacentHTML('beforeend', '<i class="sl3-ring fall" style="left:50%;top:50%"></i>'); SFX.play('whoosh'); await wait(700); SFX.play('impact'); if (navigator.vibrate) navigator.vibrate(40); }
     if (r.mega && r.kind === 'mega') { // 3×3-Spin: Walze 1 → Walze 5 → die mittleren drei
       $('#slCab').classList.add('mega'); info('<b>SPEZIAL-SPIN!</b>', 'hot'); SFX.play('reveal2'); if (navigator.vibrate) navigator.vibrate([30, 40, 30]);
-      await land(0, g[0], 800, 8); await land(4, g[4], 700, 8);
-      [1, 2, 3].forEach(c => colEl(c).classList.add('tease')); $('#slMach').classList.add('tease'); await wait(900);
-      await Promise.all([1, 2, 3].map(c => land(c, g[c], 2200, 26, 'cubic-bezier(.25,.1,.2,1)'))); $('#slMach').classList.remove('tease');
+      await land(0, g[0], 420, 9); await land(4, g[4], 400, 9);
+      [1, 2, 3].forEach(c => colEl(c).classList.add('tease')); $('#slMach').classList.add('tease'); await wait(500);
+      await Promise.all([1, 2, 3].map(c => land(c, g[c], 1600, 30, 'cubic-bezier(.25,.1,.2,1)'))); $('#slMach').classList.remove('tease');
     } else await stopNormal(g);
     grid = g;
     if (r.base && r.base.win) { showWins(r.base); winTxt('+' + fmtN(r.base.win), 'plus'); SFX.play('reveal2'); if (r.ring || r.sg2) await wait(1300); }
