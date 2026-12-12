@@ -59,6 +59,7 @@
           <button class="sl3-b" type="button" data-bet="1" aria-label="Einsatz hoch">+</button></div>
       </div>
       <p class="cs-note">10 Linien · ab 3 gleichen von links · Wild ersetzt alles außer Scatter · Scatter nur auf Walze 1, 3, 5 (3 = Freispiel-Rad: 4× Ring, 4× 3×3, Book-Freispiele oder Turbo-Rad mit Karten) · Ereignisse: goldener Ring, 3×3-Spin mit Spezialspiel · Symbol gedrückt halten für die Gewinne.</p></div>`;
+    setTimeout(warm, 80);
   }
   const info = (h, cls = '') => { const el = $('#slInfo'); if (el) { el.innerHTML = h; el.className = 'sl3-info ' + cls; } };
   const winTxt = (v, cls = '') => { const el = $('#slWin'); if (el) { el.textContent = v; el.className = cls; } };
@@ -100,8 +101,8 @@
   const LOOPV = 16; // Felder pro Sekunde
   const DPR = Math.min(window.devicePixelRatio || 1, 3);
   const SPR = {}, IMG = {};
-  const imgOf = src => { if (!src) return null; let im = IMG[src]; if (!im) { im = IMG[src] = new Image(); im.onload = () => { for (const k in SPR) delete SPR[k]; }; im.src = src; } return im.complete && im.naturalWidth ? im : null; };
-  if (document.fonts && document.fonts.load) Promise.all(["400 40px 'Lilita One'", "400 40px 'Bungee'"].map(f => document.fonts.load(f).catch(() => {}))).then(() => { for (const k in SPR) delete SPR[k]; });
+  const imgOf = src => { if (!src) return null; let im = IMG[src]; if (!im) { im = IMG[src] = new Image(); im.onload = () => { for (const k in SPR) delete SPR[k]; setTimeout(warm, 50); }; im.src = src; } return im.complete && im.naturalWidth ? im : null; };
+  if (document.fonts && document.fonts.load) Promise.all(["400 40px 'Lilita One'", "400 40px 'Bungee'"].map(f => document.fonts.load(f).catch(() => {}))).then(() => { for (const k in SPR) delete SPR[k]; setTimeout(warm, 50); });
   const mix = (hex, w) => { const n = parseInt(hex.slice(1), 16), f = x => Math.round(x + (255 - x) * w); return `rgb(${f(n >> 16)},${f((n >> 8) & 255)},${f(n & 255)})`; };
   function rrect(x, a, b, w, h, r) { x.beginPath(); x.moveTo(a + r, b); x.arcTo(a + w, b, a + w, b + h, r); x.arcTo(a + w, b + h, a, b + h, r); x.arcTo(a, b + h, a, b, r); x.arcTo(a, b, a + w, b, r); x.closePath(); }
   function txt(x, t, size, font, y, S, fill, stroke) { x.font = `400 ${size}px ${font}`; x.textAlign = 'center'; x.textBaseline = 'middle'; if (stroke) { x.lineWidth = stroke[1]; x.strokeStyle = stroke[0]; x.lineJoin = 'round'; x.strokeText(t, S / 2, y); } x.fillStyle = fill; x.fillText(t, S / 2, y); }
@@ -162,6 +163,12 @@
     if (blur) { const b = sprite(k, false, S); for (let i = -3; i <= 3; i++) { x.globalAlpha = .2; x.drawImage(b, 0, i * S * .045); } x.globalAlpha = 1; SPR[key] = cv; return cv; }
     if (drawSym(x, k, S)) SPR[key] = cv; return cv;
   }
+  function warm() {
+    if (!root || !root.isConnected || busy) return;
+    const cv = canvasOf(0), S = Math.round(cv.height / 3), ks = [...ALL, ''];
+    [1, 2, 3, 4].forEach(canvasOf);
+    let i = 0; const step = () => { if (i >= ks.length * 2) return; const k = ks[i >> 1]; sprite(k, i & 1, S); i++; setTimeout(step, 0); }; step();
+  }
   /* Walzen-Zustand: pos = Index des obersten sichtbaren Feldes (sinkt, wenn sich die Walze nach unten dreht) */
   const RL = [];
   const bezier = (x1, y1, x2, y2) => { const cx = 3 * x1, bx = 3 * (x2 - x1) - cx, ax = 1 - cx - bx, cy = 3 * y1, by = 3 * (y2 - y1) - cy, ay = 1 - cy - by; return t => { let u = t; for (let i = 0; i < 8; i++) { const xx = ((ax * u + bx) * u + cx) * u - t, d = (3 * ax * u + 2 * bx) * u + cx; if (Math.abs(xx) < 1e-5 || !d) break; u = Math.min(1, Math.max(0, u - xx / d)); } return ((ay * u + by) * u + cy) * u; }; };
@@ -173,8 +180,9 @@
       if (!R || !R.on) continue; any = true;
       const dt = Math.min(.05, (now - (R.last || now)) / 1000); R.last = now; const t = now - R.t0, before = R.pos;
       if (R.mode === 'run') {
-        if (t < 110) R.pos = .3 * Math.sin(t / 110 * Math.PI / 2);
-        else { R.v += (R.vt - R.v) * Math.min(1, dt * (R.v < R.vt * .9 && t < 500 ? 9 : 4)); R.pos -= R.v * dt; if (!R.ready && t > 380) { R.ready = true; R.res && R.res(); } }
+        if (t < 260) R.v = R.vt * Math.pow(t / 260, 1.4); // gleichmäßig anlaufen, ohne Zurückziehen
+        else R.v += (R.vt - R.v) * Math.min(1, dt * 4);
+        R.pos -= R.v * dt; if (!R.ready && t > 300) { R.ready = true; R.res && R.res(); }
       } else if (R.mode === 'land') {
         const k = Math.min(1, (now - R.l0) / R.ms);
         if (k < .86) R.pos = R.p0 + (R.pe - .15 - R.p0) * R.e1(k / .86);
