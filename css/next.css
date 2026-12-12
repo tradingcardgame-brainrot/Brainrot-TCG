@@ -865,3 +865,72 @@ body{background:#000}
 .sl3-tip{position:fixed;left:50%;top:22%;translate:-50% 0;z-index:80;width:min(80vw,300px);padding:16px;border-radius:18px;background:rgba(14,12,26,.97);box-shadow:0 0 0 1px #ffd43b,0 20px 50px rgba(0,0,0,.7);text-align:center;pointer-events:none}
 .sl3-tsym{width:72px;height:72px;margin:0 auto 6px;--cw:72px}.sl3-tip h4{margin:4px 0 8px}
 .sl3-tpay div{display:flex;justify-content:space-between;gap:8px;padding:4px 0;border-top:1px solid rgba(255,255,255,.08)}.sl3-tpay small{color:var(--mut,#aaa)}
+
+/* ============ 12.12.2026 Test: Slot – moderner Automat (Etappe 4) ============ */
+.sl3{--cw:min(16.4vw,78px);gap:8px}
+.sl3-cab{position:relative;width:100%;max-width:440px;padding:12px 10px 16px;border-radius:28px;display:flex;flex-direction:column;align-items:center;gap:8px;
+  background:radial-gradient(120% 60% at 50% 0%,#2a1b55,#0d0a1d 55%,#07060f);box-shadow:0 0 0 1px rgba(255,255,255,.08),0 24px 60px rgba(0,0,0,.7),inset 0 1px 0 rgba(255,255,255,.12)}
+.sl3-cab::before{content:'';position:absolute;inset:-2px;z-index:-1;border-radius:30px;padding:2px;background:conic-gradient(from 0deg,#ff2bd6,#7b5cff,#21d4fd,#00ffa3,#ffd43b,#ff2bd6);
+  -webkit-mask:linear-gradient(#000 0 0) content-box,linear-gradient(#000 0 0);-webkit-mask-composite:xor;mask:linear-gradient(#000 0 0) content-box exclude,linear-gradient(#000 0 0);filter:drop-shadow(0 0 10px rgba(123,92,255,.6))}
+.sl3-top{display:flex;align-items:center;gap:10px}
+.sl3-top h3{margin:0;font:900 26px/1 'Saira Condensed',sans-serif;letter-spacing:.08em;color:#fff;text-shadow:0 0 8px #ff2bd6,0 0 22px #7b5cff}
+.sl3-top h3 span{margin-left:6px;color:#ffd43b;text-shadow:0 0 8px #ffb700,0 0 20px #ff7a00}
+.sl3-led{width:46px;height:8px;border-radius:9px;background:repeating-linear-gradient(90deg,#ffd43b 0 6px,transparent 6px 10px);opacity:.9;animation:slLed 1.2s steps(2) infinite}.sl3-led.r{animation-delay:-.6s}
+@keyframes slLed{50%{opacity:.35}}
+.sl3-pay{gap:5px}.sl3-pi{width:calc(var(--cw) * .54);transition:opacity .3s,filter .3s}
+.sl3-pi.gone{opacity:.25;filter:grayscale(1)}.sl3-pi.gone::after{content:'';position:absolute;left:-4%;right:-4%;top:50%;height:3px;background:#ff3b4e;rotate:-30deg;box-shadow:0 0 6px #ff3b4e}
+.sl3-pi{position:relative}
+.sl3-info{min-height:34px;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;color:#c9c3ff;font:700 14px/1.2 system-ui}
+.sl3-info b{font:900 20px/1 'Saira Condensed',sans-serif;letter-spacing:.06em;color:#fff}
+.sl3-info.hot b{color:#ffd43b;text-shadow:0 0 12px #ff9f00;animation:slPulse .9s ease-in-out infinite alternate}
+@keyframes slPulse{to{transform:scale(1.06)}}
+.sl3-dots{display:flex;gap:6px;margin-top:4px}.sl3-dots i{width:12px;height:12px;border-radius:50%;background:#2b2444;box-shadow:inset 0 0 0 1px #4a4070}.sl3-dots i.on{background:#ffd43b;box-shadow:0 0 8px #ffb700}
+.sl3-mach{padding:7px;border-radius:20px;background:linear-gradient(180deg,#3b2d7a,#120c2c);box-shadow:inset 0 0 0 1px rgba(255,255,255,.15),0 10px 30px rgba(0,0,0,.6)}
+.sl3-glow{position:absolute;inset:0;border-radius:inherit;pointer-events:none;box-shadow:0 0 30px rgba(123,92,255,.35)}
+.sl3-reels{position:relative;gap:3px;padding:5px;border-radius:14px;background:#05040b;box-shadow:inset 0 8px 20px rgba(0,0,0,.95),inset 0 0 0 1px rgba(255,255,255,.06)}
+.sl3-col{border-radius:10px;background:linear-gradient(180deg,#171230,#0b0918 50%,#171230)}
+.sl3-col.mid{background:linear-gradient(180deg,#1d1640,#0d0a1e 50%,#1d1640)}
+.sl3-col::before{background:linear-gradient(180deg,rgba(0,0,0,.7),transparent 16%,transparent 84%,rgba(0,0,0,.7)),linear-gradient(90deg,rgba(255,255,255,.05),transparent 30%,transparent 70%,rgba(255,255,255,.05))}
+.sl3-fx{position:absolute;inset:5px;pointer-events:none;z-index:5;overflow:hidden;border-radius:10px}
+.sl3-meter{display:flex;gap:8px;width:100%}
+.sl3-meter > div{flex:1;padding:6px 10px;border-radius:12px;background:#05040b;box-shadow:inset 0 0 0 1px rgba(255,255,255,.08);text-align:center}
+.sl3-meter small{display:block;font:800 10px/1 system-ui;letter-spacing:.18em;color:#7d74b8}
+.sl3-meter b{display:block;margin-top:3px;font:900 22px/1 'Saira Condensed',sans-serif;color:#7dffb0;text-shadow:0 0 10px rgba(0,255,150,.45);font-variant-numeric:tabular-nums}
+.sl3-meter b.big{color:#ffd43b;text-shadow:0 0 14px #ff9f00}
+.sl3-meter > div:last-child b{color:#fff;text-shadow:none}
+.sl3-ctl{gap:18px;margin-top:2px}
+.sl3-b{width:46px;height:46px;border-radius:50%;border:0;background:#1d1838;color:#fff;font:900 24px/1 system-ui;box-shadow:inset 0 0 0 1px rgba(255,255,255,.15),0 4px 10px rgba(0,0,0,.5)}
+.sl3-go{position:relative;width:92px;height:92px;border-radius:50%;border:0;padding:0;background:radial-gradient(circle at 50% 35%,#ffe680,#ffb700 45%,#c26a00);color:#3a1d00;
+  box-shadow:0 0 0 4px #2a1f55,0 0 0 6px rgba(255,212,59,.6),0 0 30px rgba(255,180,0,.55),inset 0 -6px 10px rgba(0,0,0,.25),inset 0 4px 6px rgba(255,255,255,.6);transition:transform .1s}
+.sl3-go:active{transform:scale(.94)}.sl3-go:disabled{filter:grayscale(.7) brightness(.7)}
+.sl3-go i{position:absolute;inset:-8px;border-radius:50%;border:2px dashed rgba(255,212,59,.5);animation:galSpin 8s linear infinite}
+.sl3-go b{font:900 24px/1 'Saira Condensed',sans-serif;letter-spacing:.06em}
+.sl3-go:disabled i{animation-duration:1s}
+/* Zustände */
+.sl3-cab.mega::before{animation:galSpin 2s linear infinite}
+.sl3-cab.fs{background:radial-gradient(120% 60% at 50% 0%,#5a3b05,#1a0f02 60%,#080500)}
+.sl3-cab.sg2{background:radial-gradient(120% 70% at 50% 20%,#0b3a5a,#06121f 60%,#020509)}
+.sl3-cab.sg2 .sl3-reels{background:#020a12;box-shadow:inset 0 0 30px rgba(33,212,253,.25)}
+.sl3-cab.sg2 .sl3-col{background:linear-gradient(180deg,#071c2c,#030c15)}
+.sy-m{background:transparent}
+.sy-x{background:radial-gradient(circle,#ff6b7a,#c8102e 60%,#5a0010);box-shadow:inset 0 0 0 3px #ffd0d6,0 0 12px #ff3b4e}
+.sy-x b{font:900 calc(var(--cw) * .5)/1 system-ui;color:#fff}
+.sl3-cell{transition:transform .2s}
+.sl3-cell.flick .sy{animation:slFlick .12s steps(2) infinite}
+@keyframes slFlick{50%{opacity:.35;transform:translateY(-6%)}}
+.sl3-cell.pop .sy{animation:slPop .45s cubic-bezier(.3,1.6,.5,1)}
+@keyframes slPop{0%{transform:scale(.2);opacity:0}100%{transform:none;opacity:1}}
+/* goldener Ring */
+.sl3-ring{position:absolute;width:calc(var(--cw) * .98);aspect-ratio:1;translate:-50% -50%;border-radius:50%;pointer-events:none;
+  box-shadow:0 0 0 calc(var(--cw) * .07) #ffd43b,0 0 0 calc(var(--cw) * .1) #b8860b,0 0 22px #ffb700,inset 0 0 16px rgba(255,212,59,.7)}
+.sl3-ring.fall{animation:slFall .7s cubic-bezier(.5,0,.75,0) forwards}
+@keyframes slFall{0%{transform:translateY(-260%) scale(1.8);opacity:0}70%{opacity:1}100%{transform:none}}
+.sl3-ring.grow{animation:slGrow .5s cubic-bezier(.3,1.5,.5,1) both}
+@keyframes slGrow{0%{transform:scale(0);opacity:0}100%{transform:none;opacity:1}}
+/* 3×3-Symbol */
+.sl3-mega{position:absolute;left:20%;width:60%;top:0;height:100%;border-radius:12px;display:flex;flex-direction:column;align-items:center;justify-content:center;overflow:hidden;
+  background:radial-gradient(circle at 50% 45%,#fff6c2,#ffb700 22%,#7b5cff 52%,#1b0f3d 78%);box-shadow:inset 0 0 0 4px #ffd43b,0 0 30px rgba(255,212,59,.6)}
+.sl3-mega i{position:absolute;left:50%;top:50%;width:160%;aspect-ratio:1;translate:-50% -50%;background:repeating-conic-gradient(rgba(255,255,255,.25) 0 8deg,transparent 8deg 22deg);animation:galSpin 6s linear infinite}
+.sl3-mega b{position:relative;font:900 calc(var(--cw) * .5)/1 'Saira Condensed',sans-serif;color:#fff;letter-spacing:.04em;text-shadow:0 0 14px #ff2bd6,0 3px 0 #3a1080}
+.sl3-mega small{position:relative;font:900 calc(var(--cw) * .3)/1 'Saira Condensed',sans-serif;color:#ffd43b}
+.sl3-mega.part{opacity:.9}

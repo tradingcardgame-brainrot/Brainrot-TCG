@@ -1,26 +1,32 @@
-/* Slot (Test Admin, 12.12.2026) – Etappe 3: Grundspiel
-   5 Walzen × 3 Reihen, 10 Linien. Walze 1 stoppt zuerst, dann die mittleren drei gemeinsam, dann Walze 5.
-   Liegen schon 2 Scatter (Walze 1 + 3), dreht Walze 5 langsam weiter (Spannung).
-   Symbol gedrückt halten → Gewinne für den aktuellen Einsatz. Bild-Symbole A/B/C kommen aus data/slot.json (Editor). */
+/* Slot (Test Admin, ab 12.12.2026) – Etappe 3+4
+   Grundspiel: 5×3, 10 Linien. Walze 1 → mittlere drei gemeinsam → Walze 5. 2 Scatter → Walze 5 dreht langsam (Spannung).
+   Ereignisse (komplett vom Server berechnet, hier nur abgespielt):
+   - Ring: goldener Ring fällt aufs mittlere Feld → wächst aufs 3×3 → Gratis-Dreh → Anzahl Treffer = Freispiele mit festem Mittelfeld
+     (Scatter im Ring: 10 Freispiele × Anzahl Scatter)
+   - 3×3-Spin: Walze 1 → Walze 5 → die mittleren drei; das 3×3-Symbol landet mittig / daneben (rutscht nach) / nur teilweise
+   - Spezialspiel 2: jede Zelle dreht einzeln, Wilds kleben, Streich-Zeichen streichen Symbole aus der Liste, am Ende ein Dreh
+   Symbol gedrückt halten → Gewinne für den aktuellen Einsatz. Bild-Symbole A/B/C aus data/slot.json (Editor). */
 (function () {
   const B = window.BETA, $ = B.$, esc = B.esc, fmtN = B.fmtN;
   const LOW = { T: ['10', '#3b82f6', '#1e3a8a'], J: ['J', '#22c55e', '#14532d'], Q: ['Q', '#a855f7', '#4c1d95'], K: ['K', '#ef4444', '#7f1d1d'] };
   const RIM = { A: 'bronze', B: 'silver', C: 'gold' };
   const ALL = ['T', 'J', 'Q', 'K', 'A', 'B', 'C', 'W', 'S'];
-  let CFG = null, ART = { A: {}, B: {}, C: {} }, bet = 1000, busy = false, root = null, grid = null, wins = [], cyc = 0;
+  let CFG = null, ART = { A: {}, B: {}, C: {} }, bet = 1000, busy = false, root = null, grid = null, cyc = 0;
   const wait = ms => new Promise(r => setTimeout(r, ms));
-
-  fetch('data/slot.json', { cache: 'no-cache' }).then(r => r.json()).then(j => { ART = { ...ART, ...j }; if (root && root.isConnected) paint(); }).catch(() => {});
+  fetch('data/slot.json', { cache: 'no-cache' }).then(r => r.json()).then(j => { ART = { ...ART, ...j }; if (root && root.isConnected && !busy) paint(); }).catch(() => {});
 
   function sym(k) {
+    if (k === 'M' || !k) return '<span class="sy sy-m"></span>';
     if (LOW[k]) { const [t, c1, c2] = LOW[k]; return `<span class="sy sy-low" style="--c1:${c1};--c2:${c2}"><b>${t}</b></span>`; }
     if (k === 'W') return '<span class="sy sy-w"><b>WILD</b></span>';
     if (k === 'S') return '<span class="sy sy-s"><i></i><b>BONUS</b></span>';
+    if (k === 'X') return '<span class="sy sy-x"><b>✕</b></span>';
     const a = ART[k] || {};
     return `<span class="sy sy-img rim-${RIM[k]}">${a.img ? `<img src="${esc(a.img)}" alt="" draggable="false">` : `<i>${k === 'A' ? '①' : k === 'B' ? '②' : '③'}</i>`}</span>`;
   }
   const name = k => LOW[k] ? LOW[k][0] : k === 'W' ? 'Wild' : k === 'S' ? 'Scatter' : ((ART[k] || {}).name || k);
   const rnd = c => { const ks = ALL.filter(k => k !== 'S' || c % 2 === 0); return ks[Math.floor(Math.random() * ks.length)]; };
+  const cellHTML = k => `<div class="sl3-cell" data-sym="${k}">${sym(k)}</div>`;
 
   async function load() { if (!CFG) CFG = await API.get('/api/casino/slot'); }
   function render(el) {
@@ -30,23 +36,31 @@
   function paint() {
     if (!CFG || !root) return;
     root.innerHTML = `<div class="sl3">
-      <div class="sl3-pay">${['C', 'B', 'A', 'K', 'Q', 'J', 'T'].map(k => `<button type="button" class="sl3-pi" data-sym="${k}">${sym(k)}</button>`).join('')}</div>
-      <div class="sl3-mach" id="slMach"><div class="sl3-reels" id="slReels">${grid.map((col, c) => `<div class="sl3-col${c >= 1 && c <= 3 ? ' mid' : ''}" data-c="${c}"><div class="sl3-strip">${col.map(k => `<div class="sl3-cell" data-sym="${k}">${sym(k)}</div>`).join('')}</div></div>`).join('')}</div>
-        <svg class="sl3-lines" id="slLines" viewBox="0 0 500 300" preserveAspectRatio="none"></svg></div>
-      <div class="sl3-win" id="slWin">Viel Glück!</div>
-      <div class="sl3-ctl"><button class="btn sl3-b" type="button" data-bet="-1" aria-label="Einsatz runter">−</button>
-        <div class="sl3-bet"><small>Einsatz</small><b id="slBet">${B.amount(bet)}</b></div>
-        <button class="btn sl3-b" type="button" data-bet="1" aria-label="Einsatz hoch">+</button></div>
-      <button class="btn wide prime sl3-go" type="button" id="slGo">Drehen</button>
-      <p class="cs-note">10 Linien · Gewinne von links ab 3 gleichen Symbolen · Wild ersetzt alles außer Scatter · Scatter nur auf Walze 1, 3 und 5 · 3 Scatter = ${CFG.scat}× Einsatz (Freispiele folgen) · Symbol gedrückt halten für die Gewinne.</p></div>`;
+      <div class="sl3-cab" id="slCab">
+        <div class="sl3-top"><div class="sl3-led"></div><h3>BRAINROT<span>SLOTS</span></h3><div class="sl3-led r"></div></div>
+        <div class="sl3-pay" id="slPay">${['C', 'B', 'A', 'K', 'Q', 'J', 'T'].map(k => `<button type="button" class="sl3-pi" data-sym="${k}" data-k="${k}">${sym(k)}</button>`).join('')}</div>
+        <div class="sl3-info" id="slInfo"></div>
+        <div class="sl3-mach" id="slMach"><i class="sl3-glow"></i>
+          <div class="sl3-reels" id="slReels">${grid.map((col, c) => `<div class="sl3-col${c >= 1 && c <= 3 ? ' mid' : ''}" data-c="${c}"><div class="sl3-strip">${col.map(cellHTML).join('')}</div></div>`).join('')}
+            <div class="sl3-fx" id="slFx"></div></div>
+          <svg class="sl3-lines" id="slLines" viewBox="0 0 500 300" preserveAspectRatio="none"></svg></div>
+        <div class="sl3-meter"><div><small>GEWINN</small><b id="slWin">–</b></div><div><small>EINSATZ</small><b id="slBet">${fmtN(bet)}</b></div></div>
+        <div class="sl3-ctl"><button class="sl3-b" type="button" data-bet="-1" aria-label="Einsatz runter">−</button>
+          <button class="sl3-go" type="button" id="slGo" aria-label="Drehen"><i></i><b>SPIN</b></button>
+          <button class="sl3-b" type="button" data-bet="1" aria-label="Einsatz hoch">+</button></div>
+      </div>
+      <p class="cs-note">10 Linien · ab 3 gleichen von links · Wild ersetzt alles außer Scatter · Scatter nur auf Walze 1, 3, 5 (3 = ${CFG.scat}× Einsatz) · Ereignisse: goldener Ring, 3×3-Spin mit Spezialspiel · Symbol gedrückt halten für die Gewinne.</p></div>`;
   }
+  const info = (h, cls = '') => { const el = $('#slInfo'); if (el) { el.innerHTML = h; el.className = 'sl3-info ' + cls; } };
+  const winTxt = (v, cls = '') => { const el = $('#slWin'); if (el) { el.textContent = v; el.className = cls; } };
 
-  /* gedrückt halten → Gewinntabelle für das Symbol */
+  /* gedrückt halten → Gewinntabelle */
   let holdT = 0;
   const tip = k => {
     const lb = bet / 10, p = CFG.pay[k];
     const body = k === 'W' ? 'Ersetzt jedes Symbol außer Scatter. 3–5 Wilds zahlen wie das Gold-Bild.' : k === 'S' ? `Nur auf Walze 1, 3 und 5. 3 Scatter: ${fmtN(CFG.scat * bet)} Coins.`
-      : `${[5, 4, 3].map((n, i) => `<div><span>${n}×</span><b>${fmtN(Math.round(p[2 - i] * lb))}</b><small>(${p[2 - i] / 10}× Einsatz)</small></div>`).join('')}`;
+      : !p ? '' : `${[5, 4, 3].map((n, i) => `<div><span>${n}×</span><b>${fmtN(Math.round(p[2 - i] * lb))}</b><small>(${p[2 - i] / 10}× Einsatz)</small></div>`).join('')}`;
+    if (!body) return;
     let t = $('#slTip'); if (!t) { document.body.insertAdjacentHTML('beforeend', '<div id="slTip" class="sl3-tip" hidden></div>'); t = $('#slTip'); }
     t.innerHTML = `<div class="sl3-tsym">${sym(k)}</div><h4>${esc(name(k))}</h4><div class="sl3-tpay">${body}</div>`; t.hidden = false;
   };
@@ -57,74 +71,166 @@
   });
   ['pointerup', 'pointercancel', 'pointerleave'].forEach(ev => document.addEventListener(ev, untip));
   document.addEventListener('contextmenu', e => { if (e.target.closest('#csView .sl3')) e.preventDefault(); });
-
   document.addEventListener('click', e => {
     if (!root || !root.isConnected) return;
     const b = e.target.closest('#csView [data-bet]');
-    if (b && !busy) { const L = CFG.bets, i = Math.max(0, Math.min(L.length - 1, L.indexOf(bet) + +b.dataset.bet)); bet = L[i]; SFX.play('tap'); $('#slBet').innerHTML = B.amount(bet); return; }
+    if (b && !busy) { const L = CFG.bets, i = Math.max(0, Math.min(L.length - 1, L.indexOf(bet) + +b.dataset.bet)); bet = L[i]; SFX.play('tap'); $('#slBet').textContent = fmtN(bet); return; }
     if (e.target.closest('#slGo')) spin();
   });
 
-  /* Walzen-Animation: Streifen mit Zufallssymbolen, am Ende das Ergebnis */
+  /* ---------- Walzen ---------- */
   const cellH = () => { const c = root.querySelector('.sl3-cell'); return c ? c.getBoundingClientRect().height : 60; };
-  // Symbole laufen von oben nach unten: Streifen = [Ergebnis, Zufall …, aktuelle 3], Start unten, Ende bei 0
-  function prep(c, n) {
-    const col = root.querySelector(`.sl3-col[data-c="${c}"]`), strip = col.querySelector('.sl3-strip');
-    const extra = Array.from({ length: n }, () => rnd(c));
-    strip.innerHTML = [...extra, ...grid[c]].map(k => `<div class="sl3-cell" data-sym="${k}">${sym(k)}</div>`).join('');
-    const h = cellH(); strip.style.transition = 'none'; strip.style.transform = `translateY(${-n * h}px)`;
-    void strip.offsetWidth; strip.style.transition = 'transform 9s linear'; strip.style.transform = `translateY(${-n * h + h * .6}px)`; // läuft schon an
-    col.classList.add('spin'); return strip;
+  const colEl = c => root.querySelector(`.sl3-col[data-c="${c}"]`);
+  const cell = (c, r) => colEl(c).querySelector('.sl3-strip').children[r];
+  function prep(c) {
+    const col = colEl(c), strip = col.querySelector('.sl3-strip'), extra = Array.from({ length: 30 }, () => rnd(c));
+    strip.innerHTML = [...extra, ...grid[c]].map(cellHTML).join('');
+    const h = cellH(); strip.style.transition = 'none'; strip.style.transform = `translateY(${-30 * h}px)`;
+    void strip.offsetWidth; strip.style.transition = 'transform 9s linear'; strip.style.transform = `translateY(${-30 * h + h * .6}px)`;
+    col.classList.add('spin');
   }
-  function land(strip, c, final, ms, ease = 'cubic-bezier(.2,.7,.3,1.06)', more = 0) {
-    const h = cellH(), add = Array.from({ length: more }, () => rnd(c));
+  function land(c, final, ms, more = 10, ease = 'cubic-bezier(.2,.7,.3,1.06)') {
+    const strip = colEl(c).querySelector('.sl3-strip'), h = cellH(), add = Array.from({ length: more }, () => rnd(c));
     const cur = new DOMMatrixReadOnly(getComputedStyle(strip).transform).m42;
-    strip.insertAdjacentHTML('afterbegin', [...final, ...add].map(k => `<div class="sl3-cell" data-sym="${k}">${sym(k)}</div>`).join(''));
+    strip.insertAdjacentHTML('afterbegin', [...final, ...add].map(cellHTML).join(''));
     strip.style.transition = 'none'; strip.style.transform = `translateY(${cur - (3 + more) * h}px)`;
-    void strip.offsetWidth;
-    strip.style.transition = `transform ${ms}ms ${ease}`; strip.style.transform = 'translateY(0)';
-    return wait(ms).then(() => { strip.style.transition = 'none'; strip.innerHTML = final.map(k => `<div class="sl3-cell" data-sym="${k}">${sym(k)}</div>`).join('');
-      root.querySelector(`.sl3-col[data-c="${c}"]`).classList.remove('spin', 'tease'); SFX.play('tap'); });
+    void strip.offsetWidth; strip.style.transition = `transform ${ms}ms ${ease}`; strip.style.transform = 'translateY(0)';
+    return wait(ms).then(() => { strip.style.transition = 'none'; strip.innerHTML = final.map(cellHTML).join(''); colEl(c).classList.remove('spin', 'tease'); SFX.play('tap'); });
   }
-  async function spin() {
-    if (busy || !CFG) return;
-    if (!B.canPay(bet)) { G.toast('Nicht genug Freakcoins'); return; }
-    busy = true; clearInterval(cyc); $('#slGo').disabled = true; $('#slLines').innerHTML = ''; root.querySelectorAll('.sl3-cell.win').forEach(x => x.classList.remove('win'));
-    $('#slWin').textContent = 'Dreht …'; $('#slWin').className = 'sl3-win';
-    const strips = [0, 1, 2, 3, 4].map(c => prep(c, 30));
-    SFX.play('whoosh');
-    let r; try { r = await API.post('/api/casino/slot/spin', { bet }); } catch (e) { G.toast(e.message); grid.forEach((col, c) => land(strips[c], c, col, 300)); busy = false; $('#slGo').disabled = false; $('#slWin').textContent = ''; return; }
-    const g = r.grid;
-    await land(strips[0], 0, g[0], 900, undefined, 8);
-    await Promise.all([1, 2, 3].map(c => land(strips[c], c, g[c], 1150, undefined, 12)));
-    const sc = [g[0], g[2]].filter(col => col.includes('S')).length;
-    if (sc >= 2) { // Spannung: letzte Walze dreht langsam weiter
-      const col4 = root.querySelector('.sl3-col[data-c="4"]'); col4.classList.add('tease'); $('#slMach').classList.add('tease'); SFX.play('reveal2');
-      await land(strips[4], 4, g[4], 3600, 'cubic-bezier(.25,.1,.2,1)', 26);
-      $('#slMach').classList.remove('tease');
-    } else await land(strips[4], 4, g[4], 750, undefined, 10);
-    grid = g; B.setCoins(r.coins); show(r); busy = false; $('#slGo').disabled = false;
-  }
-  function show(r) {
-    const W = $('#slWin');
-    if (!r.win) { W.textContent = 'Kein Gewinn'; return; }
-    const x = r.win / r.bet, big = x >= 20;
-    W.innerHTML = `<b>+${fmtN(r.win)}</b> <small>${x >= 1 ? `${(Math.round(x * 10) / 10).toLocaleString('de-DE')}× Einsatz` : 'zurück'}</small>`;
-    W.className = 'sl3-win' + (big ? ' big' : x >= 1 ? ' plus' : '');
-    SFX.play(big ? 'god' : x >= 5 ? 'reveal3' : x >= 1 ? 'reveal2' : 'tap');
-    if (big) { const m = $('#slMach').getBoundingClientRect(); FX.burst(m.left + m.width / 2, m.top + m.height / 2, { n: 140, pal: 'gold', speed: 14 }); FX.rain('gold', 90); }
-    const cells = (c, rr) => root.querySelector(`.sl3-col[data-c="${c}"]`).children[0].children[rr];
-    r.scat.length >= 3 && r.scat.forEach(([c, rr]) => cells(c, rr).classList.add('win'));
-    const all = r.wins; if (!all.length) return;
+  const clearWins = () => { clearInterval(cyc); const L = $('#slLines'); if (L) L.innerHTML = ''; root.querySelectorAll('.sl3-cell.win').forEach(x => x.classList.remove('win')); };
+  function showWins(ev) {
+    clearWins();
+    (ev.scat || []).length >= 3 && ev.scat.forEach(([c, r]) => cell(c, r).classList.add('win'));
+    const all = ev.wins || []; if (!all.length) return;
     let i = -1;
     const step = () => {
+      if (!root.isConnected) { clearInterval(cyc); return; }
       i = (i + 1) % (all.length + (all.length > 1 ? 1 : 0));
       root.querySelectorAll('.sl3-cell.win').forEach(x => x.classList.remove('win'));
       const ws = i === all.length ? all : [all[i]];
-      ws.forEach(w => w.cells.forEach(([c, rr]) => cells(c, rr).classList.add('win')));
-      $('#slLines').innerHTML = ws.map(w => `<polyline points="${CFG.lines[w.line].map((rr, c) => `${50 + c * 100},${50 + rr * 100}`).join(' ')}" />`).join('');
+      ws.forEach(w => w.cells.forEach(([c, r]) => cell(c, r).classList.add('win')));
+      $('#slLines').innerHTML = ws.map(w => `<polyline points="${CFG.lines[w.line].map((r, c) => `${50 + c * 100},${50 + r * 100}`).join(' ')}" />`).join('');
     };
-    step(); clearInterval(cyc); if (all.length > 1) cyc = setInterval(() => { if (!root.isConnected) { clearInterval(cyc); return; } step(); }, 1300);
+    step(); if (all.length > 1) cyc = setInterval(step, 1300);
+  }
+  const fx = () => $('#slFx');
+  const boom = (pal = 'gold', n = 120) => { const m = $('#slMach').getBoundingClientRect(); FX.burst(m.left + m.width / 2, m.top + m.height / 2, { n, pal, speed: 14 }); };
+
+  /* normaler Dreh (auch für Scatter-Freispiele): Walze 1 → Mitte → Walze 5, bei 2 Scatter Spannung */
+  async function stopNormal(g) {
+    await land(0, g[0], 900, 8);
+    await Promise.all([1, 2, 3].map(c => land(c, g[c], 1150, 12)));
+    if ([g[0], g[2]].filter(col => col.includes('S')).length >= 2) {
+      colEl(4).classList.add('tease'); $('#slMach').classList.add('tease'); SFX.play('reveal2');
+      await land(4, g[4], 3600, 26, 'cubic-bezier(.25,.1,.2,1)'); $('#slMach').classList.remove('tease');
+    } else await land(4, g[4], 750, 10);
+  }
+
+  /* 3×3-Symbol über den mittleren Walzen */
+  async function megaShow(m) {
+    const h = cellH();
+    fx().insertAdjacentHTML('beforeend', `<div class="sl3-mega${m.pos === 'part' ? ' part' : ''}" id="slMega" style="transform:translateY(${(m.off || 0) * h}px)"><i></i><b>BRAINROT</b><small>3×3</small></div>`);
+    const el = $('#slMega');
+    if (m.pos === 'center') { SFX.play('god'); boom('rainbow', 160); await wait(1100); }
+    else if (m.pos === 'off') { SFX.play('reveal3'); info('<b>Fast …</b>', 'hot'); await wait(2000); el.style.transition = 'transform .6s cubic-bezier(.3,1.5,.5,1)'; el.style.transform = 'translateY(0)'; await wait(650); SFX.play('god'); boom('rainbow', 160); await wait(900); }
+    else { info('Knapp daneben!'); await wait(1200); el.style.transition = 'opacity .5s'; el.style.opacity = '0'; await wait(500); el.remove(); }
+  }
+
+  /* ---------- Spezialspiel 2 ---------- */
+  async function sg2(s) {
+    const cab = $('#slCab'); cab.classList.add('sg2'); SFX.play('whoosh'); boom('rainbow', 200); FX.rain && FX.rain('rainbow', 120);
+    info('<b>SPEZIALSPIEL</b><span>Wilds kleben · ✕ streicht Symbole</span>', 'hot'); await wait(1200);
+    const mg = $('#slMega'); if (mg) mg.remove();
+    const g = [0, 1, 2, 3, 4].map(() => ['', '', '']);
+    [0, 1, 2, 3, 4].forEach(c => { colEl(c).querySelector('.sl3-strip').innerHTML = g[c].map(() => cellHTML('')).join(''); });
+    const dots = n => `<span class="sl3-dots">${[0, 1, 2].map(i => `<i class="${i < n ? 'on' : ''}"></i>`).join('')}</span>`;
+    for (const rd of s.rounds) {
+      info(`<b>SPEZIALSPIEL</b>${dots(rd.spins)}`, 'hot');
+      for (let c = 0; c < 5; c++) for (let r = 0; r < 3; r++) if (g[c][r] !== 'W') { const el = cell(c, r); el.classList.add('flick'); el.innerHTML = sym(''); }
+      SFX.play('tick', .5); await wait(520);
+      root.querySelectorAll('.sl3-cell.flick').forEach(x => x.classList.remove('flick'));
+      for (const [c, r, k, gone] of rd.hits) {
+        const el = cell(c, r); el.innerHTML = sym(k); el.classList.remove('pop'); void el.offsetWidth; el.classList.add('pop');
+        if (k === 'W') { g[c][r] = 'W'; SFX.play('reveal2'); }
+        else { SFX.play('impact'); const pi = $(`#slPay [data-k="${gone}"]`); if (pi) pi.classList.add('gone'); }
+        await wait(260);
+      }
+      await wait(rd.hits.length ? 450 : 300);
+      for (let c = 0; c < 5; c++) for (let r = 0; r < 3; r++) if (g[c][r] !== 'W') cell(c, r).innerHTML = sym('');
+    }
+    info(`<b>LETZTER DREH</b><span>Übrig: ${s.left.map(k => name(k)).join(', ')}</span>`, 'hot'); await wait(900);
+    for (let c = 0; c < 5; c++) for (let r = 0; r < 3; r++) if (g[c][r] !== 'W') cell(c, r).classList.add('flick');
+    SFX.play('whoosh'); await wait(900);
+    for (let c = 0; c < 5; c++) { for (let r = 0; r < 3; r++) { const el = cell(c, r); el.classList.remove('flick'); el.dataset.sym = s.final.grid[c][r]; el.innerHTML = sym(s.final.grid[c][r]); } SFX.play('tap'); await wait(180); }
+    grid = s.final.grid; showWins(s.final);
+    if (s.final.win) { winTxt('+' + fmtN(s.final.win), 'plus'); await wait(1600); }
+    return s.final.win;
+  }
+
+  /* ---------- Ring-Event ---------- */
+  async function ring(rg) {
+    const X = rg.sym;
+    info(`<b>GOLDENER RING</b><span>${X === 'S' ? 'Scatter im Ring!' : `${esc(name(X))} im Ring!`}</span>`, 'hot'); SFX.play('god'); boom('gold', 140); await wait(1300);
+    fx().querySelectorAll('.sl3-ring').forEach(x => x.remove());
+    for (let c = 1; c <= 3; c++) for (let r = 0; r < 3; r++) fx().insertAdjacentHTML('beforeend', `<i class="sl3-ring grow" style="left:${(c + .5) * 20}%;top:${(r + .5) * 33.333}%;animation-delay:${((c - 1) * 3 + r) * 60}ms"></i>`);
+    SFX.play('whoosh'); await wait(900);
+    info(`<b>GRATIS-DREH</b><span>So viele ${X === 'S' ? 'Scatter' : esc(name(X))} wie möglich in die Ringe!</span>`, 'hot');
+    for (let c = 1; c <= 3; c++) for (let r = 0; r < 3; r++) cell(c, r).classList.add('flick');
+    await wait(800);
+    let n = 0;
+    for (let c = 1; c <= 3; c++) for (let r = 0; r < 3; r++) {
+      const k = rg.cells[c - 1][r], el = cell(c, r); el.classList.remove('flick'); el.innerHTML = sym(k);
+      if (k === X) { n++; el.classList.add('win'); SFX.play('reveal2'); info(`<b>${n}</b><span>${X === 'S' ? 'Scatter' : 'Treffer'}</span>`, 'hot'); } else SFX.play('tap');
+      await wait(260);
+    }
+    await wait(700);
+    fx().querySelectorAll('.sl3-ring').forEach(x => x.remove());
+    if (!rg.spins.length) { info('Leider kein Treffer'); await wait(1200); return 0; }
+    info(X === 'S' ? `<b>${rg.spins.length} FREISPIELE ×${rg.mult}</b>` : `<b>${rg.spins.length} FREISPIEL${rg.spins.length > 1 ? 'E' : ''}</b><span>Mitte voller ${esc(name(X))}</span>`, 'hot'); SFX.play('god'); boom('gold', 120); await wait(1500);
+    $('#slCab').classList.add('fs');
+    let sum = 0;
+    for (let i = 0; i < rg.spins.length; i++) {
+      const s = rg.spins[i]; clearWins();
+      info(`<b>FREISPIEL ${i + 1}/${rg.spins.length}</b><span>Gewinn bisher ${fmtN(sum)}</span>`, 'hot');
+      if (X === 'S') { [0, 1, 2, 3, 4].forEach(prep); SFX.play('whoosh'); await stopNormal(s.grid); }
+      else { [1, 2, 3].forEach(c => { colEl(c).querySelector('.sl3-strip').innerHTML = [X, X, X].map(cellHTML).join(''); }); [0, 4].forEach(prep); SFX.play('whoosh'); await land(0, s.grid[0], 700, 8); await land(4, s.grid[4], 700, 8); }
+      grid = s.grid; sum += s.win; showWins(s); if (s.win) { winTxt('+' + fmtN(sum), 'plus'); SFX.play(s.win >= bet * 10 ? 'reveal3' : 'reveal2'); }
+      await wait(s.win ? 1400 : 600);
+    }
+    $('#slCab').classList.remove('fs');
+    return sum;
+  }
+
+  async function spin() {
+    if (busy || !CFG) return;
+    if (!B.canPay(bet)) { G.toast('Nicht genug Freakcoins'); return; }
+    busy = true; $('#slGo').disabled = true; clearWins(); info(''); winTxt('…');
+    fx().innerHTML = ''; $('#slCab').classList.remove('mega', 'sg2', 'fs'); root.querySelectorAll('#slPay .gone').forEach(x => x.classList.remove('gone'));
+    [0, 1, 2, 3, 4].forEach(prep); SFX.play('whoosh');
+    let r; try { r = await API.post('/api/casino/slot/spin', { bet }); } catch (e) { r = { error: e.message }; }
+    if (r.error) { G.toast(r.error); await Promise.all([0, 1, 2, 3, 4].map(c => land(c, grid[c], 300, 3))); busy = false; $('#slGo').disabled = false; winTxt('–'); return; }
+    const g = r.grid;
+    if (r.ring) { fx().insertAdjacentHTML('beforeend', '<i class="sl3-ring fall" style="left:50%;top:50%"></i>'); SFX.play('whoosh'); await wait(700); SFX.play('impact'); if (navigator.vibrate) navigator.vibrate(40); }
+    if (r.mega && r.kind === 'mega') { // 3×3-Spin: Walze 1 → Walze 5 → die mittleren drei
+      $('#slCab').classList.add('mega'); info('<b>SPEZIAL-SPIN!</b>', 'hot'); SFX.play('reveal2'); if (navigator.vibrate) navigator.vibrate([30, 40, 30]);
+      await land(0, g[0], 800, 8); await land(4, g[4], 700, 8);
+      [1, 2, 3].forEach(c => colEl(c).classList.add('tease')); $('#slMach').classList.add('tease'); await wait(900);
+      await Promise.all([1, 2, 3].map(c => land(c, g[c], 2200, 26, 'cubic-bezier(.25,.1,.2,1)'))); $('#slMach').classList.remove('tease');
+    } else await stopNormal(g);
+    grid = g;
+    if (r.base && r.base.win) { showWins(r.base); winTxt('+' + fmtN(r.base.win), 'plus'); SFX.play('reveal2'); if (r.ring || r.sg2) await wait(1300); }
+    if (r.mega) await megaShow(r.mega);
+    if (r.sg2) await sg2(r.sg2);
+    if (r.ring) await ring(r.ring);
+    B.setCoins(r.coins);
+    const total = r.win, x = total / bet;
+    if (total) {
+      winTxt('+' + fmtN(total), x >= 20 ? 'big' : x >= 1 ? 'plus' : '');
+      info(x >= 50 ? '<b>MEGA WIN!</b>' : x >= 20 ? '<b>BIG WIN!</b>' : x >= 1 ? `<b>${(Math.round(x * 10) / 10).toLocaleString('de-DE')}× Einsatz</b>` : 'Ein Teil zurück', x >= 20 ? 'hot' : '');
+      if (x >= 20) { SFX.play('god'); boom('gold', 180); FX.rain && FX.rain('gold', 100); }
+    } else { winTxt('–'); if (!r.ring && !r.sg2) info(''); }
+    $('#slCab').classList.remove('mega', 'sg2');
+    busy = false; $('#slGo').disabled = false;
   }
   window.SLOT = { render, stop: () => { clearInterval(cyc); untip(); } };
 })();
