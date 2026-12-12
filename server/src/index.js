@@ -93,6 +93,9 @@ const SCHEMA = [
   `CREATE INDEX IF NOT EXISTS graded_uid ON graded (uid, status)`,
   /* 1.23: 1-von-1-Karten – wer sie als Erster zieht, hat das einzige Exemplar (Admin-Ziehungen zählen nicht) */
   `CREATE TABLE IF NOT EXISTS oneone (card INTEGER PRIMARY KEY, uid INTEGER NOT NULL, t INTEGER NOT NULL)`,
+  /* Weihnachts-Event 2026 (Test Admin, Schlüssel 'xev'): Zähler je Spieler + eingelöste Aufgaben */
+  `CREATE TABLE IF NOT EXISTS xev (uid INTEGER NOT NULL, k TEXT NOT NULL, n INTEGER NOT NULL DEFAULT 0, PRIMARY KEY (uid, k))`,
+  `CREATE TABLE IF NOT EXISTS xclaim (uid INTEGER NOT NULL, task INTEGER NOT NULL, t INTEGER NOT NULL, PRIMARY KEY (uid, task))`,
   /* 12.12.2026: begrenzte Exemplare je Karte (Black Hole 401 = 1 von 5), k = laufende Nummer */
   `CREATE TABLE IF NOT EXISTS limited (card INTEGER NOT NULL, k INTEGER NOT NULL, uid INTEGER NOT NULL, t INTEGER NOT NULL, PRIMARY KEY (card, k))`,
   `CREATE TABLE IF NOT EXISTS firstpull (uid INTEGER NOT NULL, card INTEGER NOT NULL, t INTEGER NOT NULL, PRIMARY KEY (uid, card))`,
@@ -287,6 +290,13 @@ route('POST', '/api/logout', async ({ db, req }) => {
 
 route('GET', '/api/me', async ({ db, u }) => {
   tick(u, Date.now());
+  if (on(u, 'xev') && xActive()) { // Weihnachts-Event: Anmelde-Serie (Tage in Folge, Berliner Zeit)
+    const day = Math.floor(Date.parse(berlinDay() + 'T00:00:00Z') / 864e5), x = await xGet(db, u.id);
+    if (x.lday !== day) {
+      const st = x.lday === day - 1 ? (x.streak || 0) + 1 : 1;
+      await db.batch([['lday', day], ['streak', st], ['loginmax', Math.max(st, x.loginmax || 0)]].map(([k, v]) => db.prepare('INSERT INTO xev (uid, k, n) VALUES (?, ?, ?) ON CONFLICT (uid, k) DO UPDATE SET n = excluded.n').bind(u.id, k, v)));
+    }
+  }
   await settleMarket(db); // abgelaufene Markt-Angebote zurückgeben (betrifft nur, wer etwas gelistet hat)
   const out = { me: meOf(u), col: await colOf(db, u.id), trophies: trophies(u, await statsOf(db, u.id)), avatar: await avatarOf(db, u.id) };
   if (on(u, 'coins')) { await ensureWallet(db, u.id); await run(db, `INSERT OR IGNORE INTO taskp (uid, day, k, n) VALUES (?, ?, 'login', 1)`, u.id, berlinDay()); out.coins = await coinsOf(db, u); }
@@ -329,10 +339,64 @@ async function openPack(db, u, extra = []) {
   const { god, pulls } = r.packs[0]; delete r.packs;
   return { god, pulls, ...r };
 }
+/* ============ Weihnachts-Event 2026 (Test Admin, Schlüssel 'xev') ============
+   8 Aufgaben, je 2 pro Woche freigeschaltet (Mo 7./14./21./28.12., 0 Uhr Berlin), Ende 31.12. 24 Uhr.
+   Belohnung je Aufgabe: Packs mit leicht erhöhter Weihnachts-Chance (xboost). Alle 8: ein Weihnachts-Pack mit garantierter Weihnachtskarte. */
+const XEV_START = Date.UTC(2026, 11, 6, 23), XEV_END = Date.UTC(2026, 11, 31, 23), WEEK = 7 * 864e5;
+const XTASKS = [
+  { id: 1, w: 0, k: 'loginmax', goal: 7, rew: 5, name: 'Melde dich an 7 Tagen in Folge an' },
+  { id: 2, w: 0, k: 'packs', goal: 150, rew: 5, name: 'Öffne 150 Packs' },
+  { id: 3, w: 1, k: 'grade', goal: 15, rew: 6, name: 'Lass 15 Karten graden' },
+  { id: 4, w: 1, k: 'pokerwin', goal: 5, rew: 6, name: 'Gewinne 5 Poker-Spiele' },
+  { id: 5, w: 2, k: 'slot', goal: 100, rew: 8, name: 'Drehe 100× am Slot' },
+  { id: 6, w: 2, k: 'gum', goal: 30, rew: 8, name: 'Ziehe 30 Kugeln am Kaugummi-Automaten' },
+  { id: 7, w: 3, k: 'rare', goal: 3, rew: 10, name: 'Ziehe 3 Karten ✦✦ oder seltener aus Packs' },
+  { id: 8, w: 3, k: 'sell', goal: 5, rew: 10, name: 'Verkaufe 5 Karten auf dem Markt' }
+];
+const XRARE = new Set(['x2', 's4', 's5', 'x3', 'x4', 'x5', 'k1', 'k2', 'u1', 'u2']);
+const xActive = (t = Date.now()) => t >= XEV_START && t < XEV_END;
+const xBumpSt = (db, uid, k, n = 1) => db.prepare('INSERT INTO xev (uid, k, n) VALUES (?, ?, ?) ON CONFLICT (uid, k) DO UPDATE SET n = n + excluded.n').bind(uid, k, n);
+const xRun = async (db, u, k, n = 1) => { if (n > 0 && on(u, 'xev') && xActive()) await xBumpSt(db, u.id, k, n).run(); };
+const xGet = async (db, uid) => Object.fromEntries((await all(db, 'SELECT k, n FROM xev WHERE uid = ?', uid)).map(r => [r.k, r.n]));
+
+async function xState(db, u) {
+  const now = Date.now(), x = await xGet(db, u.id), cl = new Set((await all(db, 'SELECT task FROM xclaim WHERE uid = ?', u.id)).map(r => r.task));
+  const tasks = XTASKS.map(t => ({ id: t.id, name: t.name, goal: t.goal, rew: t.rew, prog: Math.min(t.goal, x[t.k] || 0), unlockAt: XEV_START + t.w * WEEK, unlocked: now >= XEV_START + t.w * WEEK, claimed: cl.has(t.id) }));
+  return { start: XEV_START, end: XEV_END, active: xActive(now), now, tasks, xboost: x.xboost || 0, xpack: x.xpack || 0, streak: x.streak || 0, done: cl.size };
+}
+route('GET', '/api/xmas', async ({ db, u }) => { beta(u, 'xev'); return await xState(db, u); });
+route('POST', '/api/xmas/claim', async ({ db, u, body }) => {
+  beta(u, 'xev');
+  const st = await xState(db, u), t = st.tasks.find(x => x.id === +(body && body.id));
+  if (!t) fail(404, 'Aufgabe nicht gefunden');
+  if (!t.unlocked) fail(409, 'Diese Aufgabe ist noch nicht freigeschaltet');
+  if (t.claimed) fail(409, 'Schon eingelöst');
+  if (t.prog < t.goal) fail(409, 'Noch nicht geschafft');
+  if (Date.now() >= XEV_END) fail(409, 'Das Weihnachts-Event ist vorbei');
+  const r = await db.prepare('INSERT INTO xclaim (uid, task, t) VALUES (?, ?, ?) ON CONFLICT (uid, task) DO NOTHING').bind(u.id, t.id, Date.now()).run();
+  if (!r.meta || !r.meta.changes) fail(409, 'Schon eingelöst');
+  u.bonus += t.rew;
+  const stmts = [db.prepare('UPDATE users SET bonus = ? WHERE id = ?').bind(u.bonus, u.id), xBumpSt(db, u.id, 'xboost', t.rew)];
+  if (st.done + 1 === XTASKS.length) stmts.push(xBumpSt(db, u.id, 'xpack', 1)); // alle 8 geschafft → Weihnachts-Pack
+  await db.batch(stmts);
+  return { ...(await xState(db, u)), me: meOf(u), got: t.rew, allDone: st.done + 1 === XTASKS.length };
+});
+route('POST', '/api/xmas/open', async ({ db, u }) => {
+  beta(u, 'xev');
+  const r = await db.prepare('UPDATE xev SET n = n - 1 WHERE uid = ? AND k = ? AND n > 0').bind(u.id, 'xpack').run();
+  if (!r.meta || !r.meta.changes) fail(409, 'Du hast kein Weihnachts-Pack');
+  return await openPacks(db, u, 1, [], { forceX5: true, noCount: true });
+});
+
 /* n Packs auf einmal ziehen – alles in einem Datenbank-Schritt (entweder alle oder keins) */
-async function openPacks(db, u, n, extra = []) {
+async function openPacks(db, u, n, extra = [], opt = {}) {
   const rolls = [...Array(n)].map(() => roll(u));
-  if (on(u, 'promo')) rolls.forEach(r => { if (Math.random() < 10 / 20000) r.ids[r.ids.length - 1] = cardOf('x4'); }); // je Promo-Karte 1:20.000 pro Pack
+  const xev = on(u, 'xev');
+  if (on(u, 'promo')) rolls.forEach(r => { if (Math.random() < (xev ? 10 / 8000 : 10 / 20000)) r.ids[r.ids.length - 1] = cardOf('x4'); }); // je Promo-Karte 1:20.000 pro Pack (Test Admin: 1:8.000)
+  // Weihnachts-Event: Belohnungs-Packs (xboost) mit leicht erhöhter Weihnachts-Chance (je Karte 1:800 statt 1:2.500)
+  let xb = 0; if (xev) { const r = await one(db, 'SELECT n FROM xev WHERE uid = ? AND k = ?', u.id, 'xboost'); xb = Math.min(n, r ? r.n : 0); }
+  for (let i = 0; i < xb; i++) if (Math.random() < 5 / 800) rolls[i].ids[rolls[i].ids.length - 1] = cardOf('x5');
+  if (xb) extra = [...extra, db.prepare('UPDATE xev SET n = n - ? WHERE uid = ? AND k = ?').bind(xb, u.id, 'xboost')];
   if (on(u, 'xmas')) rolls.forEach(r => { if (Math.random() < 5 / 2500) r.ids[r.ids.length - 1] = cardOf('x5'); }); // je Weihnachts-Karte 1:2.500 pro Pack
   /* 1 von 1: je Karte 1:500.000 pro Pack – das Exemplar wird vorab reserviert, damit es nie zweimal vergeben wird */
   const claimed = [];
@@ -346,6 +410,7 @@ async function openPacks(db, u, n, extra = []) {
   if (on(u, 'crown')) rolls.forEach(r => { if (Math.random() < (u.admin ? 20 : 10) / 100000) r.ids[r.ids.length - 1] = cardOf(!u.admin || Math.random() < .5 ? 'k1' : 'k2'); }); // Diamant (k2) noch nur Admin // je Kronen-Karte 1:100.000 pro Pack
   const have = await all(db, 'SELECT card, n FROM col WHERE uid = ?', u.id);
   const owned = new Set(have.filter(r => r.n > 0).map(r => r.card));
+  if (opt.forceX5) rolls[0].ids[rolls[0].ids.length - 1] = cardOf('x5'); // Weihnachts-Pack: garantierte Weihnachtskarte
   const packs = rolls.map(({ god, ids }) => ({ god, pulls: ids.map(id => { const isNew = !owned.has(id); owned.add(id); return { id, isNew }; }) }));
   const ids = rolls.flatMap(r => r.ids), cnt = new Map();
   ids.forEach(id => cnt.set(id, (cnt.get(id) || 0) + 1));
@@ -359,6 +424,7 @@ async function openPacks(db, u, n, extra = []) {
   ]); } catch (e) { for (const id of claimed) { if (id < 0) await run(db, 'DELETE FROM limited WHERE card = ? AND uid = ? AND k = (SELECT MAX(k) FROM limited WHERE card = ? AND uid = ?)', -id, u.id, -id, u.id); else await run(db, 'DELETE FROM oneone WHERE card = ? AND uid = ?', id, u.id); } throw e; }
   await statsOf(db, u.id);
   await run(db, 'UPDATE stats SET pulled = pulled + ? WHERE uid = ?', ids.length, u.id);
+  if (!opt.noCount) { await xRun(db, u, 'packs', n); await xRun(db, u, 'rare', ids.filter(id => XRARE.has(RAR_OF(id))).length); }
   const out = { packs, me: meOf(u) };
   if (on(u, 'coins')) { // ab 1.20: +50 Freakcoins je Pack, Tagesaufgabe, Clan-Wochenaufgabe
     await ensureWallet(db, u.id);
@@ -859,7 +925,7 @@ async function closeSale(db, u, l, buyerId, price, now, pre) {
   const stmts = [...pre, openGuard(db, l.id, now),
     db.prepare(`UPDATE listings SET status = 'sold', buyer = ?, final = ?, upd = ?, seen_s = 0 WHERE id = ?`).bind(buyerId, price, now, l.id),
     ...refundStmts(db, l.id, now),
-    credit(db, l.seller, netOf(price)), giveCard(db, buyerId, l.card),
+    credit(db, l.seller, netOf(price)), giveCard(db, buyerId, l.card), ...(xActive(now) ? [xBumpSt(db, l.seller, 'sell', 1)] : []),
     ustat(db, l.seller, 'sales'), ustat(db, buyerId, 'buys'), bumpTask(db, l.seller, 'deal'), bumpTask(db, buyerId, 'deal')];
   try { await db.batch(stmts); }
   catch (e) { if (lowCoins(e)) fail(409, 'Nicht genug Freakcoins'); fail(409, 'Diese Karte ist nicht mehr zu haben'); }
@@ -1189,6 +1255,7 @@ route('POST', '/api/grading', async ({ db, u, body }) => {
     db.prepare('INSERT INTO graded (uid, card, grade, seed, year, t, ready, price) VALUES (?, ?, ?, ?, ?, ?, ?, ?)')
       .bind(u.id, card, rollGrade(card), Math.floor(Math.random() * 2147483647), year, now, now + GRADE_MS, u.admin ? 0 : price)],
     `Grading für diese Karte kostet ${price.toLocaleString('de-DE')} Freakcoins`);
+  await xRun(db, u, 'grade', 1);
   return { ok: true, price, list: await gradedOf(db, u), coins: await coinsOf(db, u), col: await colOf(db, u.id), now: Date.now() };
 });
 route('POST', '/api/grading/seen', async ({ db, u, body }) => {
@@ -1238,6 +1305,7 @@ route('POST', '/api/grading/mass', async ({ db, u, body }) => {
     `(${u.id | 0}, ${x.card | 0}, ${rollGrade(x.card)}, ${Math.floor(Math.random() * 2147483647)}, ${yearOf(fps.get(x.card) || u.created)}, ${now}, ${now + GRADE_MS}, ${u.admin ? 0 : x.unit})`));
   for (let i = 0; i < vals.length; i += 200) stmts.push(db.prepare(`INSERT INTO graded (uid, card, grade, seed, year, t, ready, price) VALUES ${vals.slice(i, i + 200).join(',')}`));
   await pay(db, u, plan.price, stmts, `Dieses Massen-Grading kostet ${plan.price.toLocaleString('de-DE')} Freakcoins`);
+  await xRun(db, u, 'grade', vals.length);
   return { ok: true, ...info, list: await gradedOf(db, u), coins: await coinsOf(db, u), col: await colOf(db, u.id), now: Date.now() };
 });
 async function listGraded(db, u, body) {
@@ -1344,6 +1412,7 @@ route('POST', '/api/casino/gum', async ({ db, u, body }) => {
   if (coins) stmts.push(credit(db, u.id, coins));
   if (packs) { u.bonus += packs; stmts.push(db.prepare('UPDATE users SET bonus = ? WHERE id = ?').bind(u.bonus, u.id)); }
   await batchOr(db, stmts, 'Das ging gerade nicht – bitte noch mal versuchen');
+  await xRun(db, u, 'gum', n);
   return { prize: prizes[0], prizes, coins: await coinsOf(db, u), me: meOf(u), col: await colOf(db, u.id) };
 });
 
@@ -1355,6 +1424,7 @@ route('POST', '/api/casino/slot/spin', async ({ db, u, body }) => {
   beta(u, 'slot');
   const bet = +(body && body.bet); if (!SL.BETS.includes(bet)) fail(400, 'Ungültiger Einsatz');
   await ensureWallet(db, u.id);
+  await xRun(db, u, 'slot', 1);
   const o = slotPlay(bet); // alles (auch Ring-/3×3-Ereignis, Spezialspiel, Freispiele) wird hier vorab berechnet
   const stmts = [];
   if (!u.admin) { stmts.push(debit(db, u.id, bet)); if (o.win) stmts.push(credit(db, u.id, o.win)); } // Admin: unendlich Coins
@@ -1437,6 +1507,7 @@ route('POST', '/api/casino/poker/play', async ({ db, u, body }) => {
   if (lost && lost.g) stmts.push(db.prepare('INSERT INTO guard (x) SELECT 1 WHERE NOT EXISTS (SELECT 1 FROM graded WHERE id = ? AND uid = ? AND status = ?)').bind(lost.g, u.id, 'done'), db.prepare(`UPDATE graded SET status = 'lost' WHERE id = ?`).bind(lost.g));
   else if (lost) stmts.push(...takeN(db, u.id, lost.card, 1));
   await batchOr(db, stmts, 'Das ging gerade nicht – bitte noch mal versuchen');
+  if (result === 'win') await xRun(db, u, 'pokerwin', 1);
   if (lost && lost.g) { const sc = JSON.parse(u.showcase || '[]'), key = 'g' + lost.g; if (sc.includes(key)) await run(db, 'UPDATE users SET showcase = ? WHERE id = ?', JSON.stringify(sc.map(v => (v === key ? null : v))), u.id); }
   return { ...res, mine, coins: await coinsOf(db, u), ...(lost ? { col: await colOf(db, u.id) } : {}) };
 });

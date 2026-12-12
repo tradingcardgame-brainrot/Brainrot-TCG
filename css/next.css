@@ -946,3 +946,28 @@ body{background:#000}
 .sl3-whp{position:absolute;left:50%;top:-10px;translate:-50% 0;width:0;height:0;border-left:11px solid transparent;border-right:11px solid transparent;border-top:20px solid #fff;filter:drop-shadow(0 2px 3px #000)}
 .sl3-bsym{display:flex;gap:6px;margin:4px 0;--cw:40px}.sl3-bsym .sy{width:40px;height:40px}
 .sl3-tcard{width:min(42vw,170px);container-type:inline-size}
+
+/* ============ 12.12.2026 Test: Weihnachts-Event + Neuigkeiten ============ */
+.xm-ban{position:relative;display:flex;align-items:center;gap:10px;width:100%;margin-top:10px;padding:12px 14px;border:0;border-radius:16px;overflow:hidden;text-align:left;color:#fff;
+  background:linear-gradient(110deg,#8b0d1d,#c8102e 40%,#0f6b34);box-shadow:inset 0 0 0 2px rgba(255,255,255,.25),0 8px 20px rgba(200,16,46,.3)}
+.xm-ban-bg{position:absolute;inset:0;background:repeating-linear-gradient(45deg,rgba(255,255,255,.1) 0 8px,transparent 8px 18px);pointer-events:none}
+.xm-ban-t{position:relative;display:flex;flex-direction:column}.xm-ban-t b{font:900 18px/1.1 'Saira Condensed',sans-serif;letter-spacing:.04em}.xm-ban-t small{opacity:.9;font-weight:700}
+.xm-ban::after{content:'🎄';position:relative;margin-left:auto;font-size:26px}
+.xm-dot{position:absolute;right:10px;top:10px;width:12px;height:12px;border-radius:50%;background:#ffd43b;box-shadow:0 0 10px #ffd43b;animation:slLed 1s steps(2) infinite}
+.xm-head{position:relative;margin:-4px -4px 10px;padding:16px;border-radius:16px;overflow:hidden;background:linear-gradient(120deg,#8b0d1d,#c8102e 45%,#0f6b34);color:#fff}
+.xm-head i{position:absolute;inset:0;background:var(--xmas) center/200px;opacity:.25}.xm-head h3,.xm-head p{position:relative;margin:0}.xm-head h3{font:900 24px/1.1 'Saira Condensed',sans-serif}
+.xm-pack{display:flex;flex-direction:column;gap:2px;margin:6px 0 12px;background:linear-gradient(110deg,#c8102e,#ffd43b,#0f6b34)!important;color:#fff!important;font-weight:900}.xm-pack small{font-weight:700;opacity:.9}
+.xm-prog{margin:4px 0 12px}.xm-prog span{font-weight:800}.xm-prog i,.xm-bar{display:block;height:8px;margin:6px 0;border-radius:9px;background:linear-gradient(90deg,#c8102e,#ffd43b var(--p),#2a2a30 var(--p))}
+.xm-prog small{color:var(--mut,#999)}
+.xm-list{display:flex;flex-direction:column;gap:8px}
+.xm-t{display:grid;grid-template-columns:1fr auto;gap:4px 10px;align-items:center;padding:12px;border-radius:14px;background:#17171c;box-shadow:inset 0 0 0 1px rgba(255,255,255,.07)}
+.xm-t .xm-bar{grid-column:1/-1;margin:2px 0 0}.xm-tt{display:flex;flex-direction:column}.xm-tt small{color:var(--mut,#999)}
+.xm-t.lock{opacity:.55}.xm-t.got{box-shadow:inset 0 0 0 1px rgba(61,220,110,.5)}.xm-ok{color:#3ddc6e;font-weight:800}.xm-rew{color:#ffd43b;font-weight:800;font-size:13px}
+.xpk .pack .p-body,.xpk .pack .p-top{background:linear-gradient(100deg,#8b0d1d,#c8102e 30%,#0f6b34 70%,#c8102e)!important}
+.xpk .pack .p-body .p-cov,.xpk .pack .p-top .p-cov{opacity:.35;mix-blend-mode:luminosity}
+.xpk .pack .p-body::before{content:'';position:absolute;inset:0;z-index:2;background:var(--xmas) center/60cqw;opacity:.55;mix-blend-mode:overlay;pointer-events:none}
+.xpk .pack.torn .p-body::before{background:radial-gradient(60% 50% at 50% 60%,#fff,rgba(255,240,200,.55) 35%,transparent 70%);opacity:1;mix-blend-mode:normal}
+.xpk .pack .p-body::after{content:'🎄 WEIHNACHTS-PACK 🎄'!important}
+.nw-head h3{margin:0 0 4px;font:900 26px/1.1 'Saira Condensed',sans-serif}.nw-head p{margin:0 0 10px;color:var(--mut,#999)}
+.nw-list{margin:0 0 14px;padding:0;list-style:none;display:flex;flex-direction:column;gap:8px}
+.nw-list li{padding:10px 12px;border-radius:12px;background:#17171c;line-height:1.35}.nw-list b{display:block;margin-bottom:2px}
