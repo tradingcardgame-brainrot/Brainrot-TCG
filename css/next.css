@@ -1004,3 +1004,57 @@ body{background:#000}
 .c2-pc{position:relative;padding:0;border:0;background:none;container-type:inline-size}
 .c2-d{position:absolute;left:50%;top:-6px;translate:-50% 0;z-index:3;padding:2px 6px;border-radius:8px;background:#ff3b4e;color:#fff;font:800 11px/1.2 system-ui;white-space:nowrap}
 .c2-v{background:#ff3b4e!important;color:#fff!important;font-size:11px!important;min-width:auto!important;padding:2px 6px!important}
+
+/* ============ 12.12.2026 Test: Slot – eckig, größere Symbole, neue Schrift, neuer SPIN-Knopf, Feedback ============ */
+.sl3{--cw:min(17.3vw,86px)}
+.sl3-mach{border-radius:10px}
+.sl3-reels{gap:2px;padding:3px;border-radius:6px}
+.sl3-col,.sl3-col.mid{border-radius:3px}
+.sl3-cell{padding:3%;box-shadow:inset 0 -1px 0 rgba(255,255,255,.04)}
+.sy{border-radius:7%}
+.sy-img img{border-radius:5%}.sy-img{padding:4%}
+.sy-low b{font:400 calc(var(--cw) * .66)/1 'Lilita One','Arial Black',system-ui,sans-serif;-webkit-text-stroke:2.5px rgba(0,0,0,.4);text-shadow:0 3px 0 rgba(0,0,0,.5),0 0 10px rgba(255,255,255,.25);letter-spacing:-.02em;translate:0 -2%}
+.sl3-pi .sy-low b{font-size:calc(var(--cw) * .38);-webkit-text-stroke:1.5px rgba(0,0,0,.4)}
+.sy-w b,.sy-s b{font-family:'Bungee','Arial Black',system-ui,sans-serif;font-weight:400}
+.sy-w b{font-size:calc(var(--cw) * .25)}.sy-s b{font-size:calc(var(--cw) * .2)}
+.sy-x b{font-size:calc(var(--cw) * .62)}
+.sl3-top h3,.sl3-meter b{font-family:'Bungee','Saira Condensed',sans-serif;font-weight:400}
+/* Walzen-Stopp */
+.sl3-col.thud .sl3-strip{animation:slThud .26s cubic-bezier(.3,1.8,.5,1)}
+@keyframes slThud{0%{transform:translateY(5%) scaleY(.96)}100%{transform:none}}
+.sl3-col.thud::after{content:'';position:absolute;inset:0;z-index:3;pointer-events:none;background:linear-gradient(180deg,rgba(255,255,255,.28),transparent 40%);animation:slFlash .3s ease-out forwards}
+@keyframes slFlash{to{opacity:0}}
+.sl3-mach.bump{animation:slBump .18s ease-out}
+@keyframes slBump{40%{transform:translateY(2px)}}
+/* Gewinn-Zähler */
+#slWin.count{color:#7dff9b;transform:scale(1.12);display:inline-block}
+#slWin.done{animation:slDone .45s cubic-bezier(.3,1.8,.5,1)}
+#slWin.big.count,#slWin.big.done{color:#ffd43b;text-shadow:0 0 14px #ff9f00}
+@keyframes slDone{0%{transform:scale(1.35)}100%{transform:scale(1)}}
+/* SPIN-Knopf */
+.sl3-go{width:104px;height:104px;border-radius:50%;padding:0;border:0;background:none;box-shadow:none;color:#fff;-webkit-tap-highlight-color:transparent;transition:transform .12s cubic-bezier(.3,1.6,.5,1)}
+.sl3-go::before{content:'';position:absolute;inset:-14px;border-radius:50%;background:radial-gradient(circle,rgba(255,60,140,.55),rgba(255,140,0,.25) 45%,transparent 70%);animation:slHalo 1.6s ease-in-out infinite;pointer-events:none}
+@keyframes slHalo{50%{transform:scale(1.12);opacity:.55}}
+.sl3-gr{position:absolute;inset:0;border-radius:50%;background:conic-gradient(from 210deg,#fff,#8a8fa3 12%,#f3f4f8 25%,#5b6072 40%,#e9ebf2 55%,#7b8092 70%,#fff 85%,#8a8fa3);box-shadow:0 8px 0 #2b2540,0 14px 26px rgba(0,0,0,.7),inset 0 0 0 1px rgba(255,255,255,.7)}
+.sl3-gc{position:absolute;inset:7px;border-radius:50%;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:1px;overflow:hidden;
+  background:radial-gradient(circle at 50% 28%,#ffd1e8,#ff3d8b 32%,#d4145a 62%,#7a0030);box-shadow:inset 0 -8px 14px rgba(0,0,0,.45),inset 0 6px 10px rgba(255,255,255,.45),0 0 0 2px #4a0020}
+.sl3-gc svg{width:30px;height:30px;fill:none;stroke:#fff;stroke-width:3;stroke-linecap:round;stroke-linejoin:round;filter:drop-shadow(0 2px 0 rgba(0,0,0,.35))}
+.sl3-gc b{font:400 20px/1 'Bungee','Arial Black',sans-serif;letter-spacing:.04em;text-shadow:0 2px 0 #7a0030,0 0 10px rgba(255,255,255,.5)}
+.sl3-gs{position:absolute;inset:7px;border-radius:50%;overflow:hidden;pointer-events:none}
+.sl3-gs::after{content:'';position:absolute;top:-20%;left:-60%;width:40%;height:140%;background:linear-gradient(90deg,transparent,rgba(255,255,255,.55),transparent);transform:rotate(20deg);animation:slShine 2.8s ease-in-out infinite}
+@keyframes slShine{0%,55%{left:-60%}100%{left:130%}}
+.sl3-go:active,.sl3-go.hit{transform:translateY(5px) scale(.95)}
+.sl3-go:active .sl3-gr,.sl3-go.hit .sl3-gr{box-shadow:0 3px 0 #2b2540,0 6px 12px rgba(0,0,0,.7),inset 0 0 0 1px rgba(255,255,255,.7)}
+.sl3-go.hit{animation:slPress .35s cubic-bezier(.3,1.8,.5,1) forwards}
+@keyframes slPress{0%{transform:translateY(6px) scale(.9)}100%{transform:none}}
+.sl3-go:disabled{filter:none}
+.sl3-go.spinning svg{animation:galSpin .45s linear infinite}
+.sl3-go.spinning .sl3-gc{background:radial-gradient(circle at 50% 28%,#ffe0b0,#ff8a00 34%,#c24a00 64%,#5a1e00)}
+.sl3-go.spinning::before{animation-duration:.5s}
+.sl3-go.spinning b{opacity:.85}
+.sl3-go .sl3-rip{position:absolute;inset:0;border-radius:50%;border:3px solid #ffd43b;pointer-events:none;animation:slRip .6s ease-out forwards}
+.sl3-go .sl3-rip.b{border-color:#ff3d8b;animation-delay:.08s}
+@keyframes slRip{to{transform:scale(1.9);opacity:0}}
+.sl3-ctl{gap:24px;margin-top:6px}
+.sl3-b{width:50px;height:50px;background:linear-gradient(180deg,#2c2550,#16122c);box-shadow:inset 0 0 0 1px rgba(255,255,255,.18),0 4px 0 #0b0818,0 8px 14px rgba(0,0,0,.5);font-family:'Bungee',system-ui;font-weight:400;transition:transform .1s}
+.sl3-b:active{transform:translateY(3px);box-shadow:inset 0 0 0 1px rgba(255,255,255,.18),0 1px 0 #0b0818}
