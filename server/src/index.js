@@ -1,4 +1,4 @@
-import { SL, play as slotPlay } from './slot.js';
+import { SL, SL2, play as slotPlay } from './slot.js';
 /* Brainrot-TCG – Server (Cloudflare Worker + D1)
    Accounts, Spielstand, Packs (Ziehen auf dem Server), Profil mit Vitrine, Freunde, Chats, Tausch.
    Alles über JSON unter /api/…; Anmeldung per "Authorization: Bearer <token>". */
@@ -1506,7 +1506,7 @@ route('POST', '/api/casino/slot/spin', async ({ db, u, body }) => {
   const bet = +(body && body.bet); if (!SL.BETS.includes(bet)) fail(400, 'Ungültiger Einsatz');
   await ensureWallet(db, u.id);
   await xRun(db, u, 'slot', 1);
-  const o = slotPlay(bet); // alles (auch Ring-/3×3-Ereignis, Spezialspiel, Freispiele) wird hier vorab berechnet
+  const o = on(u, 'slot2') ? slotPlay(bet, Math.random, SL2) : slotPlay(bet); // slot2: bessere Chancen (Test Admin) // alles (auch Ring-/3×3-Ereignis, Spezialspiel, Freispiele) wird hier vorab berechnet
   const stmts = [];
   if (!u.admin) { stmts.push(debit(db, u.id, bet)); if (o.win) stmts.push(credit(db, u.id, o.win)); } // Admin: unendlich Coins
   // Turbo-Rad: Promo-/Weihnachtskarte oder Krone; bei Krone 1:100.000 doch eine 1-von-1-Karte, wenn noch eine frei ist

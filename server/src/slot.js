@@ -110,7 +110,14 @@ function freeSpins(bet, R) {
 }
 
 /* ---------- Ein kompletter Dreh inkl. Ereignissen ---------- */
-export function play(bet, R = Math.random) {
+/* 12.12.2026 (Test Admin, Schlüssel slot2): etwas bessere Chancen – Freispiele ~1:585 statt ~1:690, Spezialspiel ~1:100 statt ~1:119; Quote ~96 % statt ~94 % */
+export const SL2 = { W: { ...SL.W, S: 2.75 }, P_MEGA: .02, MEGA_OUT: [['center', 37], ['off', 11], ['part', 30], ['none', 22]], BOOK_X: .6 };
+export function play(bet, R = Math.random, ov) {
+  if (!ov) return play0(bet, R);
+  const old = {}; for (const k in ov) { old[k] = SL[k]; SL[k] = ov[k]; }
+  try { return play0(bet, R); } finally { Object.assign(SL, old); }
+}
+function play0(bet, R) {
   const out = { bet, kind: 'base', win: 0 };
   let g = grid(R);
   const r = R();
