@@ -10,5 +10,17 @@
   "C": {
     "name": "Bild 3",
     "img": "slot/C-20261212-174800.jpg"
+  },
+  "M": {
+    "name": "3×3-Symbol",
+    "img": "slot/M-20261212-183601.jpg"
+  },
+  "S": {
+    "name": "Scatter",
+    "img": "slot/S-20261212-183601.jpg"
+  },
+  "W": {
+    "name": "Wild",
+    "img": "slot/W-20261212-183601.jpg"
   }
 }
