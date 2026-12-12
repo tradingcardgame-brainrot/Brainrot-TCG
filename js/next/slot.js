@@ -83,20 +83,26 @@
   const cellH = () => { const c = root.querySelector('.sl3-cell'); return c ? c.getBoundingClientRect().height : 60; };
   const colEl = c => root.querySelector(`.sl3-col[data-c="${c}"]`);
   const cell = (c, r) => colEl(c).querySelector('.sl3-strip').children[r];
+  /* Walzen: kurzer Endlos-Streifen (24 Felder) statt sehr hoher Streifen – iOS zeigt zu hohe bewegte Ebenen schwarz */
   function prep(c) {
-    const col = colEl(c), strip = col.querySelector('.sl3-strip'), extra = Array.from({ length: 80 }, () => rnd(c));
-    strip.innerHTML = [...extra, ...grid[c]].map(cellHTML).join('');
-    const h = cellH(); strip.style.transition = 'none'; strip.style.transform = `translateY(${-80 * h}px)`;
-    void strip.offsetWidth; strip.style.transition = 'transform 5s linear'; strip.style.transform = `translateY(${-80 * h + 70 * h}px)`; // ~14 Symbole/s, solange der Server antwortet
+    const col = colEl(c), strip = col.querySelector('.sl3-strip'), extra = Array.from({ length: 12 }, () => rnd(c));
+    strip.style.transition = 'none'; strip.style.transform = '';
+    strip.innerHTML = [...extra, ...extra].map(cellHTML).join('');
+    strip.style.animation = 'slLoop .85s linear infinite';
     col.classList.add('spin');
   }
   function land(c, final, ms, more = 10, ease = 'cubic-bezier(.2,.7,.3,1.06)') {
+    more = Math.min(more, 18);
     const strip = colEl(c).querySelector('.sl3-strip'), h = cellH(), add = Array.from({ length: more }, () => rnd(c));
-    const cur = new DOMMatrixReadOnly(getComputedStyle(strip).transform).m42;
-    strip.insertAdjacentHTML('afterbegin', [...final, ...add].map(cellHTML).join(''));
-    strip.style.transition = 'none'; strip.style.transform = `translateY(${cur - (3 + more) * h}px)`;
+    const cur = new DOMMatrixReadOnly(getComputedStyle(strip).transform).m42 || 0;
+    const kids = [...strip.children], idx = Math.max(0, Math.min(kids.length - 3, Math.round(-cur / h)));
+    const vis = kids.slice(idx, idx + 3).map(x => x.dataset.sym); while (vis.length < 3) vis.push(rnd(c));
+    const frac = cur + idx * h;
+    strip.style.animation = 'none'; strip.style.transition = 'none';
+    strip.innerHTML = [...final, ...add, ...vis].map(cellHTML).join('');
+    strip.style.transform = `translateY(${-(3 + more) * h + frac}px)`;
     void strip.offsetWidth; strip.style.transition = `transform ${ms}ms ${ease}`; strip.style.transform = 'translateY(0)';
-    return wait(ms).then(() => { strip.style.transition = 'none'; strip.innerHTML = final.map(cellHTML).join(''); colEl(c).classList.remove('spin', 'tease'); thud(c); SFX.play('tap'); if (navigator.vibrate) navigator.vibrate(8); });
+    return wait(ms).then(() => { strip.style.transition = 'none'; strip.style.transform = ''; strip.style.animation = ''; strip.innerHTML = final.map(cellHTML).join(''); colEl(c).classList.remove('spin', 'tease'); thud(c); SFX.play('tap'); if (navigator.vibrate) navigator.vibrate(8); });
   }
   function press() {
     const g = $('#slGo'); if (!g || busy) return;
