@@ -189,7 +189,7 @@
       sh.body.innerHTML = `<div class="sl-stage">${slab(sel, 'big')}</div>
         <h3 class="sl-title">${esc(G.cname(c))}</h3><p class="sl-sub">${sel.grade === 11 ? '<b class="awl-t">ALL WHITE LABEL</b> · perfekte 10' : `Note ${sel.grade} · ${WORD[sel.grade]}`} · gezogen ${sel.year}</p>
         ${list.length > 1 ? `<div class="gr-pick"><span class="gr-pl">Note</span>${grades.map(gr => { const n = list.filter(g => g.grade === gr).length; return `<button type="button" class="gr-gch${gr === 11 ? ' awl' : ''}" data-grade="${gr}" aria-pressed="${sel.grade === gr}">${gl(gr)}${n > 1 ? `<small>×${n}</small>` : ''}</button>`; }).join('')}</div>
-          <div class="gr-strip">${list.map(g => `<button type="button" class="gr-si" data-pick="${g.id}" aria-pressed="${g.id === sel.id}">${slab(g, 'mini')}<span>${gl(g.grade)}${g.status === 'listed' ? ' · Markt' : ''}</span></button>`).join('')}</div>` : ''}
+          <div class="gr-strip">${list.map(g => `<button type="button" class="gr-si" data-pick="${g.id}" aria-pressed="${g.id === sel.id}"><span class="gr-ic">${G.draw(B.cardOf(g.card), 'mini')}<b>${g.grade > 10 ? 'AWL' : g.grade}</b></span>${g.status === 'listed' ? '<span>Markt</span>' : ''}</button>`).join('')}</div>` : ''}
         ${sel.status === 'done' ? `<div class="sl-acts"><button class="btn" type="button" id="slVit">In die Vitrine</button><button class="btn prime" type="button" id="slSell">Auf den Markt</button></div>` : sel.status === 'listed' ? '<p class="hint-s">Diese Hülle steht gerade auf dem Markt.</p>' : ''}`;
       const el = sh.body.querySelector('.sl-stage .slab'); T.tilt(el, { idle: true, strength: .7 });
       if ($('#slVit')) $('#slVit').onclick = () => vitSlot(sel);
@@ -276,6 +276,8 @@
     if (mine) { if ($('#slVit')) $('#slVit').onclick = () => vitSlot(g); if ($('#slSell')) $('#slSell').onclick = () => sellForm(g); }
   }
   B.openSlab = openSlab;
+  B.gradedDone = () => LIST.filter(g => g.status === 'done'); // für den Markt (Test 12.12.2026)
+  B.sellSlab = id => { const g = LIST.find(x => x.id === id); if (g) sellForm(g); };
   // Vitrine im eigenen Profil: gegradeten Platz antippen → Hülle ansehen
   $('#profBody').addEventListener('click', e => { const v = e.target.closest('.vs.vs-g'); if (v) { e.stopPropagation(); openSlab(v.dataset.id); } }, true);
   function vitSlot(g) {

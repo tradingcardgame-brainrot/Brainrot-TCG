@@ -702,3 +702,19 @@ body{background:#000}
 .wf-chips{display:flex;flex-wrap:wrap;gap:8px;margin:6px 0 14px}.wf-c{padding:8px 12px;border-radius:999px;border:1px solid #444;background:#1a1a1d;color:#888;font-weight:700}
 .wf-c.on{background:#2b2b31;color:#fff;border-color:#ffd43b}
 .wh-slot .cs-n{position:absolute;right:4px;top:4px;z-index:3}
+
+/* 12.12.2026 Test: Automat – Gewinne oben, seltene Kugeln */
+.gm-res{min-height:0;margin-bottom:8px}
+.gm-mode{display:flex;gap:6px;margin:0 0 10px;padding:4px;border-radius:12px;background:#151518}
+.gm-mode button{flex:1;padding:9px 0;border:0;border-radius:9px;background:none;color:#999;font-weight:800}
+.gm-mode button.on{background:#2b2b31;color:#fff}
+.gm-mode button[data-gm="1"].on{background:linear-gradient(135deg,#b8860b,#ffd76a,#b8860b);color:#1a1000}
+.gm.rare .gm-glass{box-shadow:inset 0 0 40px rgba(255,215,106,.45),0 0 30px rgba(255,200,80,.35)}
+.gm.rare .gm-body{background:linear-gradient(160deg,#3a2a05,#b8860b 40%,#ffd76a 55%,#7a5608)}
+.gm.rare .gb{--c:#ffd76a!important;filter:saturate(1.2) brightness(1.05)}
+
+/* 12.12.2026 Test: einfache Grading-Minis (Hülle + große Note) */
+.gr-ic{position:relative;display:block;padding:14% 9% 8%;border-radius:8px;background:linear-gradient(180deg,#e9edf2,#b9c2cc);box-shadow:inset 0 0 0 1.5px rgba(255,255,255,.8),0 2px 6px rgba(0,0,0,.5)}
+.gr-ic::before{content:'';position:absolute;left:8%;right:8%;top:4%;height:7%;border-radius:3px;background:#c8102e}
+.gr-ic .card{pointer-events:none}
+.gr-ic b{position:absolute;left:50%;top:55%;translate:-50% -50%;z-index:5;padding:2px 8px;border-radius:8px;background:rgba(0,0,0,.72);color:#fff;font:900 22px/1 'Saira Condensed',sans-serif;box-shadow:0 0 0 2px #ffd43b}

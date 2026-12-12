@@ -48,7 +48,7 @@
     const used = new Map(); chosen.forEach(x => { if (!x.g) used.set(x.card, (used.get(x.card) || 0) + 1); });
     const list = owned().filter(x => !CROWN(x.id)).map(x => ({ ...x, left: x.n - (used.get(x.id) || 0), v: val(x.id, 0) })).filter(x => x.left > 0).sort((a, b) => b.v - a.v || a.id - b.id);
     const gl = extra.filter(g => !chosen.some(x => x.g === g.id) && !CROWN(g.card)).sort((a, b) => val(b.card, b.grade) - val(a.card, a.grade));
-    const tile = (k, v, html, n) => { PICK.set(k, html); return `<button type="button" class="cs-pi lazy" data-k="${k}"><span class="cs-v">${v}</span>${n > 1 ? `<span class="cs-n">×${n}</span>` : ''}</button>`; };
+    const tile = (k, v, html, n) => { PICK.set(k, html); return `<button type="button" class="cs-pi lazy" data-k="${k}"><span class="cs-v">${v}</span><span class="cs-n">×${n || 1}</span></button>`; };
     sh.body.innerHTML = `<h3>${esc(title)}</h3><p class="cs-sub">${sub}</p>
       ${gl.length ? `<h4>Gegradet</h4><div class="cs-pgrid">${gl.map(g => tile('g' + g.id, val(g.card, g.grade), B.slab(g, 'mini'))).join('')}</div><h4>Karten</h4>` : ''}
       <div class="cs-pgrid">${list.map(x => tile('c' + x.id, x.v, G.draw(x.c, 'mini'), x.left)).join('') || '<p class="empty-note">Keine Karten.</p>'}</div>
@@ -149,18 +149,20 @@
   /* ---------- Kaugummi-Automat ---------- */
   const GUM_PRICE = 10000;
   const BALLS = ['#ff4f8b', '#ffc53d', '#3ddc97', '#3cb7ff', '#8f6bff', '#ff7a45', '#ff5fd2', '#2ee6d6', '#ffd23f', '#b66dff'];
-  let gumBusy = false, gumArm = 0, gumArmN = 0;
+  let gumBusy = false, gumArm = 0, gumArmN = 0, GUMR = false; // GUMR: seltene Kugeln (Test Admin)
+  const RGUM_PRICE = 100000, gPrice = () => (GUMR ? RGUM_PRICE : GUM_PRICE);
   const ballCSS = (c, i) => `--c:${c};--r:${(i * 47) % 360}deg`;
   function renderGum(prizes) {
     const pos = []; for (let row = 0; row < 6; row++) { const y = 80 - row * 12.5, half = Math.sqrt(Math.max(0, 46 * 46 - (y - 50) * (y - 50))) - 9; for (let x = 50 - half; x <= 50 + half; x += 15) pos.push([x + (row % 2 ? 7 : 0) - 8.5, y - 8.5]); }
     const balls = pos.slice(0, 30).map(([x, y], i) => `<i class="gb" style="left:${x.toFixed(1)}%;top:${y.toFixed(1)}%;${ballCSS(BALLS[(i * 7) % BALLS.length], i)}"></i>`).join('');
     $('#csView').innerHTML = `<div class="cs-head"><h2>Kaugummi-Automat</h2><p>10.000 Freakcoins pro Kugel. In jeder Kugel steckt etwas: Freakcoins, Packs oder eine Karte${NEWC() ? ' – mit viel Glück eine der 10 Promo-Karten' : ''}.</p></div>
-      <div class="gm" id="gmMachine"><div class="gm-top"></div><div class="gm-glass">${balls}<span class="gm-shine"></span></div>
-        <div class="gm-body"><div class="gm-plate">GEN&nbsp;1${NEWC() ? ' · PROMO' : ''}</div><button class="gm-crank" type="button" id="gmCrank" aria-label="Kurbel drehen"><i></i></button>
-        <div class="gm-chute" id="gmChute"></div><div class="gm-coin">10K</div></div><div class="gm-foot"></div></div>
+      ${ADM() ? `<div class="gm-mode"><button type="button" class="${GUMR ? '' : 'on'}" data-gm="0">Normal · 10K</button><button type="button" class="${GUMR ? 'on' : ''}" data-gm="1">Selten · 100K</button></div>` : ''}
       <div class="gm-res" id="gmRes">${prizes ? resultHTML(prizes) : ''}</div>
-      <div class="gm-btns"><button class="btn prime" type="button" id="gmGo" data-n="1">1 Kugel · ${B.amount(GUM_PRICE)}</button><button class="btn prime gm-ten" type="button" id="gmGo10" data-n="10">10 Kugeln · ${B.amount(GUM_PRICE * 10)}</button></div>
-      <ul class="cs-odds"><li><b>Coins</b> 40 % · 5.000–50.000</li><li><b>Packs</b> 30 % · 2–5</li>${NEWC() ? '<li><b>Karte</b> 29,9 %</li><li><b>Promo</b> 0,1 % · je Karte 1:10.000</li>' : '<li><b>Karte</b> 30 %</li>'}</ul>`;
+      <div class="gm${GUMR ? ' rare' : ''}" id="gmMachine"><div class="gm-top"></div><div class="gm-glass">${balls}<span class="gm-shine"></span></div>
+        <div class="gm-body"><div class="gm-plate">GEN&nbsp;1${NEWC() ? ' · PROMO' : ''}</div><button class="gm-crank" type="button" id="gmCrank" aria-label="Kurbel drehen"><i></i></button>
+        <div class="gm-chute" id="gmChute"></div><div class="gm-coin">${GUMR ? '100K' : '10K'}</div></div><div class="gm-foot"></div></div>
+      <div class="gm-btns"><button class="btn prime" type="button" id="gmGo" data-n="1">1 ${GUMR ? 'seltene ' : ''}Kugel · ${B.amount(gPrice())}</button><button class="btn prime gm-ten" type="button" id="gmGo10" data-n="10">10 Kugeln · ${B.amount(gPrice() * 10)}</button></div>
+      ${GUMR ? '<ul class="cs-odds"><li><b>Meist Minus</b> 95 % · 1.000–30.000 Coins, 2–8 Packs oder eine ★★–Gold-Karte</li><li><b>Coins</b> 2,6 % · 150.000–1,5 Mio</li><li><b>Packs</b> 1,4 % · 40–200</li><li><b>✦✦✦</b> 0,6 %</li><li><b>Promo/Weihnachten</b> 0,32 %</li><li><b>Krone</b> 0,08 %</li></ul>' : ''}${GUMR ? '' : `<ul class="cs-odds"><li><b>Coins</b> 40 % · 5.000–50.000</li><li><b>Packs</b> 30 % · 2–5</li>${NEWC() ? '<li><b>Karte</b> 29,9 %</li><li><b>Promo</b> 0,1 % · je Karte 1:10.000</li>' : '<li><b>Karte</b> 30 %</li>'}</ul>`}`;
   }
   function prizeHTML(p, small) {
     if (p.kind === 'coins') return `<div class="gm-pz${small ? ' sm' : ''}">${B.coin(small ? '' : 'xl')}<b>+${fmtN(p.n)}</b>${small ? '' : '<small>Freakcoins</small>'}</div>`;
@@ -178,15 +180,15 @@
   }
   async function pull(n) {
     if (gumBusy) return;
-    const price = GUM_PRICE * n, btn = $(n === 10 ? '#gmGo10' : '#gmGo');
-    if (!B.canPay(price)) { G.toast(`Nicht genug Freakcoins – ${n === 10 ? '10 Kugeln kosten 100.000' : 'eine Kugel kostet 10.000'}`); return; }
+    const price = gPrice() * n, btn = $(n === 10 ? '#gmGo10' : '#gmGo');
+    if (!B.canPay(price)) { G.toast(`Nicht genug Freakcoins – ${n === 10 ? '10 Kugeln kosten' : 'eine Kugel kostet'} ${fmtN(price)}`); return; }
     if (Date.now() - gumArm > 3000 || gumArmN !== n) { gumArm = Date.now(); gumArmN = n; renderGum(); const b2 = $(n === 10 ? '#gmGo10' : '#gmGo'); b2.innerHTML = `Sicher? ${B.amount(price)}`; b2.classList.add('armed'); SFX.play('tap'); return; }
     gumArm = 0; gumBusy = true; btn.disabled = true; $('#gmRes').innerHTML = '';
-    let r; try { r = await API.post('/api/casino/gum', { n }); } catch (e) { G.toast(e.message); gumBusy = false; renderGum(); return; }
+    let r; try { r = await API.post('/api/casino/gum', { n, rare: GUMR }); } catch (e) { G.toast(e.message); gumBusy = false; renderGum(); return; }
     const m = $('#gmMachine'); m.classList.add('turn'); SFX.play('tick', .6);
     for (let i = 0; i < 6; i++) { await wait(110); SFX.play('tick', .3 + i * .1); }
     m.classList.add('shake'); await wait(420);
-    const chute = $('#gmChute'), best = r.prizes.some(p => p.promo) ? 'promo' : r.prizes.some(p => p.kind === 'card' && RANK[B.cardOf(p.id).rarity] >= 5) ? 'rare' : '';
+    const chute = $('#gmChute'), best = r.prizes.some(p => p.promo || (p.big && p.kind !== 'card')) ? 'promo' : r.prizes.some(p => p.kind === 'card' && RANK[B.cardOf(p.id).rarity] >= 5) ? 'rare' : '';
     for (let i = 0; i < r.prizes.length; i++) {
       const p = r.prizes[i];
       chute.insertAdjacentHTML('beforeend', `<i class="gb gm-ball${p.promo ? ' promo' : ''}" style="${ballCSS(p.promo ? '#ffb3a6' : p.kind === 'card' ? '#8f6bff' : p.kind === 'packs' ? '#3cb7ff' : '#ffc53d', i)};--dx:${(i % 5 - 2) * 9}px"></i>`);
@@ -271,6 +273,7 @@
     } else if (mode === 'gum') {
       if (t.closest('#gmGo') || t.closest('#gmCrank')) pull(1);
       if (t.closest('#gmGo10')) pull(10);
+      const gm = t.closest('[data-gm]'); if (gm && !gumBusy) { GUMR = gm.dataset.gm === '1'; gumArm = 0; SFX.play('tap'); renderGum(); return; }
       const v = t.closest('[data-view]'); if (v) G.openViewer(+v.dataset.view);
     } else if (mode === 'poker') {
       const lv = t.closest('[data-lvl]'); if (lv) { pokerStart(+lv.dataset.lvl); return; }

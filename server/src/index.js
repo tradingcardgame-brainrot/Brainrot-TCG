@@ -1292,18 +1292,37 @@ route('POST', '/api/casino/wheel', async ({ db, u, body }) => {
 const GUM_PRICE = 10000;
 const GUM_COINS = [[5000, 20], [7500, 18], [10000, 18], [15000, 15], [20000, 12], [30000, 10], [50000, 7]];
 const GUM_PACKS = [[2, 40], [3, 30], [4, 20], [5, 10]];
+/* Seltene Kugel (Test Admin, Schlüssel 'rgum', 12.12.2026): 100.000 pro Kugel, sehr hohe Schwankung –
+   ~95 % Minus (oft viel), ~5 % Treffer: große Coin-Beträge, viele Packs, seltene Karten bis Krone */
+const RGUM_PRICE = 100000;
+const rint = (a, b) => a + Math.floor(Math.random() * (b - a + 1));
+const rarePrize = u => {
+  const r = Math.random() * 10000;
+  if (r < 6000) return { kind: 'coins', n: rint(1, 30) * 1000 };                       // 60 % · 1.000–30.000
+  if (r < 8000) return { kind: 'packs', n: rint(2, 8) };                               // 20 % · 2–8 Packs
+  if (r < 9500) return { kind: 'card', id: cardOf(weighted([['s2', 30], ['s3', 25], ['x2', 20], ['s4', 15], ['s5', 10]])) }; // 15 %
+  if (r < 9760) return { kind: 'coins', n: rint(150, 1500) * 1000, big: true };        // 2,6 % · 150.000–1.500.000
+  if (r < 9900) return { kind: 'packs', n: rint(40, 200), big: true };                 // 1,4 % · 40–200 Packs
+  if (r < 9960) return { kind: 'card', id: cardOf('x3'), big: true };                  // 0,6 % · ✦✦✦
+  if (r < 9992) return { kind: 'card', id: cardOf(Math.random() < .5 ? 'x4' : 'x5'), promo: true, big: true }; // 0,32 % · Promo/Weihnachten
+  return { kind: 'card', id: cardOf(u.admin && Math.random() < .5 ? 'k2' : 'k1'), promo: true, big: true };    // 0,08 % · Krone
+};
 const GUM_RAR = [['p1', 18], ['p2', 16], ['p3', 16], ['p4', 14], ['s1', 11], ['x1', 9], ['s2', 6], ['s3', 4], ['x2', 2.5], ['s4', 1.5], ['s5', 1], ['x3', 1]];
 route('POST', '/api/casino/gum', async ({ db, u, body }) => {
   beta(u, 'casino');
   tick(u, Date.now());
-  const n = body && +body.n === 10 ? 10 : 1, price = GUM_PRICE * n;
-  await needCoins(db, u, price, n > 1 ? '10 Züge kosten 100.000 Freakcoins' : 'Ein Zug kostet 10.000 Freakcoins');
+  const n = body && +body.n === 10 ? 10 : 1, rare = !!(body && body.rare) && on(u, 'rgum'), price = (rare ? RGUM_PRICE : GUM_PRICE) * n;
+  await needCoins(db, u, price, rare ? `${n > 1 ? '10 seltene Kugeln kosten 1.000.000' : 'Eine seltene Kugel kostet 100.000'} Freakcoins` : n > 1 ? '10 Züge kosten 100.000 Freakcoins' : 'Ein Zug kostet 10.000 Freakcoins');
   const have = new Set((await all(db, 'SELECT card FROM col WHERE uid = ? AND n > 0', u.id)).map(r => r.card));
   const stmts = u.admin ? [] : [debit(db, u.id, price)], prizes = [];
   let coins = 0, packs = 0;
   for (let i = 0; i < n; i++) {
     const r = Math.random() * 1000;
     let prize;
+    if (rare) { prizes.push(rarePrize(u)); const p = prizes[prizes.length - 1];
+      if (p.kind === 'coins') coins += p.n; if (p.kind === 'packs') packs += p.n;
+      if (p.kind === 'card') { p.isNew = !have.has(p.id); have.add(p.id); stmts.push(...giveN(db, u.id, p.id)); }
+      continue; }
     if (r < 1 && on(u, 'promo')) prize = { kind: 'card', id: cardOf('x4'), promo: true };
     else if (r < 1) prize = { kind: 'card', id: cardOf(weighted(GUM_RAR)) }; // Promo-Karten noch nicht für alle
     else if (r < 400) prize = { kind: 'coins', n: weighted(GUM_COINS) };

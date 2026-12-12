@@ -177,13 +177,16 @@
     if (preset) { sellForm(preset); return; }
     const own = G.allCards.filter(c => G.S.col[c.id] > 0 && true); // Test Admin (12.12.2026): alle Karten verkaufbar
     const list = (sellF === 'dupe' ? own.filter(c => G.S.col[c.id] > 1) : own).sort((a, b) => b.id - a.id);
+    const gl = sellF === 'graded' && B.gradedDone ? B.gradedDone().sort((a, b) => b.grade - a.grade || b.card - a.card) : null;
     sh.body.innerHTML = `<h3>Karte verkaufen</h3>
-      <div class="seg sm"><button type="button" data-sf="dupe" aria-selected="${sellF === 'dupe'}">Doppelte</button><button type="button" data-sf="all" aria-selected="${sellF === 'all'}">Alle</button></div>
-      <div class="alb-grid pk-grid">${list.length ? list.map(c => `<button class="slotc" type="button" data-sell="${c.id}" aria-label="${esc(G.cname(c))}">${G.draw(c, 'mini')}<span class="cnt">×${G.S.col[c.id]}</span></button>`).join('')
-        : `<p class="empty-note">${sellF === 'dupe' ? 'Keine doppelten Karten. Schau unter „Alle“.' : 'Du hast noch keine Karten.'}</p>`}</div>`;
+      <div class="seg sm"><button type="button" data-sf="dupe" aria-selected="${sellF === 'dupe'}">Doppelte</button><button type="button" data-sf="all" aria-selected="${sellF === 'all'}">Alle</button>${B.gradedDone ? `<button type="button" data-sf="graded" aria-selected="${sellF === 'graded'}">Gegradet</button>` : ''}</div>
+      ${gl ? `<div class="alb-grid pk-grid">${gl.length ? gl.map(g => `<button class="slotc" type="button" data-sellg="${g.id}">${B.slab(g, 'mini')}</button>`).join('') : '<p class="empty-note">Keine gegradeten Karten.</p>'}</div>` : ''}
+      ${gl ? '' : `<div class="alb-grid pk-grid">${list.length ? list.map(c => `<button class="slotc" type="button" data-sell="${c.id}" aria-label="${esc(G.cname(c))}">${G.draw(c, 'mini')}<span class="cnt">×${G.S.col[c.id]}</span></button>`).join('')
+        : `<p class="empty-note">${sellF === 'dupe' ? 'Keine doppelten Karten. Schau unter „Alle“.' : 'Du hast noch keine Karten.'}</p>`}</div>`}`;
     sh.body.onclick = e => {
-      const f = e.target.closest('[data-sf]'); if (f) { sellF = f.dataset.sf; openSell(); return; }
+      const f = e.target.closest('[data-sf]'); if (f) { sellF = f.dataset.sf; if (sellF === 'graded' && B.loadGrading && !B.gradedDone().length) Promise.resolve(B.loadGrading()).then(() => openSell()); openSell(); return; }
       const c = e.target.closest('[data-sell]'); if (c) sellForm(+c.dataset.sell);
+      const g = e.target.closest('[data-sellg]'); if (g) { sh.hidden = true; B.sellSlab(+g.dataset.sellg); }
     };
   }
   async function sellForm(id) {
