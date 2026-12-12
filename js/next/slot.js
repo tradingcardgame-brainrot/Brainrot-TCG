@@ -57,6 +57,7 @@
         <div class="sl3-ctl"><button class="sl3-b" type="button" data-bet="-1" aria-label="Einsatz runter">−</button>
           <button class="sl3-go" type="button" id="slGo" aria-label="Drehen"><span class="sl3-gr"></span><span class="sl3-gc"><svg viewBox="0 0 24 24"><path d="M20 12a8 8 0 1 1-2.34-5.66" /><path d="M20 4v5h-5" /></svg><b>SPIN</b></span><span class="sl3-gs"></span></button>
           <button class="sl3-b" type="button" data-bet="1" aria-label="Einsatz hoch">+</button></div>
+        ${CFG.buy ? '<button class="sl3-buy" type="button" id="slBuy"><b>BONUS KAUFEN</b><small>Freispiele · Goldener Ring · Spezialspiel</small></button>' : ''}
       </div>
       <p class="cs-note">10 Linien · ab 3 gleichen von links · Wild ersetzt alles außer Scatter · Scatter nur auf Walze 1, 3, 5 (3 = Freispiel-Rad: 4× Ring, 4× 3×3, Book-Freispiele oder Turbo-Rad mit Karten) · Ereignisse: goldener Ring, 3×3-Spin mit Spezialspiel · Symbol gedrückt halten für die Gewinne.</p></div>`;
     setTimeout(warm, 80);
@@ -85,8 +86,30 @@
     if (!root || !root.isConnected) return;
     const b = e.target.closest('#csView [data-bet]');
     if (b && !busy) { const L = CFG.bets, i = Math.max(0, Math.min(L.length - 1, L.indexOf(bet) + +b.dataset.bet)); bet = L[i]; SFX.play('tap'); $('#slBet').textContent = fmtN(bet); return; }
-    if (e.target.closest('#slGo')) { press(); spin(); }
+    if (e.target.closest('#slGo')) { press(); spin(); return; }
+    if (e.target.closest('#slBuy') && !busy) { SFX.play('tap'); buySheet(); }
   });
+
+  /* ---------- Bonus kaufen (Preis × Einsatz liegt über dem Durchschnittsgewinn) ---------- */
+  const BUYS = [
+    ['fs', 'FREISPIELE', '3 Scatter → Freispiel-Rad: 4× Ring, 4× 3×3, Book oder Turbo-Rad', 52],
+    ['ring', 'GOLDENER RING', 'Ring-Event mit Gratis-Dreh – volle Ringe bringen Freispiele', 20],
+    ['sg2', 'SPEZIALSPIEL', '3×3-Symbol landet mittig → Spezialspiel mit klebenden Wilds', 12]];
+  function buySheet() {
+    const sh = B.sheet('slBuyS'); let arm = '';
+    const draw = () => {
+      sh.body.innerHTML = `<h3>Bonus kaufen</h3><p class="cs-sub">Einsatz ${fmtN(bet)} · Preis = Faktor × Einsatz. Im Schnitt bekommt man weniger zurück, als der Kauf kostet.</p>
+        <div class="sl3-bl">${BUYS.map(([k, t, d, avg]) => { const pr = CFG.buy[k] * bet; return `<button type="button" class="sl3-bo${arm === k ? ' arm' : ''}" data-buy="${k}"${B.canPay(pr) ? '' : ' disabled'}>
+          <span class="sl3-bi bi-${k}"></span><span class="sl3-bt"><b>${t}</b><small>${d}</small><small class="muted">Ø Gewinn ca. ${avg}× Einsatz</small></span>
+          <span class="sl3-bp"><b>${arm === k ? 'Sicher?' : fmtN(pr)}</b><small>${arm === k ? 'nochmal tippen' : CFG.buy[k] + '× Einsatz'}</small></span></button>`; }).join('')}</div>`;
+    };
+    draw(); sh.hidden = false;
+    sh.body.onclick = e => {
+      const b = e.target.closest('[data-buy]'); if (!b || b.disabled) return; const k = b.dataset.buy;
+      if (arm !== k) { arm = k; SFX.play('tap'); draw(); return; }
+      sh.hidden = true; press(); spin(k);
+    };
+  }
 
   /* ---------- Walzen ---------- */
   let CH = 0; const cellH = () => { if (CH) return CH; const c = root.querySelector('.sl3-cell'); const h = c ? c.getBoundingClientRect().height : 60; if (c) { CH = h; setTimeout(() => { CH = 0; }, 3000); } return h; };
@@ -436,13 +459,14 @@
     return sum;
   }
 
-  async function spin() {
+  async function spin(buy) {
     if (busy || !CFG) return;
-    if (!B.canPay(bet)) { G.toast('Nicht genug Freakcoins'); return; }
+    if (!B.canPay(buy ? CFG.buy[buy] * bet : bet)) { G.toast('Nicht genug Freakcoins'); return; }
     busy = true; $('#slGo').disabled = true; $('#slGo').classList.add('spinning'); clearWins(); info(''); winTxt('…');
     fx().innerHTML = ''; $('#slCab').classList.remove('mega', 'sg2', 'fs'); root.querySelectorAll('#slPay .gone').forEach(x => x.classList.remove('gone'));
     [0, 1, 2, 3, 4].forEach(prep); SFX.play('whoosh');
-    let r; try { r = await API.post('/api/casino/slot/spin', { bet }); } catch (e) { r = { error: e.message }; }
+    if (buy) info(`<b>BONUS GEKAUFT</b><span>${BUYS.find(x => x[0] === buy)[1]}</span>`, 'hot');
+    let r; try { r = await API.post(buy ? '/api/casino/slot/buy' : '/api/casino/slot/spin', buy ? { bet, kind: buy } : { bet }); } catch (e) { r = { error: e.message }; }
     if (r.error) { G.toast(r.error); await Promise.all([0, 1, 2, 3, 4].map(c => land(c, grid[c], 300, 3))); busy = false; $('#slGo').disabled = false; $('#slGo').classList.remove('spinning'); winTxt('–'); return; }
     const g = r.grid;
     if (r.ring) { fx().insertAdjacentHTML('beforeend', '<i class="sl3-ring fall" style="left:50%;top:50%"></i>'); SFX.play('whoosh'); await wait(700); SFX.play('impact'); if (navigator.vibrate) navigator.vibrate(40); }

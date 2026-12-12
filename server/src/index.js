@@ -32,7 +32,7 @@ const SWAPS_PER_DAY = 5;                     // Tausche pro Tag mit derselben Pe
 const TIERS = ['Pappe', 'Bronze', 'Silber', 'Titan', 'Gold', 'Roségold', 'Chrom', 'Rainbow', 'Shiny', 'Iced out'];
 const QUARTER = 91.3125 * 864e5;             // 3 Monate
 /* Versionen: 1.20 ist live (inkl. 1.10). Neue Funktionen gelten nur für den Admin, bis sie hier freigegeben werden. */
-const RELEASED = new Set(['flags', 'avatar', 'leaderboard', 'coins', 'market', 'clans', 'grading', 'mgrade', 'casino', 'open10', 'promo', 'xmas', 'crown', 'one', 'upset', 'pfee', 'wheel3', 'mkall', 'rgum', 'bh5', 'slot', 'xev', 'clan2']); /* 12.12.2026 für alle: neues Glücksrad, Markt ohne Grenze, seltene Kugeln, Black Hole 1 von 5, Slot, Weihnachts-Event, Clan 2.0 */ /* 11.12.2026: neue Karten für alle außer Diamant (k2) */ // 1.10 + 1.20 am 10.12.2026, 1.23 (Casino, 10 Packs öffnen) am 11.12.2026 – Promo/Krone/Weihnachten noch nur Admin
+const RELEASED = new Set(['flags', 'avatar', 'leaderboard', 'coins', 'market', 'clans', 'grading', 'mgrade', 'casino', 'open10', 'promo', 'xmas', 'crown', 'one', 'upset', 'pfee', 'wheel3', 'mkall', 'rgum', 'bh5', 'slot', 'xev', 'clan2', 'slot2']); /* 12.12.2026 für alle: neues Glücksrad, Markt ohne Grenze, seltene Kugeln, Black Hole 1 von 5, Slot, Weihnachts-Event, Clan 2.0 */ /* 11.12.2026: neue Karten für alle außer Diamant (k2) */ // 1.10 + 1.20 am 10.12.2026, 1.23 (Casino, 10 Packs öffnen) am 11.12.2026 – Promo/Krone/Weihnachten noch nur Admin
 const on = (u, f) => RELEASED.has(f) || !!u.admin;
 const beta = (u, f) => { if (!on(u, f)) fail(403, 'Diese Funktion ist noch nicht freigegeben'); };
 /* Gewichtung für die Seltenheits-Rangliste (grob: wie selten pro Pack) */
@@ -1501,14 +1501,24 @@ route('POST', '/api/casino/gum', async ({ db, u, body }) => {
    5 Walzen × 3 Reihen, 10 Linien (wie Book of Dead), Gewinne von links ab 3 gleichen. Symbole: T(10) J Q K = klein,
    A/B/C = Bild 1–3 (C Gold = höchstes), W = Wild (ersetzt alles außer Scatter), S = Scatter (nur Walze 1, 3, 5).
    Quote per Simulation ~94 % (/tmp/slot/sim.mjs). 3+ Scatter: vorerst 10× Einsatz (Freispiele kommen in Etappe 5). */
-route('POST', '/api/casino/slot/spin', async ({ db, u, body }) => {
+/* Bonus-Kauf (Test Admin, Schlüssel sbuy): Preis × Einsatz, jeweils über dem Durchschnittsgewinn (Simulation 12.12.2026 mit SL2:
+   Freispiele Ø 52,5× → 60×, Goldener Ring Ø 19,9× → 23×, Spezialspiel Ø 11,6× → 13×; Rückzahlung ~86–89 %) */
+const SLOT_BUY = { fs: 60, ring: 23, sg2: 13 };
+route('POST', '/api/casino/slot/spin', async ({ db, u, body }) => slotRun(db, u, body, null));
+route('POST', '/api/casino/slot/buy', async ({ db, u, body }) => {
+  beta(u, 'sbuy'); const k = body && body.kind; if (!SLOT_BUY[k]) fail(400, 'Unbekannter Bonus');
+  return slotRun(db, u, body, k);
+});
+async function slotRun(db, u, body, force) {
   beta(u, 'slot');
   const bet = +(body && body.bet); if (!SL.BETS.includes(bet)) fail(400, 'Ungültiger Einsatz');
+  const cost = force ? SLOT_BUY[force] * bet : bet;
   await ensureWallet(db, u.id);
   await xRun(db, u, 'slot', 1);
-  const o = on(u, 'slot2') ? slotPlay(bet, Math.random, SL2) : slotPlay(bet); // slot2: bessere Chancen (Test Admin) // alles (auch Ring-/3×3-Ereignis, Spezialspiel, Freispiele) wird hier vorab berechnet
+  const o = on(u, 'slot2') ? slotPlay(bet, Math.random, SL2, force) : slotPlay(bet, Math.random, null, force); // alles (auch Ring-/3×3-Ereignis, Spezialspiel, Freispiele) wird hier vorab berechnet
+  if (force) { o.bought = force; o.cost = cost; }
   const stmts = [];
-  if (!u.admin) { stmts.push(debit(db, u.id, bet)); if (o.win) stmts.push(credit(db, u.id, o.win)); } // Admin: unendlich Coins
+  if (!u.admin) { stmts.push(debit(db, u.id, cost)); if (o.win) stmts.push(credit(db, u.id, o.win)); } // Admin: unendlich Coins
   // Turbo-Rad: Promo-/Weihnachtskarte oder Krone; bei Krone 1:100.000 doch eine 1-von-1-Karte, wenn noch eine frei ist
   if (o.fs && o.fs.type === 'turbo' && o.fs.prize !== 'none') {
     let id = o.fs.prize === 'promo' ? cardOf(Math.random() < .5 ? 'x4' : 'x5') : cardOf(u.admin && Math.random() < .5 ? 'k2' : 'k1');
@@ -1523,8 +1533,8 @@ route('POST', '/api/casino/slot/spin', async ({ db, u, body }) => {
   }
   if (stmts.length) try { await db.batch(stmts); } catch { fail(409, 'Nicht genug Freakcoins'); }
   return { ...o, coins: await coinsOf(db, u), ...(o.fs && o.fs.card ? { col: await colOf(db, u.id) } : {}) };
-});
-route('GET', '/api/casino/slot', async ({ u }) => { beta(u, 'slot'); return { bets: SL.BETS, pay: SL.PAY, lines: SL.LINES, scat: SL.SCAT, order: SL.ORDER, wheel: SL.FS_WHEEL, turbo: SL.TURBO }; });
+}
+route('GET', '/api/casino/slot', async ({ u }) => { beta(u, 'slot'); return { bets: SL.BETS, pay: SL.PAY, lines: SL.LINES, scat: SL.SCAT, order: SL.ORDER, wheel: SL.FS_WHEEL, turbo: SL.TURBO, ...(on(u, 'sbuy') ? { buy: SLOT_BUY } : {}) }; });
 
 /* Poker gegen den Bot: Bot legt eine Karte offen, Spieler legt 2, Bot deckt seine 2. auf – höhere Summe gewinnt.
    Wert = Seltenheitswert × Note (ohne Grading × 5, All White Label × 11). Verlieren: eine der eigenen Karten abgeben. */

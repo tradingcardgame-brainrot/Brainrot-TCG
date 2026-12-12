@@ -1125,3 +1125,17 @@ body{background:#000}
 /* Walzen-Canvas */
 .sl3-cv{position:absolute;left:0;top:0;width:100%;height:100%;z-index:1;display:none;pointer-events:none}
 .sl3-col.cv .sl3-cv{display:block}.sl3-col.cv .sl3-strip{visibility:hidden}.sl3-col.cv::after{display:none}
+/* 12.12.2026 Test: Bonus kaufen */
+.sl3-buy{width:100%;margin-top:4px;padding:10px 12px;border:0;border-radius:14px;color:#1a0d00;background:linear-gradient(110deg,#b8860b,#ffd43b 40%,#fff1a8 50%,#ffd43b 60%,#b8860b);box-shadow:0 4px 0 #6b4a00,0 8px 18px rgba(255,180,0,.35);display:flex;flex-direction:column;align-items:center;gap:2px;transition:transform .1s}
+.sl3-buy:active{transform:translateY(3px);box-shadow:0 1px 0 #6b4a00}
+.sl3-buy b{font:400 18px/1 'Bungee','Arial Black',sans-serif;letter-spacing:.04em}.sl3-buy small{font:700 11px/1.2 system-ui;opacity:.75}
+.sl3-bl{display:flex;flex-direction:column;gap:10px}
+.sl3-bo{display:flex;align-items:center;gap:12px;padding:12px;border:0;border-radius:16px;text-align:left;color:#fff;background:linear-gradient(160deg,#2a1f55,#120c2c);box-shadow:inset 0 0 0 1px rgba(255,255,255,.12)}
+.sl3-bo:disabled{opacity:.45}
+.sl3-bo.arm{box-shadow:inset 0 0 0 2px #ffd43b,0 0 20px rgba(255,200,0,.4)}
+.sl3-bi{flex:none;width:52px;height:52px;border-radius:12px}
+.bi-fs{background:radial-gradient(circle,#fff6c2,#ffb700 45%,#a35a00);box-shadow:inset 0 0 0 2px #fff3a6}
+.bi-ring{background:radial-gradient(circle,transparent 42%,#ffd43b 44%,#ffb700 58%,transparent 60%),#1d1640}
+.bi-sg2{background:conic-gradient(#ff4fd8,#ffd84f,#4fff9a,#4fc8ff,#a64fff,#ff4fd8)}
+.sl3-bt{flex:1;display:flex;flex-direction:column;gap:2px}.sl3-bt b{font:400 15px/1.1 'Bungee','Arial Black',sans-serif}.sl3-bt small{font-size:11.5px;line-height:1.3;color:#c9c2ee}
+.sl3-bp{flex:none;text-align:right;display:flex;flex-direction:column}.sl3-bp b{font:900 17px/1.1 'Saira Condensed',sans-serif;color:#ffd43b}.sl3-bp small{font-size:10.5px;color:#9d95c9}

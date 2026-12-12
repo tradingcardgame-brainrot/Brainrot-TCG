@@ -112,22 +112,24 @@ function freeSpins(bet, R) {
 /* ---------- Ein kompletter Dreh inkl. Ereignissen ---------- */
 /* 12.12.2026 (Test Admin, Schlüssel slot2): etwas bessere Chancen – Freispiele ~1:585 statt ~1:690, Spezialspiel ~1:100 statt ~1:119; Quote ~96 % statt ~94 % */
 export const SL2 = { W: { ...SL.W, S: 2.75 }, P_MEGA: .02, MEGA_OUT: [['center', 37], ['off', 11], ['part', 30], ['none', 22]], BOOK_X: .6 };
-export function play(bet, R = Math.random, ov) {
-  if (!ov) return play0(bet, R);
+export function play(bet, R = Math.random, ov, force) {
+  if (!ov) return play0(bet, R, force);
   const old = {}; for (const k in ov) { old[k] = SL[k]; SL[k] = ov[k]; }
-  try { return play0(bet, R); } finally { Object.assign(SL, old); }
+  try { return play0(bet, R, force); } finally { Object.assign(SL, old); }
 }
-function play0(bet, R) {
+/* force (Bonus-Kauf): 'fs' = 3 Scatter → Freispiel-Rad, 'ring' = goldener Ring, 'sg2' = 3×3 mittig → Spezialspiel */
+function play0(bet, R, force) {
   const out = { bet, kind: 'base', win: 0 };
   let g = grid(R);
-  const r = R();
+  if (force === 'fs') for (const c of [0, 2, 4]) { const rr = Math.floor(R() * 3); if (!g[c].includes('S')) g[c][rr] = 'S'; }
+  const r = force === 'ring' ? 0 : force === 'sg2' ? SL.P_RING : force ? 1 : R();
   if (r < SL.P_RING) {
     out.kind = 'ring';
     const ev = evalGrid(g, bet); Object.assign(out, { grid: g, base: ev }); out.win += ev.win;
     out.ring = ringFs(bet, g[2][1], R); out.win += out.ring.spins.reduce((a, s) => a + s.win, 0);
-  } else if (r < SL.P_RING + SL.P_MEGA || R() < SL.P_MEGA_NAT) {
+  } else if (r < SL.P_RING + SL.P_MEGA || (!force && R() < SL.P_MEGA_NAT)) {
     const nat = r >= SL.P_RING + SL.P_MEGA;
-    const pos = nat ? 'center' : wpick(SL.MEGA_OUT, R);
+    const pos = nat || force === 'sg2' ? 'center' : wpick(SL.MEGA_OUT, R);
     out.kind = nat ? 'base' : 'mega'; out.mega = { pos };
     if (pos === 'center' || pos === 'off') {
       out.mega.off = pos === 'off' ? (R() < .5 ? -1 : 1) : 0;
