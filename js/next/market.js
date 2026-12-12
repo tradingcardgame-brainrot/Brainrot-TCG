@@ -175,7 +175,7 @@
     const sh = B.sheet('mkSellSheet');
     sh.hidden = false;
     if (preset) { sellForm(preset); return; }
-    const own = G.allCards.filter(c => G.S.col[c.id] > 0 && !((c.id >= 301 && c.id <= 320) || c.id === 401 || c.id === 402)); // Kronen- und 1-von-1-Karten sind nicht handelbar
+    const own = G.allCards.filter(c => G.S.col[c.id] > 0 && true); // Test Admin (12.12.2026): alle Karten verkaufbar
     const list = (sellF === 'dupe' ? own.filter(c => G.S.col[c.id] > 1) : own).sort((a, b) => b.id - a.id);
     sh.body.innerHTML = `<h3>Karte verkaufen</h3>
       <div class="seg sm"><button type="button" data-sf="dupe" aria-selected="${sellF === 'dupe'}">Doppelte</button><button type="button" data-sf="all" aria-selected="${sellF === 'all'}">Alle</button></div>
@@ -194,7 +194,7 @@
       <div class="mk-name c"><h3>${esc(cname(id))}</h3><span>Nr. ${T.pad(B.cardOf(id).base || id)} · ${rarTxt(id)} · du hast ${n}×</span></div>
       <p class="mk-ref" id="slRef"></p>
       <label class="fldl" for="slPrice">Preis (Freakcoins)</label>
-      <div class="mk-price"><span>${B.coin()}</span><input class="inp" id="slPrice" type="number" inputmode="numeric" min="1" max="1000000000" step="1" placeholder="z. B. 500"></div>
+      <div class="mk-price"><span>${B.coin()}</span><input class="inp" id="slPrice" type="number" inputmode="numeric" min="1" max="1000000000000000" step="1" placeholder="z. B. 500"></div>
       <label class="fldl">Laufzeit</label>
       <div class="seg sm" id="slDur">${DUR.map(([h, t]) => `<button type="button" data-h="${h}" aria-selected="${h === hours}">${t}</button>`).join('')}</div>
       <p class="mk-net" id="slNet"></p>
@@ -207,7 +207,7 @@
     $('#slBack').onclick = () => openSell();
     $('#slGo').onclick = async () => {
       const p = parseInt($('#slPrice').value, 10);
-      if (!(p >= 1 && p <= 1000000000)) { $('#slErr').textContent = 'Bitte einen Preis von 1 bis 1.000.000.000 eingeben'; return; }
+      if (!(p >= 1 && p <= 1e15)) { $('#slErr').textContent = 'Bitte einen gültigen Preis eingeben'; return; }
       const r = await B.act($('#slGo'), () => API.post('/api/market/list', { card: id, price: p, hours }));
       if (r) { G.S.col = r.col; sh.hidden = true; G.toast('Deine Karte ist jetzt auf dem Markt'); SFX.play('reveal2'); F.sort = 'new'; $('#mkSort').value = 'new'; load(); B.loadTasks && B.loadTasks(); }
     };

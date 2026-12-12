@@ -692,3 +692,13 @@ body{background:#000}
 /* Poker: verlorene Karte rot markiert */
 .pk-row [data-lost]{position:relative;border-radius:10px;box-shadow:0 0 0 3px #ff3b4e,0 0 22px rgba(255,40,60,.75);filter:saturate(.6)}
 .pk-row [data-lost]::after{content:'VERLOREN';position:absolute;left:50%;top:50%;translate:-50% -50%;rotate:-14deg;padding:4px 10px;border-radius:6px;background:#ff3b4e;color:#fff;font:900 15px/1 'Saira Condensed',sans-serif;letter-spacing:.1em;z-index:5}
+
+/* 12.12.2026 Test: Glücksrad Mehrfachauswahl + Autofill */
+.cs-pi.on{outline:3px solid #ffd43b;outline-offset:-3px;border-radius:10px}
+.cs-pi.on::after{content:attr(data-sel);position:absolute;left:4px;bottom:4px;z-index:3;min-width:20px;padding:2px 6px;border-radius:9px;background:#ffd43b;color:#111;font:800 12px/1 system-ui}
+.cs-done{position:sticky;bottom:8px;z-index:4;margin-top:10px}
+.wh-auto{display:flex;gap:8px;justify-content:center;margin:6px 0 10px}.wh-auto .btn{flex:1}
+.wf-row{display:flex;gap:10px;align-items:center;padding:10px 2px;font-size:15px}.wf-row input{width:20px;height:20px}
+.wf-chips{display:flex;flex-wrap:wrap;gap:8px;margin:6px 0 14px}.wf-c{padding:8px 12px;border-radius:999px;border:1px solid #444;background:#1a1a1d;color:#888;font-weight:700}
+.wf-c.on{background:#2b2b31;color:#fff;border-color:#ffd43b}
+.wh-slot .cs-n{position:absolute;right:4px;top:4px;z-index:3}

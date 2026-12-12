@@ -833,8 +833,8 @@ route('POST', '/api/market/list', async ({ db, u, body }) => {
   if (body.graded !== undefined) return listGraded(db, u, body);
   const card = body.card, price = body.price, hours = body.hours === undefined ? 48 : body.hours;
   if (!cardOk(card)) fail(400, 'Ungültige Karte');
-  noCrown(card);
-  if (!intIn(price, 1, MAX_PRICE)) fail(400, 'Preis: 1 bis 1.000.000.000 Freakcoins');
+  if (!on(u, 'mkall')) noCrown(card); // Test Admin: alle Karten auf dem Markt verkaufbar
+  if (!intIn(price, 1, on(u, 'mkall') ? 1e15 : MAX_PRICE)) fail(400, on(u, 'mkall') ? 'Ungültiger Preis' : 'Preis: 1 bis 1.000.000.000 Freakcoins');
   if (!DURATIONS.includes(hours)) fail(400, 'Ungültige Laufzeit');
   const cnt = await one(db, `SELECT COUNT(*) AS c FROM listings WHERE seller = ? AND status = 'open'`, u.id);
   if (cnt.c >= MAX_LISTINGS) fail(409, `Höchstens ${MAX_LISTINGS} Karten gleichzeitig auf dem Markt`);
@@ -1238,8 +1238,8 @@ async function listGraded(db, u, body) {
   beta(u, 'grading');
   const gid = body.graded, price = body.price, hours = body.hours === undefined ? 48 : body.hours;
   if (!Number.isInteger(gid)) fail(400, 'Ungültige Karte');
-  const gc = await one(db, 'SELECT card FROM graded WHERE id = ? AND uid = ?', gid, u.id); if (gc) noCrown(gc.card);
-  if (!intIn(price, 1, MAX_PRICE)) fail(400, 'Preis: 1 bis 1.000.000.000 Freakcoins');
+  const gc = await one(db, 'SELECT card FROM graded WHERE id = ? AND uid = ?', gid, u.id); if (gc && !on(u, 'mkall')) noCrown(gc.card);
+  if (!intIn(price, 1, on(u, 'mkall') ? 1e15 : MAX_PRICE)) fail(400, on(u, 'mkall') ? 'Ungültiger Preis' : 'Preis: 1 bis 1.000.000.000 Freakcoins');
   if (!DURATIONS.includes(hours)) fail(400, 'Ungültige Laufzeit');
   const cnt = await one(db, `SELECT COUNT(*) AS c FROM listings WHERE seller = ? AND status = 'open'`, u.id);
   if (cnt.c >= MAX_LISTINGS) fail(409, `Höchstens ${MAX_LISTINGS} Karten gleichzeitig auf dem Markt`);
@@ -1270,19 +1270,22 @@ const batchOr = async (db, stmts, msg) => { try { await db.batch(stmts); } catch
 
 /* Glücksrad: bis zu 5 Karten abgeben, Summe der Seltenheitswerte × Faktor in Freakcoins.
    Faktor (pro 10.000): ×10.000 = 1 (0,01 %), ×1.000 = 10 (0,1 %), ×100 = 3.000 (30 %), ×0 = 3.000 (30 %), ×10 = Rest (39,89 %) */
-const WHEEL = [[1000000, 1], [100000, 10], [10000, 3000], [0, 3000], [1000, 3989]]; // seit 11.12.2026 je zwei Nullen mehr
+const WHEEL = [[1000000, 1], [100000, 10], [10000, 3000], [0, 3000], [1000, 3989]];
+/* Test Admin (Schlüssel 'wheel3', 12.12.2026): max. 3 Karten, im Schnitt ~50 Coins pro Wertpunkt (Gewichte von 100.000) */
+const WHEEL3 = [[1000000, 1], [30000, 99], [2000, 300], [200, 2000], [25, 8000], [5, 28000], [0, 61600]]; // seit 11.12.2026 je zwei Nullen mehr
 route('POST', '/api/casino/wheel', async ({ db, u, body }) => {
   beta(u, 'casino');
   const ids = Array.isArray(body.cards) ? body.cards : [];
-  if (ids.length < 1 || ids.length > 5 || !ids.every(cardOk)) fail(400, 'Wähle 1 bis 5 Karten');
+  const w3 = on(u, 'wheel3'), maxN = w3 ? 3 : 5;
+  if (ids.length < 1 || ids.length > maxN || !ids.every(cardOk)) fail(400, `Wähle 1 bis ${maxN} Karten`);
   ids.forEach(noCrown);
   const cnt = new Map(); ids.forEach(id => cnt.set(id, (cnt.get(id) || 0) + 1));
-  const sum = ids.reduce((a, id) => a + rankOf(id), 0), mult = weighted(WHEEL), win = sum * mult;
+  const sum = ids.reduce((a, id) => a + rankOf(id), 0), mult = weighted(w3 ? WHEEL3 : WHEEL), win = sum * mult;
   await ensureWallet(db, u.id);
   const stmts = [...cnt].flatMap(([id, k]) => takeN(db, u.id, id, k));
   if (win > 0) stmts.push(credit(db, u.id, win));
   await batchOr(db, stmts, 'Diese Karten hast du nicht (mehr)');
-  return { mult, sum, win, slot: WHEEL.findIndex(w => w[0] === mult), coins: await coinsOf(db, u), col: await colOf(db, u.id) };
+  return { mult, sum, win, slot: (w3 ? WHEEL3 : WHEEL).findIndex(w => w[0] === mult), coins: await coinsOf(db, u), col: await colOf(db, u.id) };
 });
 
 /* Kaugummi-Automat: 10.000 pro Zug. 40 % Coins (5.000–50.000), 30 % 2–5 Packs, 29,9 % eine Karte (öfter ★/✦), 0,1 % Promo (je Karte 1:10.000) */
