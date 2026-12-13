@@ -2,7 +2,7 @@
    einfach z. B. sounds/tear.mp3 hochladen – wird automatisch statt des erzeugten Sounds genutzt.
    Namen: tap, tick, tear, whoosh, flip, reveal1 … reveal4, riser, impact, fanfare, god, swipe */
 (function () {
-  let ctx = null, out = null, nbuf = null, enabled = true;
+  let ctx = null, out = null, nbuf = null, enabled = true, ecoZ = 0;
   const files = {};
   const NAMES = ['tap', 'tick', 'tear', 'whoosh', 'flip', 'swipe', 'reveal1', 'reveal2', 'reveal3', 'reveal4', 'riser', 'impact', 'fanfare', 'god'];
 
@@ -94,9 +94,11 @@
     v.setUint32(24, 44100, true); v.setUint32(28, 88200, true); v.setUint16(32, 2, true); v.setUint16(34, 16, true); w(36, 'data'); v.setUint32(40, n * 2, true);
     return URL.createObjectURL(new Blob([b], { type: 'audio/wav' }));
   }
+  /* ECO: Audio-Chip (und die stille Dauerschleife älterer iPhones) nach 6 s Stille schlafen legen – spart Akku */
+  function ecoNap() { if (!window.ECO) return; clearTimeout(ecoZ); ecoZ = setTimeout(() => { if (ctx && ctx.state === 'running') ctx.suspend().catch(() => {}); try { keepAlive && keepAlive.pause(); } catch (e) {} }, 6000); }
   function unlock() {
     if (!enabled) return; // Ton aus: Audio gar nicht starten, damit Spotify & Co. weiterlaufen (Test Admin)
-    if (unlocked) { if (ctx && ctx.state !== 'running') ctx.resume(); return; }
+    if (unlocked) { if (window.ECO) { try { keepAlive && keepAlive.paused && keepAlive.play().catch(() => {}); } catch (e) {} ecoNap(); } else if (ctx && ctx.state !== 'running') ctx.resume(); return; }
     try { if (navigator.audioSession) navigator.audioSession.type = 'playback'; } catch (e) {}
     const c = ac(); if (!c) return;
     try { const b = c.createBuffer(1, 1, 22050), src = c.createBufferSource(); src.buffer = b; src.connect(c.destination); src.start(0); } catch (e) {}
@@ -115,6 +117,7 @@
       else unlock(); }, get on() { return enabled; },
     play(name, ...args) {
       if (!enabled) return; if (!ac()) return; if (ctx.state !== 'running') ctx.resume().catch(() => {});
+      ecoNap();
       if (files[name]) { const s = ctx.createBufferSource(); s.buffer = files[name]; s.connect(out); s.start(); return; }
       try { S[name] && S[name](...args); } catch (e) { /* Ton darf das Spiel nie stoppen */ }
     }

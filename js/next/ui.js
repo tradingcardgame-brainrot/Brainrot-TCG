@@ -26,6 +26,17 @@ window.MYTHIC_FX = (c, op) => {
   window.BH5 = true; try { TCG.RAR.u1.label = '1 von 5'; } catch { /* egal */ } // Test 12.12.2026: Black Hole = 1 von 5
   window.FAST_SWIPE = true; // Test 12.12.2026: schneller wischen beim Öffnen
   window.FAST_FX = true; document.documentElement.classList.add('fx2'); try { TCG.fastTex(); } catch { /* egal */ }
+  /* ECO (13.12.2026, Test Admin + Tester): Akku sparen ohne sichtbaren Unterschied beim Benutzen.
+     15 s ohne Berührung (und nichts läuft gerade) → html.zz: Dauer-Animationen pausieren, Karten-Wackeln schläft,
+     Audio-Chip schläft nach 6 s Stille. Jede Berührung weckt sofort alles auf. */
+  window.ECO = true;
+  { const H = document.documentElement; let tm = 0;
+    const busy = () => (window.SLOT && SLOT.busy && SLOT.busy()) || H.classList.contains('op-open') || (window.FX && FX.busy && FX.busy());
+    const nap = () => { if (busy()) { tm = setTimeout(nap, 4000); return; } H.classList.add('zz'); };
+    const poke = () => { if (H.classList.contains('zz')) { H.classList.remove('zz'); window.TCG && TCG.resume && TCG.resume(); } clearTimeout(tm); tm = setTimeout(nap, 15000); };
+    ['pointerdown', 'touchstart', 'keydown', 'wheel', 'scroll'].forEach(ev => addEventListener(ev, poke, { passive: true, capture: true }));
+    document.addEventListener('visibilitychange', () => { if (document.hidden) { clearTimeout(tm); H.classList.add('zz'); } else poke(); });
+    poke(); }
   window.TILT_SLEEP = true; // Leistung: unsichtbare Karten/Packs/Trophäen pausieren, Trophäen in Listen nur beim Antippen
   const m = document.querySelector('meta[name="theme-color"]'); if (m) m.content = '#000000';
   // Angriffswerte aus dem Kampfwerte-Entwurf sind seit 11.12.2026 fest in data/cards.json

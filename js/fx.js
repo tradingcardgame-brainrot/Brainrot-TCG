@@ -30,6 +30,7 @@
   const PAL = { gold: ['#fff3c0', '#ffd66b', '#ffb83d', '#fff'], rainbow: RAINBOW, white: ['#fff', '#e8f1ff', '#ffe9fb'], blue: ['#bfe6ff', '#6fc3ff', '#fff'], silver: ['#ffffff', '#d6dcff', '#b9c4ff'] };
   function add(o) { if (!cv) init(); if (parts.length > 260) return; parts.push(o); if (!raf) raf = requestAnimationFrame(loop); }
   window.FX = {
+    busy: () => parts.length > 0,
     burst(x, y, { n = 60, pal = 'white', speed = 9, grav = .12, size = [1.5, 4], life = [.6, 1.4], shape = 'mix', drag = .965 } = {}) {
       const cols = PAL[pal] || PAL.white;
       for (let i = 0; i < n; i++) {

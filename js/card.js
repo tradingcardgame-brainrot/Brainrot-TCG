@@ -332,7 +332,7 @@
     e.target._vis = e.isIntersecting;
     if (e.isIntersecting && sleeping.has(e.target)) { sleeping.delete(e.target); wake(e.target); }
   }), { rootMargin: '60px' }) : null;
-  const covered = el => document.documentElement.classList.contains('op-open') && !el.closest('#op');
+  const covered = el => (document.documentElement.classList.contains('op-open') && !el.closest('#op')) || (!!window.ECO && document.documentElement.classList.contains('zz')); // ECO: im Leerlauf (html.zz) schlafen
   function resume() { for (const el of [...sleeping]) { if (!el.isConnected) { sleeping.delete(el); continue; } if (el._vis !== false && !covered(el)) { sleeping.delete(el); wake(el); } } }
   const setv = (el, st, k, v) => { const c = el._tv || (el._tv = {}); if (c[k] !== v) { c[k] = v; st.setProperty(k, v); } };
   const clamp = v => Math.min(1, Math.max(0, v));
@@ -367,14 +367,16 @@
     if (s.idle) wake(el);
   }
   function wake(el) { active.add(el); if (!raf) raf = requestAnimationFrame(loop); }
+  let fr = 0;
   function loop() {
-    raf = 0;
-    const perf = PERF(), sleepy = SLEEPY();
+    raf = 0; fr++;
+    const perf = PERF(), sleepy = SLEEPY(), eco = !!window.ECO;
     for (const el of active) {
       const s = el._t;
       if (!el.isConnected) { active.delete(el); el.classList.remove('tilting'); continue; }
       if (sleepy && !s.drag && (el._vis === false || covered(el) || !el.offsetParent)) { active.delete(el); sleeping.add(el); el.classList.remove('tilting'); continue; }
       if (perf && !el.classList.contains('tilting')) el.classList.add('tilting');
+      if (eco && s.idle && !s.hold && !s.drag && !gyro && (fr & 1)) continue; // ECO: langsames Leerlauf-Wackeln mit 30 statt 60 Bildern/s
       if (!s.hold && gyro && el.classList.contains('gyro')) { s.tx = gyro.x; s.ty = gyro.y; s.tg = .8; }
       else if (s.idle && !s.hold) { s.t += .011; s.tx = .5 + Math.sin(s.t) * .24; s.ty = .5 + Math.cos(s.t * .77) * .17; s.tg = .6; }
       /* Feder: folgt zügig, schwingt beim Loslassen kurz nach */
