@@ -919,3 +919,19 @@ html.fx2 .mini.d-shiny3::before{animation:none}
 .fe .fe-stamp small{display:none}
 .fe .fs-ring{position:absolute;inset:1.3cqw;border-radius:50%;border:.35cqw dashed rgba(10,42,74,.55);animation:galSpin 14s linear infinite}
 .fe-t4 .fe-stamp,.fe-t5 .fe-stamp{background:radial-gradient(circle at 35% 28%,#ffffff,#e3f6ff 40%,#8fd8ff 75%,#3a8fe0);box-shadow:0 0 0 .7cqw #fff,0 0 0 1.4cqw #ffd56b,0 0 5cqw 1.5cqw rgba(143,216,255,1),0 1cqw 2cqw rgba(0,0,0,.35)}
+/* 14.12.2026 v5: First-Edition-Zeichen als echter Stempel – glänzend, glitzernd, leuchtend */
+.fe .fe-stamp{left:2cqw;bottom:29%;width:32cqw;aspect-ratio:1;border:0;border-radius:50%;background:none;box-shadow:none;animation:none;transform:rotate(-14deg);
+  filter:drop-shadow(0 0 1.2cqw rgba(143,216,255,.95)) drop-shadow(0 0 3cqw rgba(143,216,255,.6)) drop-shadow(0 .4cqw .3cqw rgba(0,30,60,.45));overflow:visible}
+.fe .fe-stamp svg{position:absolute;inset:0;width:100%;height:100%;display:block}
+.fe .fe-stamp .fs-glit{position:absolute;inset:4%;border-radius:50%;background:var(--glitter) 0 0/9cqw 9cqw;mix-blend-mode:color-dodge;opacity:.85;
+  -webkit-mask:radial-gradient(circle,transparent 0 23%,#000 24% 30%,transparent 31% 40%,#000 41% 50%);mask:radial-gradient(circle,transparent 0 23%,#000 24% 30%,transparent 31% 40%,#000 41% 50%);animation:fsTw 1.6s steps(2) infinite}
+@keyframes fsTw{50%{opacity:.45}}
+.fe .fe-stamp .fs-shine{position:absolute;inset:0;border-radius:50%;overflow:hidden;-webkit-mask:radial-gradient(circle,#000 49%,transparent 50%);mask:radial-gradient(circle,#000 49%,transparent 50%)}
+.fe .fe-stamp .fs-shine::before{content:'';position:absolute;top:-20%;left:-60%;width:40%;height:140%;background:linear-gradient(90deg,transparent,rgba(255,255,255,.95),transparent);transform:rotate(25deg);animation:fsShine 3.4s ease-in-out infinite;will-change:transform}
+@keyframes fsShine{0%,55%{transform:translateX(0) rotate(25deg)}100%{transform:translateX(420%) rotate(25deg)}}
+.fe .fe-stamp b,.fe .fe-stamp em,.fe .fs-ring{display:none}
+.fe-t4 .fe-stamp,.fe-t5 .fe-stamp{background:none;box-shadow:none;filter:drop-shadow(0 0 1.4cqw rgba(143,216,255,1)) drop-shadow(0 0 3.5cqw rgba(255,213,107,.6)) drop-shadow(0 .4cqw .3cqw rgba(0,30,60,.45))}
+.fe .fe-stamp::before{content:'';position:absolute;inset:3%;border-radius:50%;background:radial-gradient(circle at 35% 30%,rgba(255,255,255,.55),rgba(200,238,255,.25) 45%,transparent 70%);mix-blend-mode:screen;pointer-events:none}
+.fe .fe-stamp svg{filter:brightness(1.05) saturate(1.2)}
+.fe .fe-stamp::before{background:radial-gradient(circle at 35% 30%,rgba(255,255,255,.3),transparent 60%)}
+.fe .fe-stamp .fs-glit{opacity:.6}

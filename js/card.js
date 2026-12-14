@@ -119,7 +119,26 @@
     const r = rng(id * 97 + 13); let rise = '';
     for (let i = 0; i < [0, 7, 11, 14, 18, 24][t]; i++) { const x = (4 + r() * 92).toFixed(1), s = (.5 + r() * (1 + t * .2)).toFixed(2), d = (3.5 + r() * 4).toFixed(2), dl = (-r() * 7).toFixed(2); rise += `<b style="left:${x}%;width:${s}cqw;height:${s}cqw;animation-duration:${d}s;animation-delay:${dl}s"></b>`; }
     return `<div class="c-hv"><i class="hv-glow"></i>${t >= 2 ? '<i class="hv-rays"></i>' : ''}${t >= 3 ? '<i class="hv-halo"></i>' : ''}${t >= 4 ? '<i class="hv-sigil"></i>' : ''}${t >= 5 ? '<i class="hv-bolt"></i>' : ''}${t >= 3 ? '<i class="hv-cloud a"></i>' : ''}${t >= 5 ? '<i class="hv-cloud b"></i>' : ''}<i class="hv-prism"></i><div class="hv-rise">${rise}</div></div>
-      <div class="c-led"><i class="a"></i><i class="b"></i></div><i class="fe-rim"></i><div class="fe-stamp"><i class="fs-ring"></i><b>1<sup>st</sup></b><em>Edition</em></div>`;
+      <div class="c-led"><i class="a"></i><i class="b"></i></div><i class="fe-rim"></i>${feStamp(id)}`;
+  }
+  /* First-Edition-Stempel: echter Stempelabdruck (Ringe, umlaufende Schrift, „1st“), Tinte mit Lücken und rauen Kanten,
+     glänzend-babyblau, Glitzer + Glanzlicht darüber. SVG, einmal gezeichnet (Filter nicht animiert). */
+  function feStamp(id) {
+    const p = `fep${id}`, f = `fef${id}`, g = `feg${id}`;
+    return `<div class="fe-stamp"><svg viewBox="0 0 200 200" aria-hidden="true"><defs>
+      <linearGradient id="${g}" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#f2fbff"/><stop offset=".35" stop-color="#8fd8ff"/><stop offset=".55" stop-color="#3f9fe6"/><stop offset=".75" stop-color="#bfeaff"/><stop offset="1" stop-color="#4fb0f0"/></linearGradient>
+      <filter id="${f}" x="-5%" y="-5%" width="110%" height="110%"><feTurbulence type="fractalNoise" baseFrequency="1.1" numOctaves="2" seed="${id % 97}" result="n"/>
+        <feColorMatrix in="n" type="matrix" values="0 0 0 0 0  0 0 0 0 0  0 0 0 0 0  0 0 0 -1.7 1.55" result="m"/><feComposite in="SourceGraphic" in2="m" operator="in" result="c"/>
+        <feTurbulence type="fractalNoise" baseFrequency=".05" numOctaves="2" seed="${(id * 7) % 89}" result="w"/><feDisplacementMap in="c" in2="w" scale="4"/></filter>
+      <path id="${p}" d="M100,100 m-70,0 a70,70 0 1,1 140,0 a70,70 0 1,1 -140,0"/></defs>
+      <g filter="url(#${f})" fill="#1a78d4" stroke="#1a78d4">
+        <circle cx="100" cy="100" r="93" fill="none" stroke-width="8"/><circle cx="100" cy="100" r="82" fill="none" stroke-width="2.5"/>
+        <circle cx="100" cy="100" r="54" fill="none" stroke-width="3"/><circle cx="100" cy="100" r="48" fill="none" stroke-width="1.2" stroke-dasharray="3 4"/>
+        <text font-family="'Cinzel Decorative','Times New Roman',serif" font-weight="900" font-size="19" letter-spacing="2.2" stroke="none"><textPath href="#${p}" startOffset="0">★ FIRST EDITION ★ FIRST EDITION</textPath></text>
+        <text x="96" y="118" text-anchor="middle" font-family="'Cinzel Decorative','Times New Roman',serif" font-weight="900" font-size="54" stroke="none">1</text>
+        <text x="128" y="92" text-anchor="middle" font-family="'Cinzel Decorative','Times New Roman',serif" font-weight="900" font-size="22" stroke="none">st</text>
+        <text x="100" y="140" text-anchor="middle" font-family="'Cinzel Decorative','Times New Roman',serif" font-weight="900" font-size="11" letter-spacing="2" stroke="none">EDITION</text>
+      </g></svg><i class="fs-glit"></i><i class="fs-shine"></i></div>`;
   }
   function sparks(id, n, region) {
     const r = rng(id * 97 + 13); let h = '';
