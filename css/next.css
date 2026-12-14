@@ -1258,3 +1258,5 @@ html.gpage .gp-hint{right:auto;left:8px;background:rgba(255,255,255,.14);color:#
 html,body{overflow-x:clip;overscroll-behavior-x:none}
 .view{overflow-x:clip;touch-action:pan-y}
 .gp-pager,.chips,.seg,[style*="overflow-x"]{touch-action:pan-x pan-y}
+.gp-pager{overflow-x:hidden;scroll-snap-type:none} /* Wechseln per Finger-Steuerung (ui.js), auch direkt über dem Pack */
+.view{will-change:auto}

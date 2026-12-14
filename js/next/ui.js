@@ -37,23 +37,50 @@ window.MYTHIC_FX = (c, op) => {
     ['pointerdown', 'touchstart', 'keydown', 'wheel', 'scroll'].forEach(ev => addEventListener(ev, poke, { passive: true, capture: true }));
     document.addEventListener('visibilitychange', () => { if (document.hidden) { clearTimeout(tm); H.classList.add('zz'); } else poke(); });
     poke(); }
-  /* 14.12.2026 (Test): Seiten wackeln nicht mehr seitlich; seitlich wischen wechselt den Tab (Home ⇄ Album ⇄ Markt …).
-     Nicht ausgelöst in waagerecht scrollbaren Bereichen (z. B. Gold-Pack, Chips), Fenstern, beim Pack-Öffnen, in Eingabefeldern. */
-  { let sx = 0, sy = 0, st = 0, ok = false;
-    const H = document.documentElement;
-    const hScroll = el => { for (let e = el; e && e !== document.body; e = e.parentElement) { if (e.scrollWidth > e.clientWidth + 2) { const o = getComputedStyle(e).overflowX; if (o === 'auto' || o === 'scroll') return true; } } return false; };
-    const blocked = el => !el || !el.closest || H.classList.contains('op-open') || el.closest('input,textarea,select,[contenteditable],.sheet,dialog,#op,.sl3-mach,.cs-wheel,.wh-wrap,.gm,[data-noswipe],.gp-pager,.pick,.viewer') || hScroll(el)
+  /* 14.12.2026 (Test): Wischen – die Seite folgt dem Finger und rastet auf dem nächsten Tab ein (Home ⇄ Album ⇄ Markt …).
+     Im Gold-Pack-Bereich hat das Wechseln des Packs Vorrang vor dem Kippen des Packs.
+     Nicht in waagerecht scrollbaren Leisten, Fenstern, beim Pack-Öffnen, in Eingabefeldern, auf Slot/Rad/Automat. */
+  { const H = document.documentElement;
+    let g = null, lastSwipe = 0;
+    const hScroll = el => { for (let e = el; e && e !== document.body; e = e.parentElement) { if (e.id === 'gpPager') return false; if (e.scrollWidth > e.clientWidth + 2) { const o = getComputedStyle(e).overflowX; if (o === 'auto' || o === 'scroll') return true; } } return false; };
+    const blocked = el => !el || !el.closest || H.classList.contains('op-open') || el.closest('input,textarea,select,[contenteditable],.sheet,dialog,#op,.sl3-mach,.cs-wheel,.wh-wrap,.gm,[data-noswipe],.pick,.viewer,.sl3-bw,.sl3-pick') || hScroll(el)
       || [...document.querySelectorAll('.sheet, [role=dialog]')].some(x => !x.hidden && x.offsetParent);
-    addEventListener('touchstart', e => { const t = e.touches[0]; ok = e.touches.length === 1 && !blocked(e.target); sx = t.clientX; sy = t.clientY; st = Date.now(); }, { passive: true });
+    const curView = () => document.querySelector('main .view:not([hidden]), .view:not([hidden])');
+    const tabsNow = () => { const t = [...document.querySelectorAll('.tabs button[data-v]')].filter(b => b.offsetParent); return { t, i: t.findIndex(b => b.getAttribute('aria-current') === 'page') }; };
+    addEventListener('touchstart', e => {
+      g = null; if (e.touches.length !== 1 || blocked(e.target)) return;
+      const t = e.touches[0], pg = e.target.closest('#gpPager');
+      g = { x: t.clientX, y: t.clientY, t: Date.now(), axis: '', pg, base: pg ? pg.scrollLeft : 0, view: pg ? null : curView(), lx: t.clientX, lt: Date.now(), vx: 0 };
+    }, { passive: true, capture: true });
+    addEventListener('touchmove', e => {
+      if (!g) return; const t = e.touches[0], dx = t.clientX - g.x, dy = t.clientY - g.y, now = Date.now();
+      g.vx = (t.clientX - g.lx) / Math.max(1, now - g.lt); g.lx = t.clientX; g.lt = now;
+      if (!g.axis) { if (Math.abs(dx) < 8 && Math.abs(dy) < 8) return; g.axis = Math.abs(dx) > Math.abs(dy) * 1.15 ? 'x' : 'y';
+        if (g.axis === 'x' && g.pg) { const pk = e.target.closest('.pack'); if (pk) pk.dispatchEvent(new PointerEvent('pointercancel', { bubbles: false })); } } // Pack-Kippen abbrechen: Wechseln hat Vorrang
+      if (g.axis !== 'x') { g = null; return; }
+      if (e.cancelable) e.preventDefault();
+      if (g.pg) { g.pg.scrollLeft = g.base - dx; return; }
+      const v = g.view; if (!v) return; const { t: T, i } = tabsNow(), has = T[i + (dx < 0 ? 1 : -1)];
+      const d = has ? dx : dx * .25; // am Rand federt es nur
+      v.style.transition = 'none'; v.style.transform = `translate3d(${d}px,0,0)`; v.style.opacity = String(1 - Math.min(.5, Math.abs(d) / innerWidth * .6));
+    }, { passive: false, capture: true });
+    const reset = v => { v.style.transition = 'transform .22s cubic-bezier(.2,.8,.3,1), opacity .22s'; v.style.transform = ''; v.style.opacity = ''; setTimeout(() => { v.style.transition = ''; }, 240); };
     addEventListener('touchend', e => {
-      if (!ok) return; ok = false; const t = e.changedTouches[0], dx = t.clientX - sx, dy = t.clientY - sy;
-      if (Date.now() - st > 650 || Math.abs(dx) < 70 || Math.abs(dx) < Math.abs(dy) * 1.8) return;
-      const tabs = [...document.querySelectorAll('.tabs button[data-v]')].filter(b => b.offsetParent), i = tabs.findIndex(b => b.getAttribute('aria-current') === 'page');
-      const nx = tabs[i + (dx < 0 ? 1 : -1)]; if (i < 0 || !nx) return;
-      nx.click();
-      const v = document.getElementById('v-' + nx.dataset.v);
-      if (v) v.animate([{ transform: `translateX(${dx < 0 ? 40 : -40}px)`, opacity: .4 }, { transform: 'none', opacity: 1 }], { duration: 220, easing: 'cubic-bezier(.2,.8,.3,1)' });
-    }, { passive: true });
+      const G0 = g; g = null; if (!G0 || G0.axis !== 'x') return;
+      const t = e.changedTouches[0], dx = t.clientX - G0.x, avg = Math.abs(dx) / Math.max(1, Date.now() - G0.t), fast = (Math.abs(G0.vx) > .35 && Math.sign(G0.vx) === Math.sign(dx)) || (avg > .45 && Math.abs(dx) > 30);
+      lastSwipe = Date.now();
+      if (G0.pg) { const w = G0.pg.clientWidth, p0 = Math.round(G0.base / w), n = G0.pg.children.length; let p = p0; if (fast || Math.abs(dx) > w * .22) p = p0 + (dx < 0 ? 1 : -1); p = Math.max(0, Math.min(n - 1, p)); G0.pg.scrollTo({ left: p * w, behavior: 'smooth' }); return; }
+      const v = G0.view; if (!v) return; const { t: T, i } = tabsNow(), nx = T[i + (dx < 0 ? 1 : -1)];
+      if (!nx || !(fast || Math.abs(dx) > innerWidth * .28)) { reset(v); return; }
+      v.style.transition = 'transform .16s ease-in, opacity .16s'; v.style.transform = `translate3d(${dx < 0 ? -innerWidth : innerWidth}px,0,0)`; v.style.opacity = '.2';
+      setTimeout(() => {
+        v.style.transition = ''; v.style.transform = ''; v.style.opacity = '';
+        lastSwipe = 0; nx.click(); const nv = document.getElementById('v-' + nx.dataset.v);
+        if (nv) nv.animate([{ transform: `translate3d(${dx < 0 ? innerWidth * .35 : -innerWidth * .35}px,0,0)`, opacity: .3 }, { transform: 'none', opacity: 1 }], { duration: 240, easing: 'cubic-bezier(.2,.8,.3,1)' });
+      }, 150);
+    }, { passive: true, capture: true });
+    addEventListener('touchcancel', () => { if (g && g.view) reset(g.view); g = null; }, { passive: true, capture: true });
+    addEventListener('click', e => { if (Date.now() - lastSwipe < 400) { e.stopPropagation(); e.preventDefault(); } }, true); // nach dem Wischen kein versehentliches Antippen (z. B. Pack öffnen)
   }
   window.TILT_SLEEP = true; // Leistung: unsichtbare Karten/Packs/Trophäen pausieren, Trophäen in Listen nur beim Antippen
   const m = document.querySelector('meta[name="theme-color"]'); if (m) m.content = '#000000';
