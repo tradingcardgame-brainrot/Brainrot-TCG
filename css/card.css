@@ -792,3 +792,5 @@ html.fx2 .mini.d-shiny3::before{animation:none}
 .d-diamond .c-glitter::after{background-size:20cqw 20cqw;opacity:.9}
 .d-diamond .c-artfoil{opacity:calc(.16 + var(--hyp) * .45)}
 .d-diamond .c-spark i{width:3.2cqw !important;height:3.2cqw !important;background:radial-gradient(circle,#fff 0 8%,rgba(210,235,255,.95) 13%,transparent 40%),linear-gradient(90deg,transparent 46%,rgba(255,255,255,.95) 50%,transparent 54%),linear-gradient(0deg,transparent 46%,rgba(255,255,255,.95) 50%,transparent 54%)}
+.d-diamond .c-artfoil{opacity:calc(.05 + var(--hyp) * .28)} /* weniger Schleier über dem Bild */
+.d-diamond .c-art .L-art img,.d-diamond .c-art .L-bg img{filter:saturate(1.15) contrast(1.05)}

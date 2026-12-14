@@ -449,7 +449,7 @@
       const im = new Image(); im.decoding = 'async';
       im.onload = () => {
         try {
-          const W = 720, H = Math.max(40, Math.round(W * im.naturalHeight / im.naturalWidth)), cell = W / 58, rr = cell * .5; // 14.12.2026: viel kleinere Steine (58 statt 22 pro Reihe) – Motiv bleibt erkennbar
+          const W = 840, H = Math.max(40, Math.round(W * im.naturalHeight / im.naturalWidth)), cell = W / 80, rr = cell * .52; // 14.12.2026: sehr kleine Steine (80 pro Reihe) – Motiv gut erkennbar
           const cols = Math.ceil(W / cell) + 1, rows = Math.ceil(H / (cell * .866)) + 1;
           const sm = document.createElement('canvas'); sm.width = cols; sm.height = rows; const sx = sm.getContext('2d'); sx.drawImage(im, 0, 0, cols, rows);
           const px = sx.getImageData(0, 0, cols, rows).data;
@@ -457,15 +457,15 @@
           const bg = x.createLinearGradient(0, 0, W, H); bg.addColorStop(0, '#8a919e'); bg.addColorStop(.5, '#3a3f4a'); bg.addColorStop(1, '#a4abb8'); x.fillStyle = bg; x.fillRect(0, 0, W, H);
           for (let j = 0; j < rows; j++) for (let i = 0; i < cols; i++) {
             const k = (j * cols + i) * 4; let r = px[k], g = px[k + 1], b = px[k + 2];
-            const m = (r + g + b) / 3; r = Math.max(0, Math.min(255, m + (r - m) * 1.35)); g = Math.max(0, Math.min(255, m + (g - m) * 1.35)); b = Math.max(0, Math.min(255, m + (b - m) * 1.35)); // etwas bunter, Farben bleiben echt
+            const m = (r + g + b) / 3, sat = 1.65, con = v => Math.max(0, Math.min(255, (v - 128) * 1.18 + 128)); r = con(m + (r - m) * sat); g = con(m + (g - m) * sat); b = con(m + (b - m) * sat); // kräftige Farben + mehr Kontrast
             const cx = i * cell + (j % 2 ? cell / 2 : 0), cy = j * cell * .866;
-            x.fillStyle = 'rgba(40,44,52,.55)'; x.beginPath(); x.arc(cx, cy + rr * .08, rr * 1.02, 0, 7); x.fill(); // Fassung
+            x.fillStyle = 'rgba(30,32,38,.4)'; x.beginPath(); x.arc(cx, cy + rr * .06, rr * 1.02, 0, 7); x.fill(); // Fassung (heller, damit das Bild nicht dunkel wirkt)
             const gg = x.createRadialGradient(cx - rr * .3, cy - rr * .35, rr * .1, cx, cy, rr);
-            gg.addColorStop(0, `rgb(${Math.min(255, r + 35) | 0},${Math.min(255, g + 35) | 0},${Math.min(255, b + 35) | 0})`); gg.addColorStop(.55, `rgb(${r | 0},${g | 0},${b | 0})`); gg.addColorStop(1, `rgb(${r * .5 | 0},${g * .5 | 0},${b * .5 | 0})`);
+            gg.addColorStop(0, `rgb(${Math.min(255, r + 22) | 0},${Math.min(255, g + 22) | 0},${Math.min(255, b + 22) | 0})`); gg.addColorStop(.6, `rgb(${r | 0},${g | 0},${b | 0})`); gg.addColorStop(1, `rgb(${r * .62 | 0},${g * .62 | 0},${b * .62 | 0})`);
             x.fillStyle = gg; x.beginPath(); x.arc(cx, cy, rr * .9, 0, 7); x.fill();
             x.strokeStyle = 'rgba(255,255,255,.22)'; x.lineWidth = .5; x.beginPath(); // Facetten (fein)
             for (let a = 0; a < 4; a++) { const t = a * Math.PI / 4 + Math.PI / 8; x.moveTo(cx - Math.cos(t) * rr * .8, cy - Math.sin(t) * rr * .8); x.lineTo(cx + Math.cos(t) * rr * .8, cy + Math.sin(t) * rr * .8); } x.stroke();
-            x.fillStyle = 'rgba(255,255,255,.75)'; x.beginPath(); x.arc(cx - rr * .3, cy - rr * .34, rr * .13, 0, 7); x.fill();
+            x.fillStyle = 'rgba(255,255,255,.7)'; x.beginPath(); x.arc(cx - rr * .3, cy - rr * .34, rr * .12, 0, 7); x.fill();
           }
           res(cv.toDataURL('image/jpeg', .88));
         } catch (e) { res(null); }
