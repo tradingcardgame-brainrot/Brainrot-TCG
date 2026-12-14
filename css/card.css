@@ -882,3 +882,26 @@ html.fx2 .mini.d-shiny3::before{animation:none}
 @keyframes hvPulse{0%,100%{opacity:.75}50%{opacity:1}}
 .c-hv::after{content:'';position:absolute;inset:0;border-radius:inherit;box-shadow:inset 0 0 5cqw 1.5cqw rgba(255,248,220,.85),inset 0 0 1.2cqw .4cqw #fff}
 .c-hv.two::after{box-shadow:inset 0 0 5cqw 1.5cqw rgba(200,235,255,.85),inset 0 0 1.2cqw .4cqw #fff}
+/* ============ 14.12.2026 v3: First Edition = normale Karte + heilige Effekte nach Stufe (.fe .fe-t1 … .fe-t5) ============ */
+.fe{--hv:.5}.fe-t2{--hv:.62}.fe-t3{--hv:.75}.fe-t4{--hv:.88}.fe-t5{--hv:1}
+.fe .c-hv{z-index:2}
+.fe .c-hv::after{box-shadow:inset 0 0 calc(2cqw + var(--hv) * 4cqw) calc(var(--hv) * 1.4cqw) rgba(255,246,210,calc(var(--hv) * .85)),inset 0 0 1cqw .3cqw rgba(255,255,255,calc(var(--hv) * .9))}
+.fe .hv-glow{opacity:calc(var(--hv) * .7);background:radial-gradient(90% 45% at 50% -5%,rgba(255,250,225,.9),rgba(255,226,140,.35) 45%,transparent 72%);animation:hvPulseF 2.6s ease-in-out infinite}
+@keyframes hvPulseF{0%,100%{opacity:calc(var(--hv) * .55)}50%{opacity:calc(var(--hv) * .9)}}
+.fe .hv-rays{opacity:calc(var(--hv) * .75)}
+.fe .hv-prism{opacity:calc(var(--hv) * (.12 + var(--hyp) * .5))}
+.fe .hv-halo{opacity:calc(var(--hv) * .95)}
+.fe .hv-sigil{opacity:calc(var(--hv) * .8)}
+.fe .hv-cloud{opacity:calc(var(--hv) * .55)}.fe .hv-cloud.b{opacity:calc(var(--hv) * .4)}
+.fe .c-glitter{opacity:calc((.3 + var(--hyp) * .5 + var(--hv) * .25) * var(--gl))}
+.fe .c-led{position:absolute;inset:.9cqw;border-radius:3.2cqw;padding:1.5cqw;pointer-events:none;z-index:4;
+  -webkit-mask:linear-gradient(#000 0 0) content-box,linear-gradient(#000 0 0);-webkit-mask-composite:xor;mask:linear-gradient(#000 0 0) content-box exclude,linear-gradient(#000 0 0);opacity:calc(.35 + var(--hv) * .65)}
+.fe .c-led i{position:absolute;inset:0;background:radial-gradient(circle,#fff 0 24%,var(--lc) 34%,transparent 52%) 0 0/3.4cqw 3.4cqw;filter:drop-shadow(0 0 1cqw var(--lc))}
+.fe .c-led .a{--lc:#ffe27a;animation:feLed 1.1s steps(1) infinite}
+.fe .c-led .b{--lc:#ffffff;background-position:1.7cqw 1.7cqw;animation:feLed 1.1s steps(1) infinite .55s}
+.fe-t4 .c-led .a,.fe-t5 .c-led .a{--lc:#9fe8ff}
+.fe .fe-stamp{position:absolute;left:4cqw;bottom:33%;z-index:5;width:11cqw;aspect-ratio:1;border-radius:50%;display:grid;place-items:center;align-content:center;
+  background:radial-gradient(circle at 35% 30%,#fff,#fff3cf 60%,#ffd56b);box-shadow:0 0 0 .5cqw #5a3a00,0 0 2.5cqw rgba(255,200,80,.9);color:#2a1800;line-height:.9;pointer-events:none}
+.fe .fe-stamp b{font:900 5.4cqw/1 'Saira Condensed',sans-serif}.fe .fe-stamp small{position:absolute;right:2.2cqw;top:2.2cqw;font:900 2cqw/1 sans-serif}
+.fe .fe-stamp em{font:800 1.45cqw/1 sans-serif;font-style:normal;letter-spacing:.05em}
+.fe-t4 .fe-stamp,.fe-t5 .fe-stamp{background:radial-gradient(circle at 35% 30%,#fff,#dff3ff 60%,#a9d8ff);box-shadow:0 0 0 .5cqw #1c1238,0 0 2.5cqw rgba(120,200,255,.9);color:#1c1238}

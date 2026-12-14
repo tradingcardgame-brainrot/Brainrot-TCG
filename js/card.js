@@ -97,7 +97,7 @@
   const attr = s => esc(s).replace(/\(/g, '%28').replace(/\)/g, '%29');
   const pad = n => String(n).padStart(3, '0');
   const SET = { total: 162 }; // Anzahl Karten im Set (aus data/cards.json, ohne entfernte Nummern)
-  const design = c => c.rarity === 'fe' ? (c.feT === 2 ? 'first2' : 'first') : c.rarity === 'p3' ? (c.variant === 'reverse' ? 'reverse' : 'holo') : DESIGN[c.rarity];
+  const design = c => c.rarity === 'fe' ? design({ ...c, rarity: c.baseRar || 'x2' }) : c.rarity === 'p3' ? (c.variant === 'reverse' ? 'reverse' : 'holo') : DESIGN[c.rarity];
   const fxOf = c => {
     const f = c.fx || {};
     return { art: { ...FX0.art, ...f.art }, cut: { ...FX0.cut, ...f.cut }, bg: { ...FX0.bg, ...f.bg },
@@ -112,10 +112,13 @@
 
   /* First Edition „Himmelskarte“: Lichtstrahlen von oben, Heiligenschein, Wolken, aufsteigende Lichtfunken, Regenbogen-Prisma,
      LED-Lauflicht; Typ 2 (Kronen, 1 von 1) zusätzlich drehendes Himmelssiegel und Blitz-Schimmer. Nur transform/opacity animiert. */
-  function heaven(id, two) {
+  /* First Edition (14.12.2026 v3): Karte sieht aus wie die normale Karte, dazu „heilige“ Effekte – je seltener, desto mehr.
+     Stufe 1 ✦✦ · 2 ✦✦✦ · 3 Promo/Weihnachten · 4 Kronen · 5 1 von 1. Nur transform/opacity animiert. */
+  const FE_T = { x2: 1, x3: 2, x4: 3, x5: 3, k1: 4, k2: 4, u1: 5, u2: 5 };
+  function heaven(id, t) {
     const r = rng(id * 97 + 13); let rise = '';
-    for (let i = 0; i < (two ? 18 : 13); i++) { const x = (4 + r() * 92).toFixed(1), s = (.6 + r() * 1.3).toFixed(2), d = (3.5 + r() * 4).toFixed(2), dl = (-r() * 7).toFixed(2); rise += `<b style="left:${x}%;width:${s}cqw;height:${s}cqw;animation-duration:${d}s;animation-delay:${dl}s"></b>`; }
-    return `<div class="c-hv${two ? ' two' : ''}"><i class="hv-glow"></i><i class="hv-rays"></i><i class="hv-halo"></i>${two ? '<i class="hv-sigil"></i><i class="hv-bolt"></i>' : ''}<i class="hv-cloud a"></i><i class="hv-cloud b"></i><i class="hv-prism"></i><div class="hv-rise">${rise}</div></div>
+    for (let i = 0; i < [0, 7, 11, 14, 18, 24][t]; i++) { const x = (4 + r() * 92).toFixed(1), s = (.5 + r() * (1 + t * .2)).toFixed(2), d = (3.5 + r() * 4).toFixed(2), dl = (-r() * 7).toFixed(2); rise += `<b style="left:${x}%;width:${s}cqw;height:${s}cqw;animation-duration:${d}s;animation-delay:${dl}s"></b>`; }
+    return `<div class="c-hv"><i class="hv-glow"></i>${t >= 2 ? '<i class="hv-rays"></i>' : ''}${t >= 3 ? '<i class="hv-halo"></i>' : ''}${t >= 4 ? '<i class="hv-sigil"></i>' : ''}${t >= 5 ? '<i class="hv-bolt"></i>' : ''}${t >= 3 ? '<i class="hv-cloud a"></i>' : ''}${t >= 5 ? '<i class="hv-cloud b"></i>' : ''}<i class="hv-prism"></i><div class="hv-rise">${rise}</div></div>
       <div class="c-led"><i class="a"></i><i class="b"></i></div><div class="fe-stamp"><b>1</b><small>ST</small><em>EDITION</em></div>`;
   }
   function sparks(id, n, region) {
@@ -193,13 +196,13 @@
         <div class="sub fit">${STAGE[c.stage] || 'Basis'} · ${t.n}</div></div>
       ${L === 'win' ? art + strip : ''}
       <div class="bot">${L === 'ex' ? '<span class="chrome t"></span>' : ''}<div class="atks">${atks}</div>
-        <div class="ft">${rsym(c.rarity)}<span class="il fit">Illustr. ${c.illustrator ? esc(c.illustrator) : '–'}</span><span class="no">${one1 ? `${d === 'hole' ? 'BH' : 'GRG'} · 1/${d === 'hole' && window.BH5 ? 5 : 1}` : crown ? `K · ${String(c.id - 300).padStart(2, '0')}/20` : d === 'xmas' ? `XMAS · ${String(c.id - 210).padStart(2, '0')}/05` : promo ? `P1 · ${String(c.id - 200).padStart(2, '0')}/10` : `G1 · ${pad(c.base || c.id)}/${SET.total}`}</span></div></div>`;
-    const spark = d === 'first' ? sparks(c.id, 40) : d === 'first2' ? sparks(c.id, 60) : d === 'hole' ? fall(c.id, 22) : d === 'icy' ? sparks(c.id, 44) : crown ? sparks(c.id, d === 'diamond' ? 70 : 30) : d === 'rosegold' ? sparks(c.id, 34) : d === 'xmas' ? sparks(c.id, 26) : d === 'gold' ? sparks(c.id, 12) : d === 'fullex' ? sparks(c.id, 14) : d === 'shiny2' ? sparks(c.id, 20) : d === 'shiny3' ? sparks(c.id, 28) : '';
-    return `<div class="card d-${d} L-${L} ${opt.cls || ''}" data-id="${c.id}" style="--a:${t.a};--b:${t.b};--foil:${fx.foil};--gl:${fx.glitter};--par:${fx.depth}">
+        <div class="ft">${rsym(c.fe ? c.baseRar : c.rarity)}<span class="il fit">Illustr. ${c.illustrator ? esc(c.illustrator) : '–'}</span><span class="no">${one1 ? `${d === 'hole' ? 'BH' : 'GRG'} · 1/${d === 'hole' && window.BH5 ? 5 : 1}` : crown ? `K · ${String((c.fe ? c.base : c.id) - 300).padStart(2, '0')}/20` : d === 'xmas' ? `XMAS · ${String((c.fe ? c.base : c.id) - 210).padStart(2, '0')}/05` : promo ? `P1 · ${String((c.fe ? c.base : c.id) - 200).padStart(2, '0')}/10` : `G1 · ${pad(c.base || c.id)}/${SET.total}`}</span></div></div>`;
+    const spark = c.fe ? sparks(c.id, 18 + 10 * (FE_T[c.baseRar] || 1)) : d === 'hole' ? fall(c.id, 22) : d === 'icy' ? sparks(c.id, 44) : crown ? sparks(c.id, d === 'diamond' ? 70 : 30) : d === 'rosegold' ? sparks(c.id, 34) : d === 'xmas' ? sparks(c.id, 26) : d === 'gold' ? sparks(c.id, 12) : d === 'fullex' ? sparks(c.id, 14) : d === 'shiny2' ? sparks(c.id, 20) : d === 'shiny3' ? sparks(c.id, 28) : '';
+    return `<div class="card d-${d} L-${L} ${opt.cls || ''}${c.fe ? ` fe fe-t${FE_T[c.baseRar] || 1}` : ''}" data-id="${c.id}" style="--a:${t.a};--b:${t.b};--foil:${fx.foil};--gl:${fx.glitter};--par:${fx.depth}">
       ${d === 'shiny3' || d === 'gold' || d === 'rosegold' ? orbs(c.id) : ''}
       <div class="c-rot"><div class="c-face">
         <div class="c-base"></div><div class="c-foilframe"></div>${d === 'galaxy' ? '<div class="c-gal"><i></i><b></b></div><div class="c-lat"></div>' : d === 'diamond' ? '<div class="c-pave"></div><div class="c-lat"></div>' : d === 'xmas' ? '<div class="c-xm"><i></i><b></b></div><div class="c-cane"></div><span class="xmb"></span>' : ''}${d === 'hole' ? BH : d === 'icy' ? ICY : ''}${crown ? `<span class="crownb${d === 'icy' ? ' iced' : ''}"></span>` : ''}${one1 ? `<span class="oneb">1 OF ${d === 'hole' && window.BH5 ? 5 : 1}</span>` : ''}
-        ${L !== 'win' ? art : ''}${d === 'altex' ? '<div class="ring"></div>' : ''}${d === 'first' || d === 'first2' ? heaven(c.id, d === 'first2') : ''}
+        ${L !== 'win' ? art : ''}${d === 'altex' ? '<div class="ring"></div>' : ''}${c.fe ? heaven(c.id, FE_T[c.baseRar] || 1) : ''}
         <div class="c-ui">${ui}</div>
         <div class="c-glitter"></div><div class="c-bands"></div>${spark}<div class="c-glare"></div>
       </div></div></div>`;
