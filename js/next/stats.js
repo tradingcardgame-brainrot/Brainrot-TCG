@@ -9,7 +9,7 @@
   const FE = [];
   function regFE() {
     if (FE.length || !G.byId || !G.byId.size) return;
-    for (const c of [...G.byId.values()]) if (c && c.id < 1000 && FE_RAR.has(c.rarity)) { const f = { ...c, id: 1000 + c.id, rarity: 'fe', base: c.id, fe: true }; FE.push(f); G.byId.set(f.id, f); }
+    for (const c of [...G.byId.values()]) if (c && c.id < 1000 && FE_RAR.has(c.rarity)) { const f = { ...c, id: 1000 + c.id, rarity: 'fe', base: c.id, fe: true, feT: /^[ku]/.test(c.rarity) ? 2 : 1 }; FE.push(f); G.byId.set(f.id, f); }
     window.FE_CARDS = FE;
   }
   regFE(); setTimeout(regFE, 1500);

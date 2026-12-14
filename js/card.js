@@ -60,8 +60,8 @@
     u1: { lad: 'u', n: 1, label: '1 von 1' }, u2: { lad: 'u', n: 1, label: '1 von 1' }
   };
   const DESIGN = { p1: 'base', p2: 'base', p4: 'ex', s1: 'alt', s2: 'fullex', s3: 'rainbow', s4: 'altex', s5: 'gold', x1: 'shiny1', x2: 'shiny2', x3: 'shiny3', x4: 'rosegold', x5: 'xmas', k1: 'galaxy', k2: 'diamond', u1: 'hole', u2: 'icy', fe: 'first' };
-  const DNAME = { first: 'First Edition', base: 'Standard', holo: 'Holo', reverse: 'Reverse Holo', ex: 'EX', alt: 'Alt Art', fullex: 'Full Art EX', rainbow: 'Rainbow EX', altex: 'Alt Art EX', gold: 'Gold', shiny1: 'Shiny', shiny2: 'Shiny EX', shiny3: 'Ultra Rare Shiny EX', rosegold: 'Promo Roségold', xmas: 'Weihnachten', galaxy: 'Galaxy', diamond: 'Diamant', hole: 'Black Hole', icy: 'Gold Rainbow Galaxy Iced Out' };
-  const LAYOUT = { base: 'win', holo: 'win', reverse: 'win', shiny1: 'win', ex: 'ex', alt: 'full', fullex: 'full', rainbow: 'full', altex: 'full', gold: 'full', shiny2: 'full', shiny3: 'full', rosegold: 'full', xmas: 'full', galaxy: 'full', diamond: 'full', hole: 'full', icy: 'full', first: 'win' };
+  const DNAME = { first: 'First Edition · Himmel', first2: 'First Edition · Himmelsthron', base: 'Standard', holo: 'Holo', reverse: 'Reverse Holo', ex: 'EX', alt: 'Alt Art', fullex: 'Full Art EX', rainbow: 'Rainbow EX', altex: 'Alt Art EX', gold: 'Gold', shiny1: 'Shiny', shiny2: 'Shiny EX', shiny3: 'Ultra Rare Shiny EX', rosegold: 'Promo Roségold', xmas: 'Weihnachten', galaxy: 'Galaxy', diamond: 'Diamant', hole: 'Black Hole', icy: 'Gold Rainbow Galaxy Iced Out' };
+  const LAYOUT = { base: 'win', holo: 'win', reverse: 'win', shiny1: 'win', ex: 'ex', alt: 'full', fullex: 'full', rainbow: 'full', altex: 'full', gold: 'full', shiny2: 'full', shiny3: 'full', rosegold: 'full', xmas: 'full', galaxy: 'full', diamond: 'full', hole: 'full', icy: 'full', first: 'full', first2: 'full' };
   const EXD = new Set(['ex', 'fullex', 'rainbow', 'altex', 'shiny2', 'shiny3']);
   const STAGE = { basis: 'Basis', entw1: '1. Entwicklung', entw2: '2. Entwicklung' };
   /* Welche Bilddateien ein Design nutzt + erwartetes Seitenverhältnis (Breite/Höhe) */
@@ -97,7 +97,7 @@
   const attr = s => esc(s).replace(/\(/g, '%28').replace(/\)/g, '%29');
   const pad = n => String(n).padStart(3, '0');
   const SET = { total: 162 }; // Anzahl Karten im Set (aus data/cards.json, ohne entfernte Nummern)
-  const design = c => c.rarity === 'p3' ? (c.variant === 'reverse' ? 'reverse' : 'holo') : DESIGN[c.rarity];
+  const design = c => c.rarity === 'fe' ? (c.feT === 2 ? 'first2' : 'first') : c.rarity === 'p3' ? (c.variant === 'reverse' ? 'reverse' : 'holo') : DESIGN[c.rarity];
   const fxOf = c => {
     const f = c.fx || {};
     return { art: { ...FX0.art, ...f.art }, cut: { ...FX0.cut, ...f.cut }, bg: { ...FX0.bg, ...f.bg },
@@ -110,6 +110,14 @@
   const rsym = r => { const R = RAR[r]; let s = ''; for (let i = 0; i < R.n; i++) s += `<i class="rs rs-${R.lad}"></i>`; return `<span class="rsy" aria-label="${R.label}">${s}</span>`; };
   const rng = seed => () => (seed = (seed * 16807) % 2147483647) / 2147483647;
 
+  /* First Edition „Himmelskarte“: Lichtstrahlen von oben, Heiligenschein, Wolken, aufsteigende Lichtfunken, Regenbogen-Prisma,
+     LED-Lauflicht; Typ 2 (Kronen, 1 von 1) zusätzlich drehendes Himmelssiegel und Blitz-Schimmer. Nur transform/opacity animiert. */
+  function heaven(id, two) {
+    const r = rng(id * 97 + 13); let rise = '';
+    for (let i = 0; i < (two ? 18 : 13); i++) { const x = (4 + r() * 92).toFixed(1), s = (.6 + r() * 1.3).toFixed(2), d = (3.5 + r() * 4).toFixed(2), dl = (-r() * 7).toFixed(2); rise += `<b style="left:${x}%;width:${s}cqw;height:${s}cqw;animation-duration:${d}s;animation-delay:${dl}s"></b>`; }
+    return `<div class="c-hv${two ? ' two' : ''}"><i class="hv-glow"></i><i class="hv-rays"></i><i class="hv-halo"></i>${two ? '<i class="hv-sigil"></i><i class="hv-bolt"></i>' : ''}<i class="hv-cloud a"></i><i class="hv-cloud b"></i><i class="hv-prism"></i><div class="hv-rise">${rise}</div></div>
+      <div class="c-led"><i class="a"></i><i class="b"></i></div><div class="fe-stamp"><b>1</b><small>ST</small><em>EDITION</em></div>`;
+  }
   function sparks(id, n, region) {
     const r = rng(id * 97 + 13); let h = '';
     for (let i = 0; i < n; i++) {
@@ -186,12 +194,12 @@
       ${L === 'win' ? art + strip : ''}
       <div class="bot">${L === 'ex' ? '<span class="chrome t"></span>' : ''}<div class="atks">${atks}</div>
         <div class="ft">${rsym(c.rarity)}<span class="il fit">Illustr. ${c.illustrator ? esc(c.illustrator) : '–'}</span><span class="no">${one1 ? `${d === 'hole' ? 'BH' : 'GRG'} · 1/${d === 'hole' && window.BH5 ? 5 : 1}` : crown ? `K · ${String(c.id - 300).padStart(2, '0')}/20` : d === 'xmas' ? `XMAS · ${String(c.id - 210).padStart(2, '0')}/05` : promo ? `P1 · ${String(c.id - 200).padStart(2, '0')}/10` : `G1 · ${pad(c.base || c.id)}/${SET.total}`}</span></div></div>`;
-    const spark = d === 'first' ? sparks(c.id, 36) : d === 'hole' ? fall(c.id, 22) : d === 'icy' ? sparks(c.id, 44) : crown ? sparks(c.id, d === 'diamond' ? 70 : 30) : d === 'rosegold' ? sparks(c.id, 34) : d === 'xmas' ? sparks(c.id, 26) : d === 'gold' ? sparks(c.id, 12) : d === 'fullex' ? sparks(c.id, 14) : d === 'shiny2' ? sparks(c.id, 20) : d === 'shiny3' ? sparks(c.id, 28) : '';
+    const spark = d === 'first' ? sparks(c.id, 40) : d === 'first2' ? sparks(c.id, 60) : d === 'hole' ? fall(c.id, 22) : d === 'icy' ? sparks(c.id, 44) : crown ? sparks(c.id, d === 'diamond' ? 70 : 30) : d === 'rosegold' ? sparks(c.id, 34) : d === 'xmas' ? sparks(c.id, 26) : d === 'gold' ? sparks(c.id, 12) : d === 'fullex' ? sparks(c.id, 14) : d === 'shiny2' ? sparks(c.id, 20) : d === 'shiny3' ? sparks(c.id, 28) : '';
     return `<div class="card d-${d} L-${L} ${opt.cls || ''}" data-id="${c.id}" style="--a:${t.a};--b:${t.b};--foil:${fx.foil};--gl:${fx.glitter};--par:${fx.depth}">
       ${d === 'shiny3' || d === 'gold' || d === 'rosegold' ? orbs(c.id) : ''}
       <div class="c-rot"><div class="c-face">
-        <div class="c-base"></div><div class="c-foilframe"></div>${d === 'first' ? '<div class="c-fe"><i class="fe-dust"></i><i class="fe-neb"></i></div><div class="c-led"><i class="a"></i><i class="b"></i></div><div class="fe-stamp"><b>1</b><small>ST</small><em>EDITION</em></div>' : ''}${d === 'galaxy' ? '<div class="c-gal"><i></i><b></b></div><div class="c-lat"></div>' : d === 'diamond' ? '<div class="c-pave"></div><div class="c-lat"></div>' : d === 'xmas' ? '<div class="c-xm"><i></i><b></b></div><div class="c-cane"></div><span class="xmb"></span>' : ''}${d === 'hole' ? BH : d === 'icy' ? ICY : ''}${crown ? `<span class="crownb${d === 'icy' ? ' iced' : ''}"></span>` : ''}${one1 ? `<span class="oneb">1 OF ${d === 'hole' && window.BH5 ? 5 : 1}</span>` : ''}
-        ${L !== 'win' ? art : ''}${d === 'altex' ? '<div class="ring"></div>' : ''}
+        <div class="c-base"></div><div class="c-foilframe"></div>${d === 'galaxy' ? '<div class="c-gal"><i></i><b></b></div><div class="c-lat"></div>' : d === 'diamond' ? '<div class="c-pave"></div><div class="c-lat"></div>' : d === 'xmas' ? '<div class="c-xm"><i></i><b></b></div><div class="c-cane"></div><span class="xmb"></span>' : ''}${d === 'hole' ? BH : d === 'icy' ? ICY : ''}${crown ? `<span class="crownb${d === 'icy' ? ' iced' : ''}"></span>` : ''}${one1 ? `<span class="oneb">1 OF ${d === 'hole' && window.BH5 ? 5 : 1}</span>` : ''}
+        ${L !== 'win' ? art : ''}${d === 'altex' ? '<div class="ring"></div>' : ''}${d === 'first' || d === 'first2' ? heaven(c.id, d === 'first2') : ''}
         <div class="c-ui">${ui}</div>
         <div class="c-glitter"></div><div class="c-bands"></div>${spark}<div class="c-glare"></div>
       </div></div></div>`;
