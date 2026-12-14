@@ -13,6 +13,7 @@
     window.FE_CARDS = FE;
   }
   regFE(); setTimeout(regFE, 1500);
+  if (!document.getElementById('feFont')) document.head.insertAdjacentHTML('beforeend', '<link id="feFont" rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Cinzel+Decorative:wght@900&display=swap">'); // Schrift des First-Edition-Zeichens
   /* Knopf ganz unten im Profil */
   const BTN = '<button type="button" class="st-open" id="stOpen"><span class="st-dot"></span><b>Karten-Statistik</b><small>live · wie oft gezogen, im Umlauf, wer zuerst</small><em>›</em></button>';
   const mo = new MutationObserver(() => { const pb = $('#profBody'); if (pb && !pb.querySelector('#stOpen')) pb.insertAdjacentHTML('beforeend', BTN); });

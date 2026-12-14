@@ -119,7 +119,7 @@
     const r = rng(id * 97 + 13); let rise = '';
     for (let i = 0; i < [0, 7, 11, 14, 18, 24][t]; i++) { const x = (4 + r() * 92).toFixed(1), s = (.5 + r() * (1 + t * .2)).toFixed(2), d = (3.5 + r() * 4).toFixed(2), dl = (-r() * 7).toFixed(2); rise += `<b style="left:${x}%;width:${s}cqw;height:${s}cqw;animation-duration:${d}s;animation-delay:${dl}s"></b>`; }
     return `<div class="c-hv"><i class="hv-glow"></i>${t >= 2 ? '<i class="hv-rays"></i>' : ''}${t >= 3 ? '<i class="hv-halo"></i>' : ''}${t >= 4 ? '<i class="hv-sigil"></i>' : ''}${t >= 5 ? '<i class="hv-bolt"></i>' : ''}${t >= 3 ? '<i class="hv-cloud a"></i>' : ''}${t >= 5 ? '<i class="hv-cloud b"></i>' : ''}<i class="hv-prism"></i><div class="hv-rise">${rise}</div></div>
-      <div class="c-led"><i class="a"></i><i class="b"></i></div><div class="fe-stamp"><b>1</b><small>ST</small><em>EDITION</em></div>`;
+      <div class="c-led"><i class="a"></i><i class="b"></i></div><i class="fe-rim"></i><div class="fe-stamp"><i class="fs-ring"></i><b>1<sup>st</sup></b><em>Edition</em></div>`;
   }
   function sparks(id, n, region) {
     const r = rng(id * 97 + 13); let h = '';

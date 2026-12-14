@@ -905,3 +905,17 @@ html.fx2 .mini.d-shiny3::before{animation:none}
 .fe .fe-stamp b{font:900 5.4cqw/1 'Saira Condensed',sans-serif}.fe .fe-stamp small{position:absolute;right:2.2cqw;top:2.2cqw;font:900 2cqw/1 sans-serif}
 .fe .fe-stamp em{font:800 1.45cqw/1 sans-serif;font-style:normal;letter-spacing:.05em}
 .fe-t4 .fe-stamp,.fe-t5 .fe-stamp{background:radial-gradient(circle at 35% 30%,#fff,#dff3ff 60%,#a9d8ff);box-shadow:0 0 0 .5cqw #1c1238,0 0 2.5cqw rgba(120,200,255,.9);color:#1c1238}
+/* 14.12.2026 v4: großes First-Edition-Zeichen (Cinzel Decorative), leuchtender babyblauer Rand */
+.fe .fe-rim{position:absolute;inset:0;z-index:4;border-radius:inherit;pointer-events:none;border:1.3cqw solid #aee6ff;
+  box-shadow:inset 0 0 0 .35cqw #fff,inset 0 0 3.5cqw 1cqw rgba(140,215,255,.95),inset 0 0 9cqw 2cqw rgba(140,215,255,.45);animation:feRim 2.2s ease-in-out infinite;will-change:opacity}
+@keyframes feRim{0%,100%{opacity:.8}50%{opacity:1}}
+.fe .c-led .a{--lc:#8fd8ff}.fe .c-led .b{--lc:#ffffff}
+.fe .fe-stamp{left:3cqw;bottom:31%;width:24cqw;border:0;background:radial-gradient(circle at 35% 28%,#ffffff,#e3f6ff 45%,#8fd8ff 80%,#4fb6f0);color:#0a2a4a;
+  box-shadow:0 0 0 .7cqw #fff,0 0 0 1.4cqw #4fb6f0,0 0 4cqw 1cqw rgba(143,216,255,.95),0 1cqw 2cqw rgba(0,0,0,.35);animation:feStamp 3s ease-in-out infinite;will-change:transform}
+@keyframes feStamp{0%,100%{transform:rotate(-8deg) scale(1)}50%{transform:rotate(-8deg) scale(1.05)}}
+.fe .fe-stamp b{font:900 10.5cqw/.9 'Cinzel Decorative','Times New Roman',serif;letter-spacing:-.02em;text-shadow:0 .3cqw 0 #fff,0 0 1.6cqw rgba(255,255,255,.9)}
+.fe .fe-stamp b sup{font-size:4.4cqw;vertical-align:top;margin-left:.2cqw}
+.fe .fe-stamp em{font:900 3cqw/1 'Cinzel Decorative','Times New Roman',serif;font-style:normal;letter-spacing:.06em;margin-top:.6cqw}
+.fe .fe-stamp small{display:none}
+.fe .fs-ring{position:absolute;inset:1.3cqw;border-radius:50%;border:.35cqw dashed rgba(10,42,74,.55);animation:galSpin 14s linear infinite}
+.fe-t4 .fe-stamp,.fe-t5 .fe-stamp{background:radial-gradient(circle at 35% 28%,#ffffff,#e3f6ff 40%,#8fd8ff 75%,#3a8fe0);box-shadow:0 0 0 .7cqw #fff,0 0 0 1.4cqw #ffd56b,0 0 5cqw 1.5cqw rgba(143,216,255,1),0 1cqw 2cqw rgba(0,0,0,.35)}
