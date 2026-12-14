@@ -31,7 +31,7 @@ const GOLD_SLOT = [['p1', 72], ['p2', 16], ['p3', 6], ['p4', 2.4], ['s1', 1.2], 
 /* Gold-Aufgaben (wöchentlich, Mo 0 Uhr Berlin): Fortschritt zählt immer, abholen erst mit vollem Set. Belohnung: Gratis-Gold-Packs */
 const GTASKS = [
   { id: 1, k: 'gpack', n: 'Öffne 10 Gold-Packs', goal: 10, r: 1 },
-  { id: 2, k: 'ghit', n: 'Ziehe 3 Promo-, Weihnachts- oder Kronenkarten aus Gold-Packs', goal: 3, r: 2 },
+  { id: 2, k: 'ghit', n: 'Ziehe 5 ✦✦✦-, Gold-, Weihnachts-, Promo- oder Kronenkarten aus Gold-Packs', goal: 5, r: 2 },
   { id: 3, k: 'packs', n: 'Öffne 150 Packs', goal: 150, r: 1 },
   { id: 4, k: 'grade', n: 'Grade 20 Karten', goal: 20, r: 1 },
   { id: 5, k: 'slot', n: 'Drehe 300-mal am Slot', goal: 300, r: 1 },
@@ -40,7 +40,7 @@ const GT_KEYS = new Set(GTASKS.map(t => t.k));
 const GWEEK0 = Date.UTC(2026, 0, 4, 23); // Montag 5.1.2026, 0 Uhr Berlin
 const gWeek = (t = Date.now()) => Math.floor((t - GWEEK0) / (7 * 864e5));
 const gBump = (db, uid, k, n) => db.prepare('INSERT INTO gtask (uid, wk, k, n) VALUES (?, ?, ?, ?) ON CONFLICT (uid, wk, k) DO UPDATE SET n = n + excluded.n').bind(uid, gWeek(), k, n);
-const GOLD_ODDS = { promo: 1 / 40, xmas: 1 / 20, crown: 1 / 250, one: 1 / 5000, bh: 1 / 4000 }; // je Pack (normal: Promo ~1:2.000, Weihnachten 1:500, Krone 1:10.000, 1 von 1 je 1:500.000)
+const GOLD_ODDS = { promo: 1 / 300, xmas: 1 / 250, crown: 1 / 1500, one: 1 / 15000, bh: 1 / 12000, x3: 1 / 20, gold: 1 / 20 }; // 14.12.2026 angepasst: Kronen/Promo/1-von-1 seltener, Weihnachten wie vorher Kronen, ✦✦✦ und Gold je 1:20 // je Pack (normal: Promo ~1:2.000, Weihnachten 1:500, Krone 1:10.000, 1 von 1 je 1:500.000)
 /* Sonderkarten: eigene Nummer im Spielstand, zählen im Album als ihre Grundkarte (derzeit keine) */
 const SPECIAL = {};
 const BASE_SQL = col => Object.keys(SPECIAL).length ? `CASE ${Object.entries(SPECIAL).map(([id, v]) => `WHEN ${col} = ${id} THEN ${v.base}`).join(' ')} ELSE ${col} END` : col;
@@ -478,9 +478,11 @@ async function openGold(db, u, n, extra) {
     }
     if (Math.random() < GOLD_ODDS.crown) { r.ids[L] = cardOf(!u.admin || Math.random() < .5 ? 'k1' : 'k2'); continue; } // Diamant (k2) weiter nur Admin
     if (Math.random() < GOLD_ODDS.promo) { r.ids[L] = cardOf('x4'); continue; }
-    if (Math.random() < GOLD_ODDS.xmas) r.ids[L] = cardOf('x5');
+    if (Math.random() < GOLD_ODDS.xmas) { r.ids[L] = cardOf('x5'); continue; }
+    if (Math.random() < GOLD_ODDS.x3) { r.ids[L] = cardOf('x3'); continue; }
+    if (Math.random() < GOLD_ODDS.gold) r.ids[L] = cardOf('s5');
   }
-  const hits = rolls.flatMap(r => r.ids).filter(id => ['x4', 'x5'].includes(RAR_OF(id)) || isCrown(id)).length;
+  const hits = rolls.flatMap(r => r.ids).filter(id => ['x3', 's5', 'x4', 'x5'].includes(RAR_OF(id)) || isCrown(id)).length;
   const out = await finishPacks(db, u, n, rolls, [...extra, gBump(db, u.id, 'gpack', n), ...(hits ? [gBump(db, u.id, 'ghit', hits)] : [])], claimed, {});
   out.gold = true; return out;
 }
@@ -490,7 +492,7 @@ async function goldState(db, u) {
   const wk = gWeek(), [prog, cl, fr] = await Promise.all([all(db, 'SELECT k, n FROM gtask WHERE uid = ? AND wk = ?', u.id, wk), all(db, 'SELECT task FROM gclaim WHERE uid = ? AND wk = ?', u.id, wk), one(db, 'SELECT n FROM gfree WHERE uid = ?', u.id)]);
   const P = Object.fromEntries(prog.map(r => [r.k, r.n])), C = new Set(cl.map(r => r.task));
   return { have, total: SET_TOTAL, unlocked: !!u.admin || have >= SET_TOTAL, price: GOLD_PRICE,
-    odds: { promo: GOLD_ODDS.promo, xmas: GOLD_ODDS.xmas, crown: GOLD_ODDS.crown }, // 1 von 1 / 1 von 5 bleiben geheim
+    odds: { x3: GOLD_ODDS.x3, gold: GOLD_ODDS.gold, xmas: GOLD_ODDS.xmas, promo: GOLD_ODDS.promo, crown: GOLD_ODDS.crown }, // 1 von 1 / 1 von 5 bleiben geheim
     tasks: GTASKS.map(t => ({ id: t.id, n: t.n, goal: t.goal, r: t.r, have: Math.min(t.goal, P[t.k] || 0), claimed: C.has(t.id) })),
     free: fr ? fr.n : 0, endsIn: GWEEK0 + (wk + 1) * 7 * 864e5 - Date.now() };
 }
