@@ -49,7 +49,7 @@ const SWAPS_PER_DAY = 5;                     // Tausche pro Tag mit derselben Pe
 const TIERS = ['Pappe', 'Bronze', 'Silber', 'Titan', 'Gold', 'Roségold', 'Chrom', 'Rainbow', 'Shiny', 'Iced out'];
 const QUARTER = 91.3125 * 864e5;             // 3 Monate
 /* Versionen: 1.20 ist live (inkl. 1.10). Neue Funktionen gelten nur für den Admin, bis sie hier freigegeben werden. */
-const RELEASED = new Set(['flags', 'avatar', 'leaderboard', 'coins', 'market', 'clans', 'grading', 'mgrade', 'casino', 'open10', 'promo', 'xmas', 'crown', 'one', 'upset', 'pfee', 'wheel3', 'mkall', 'rgum', 'bh5', 'slot', 'xev', 'clan2', 'slot2', 'sbuy']); /* 12.12.2026 für alle: neues Glücksrad, Markt ohne Grenze, seltene Kugeln, Black Hole 1 von 5, Slot, Weihnachts-Event, Clan 2.0 */ /* 11.12.2026: neue Karten für alle außer Diamant (k2) */ // 1.10 + 1.20 am 10.12.2026, 1.23 (Casino, 10 Packs öffnen) am 11.12.2026 – Promo/Krone/Weihnachten noch nur Admin
+const RELEASED = new Set(['flags', 'avatar', 'leaderboard', 'coins', 'market', 'clans', 'grading', 'mgrade', 'casino', 'open10', 'promo', 'xmas', 'crown', 'one', 'upset', 'pfee', 'wheel3', 'mkall', 'rgum', 'bh5', 'slot', 'xev', 'clan2', 'slot2', 'sbuy', 'gold']); /* 14.12.2026 für alle: Gold-Pack + Gold-Aufgaben, Diamant-Kronen */ /* 12.12.2026 für alle: neues Glücksrad, Markt ohne Grenze, seltene Kugeln, Black Hole 1 von 5, Slot, Weihnachts-Event, Clan 2.0 */ /* 11.12.2026: neue Karten für alle außer Diamant (k2) */ // 1.10 + 1.20 am 10.12.2026, 1.23 (Casino, 10 Packs öffnen) am 11.12.2026 – Promo/Krone/Weihnachten noch nur Admin
 const on = (u, f) => RELEASED.has(f) || !!u.admin;
 const beta = (u, f) => { if (!on(u, f)) fail(403, 'Diese Funktion ist noch nicht freigegeben'); };
 /* Gewichtung für die Seltenheits-Rangliste (grob: wie selten pro Pack) */
@@ -434,7 +434,7 @@ async function openPacks(db, u, n, extra = [], opt = {}) {
     } else if (!u.admin) { const c = await db.prepare('INSERT INTO oneone (card, uid, t) VALUES (?, ?, ?) ON CONFLICT (card) DO NOTHING').bind(id, u.id, Date.now()).run(); if (!c.meta || !c.meta.changes) continue; claimed.push(id); }
     r.ids[r.ids.length - 1] = id; break; // höchstens eine 1-von-1-Karte pro Pack
   }
-  if (on(u, 'crown')) rolls.forEach(r => { if (Math.random() < (u.admin ? 20 : 10) / 100000) r.ids[r.ids.length - 1] = cardOf(!u.admin || Math.random() < .5 ? 'k1' : 'k2'); }); // Diamant (k2) noch nur Admin // je Kronen-Karte 1:100.000 pro Pack
+  if (on(u, 'crown')) rolls.forEach(r => { if (Math.random() < (u.admin ? 20 : 10) / 100000) r.ids[r.ids.length - 1] = cardOf(Math.random() < .5 ? 'k1' : 'k2'); }); // seit 14.12.2026 Diamant (k2) für alle // Diamant (k2) noch nur Admin // je Kronen-Karte 1:100.000 pro Pack
   return finishPacks(db, u, n, rolls, extra, claimed, opt);
 }
 async function finishPacks(db, u, n, rolls, extra, claimed, opt) {
@@ -476,7 +476,7 @@ async function openGold(db, u, n, extra) {
       else if (!u.admin) { const c = await db.prepare('INSERT INTO oneone (card, uid, t) VALUES (?, ?, ?) ON CONFLICT (card) DO NOTHING').bind(id, u.id, Date.now()).run(); if (c.meta && c.meta.changes) { claimed.push(id); r.ids[L] = id; continue; } }
       else { r.ids[L] = id; continue; }
     }
-    if (Math.random() < GOLD_ODDS.crown) { r.ids[L] = cardOf(!u.admin || Math.random() < .5 ? 'k1' : 'k2'); continue; } // Diamant (k2) weiter nur Admin
+    if (Math.random() < GOLD_ODDS.crown) { r.ids[L] = cardOf(Math.random() < .5 ? 'k1' : 'k2'); continue; } // Galaxy oder Diamant
     if (Math.random() < GOLD_ODDS.promo) { r.ids[L] = cardOf('x4'); continue; }
     if (Math.random() < GOLD_ODDS.xmas) { r.ids[L] = cardOf('x5'); continue; }
     if (Math.random() < GOLD_ODDS.x3) { r.ids[L] = cardOf('x3'); continue; }
@@ -1547,7 +1547,7 @@ const rarePrize = u => {
   if (r < 9900) return { kind: 'packs', n: rint(40, 200), big: true };                 // 1,4 % · 40–200 Packs
   if (r < 9960) return { kind: 'card', id: cardOf('x3'), big: true };                  // 0,6 % · ✦✦✦
   if (r < 9992) return { kind: 'card', id: cardOf(Math.random() < .5 ? 'x4' : 'x5'), promo: true, big: true }; // 0,32 % · Promo/Weihnachten
-  return { kind: 'card', id: cardOf(u.admin && Math.random() < .5 ? 'k2' : 'k1'), promo: true, big: true };    // 0,08 % · Krone
+  return { kind: 'card', id: cardOf(Math.random() < .5 ? 'k2' : 'k1'), promo: true, big: true };    // 0,08 % · Krone
 };
 const GUM_RAR = [['p1', 18], ['p2', 16], ['p3', 16], ['p4', 14], ['s1', 11], ['x1', 9], ['s2', 6], ['s3', 4], ['x2', 2.5], ['s4', 1.5], ['s5', 1], ['x3', 1]];
 route('POST', '/api/casino/gum', async ({ db, u, body }) => {
@@ -1606,7 +1606,7 @@ async function slotRun(db, u, body, force) {
   if (!u.admin) { stmts.push(debit(db, u.id, cost)); if (o.win) stmts.push(credit(db, u.id, o.win)); } // Admin: unendlich Coins
   // Turbo-Rad: Promo-/Weihnachtskarte oder Krone; bei Krone 1:100.000 doch eine 1-von-1-Karte, wenn noch eine frei ist
   if (o.fs && o.fs.type === 'turbo' && o.fs.prize !== 'none') {
-    let id = o.fs.prize === 'promo' ? cardOf(Math.random() < .5 ? 'x4' : 'x5') : cardOf(u.admin && Math.random() < .5 ? 'k2' : 'k1');
+    let id = o.fs.prize === 'promo' ? cardOf(Math.random() < .5 ? 'x4' : 'x5') : cardOf(Math.random() < .5 ? 'k2' : 'k1');
     if (o.fs.prize === 'crown' && Math.random() < 1 / 100000) for (const one of [401, 402]) {
       if (u.admin) { id = one; break; }
       const c = one === 401 && on(u, 'bh5')

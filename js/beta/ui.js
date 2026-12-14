@@ -26,6 +26,85 @@ window.MYTHIC_FX = (c, op) => {
   window.BH5 = true; try { TCG.RAR.u1.label = '1 von 5'; } catch { /* egal */ } // Test 12.12.2026: Black Hole = 1 von 5
   window.FAST_SWIPE = true; // Test 12.12.2026: schneller wischen beim Öffnen
   window.FAST_FX = true; document.documentElement.classList.add('fx2'); try { TCG.fastTex(); } catch { /* egal */ }
+  /* ECO (13.12.2026, Test Admin + Tester): Akku sparen ohne sichtbaren Unterschied beim Benutzen.
+     15 s ohne Berührung (und nichts läuft gerade) → html.zz: Dauer-Animationen pausieren, Karten-Wackeln schläft,
+     Audio-Chip schläft nach 6 s Stille. Jede Berührung weckt sofort alles auf. */
+  window.ECO = true;
+  { const H = document.documentElement; let tm = 0;
+    const busy = () => (window.SLOT && SLOT.busy && SLOT.busy()) || H.classList.contains('op-open') || (window.FX && FX.busy && FX.busy());
+    const nap = () => { if (busy()) { tm = setTimeout(nap, 4000); return; } H.classList.add('zz'); };
+    const poke = () => { if (H.classList.contains('zz')) { H.classList.remove('zz'); window.TCG && TCG.resume && TCG.resume(); } clearTimeout(tm); tm = setTimeout(nap, 15000); };
+    ['pointerdown', 'touchstart', 'keydown', 'wheel', 'scroll'].forEach(ev => addEventListener(ev, poke, { passive: true, capture: true }));
+    document.addEventListener('visibilitychange', () => { if (document.hidden) { clearTimeout(tm); H.classList.add('zz'); } else poke(); });
+    poke(); }
+  /* 14.12.2026 (Test): Wischen – die Seite folgt dem Finger und rastet auf dem nächsten Tab ein (Home ⇄ Album ⇄ Markt …).
+     Im Gold-Pack-Bereich hat das Wechseln des Packs Vorrang vor dem Kippen des Packs.
+     Nicht in waagerecht scrollbaren Leisten, Fenstern, beim Pack-Öffnen, in Eingabefeldern, auf Slot/Rad/Automat. */
+  { const H = document.documentElement;
+    let g = null, lastSwipe = 0;
+    const hScroll = el => { for (let e = el; e && e !== document.body; e = e.parentElement) { if (e.id === 'gpPager') return false; if (e.scrollWidth > e.clientWidth + 2) { const o = getComputedStyle(e).overflowX; if (o === 'auto' || o === 'scroll') return true; } } return false; };
+    const blocked = el => !el || !el.closest || H.classList.contains('op-open') || el.closest('input,textarea,select,[contenteditable],.sheet,dialog,#op,.sl3-mach,.cs-wheel,.wh-wrap,.gm,[data-noswipe],.pick,.viewer,.sl3-bw,.sl3-pick') || hScroll(el)
+      || [...document.querySelectorAll('.sheet, [role=dialog]')].some(x => !x.hidden && x.offsetParent);
+    const curView = () => document.querySelector('main .view:not([hidden]), .view:not([hidden])');
+    const tabsNow = () => { const t = [...document.querySelectorAll('.tabs button[data-v]')].filter(b => b.offsetParent); return { t, i: t.findIndex(b => b.getAttribute('aria-current') === 'page') }; };
+    addEventListener('touchstart', e => {
+      g = null; if (e.touches.length !== 1 || blocked(e.target)) return;
+      const t = e.touches[0], pg = window.GP && GP.el.isConnected && e.target.closest('.pack-spot,#gpCtl') ? GP : null; // ganzer Pack-Bereich = Pack wechseln, nie Tab
+      if (pg) pg.stop();
+      g = { x: t.clientX, y: t.clientY, t: Date.now(), axis: '', pg, base: pg ? pg.off() : 0, view: pg ? null : curView(), lx: t.clientX, lt: Date.now(), vx: 0 };
+    }, { passive: true, capture: true });
+    addEventListener('touchmove', e => {
+      if (!g) return; const t = e.touches[0], dx = t.clientX - g.x, dy = t.clientY - g.y, now = Date.now();
+      g.vx = (t.clientX - g.lx) / Math.max(1, now - g.lt); g.lx = t.clientX; g.lt = now;
+      if (!g.axis) { if (Math.abs(dx) < 8 && Math.abs(dy) < 8) return; g.axis = Math.abs(dx) > Math.abs(dy) * 1.15 ? 'x' : 'y';
+        if (g.axis === 'x' && g.pg) { const pk = e.target.closest('.pack'); if (pk) pk.dispatchEvent(new PointerEvent('pointercancel', { bubbles: false })); } } // Pack-Kippen abbrechen: Wechseln hat Vorrang
+      if (g.axis !== 'x') { g = null; return; }
+      if (!g.on) { g.on = true; H.classList.add('swp'); if (g.view) { const { t: T, i } = tabsNow(); g.has = [!!T[i - 1], !!T[i + 1]]; g.view.style.willChange = 'transform'; g.view.style.transition = 'none'; } }
+      g.dx = dx; if (!g.raf) g.raf = requestAnimationFrame(paint); // höchstens 1× pro Bild schreiben
+    }, { passive: true, capture: true }); // passiv: senkrechtes Scrollen bleibt flüssig (touch-action:pan-y verhindert seitliches Verschieben)
+    function paint() {
+      const G1 = g; if (!G1) return; G1.raf = 0; const dx = G1.dx;
+      if (G1.pg) { const w = G1.pg.w(); let x = G1.base + dx; if (x > 0) x *= .3; else if (x < -w) x = -w + (x + w) * .3; G1.pg.set(x); return; } // an den Enden federt es
+      const v = G1.view; if (!v) return; const d = G1.has[dx < 0 ? 1 : 0] ? dx : dx * .25; // am Rand federt es nur
+      v.style.transform = `translate3d(${d}px,0,0)`; // nur verschieben – keine Deckkraft (würde die 3D-Karten teuer flachrechnen)
+    }
+    const done = () => H.classList.remove('swp');
+    /* Pack einrasten: eigene Animation (scrollTo „smooth“ bleibt auf iOS in einem overflow:hidden-Bereich teils in der Mitte hängen) */
+    function snap(pg, p) {
+      const n = pg.children.length, w = pg.clientWidth; p = Math.max(0, Math.min(n - 1, p == null ? Math.round(pg.scrollLeft / w) : p));
+      const a = pg.scrollLeft, b = p * w, t0 = performance.now(), ms = Math.min(340, 160 + Math.abs(b - a) * .5);
+      if (pg._snap) cancelAnimationFrame(pg._snap);
+      const step = now => { const k = Math.min(1, (now - t0) / ms), e = 1 - Math.pow(1 - k, 3); pg.scrollLeft = a + (b - a) * e; if (k < 1) pg._snap = requestAnimationFrame(step); else { pg._snap = 0; pg.scrollLeft = b; done(); } };
+      pg._snap = requestAnimationFrame(step);
+    }
+    window.GP_SNAP = snap;
+    const reset = v => { v.style.transition = 'transform .22s cubic-bezier(.2,.8,.3,1)'; v.style.transform = ''; setTimeout(() => { v.style.transition = ''; v.style.willChange = ''; done(); }, 240); };
+    addEventListener('touchend', e => {
+      const G0 = g; g = null; if (!G0 || G0.axis !== 'x') return; if (G0.raf) cancelAnimationFrame(G0.raf);
+      const t = e.changedTouches[0], dx = t.clientX - G0.x, avg = Math.abs(dx) / Math.max(1, Date.now() - G0.t), fast = (Math.abs(G0.vx) > .35 && Math.sign(G0.vx) === Math.sign(dx)) || (avg > .45 && Math.abs(dx) > 30);
+      lastSwipe = Date.now();
+      if (G0.pg) { const w = G0.pg.w(), p0 = G0.pg.page(); let p = p0; if (fast || Math.abs(dx) > w * .2) p = p0 + (dx < 0 ? 1 : -1); p = Math.max(0, Math.min(1, p)); G0.pg.snap(p); return; }
+      const v = G0.view; if (!v) return; const { t: T, i } = tabsNow(), nx = T[i + (dx < 0 ? 1 : -1)];
+      if (!nx || !(fast || Math.abs(dx) > innerWidth * .28)) { reset(v); return; }
+      v.style.transition = 'transform .15s cubic-bezier(.4,0,1,1)'; v.style.transform = `translate3d(${dx < 0 ? -innerWidth : innerWidth}px,0,0)`;
+      setTimeout(() => {
+        const nv = document.getElementById('v-' + nx.dataset.v), from = dx < 0 ? innerWidth : -innerWidth;
+        if (nv) { nv.style.transition = 'none'; nv.style.willChange = 'transform'; nv.style.transform = `translate3d(${from}px,0,0)`; }
+        lastSwipe = 0; nx.click(); // neue Seite aufbauen, solange sie noch außerhalb liegt
+        v.style.transition = ''; v.style.transform = ''; v.style.willChange = '';
+        requestAnimationFrame(() => requestAnimationFrame(() => { // erst nach dem Aufbau hereingleiten lassen
+          if (!nv) { done(); return; }
+          nv.style.transition = 'transform .26s cubic-bezier(.15,.85,.3,1)'; nv.style.transform = '';
+          setTimeout(() => { nv.style.transition = ''; nv.style.willChange = ''; done(); }, 280);
+        }));
+      }, 150);
+    }, { passive: true, capture: true });
+    addEventListener('touchcancel', () => { if (g && g.pg) g.pg.snap(g.pg.page()); else if (g && g.view) reset(g.view); else done(); g = null; }, { passive: true, capture: true });
+    addEventListener('click', e => { if (Date.now() - lastSwipe < 400) { e.stopPropagation(); e.preventDefault(); } }, true); // nach dem Wischen kein versehentliches Antippen (z. B. Pack öffnen)
+  }
+  window.ALB_CACHE = true; // Album beim Tab-Wechsel nur neu aufbauen, wenn sich etwas geändert hat
+  { const pre = () => { if (window.G && G.S && G.renderAlbum && document.getElementById('v-album') && document.getElementById('v-album').hidden && !G.opening) G.renderAlbum(); }; // Album im Leerlauf vorbauen → erster Wechsel ohne Hänger
+    setTimeout(() => (window.requestIdleCallback ? requestIdleCallback(pre, { timeout: 4000 }) : pre()), 2500); }
   window.TILT_SLEEP = true; // Leistung: unsichtbare Karten/Packs/Trophäen pausieren, Trophäen in Listen nur beim Antippen
   const m = document.querySelector('meta[name="theme-color"]'); if (m) m.content = '#000000';
   // Angriffswerte aus dem Kampfwerte-Entwurf sind seit 11.12.2026 fest in data/cards.json

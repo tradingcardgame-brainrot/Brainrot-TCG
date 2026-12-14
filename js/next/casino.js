@@ -304,7 +304,7 @@
     const grid = $('#albGrid'); if (!grid || !G.promos || !G.promos.length) return;
     let box = $('#albPromo'); if (!box) { grid.insertAdjacentHTML('afterend', '<div id="albPromo"></div>'); box = $('#albPromo'); box.addEventListener('click', e => { const b = e.target.closest('[data-id]'); if (b) G.openViewer(+b.dataset.id); }); }
     box.hidden = grid.hidden;
-    const P = G.promos.filter(c => c.rarity === 'x4'), X = G.promos.filter(c => c.rarity === 'x5'), K = G.promos.filter(c => c.rarity === 'k1' || (ADM() && c.rarity === 'k2')), U = G.promos.filter(c => c.rarity[0] === 'u');
+    const P = G.promos.filter(c => c.rarity === 'x4'), X = G.promos.filter(c => c.rarity === 'x5'), K = G.promos.filter(c => c.rarity === 'k1' || c.rarity === 'k2'), U = G.promos.filter(c => c.rarity[0] === 'u');
     box.innerHTML = extraRow('Promo 1', 'promo-h', P, c => `P${String(c.id - 200).padStart(2, '0')}`, '✦✦✦✦')
       + (X.length ? extraRow('Weihnachten', 'xmas-h', X, c => `X${String(c.id - 210).padStart(2, '0')}`, '❄') : '')
       + (K.length ? extraRow('Kronen-Set', 'crown-h', K, c => `K${String(c.id - 300).padStart(2, '0')}`, '♛') : '')

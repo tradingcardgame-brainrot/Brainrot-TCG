@@ -51,20 +51,18 @@
   setInterval(() => { if (!document.hidden && !$('#v-home').hidden) load(); }, 120000);
 
   /* ---------- Neuigkeiten nach dem Update (einmal pro Gerät) ---------- */
-  const NEWS = '2026-12-12';
+  const NEWS = '2026-12-14';
   function news() {
     try { if (localStorage.getItem('tcg.news') === NEWS) return; } catch { return; }
     const sh = B.sheet('newsSheet');
-    sh.body.innerHTML = `<div class="nw-head"><h3>Neu im Spiel 🎉</h3><p>Das hat sich geändert:</p></div><ul class="nw-list">
-      <li><b>🎰 Slot-Automat</b> im Casino – Goldener Ring, 3×3-Spezialspiel, Freispiel-Rad mit Book-Freispielen und Turbo-Rad (Karten!)</li>
-      <li><b>🎄 Weihnachts-Event</b> – jeden Montag neue Aufgaben bis Silvester, Belohnungs-Packs und ein Weihnachts-Pack mit garantierter Weihnachtskarte</li>
-      <li><b>🎡 Glücksrad neu</b> – 3 Karten, Mehrfachauswahl und Autofill mit Filtern</li>
-      <li><b>🍬 Seltene Kugeln</b> im Kaugummi-Automaten – teuer, riskant, aber mit Riesen-Gewinnen</li>
-      <li><b>🛒 Markt</b> – keine Preisgrenze mehr, gegradete Karten verkaufen, Markt und Casino getrennt</li>
-      <li><b>🖼️ 12 Spielhintergründe</b> – bleiben für immer freigeschaltet</li>
-      <li><b>🔍 Suche und Filter</b> im Album und bei den Gradings</li>
-      <li><b>📦 Neue Packs</b> – echte Folienpacks, neue Öffnungsanimation, 10 Packs auf einmal aufreißen</li>
-      <li><b>👥 Social</b> – Ranglisten und Clan-Einladung direkt aus dem Profil</li></ul>
+    sh.body.innerHTML = `<div class="nw-head"><h3>Neu im Spiel 🎉</h3><p>Version 1.25 – das ist neu:</p></div><ul class="nw-list">
+      <li><b>✨ Gold-Pack</b> – auf dem Startbildschirm nach rechts wischen. Wird freigeschaltet, wenn du das ganze Set hast. Teuer, meist Häufige – aber viel bessere Chancen auf ✦✦✦, Gold, Weihnachten, Promo, Kronen … und vielleicht noch mehr</li>
+      <li><b>★ Gold-Aufgaben</b> – jede Woche neu, Belohnung: Gratis-Gold-Packs</li>
+      <li><b>💎 Diamant-Kronen</b> – die 10 Diamant-Kronenkarten sind jetzt im Spiel</li>
+      <li><b>🎰 Slot</b> – Bonus direkt kaufen, bessere Chancen auf Freispiele und Spezialspiel, große Gewinnanzeige (BIG → MEGA → ULTRA …), Book-Symbol wird groß ausgelost, viel mehr Effekte und flüssigere Walzen</li>
+      <li><b>🍬 Kaugummi-Automat</b> – Gewinne erscheinen direkt vor dem Automaten</li>
+      <li><b>👆 Wischen</b> – seitlich wischen wechselt zwischen Home, Album, Markt …</li>
+      <li><b>🔋 Akku</b> – das Spiel spart jetzt Strom, wenn du gerade nichts tippst</li></ul>
       <button class="btn wide prime" type="button" id="nwOk">Los geht's</button>`;
     sh.hidden = false;
     sh.body.querySelector('#nwOk').onclick = () => { sh.hidden = true; try { localStorage.setItem('tcg.news', NEWS); } catch { /* egal */ } };
