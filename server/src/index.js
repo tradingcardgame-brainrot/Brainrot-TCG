@@ -126,6 +126,7 @@ const SCHEMA = [
   `CREATE TABLE IF NOT EXISTS fe_first (card INTEGER PRIMARY KEY, uid INTEGER NOT NULL, t INTEGER NOT NULL)`,
   `CREATE TABLE IF NOT EXISTS fe_given (uid INTEGER NOT NULL, card INTEGER NOT NULL, PRIMARY KEY (uid, card))`,
   `CREATE TABLE IF NOT EXISTS meta (k TEXT PRIMARY KEY, v TEXT)`,
+  `CREATE TABLE IF NOT EXISTS cfirst (card INTEGER PRIMARY KEY, uid INTEGER NOT NULL, t INTEGER NOT NULL)`,
   /* 12.12.2026: begrenzte Exemplare je Karte (Black Hole 401 = 1 von 5), k = laufende Nummer */
   `CREATE TABLE IF NOT EXISTS limited (card INTEGER NOT NULL, k INTEGER NOT NULL, uid INTEGER NOT NULL, t INTEGER NOT NULL, PRIMARY KEY (card, k))`,
   `CREATE TABLE IF NOT EXISTS firstpull (uid INTEGER NOT NULL, card INTEGER NOT NULL, t INTEGER NOT NULL, PRIMARY KEY (uid, card))`,
@@ -469,10 +470,10 @@ async function finishPacks(db, u, n, rolls, extra, claimed, opt) {
   let feNew = [];
   if (!u.admin) { // Statistik ohne Admin-Ziehungen
     await statInit(db);
-    await db.batch([...cnt].map(([id, k]) => db.prepare('INSERT INTO pullstat (card, n) VALUES (?, ?) ON CONFLICT (card) DO UPDATE SET n = n + excluded.n').bind(id, k)));
+    await db.batch([...cnt].flatMap(([id, k]) => [db.prepare('INSERT INTO pullstat (card, n) VALUES (?, ?) ON CONFLICT (card) DO UPDATE SET n = n + excluded.n').bind(id, k),
+      db.prepare('INSERT OR IGNORE INTO cfirst (card, uid, t) VALUES (?, ?, ?)').bind(id, u.id, now)]));
     const el = [...cnt.keys()].filter(id => FE_SET.has(id));
     for (const id of el) { const r = await db.prepare('INSERT OR IGNORE INTO fe_first (card, uid, t) VALUES (?, ?, ?)').bind(id, u.id, now).run(); if (r.meta && r.meta.changes) feNew.push(id); }
-    STAT_CACHE.t = 0;
   }
   const feGot = feNew.length ? await giveFE(db, u) : [];
   if (!opt.noCount) { await xRun(db, u, 'packs', n); await xRun(db, u, 'rare', ids.filter(id => XRARE.has(RAR_OF(id))).length); }
@@ -494,6 +495,9 @@ async function statInit(db) {
     await run(db, `INSERT OR IGNORE INTO fe_first (card, uid, t) SELECT f.card, f.uid, f.t FROM firstpull f JOIN users u ON u.id = f.uid WHERE u.admin = 0 AND f.card IN (${FE_IDS.join(',')})
       AND f.t = (SELECT MIN(f2.t) FROM firstpull f2 JOIN users u2 ON u2.id = f2.uid WHERE u2.admin = 0 AND f2.card = f.card) ORDER BY f.t, f.uid`);
   }
+  /* „Wer zuerst“ einmalig aus firstpull übernehmen – danach pflegt finishPacks die Tabelle selbst (früher: teure Abfrage bei jedem Aufruf) */
+  const c = await db.prepare("INSERT OR IGNORE INTO meta (k, v) VALUES ('cfirst', ?)").bind(String(Date.now())).run();
+  if (c.meta && c.meta.changes) await run(db, 'INSERT OR IGNORE INTO cfirst (card, uid, t) SELECT f.card, f.uid, MIN(f.t) FROM firstpull f JOIN users u ON u.id = f.uid WHERE u.admin = 0 GROUP BY f.card');
   statDone = true;
 }
 /* First-Edition-Karten vergeben (idempotent über fe_given). Nur mit Schlüssel fe (sonst nur vermerkt, wer erster war). */
@@ -510,17 +514,17 @@ async function giveFE(db, u) {
   }
   return got;
 }
-/* Live-Statistik je Karte (ohne Admin): wie oft gezogen, wie viele im Umlauf, wer zuerst – 10 s zwischengespeichert */
+/* Statistik je Karte (ohne Admin): wie oft gezogen, wie viele im Umlauf, wer zuerst – 60 s zwischengespeichert */
 const STAT_CACHE = { t: 0, v: null };
 route('GET', '/api/stats/cards', async ({ db, u }) => {
   beta(u, 'cstats');
-  if (Date.now() - STAT_CACHE.t > 10000) {
+  if (Date.now() - STAT_CACHE.t > 60000) {
     await statInit(db);
     const [ps, circ, gr, first, ff] = await Promise.all([
       all(db, 'SELECT card, n FROM pullstat'),
       all(db, 'SELECT c.card, SUM(c.n) AS n FROM col c JOIN users u ON u.id = c.uid WHERE u.admin = 0 GROUP BY c.card'),
       all(db, 'SELECT g.card, COUNT(*) AS n FROM graded g JOIN users u ON u.id = g.uid WHERE u.admin = 0 GROUP BY g.card'),
-      all(db, `SELECT f.card, u.name, f.t FROM firstpull f JOIN users u ON u.id = f.uid WHERE u.admin = 0 AND f.t = (SELECT MIN(f2.t) FROM firstpull f2 JOIN users u2 ON u2.id = f2.uid WHERE u2.admin = 0 AND f2.card = f.card)`),
+      all(db, 'SELECT f.card, u.name, f.t FROM cfirst f JOIN users u ON u.id = f.uid'),
       all(db, 'SELECT f.card, u.name FROM fe_first f JOIN users u ON u.id = f.uid')]);
     const M = new Map(), get = id => { if (!M.has(id)) M.set(id, { id, pulls: 0, circ: 0, first: null }); return M.get(id); };
     ps.forEach(r => { get(r.card).pulls = r.n; });

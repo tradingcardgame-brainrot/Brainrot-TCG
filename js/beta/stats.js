@@ -42,7 +42,7 @@
     if (!D) { body.innerHTML = '<p class="loading">Lädt …</p>'; return; }
     if (D.error) { body.innerHTML = `<p class="empty-note">${esc(D.error)}</p>`; return; }
     body.innerHTML = rows();
-    sh.querySelector('.st-at').textContent = `Stand ${new Date(D.at).toLocaleTimeString('de-DE')} · aktualisiert sich alle 10 s`;
+    sh.querySelector('.st-at').textContent = `Stand ${new Date(D.at).toLocaleTimeString('de-DE')} · aktualisiert sich jede Minute`;
   }
   function open() {
     const sh = B.sheet('stSheet');
@@ -58,7 +58,7 @@
       else if (r) G.openViewer(+r.dataset.sid);
     };
     draw(); load(); clearInterval(tm);
-    tm = setInterval(() => { if (sh.hidden || document.hidden) { if (sh.hidden) clearInterval(tm); return; } load(); }, 10000);
+    tm = setInterval(() => { if (sh.hidden || document.hidden) { if (sh.hidden) clearInterval(tm); return; } load(); }, 60000);
   }
   document.addEventListener('click', e => { if (e.target.closest('#stOpen')) { SFX.play('tap'); open(); } });
   /* First-Edition-Enthüllung: beim App-Start für neu erhaltene Karten und nach dem Pack zurück auf dem Startbildschirm.
