@@ -127,6 +127,8 @@ const SCHEMA = [
   `CREATE TABLE IF NOT EXISTS fe_given (uid INTEGER NOT NULL, card INTEGER NOT NULL, PRIMARY KEY (uid, card))`,
   `CREATE TABLE IF NOT EXISTS meta (k TEXT PRIMARY KEY, v TEXT)`,
   `CREATE TABLE IF NOT EXISTS cfirst (card INTEGER PRIMARY KEY, uid INTEGER NOT NULL, t INTEGER NOT NULL)`,
+  `CREATE TABLE IF NOT EXISTS gchat (id INTEGER PRIMARY KEY, uid INTEGER NOT NULL, body TEXT NOT NULL, t INTEGER NOT NULL)`,
+  `CREATE INDEX IF NOT EXISTS gchat_ut ON gchat (uid, t)`,
   /* 12.12.2026: begrenzte Exemplare je Karte (Black Hole 401 = 1 von 5), k = laufende Nummer */
   `CREATE TABLE IF NOT EXISTS limited (card INTEGER NOT NULL, k INTEGER NOT NULL, uid INTEGER NOT NULL, t INTEGER NOT NULL, PRIMARY KEY (card, k))`,
   `CREATE TABLE IF NOT EXISTS firstpull (uid INTEGER NOT NULL, card INTEGER NOT NULL, t INTEGER NOT NULL, PRIMARY KEY (uid, card))`,
@@ -688,6 +690,36 @@ route('POST', '/api/chat/:name', async ({ db, u, p, body }) => {
   if (recent.c >= 30) fail(429, 'Zu viele Nachrichten – kurz warten');
   const r = await run(db, 'INSERT INTO msgs (src, dst, body, t) VALUES (?, ?, ?, ?)', u.id, o.id, text, now);
   return { msg: { id: r.meta.last_row_id, me: true, body: text, t: now } };
+});
+
+/* Globaler Chat (Test Admin 14.12.2026, Schlüssel gchat): alle schreiben und lesen. Abfragen nur über die Nummer (id) – billig auch bei vielen Spielern */
+const GC_ROW = 'SELECT g.id, g.uid, g.body, g.t, us.name, us.admin FROM gchat g JOIN users us ON us.id = g.uid';
+const gcOut = (r, u) => ({ id: r.id, me: r.uid === u.id, name: r.name, adm: !!r.admin, body: r.body, t: r.t });
+route('GET', '/api/gchat', async ({ db, u, url }) => {
+  beta(u, 'gchat');
+  if (url.searchParams.get('peek')) return { last: (await one(db, 'SELECT MAX(id) AS m FROM gchat')).m || 0 };
+  const after = Math.max(0, parseInt(url.searchParams.get('after') || '0', 10) || 0);
+  const rows = after ? await all(db, `${GC_ROW} WHERE g.id > ? ORDER BY g.id LIMIT 100`, after)
+    : (await all(db, `${GC_ROW} ORDER BY g.id DESC LIMIT 80`)).reverse();
+  return { msgs: rows.map(r => gcOut(r, u)), admin: !!u.admin };
+});
+route('POST', '/api/gchat', async ({ db, u, body }) => {
+  beta(u, 'gchat');
+  const text = String(body.body || '').replace(/[\u0000-\u001f\u007f]+/g, ' ').trim().slice(0, 300);
+  if (!text) fail(400, 'Leere Nachricht');
+  const now = Date.now();
+  const recent = await all(db, 'SELECT body, t FROM gchat WHERE uid = ? AND t > ? ORDER BY t DESC', u.id, now - 60000);
+  if (!u.admin && recent.length >= 10) fail(429, 'Zu viele Nachrichten – kurz warten');
+  if (!u.admin && recent.some(r => r.body === text && r.t > now - 30000)) fail(429, 'Gleiche Nachricht gerade schon gesendet');
+  const r = await run(db, 'INSERT INTO gchat (uid, body, t) VALUES (?, ?, ?)', u.id, text, now);
+  const id = r.meta.last_row_id;
+  if (id % 200 === 0) await run(db, 'DELETE FROM gchat WHERE id <= ?', id - 3000); // nur die letzten 3.000 Nachrichten behalten
+  return { msg: { id, me: true, name: u.name, adm: !!u.admin, body: text, t: now } };
+});
+route('POST', '/api/gchat/del', async ({ db, u, body }) => {
+  beta(u, 'gchat'); if (!u.admin) fail(403, 'Nur der Admin kann Nachrichten löschen');
+  await run(db, 'DELETE FROM gchat WHERE id = ?', +body.id || 0);
+  return { ok: true };
 });
 
 /* Tausch (1:1, gleiche Seltenheit, nur unter Freunden) */
