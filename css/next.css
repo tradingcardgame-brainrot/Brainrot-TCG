@@ -1233,3 +1233,24 @@ html.gpage .gp-ctl{display:flex}
 .pk2 .pack.gold.has-cover .p-body .p-cov,html.gpk.pk2 .pack.has-cover .p-body .p-cov{box-shadow:0 0 0 .5cqw #fff1b0,0 0 0 .9cqw #8a5a00,0 0 3cqw rgba(255,200,40,.6)}
 .pk2 .pack.gold,html.gpk.pk2 #op .pack{filter:drop-shadow(0 0 3cqw rgba(255,190,0,.45))}
 .pk2 .gp-wrap.locked .pack.gold{filter:grayscale(.85) brightness(.5)}
+/* 14.12.2026: Gold-Pack deutlicher (seitlich sichtbar + Hinweis), Gold-Aufgaben */
+/* rechter Rand leuchtet golden, solange man auf dem normalen Pack ist */
+.pack-spot:has(#gpPager)::after{content:'';position:absolute;right:0;top:12%;bottom:22%;width:14px;border-radius:10px 0 0 10px;pointer-events:none;
+  background:linear-gradient(180deg,transparent,#ffd43b 30%,#fff1a8 50%,#ffd43b 70%,transparent);box-shadow:0 0 18px #ffb700;opacity:.85;transition:opacity .2s}
+html.gpage .pack-spot:has(#gpPager)::after{opacity:0}
+.gp-hint{position:absolute;right:8px;top:14px;z-index:5;display:flex;align-items:center;gap:4px;padding:6px 10px;border:0;border-radius:12px;color:#1a0d00;
+  background:linear-gradient(110deg,#b8860b,#ffd43b 45%,#fff1a8 55%,#b8860b);box-shadow:0 3px 0 #6b4a00,0 0 16px rgba(255,190,0,.5);animation:gpNudge 1.8s ease-in-out infinite}
+.gp-hint b{font:900 12px/1 'Saira Condensed',sans-serif;letter-spacing:.1em}.gp-hint i{font-style:normal;font-weight:900;font-size:16px;line-height:1}
+html.gpage .gp-hint{right:auto;left:8px;background:rgba(255,255,255,.14);color:#fff;box-shadow:none;animation:none}
+@keyframes gpNudge{0%,70%,100%{transform:none}80%{transform:translateX(4px)}90%{transform:translateX(-1px)}}
+.gp-tk{display:flex;align-items:center;gap:10px;width:100%;padding:10px 12px;border:0;border-radius:14px;text-align:left;color:#fff;background:linear-gradient(160deg,#3a2a05,#1a1203);box-shadow:inset 0 0 0 1px rgba(255,212,59,.35)}
+.gp-tk.hot{box-shadow:inset 0 0 0 2px #ffd43b,0 0 18px rgba(255,190,0,.4)}
+.gp-tki{flex:none;width:34px;height:34px;display:grid;place-items:center;border-radius:10px;background:linear-gradient(160deg,#fff1a8,#c88a00);color:#3a2000;font-size:18px}
+.gp-tk span:nth-child(2){flex:1;display:flex;flex-direction:column;gap:2px}.gp-tk b{font-size:15px}.gp-tk small{font-size:11.5px;color:#d9c48a}
+.gp-tk i{font-style:normal;padding:4px 8px;border-radius:8px;background:#ffd43b;color:#1a0d00;font-weight:900;font-size:12px}.gp-tk em{font-style:normal;font-size:20px;color:#ffd43b}
+.gp-b.free{background:linear-gradient(110deg,#0f6b34,#2fd36b 45%,#b9ffcf 55%,#0f6b34)!important;color:#03200e!important}
+.gp-tl{display:flex;flex-direction:column;gap:8px}
+.gp-t{display:flex;align-items:center;gap:10px;padding:10px 12px;border-radius:14px;background:rgba(255,255,255,.05)}
+.gp-t.done{opacity:.55}.gp-t.lock{opacity:.7}
+.gp-tt{flex:1;display:flex;flex-direction:column;gap:5px}.gp-tt b{font-size:13.5px;font-weight:700}.gp-tt small{font-size:11px;color:var(--mut,#aaa)}.gp-tt .gp-bar{width:100%}
+.gp-ok{font-size:20px;color:#2fd36b}.gp-rw{font-size:12px;font-weight:800;color:#ffd43b;white-space:nowrap}

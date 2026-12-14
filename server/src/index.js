@@ -28,6 +28,18 @@ const GOD_CHANCE = .002;
    meist nur Häufige – dafür viel bessere Chancen auf Promo, Weihnachten, Krone und 1 von 1 / 1 von 5. Freischalten: ganzes Set (ohne Promos) gesammelt. */
 const GOLD_PRICE = 500000;
 const GOLD_SLOT = [['p1', 72], ['p2', 16], ['p3', 6], ['p4', 2.4], ['s1', 1.2], ['s2', .7], ['s3', .45], ['s4', .25], ['s5', .15], ['x1', .55], ['x2', .2], ['x3', .1]];
+/* Gold-Aufgaben (wöchentlich, Mo 0 Uhr Berlin): Fortschritt zählt immer, abholen erst mit vollem Set. Belohnung: Gratis-Gold-Packs */
+const GTASKS = [
+  { id: 1, k: 'gpack', n: 'Öffne 10 Gold-Packs', goal: 10, r: 1 },
+  { id: 2, k: 'ghit', n: 'Ziehe 3 Promo-, Weihnachts- oder Kronenkarten aus Gold-Packs', goal: 3, r: 2 },
+  { id: 3, k: 'packs', n: 'Öffne 150 Packs', goal: 150, r: 1 },
+  { id: 4, k: 'grade', n: 'Grade 20 Karten', goal: 20, r: 1 },
+  { id: 5, k: 'slot', n: 'Drehe 300-mal am Slot', goal: 300, r: 1 },
+  { id: 6, k: 'sell', n: 'Verkaufe 10 Karten auf dem Markt', goal: 10, r: 1 }];
+const GT_KEYS = new Set(GTASKS.map(t => t.k));
+const GWEEK0 = Date.UTC(2026, 0, 4, 23); // Montag 5.1.2026, 0 Uhr Berlin
+const gWeek = (t = Date.now()) => Math.floor((t - GWEEK0) / (7 * 864e5));
+const gBump = (db, uid, k, n) => db.prepare('INSERT INTO gtask (uid, wk, k, n) VALUES (?, ?, ?, ?) ON CONFLICT (uid, wk, k) DO UPDATE SET n = n + excluded.n').bind(uid, gWeek(), k, n);
 const GOLD_ODDS = { promo: 1 / 40, xmas: 1 / 20, crown: 1 / 250, one: 1 / 5000, bh: 1 / 4000 }; // je Pack (normal: Promo ~1:2.000, Weihnachten 1:500, Krone 1:10.000, 1 von 1 je 1:500.000)
 /* Sonderkarten: eigene Nummer im Spielstand, zählen im Album als ihre Grundkarte (derzeit keine) */
 const SPECIAL = {};
@@ -107,6 +119,9 @@ const SCHEMA = [
   /* Weihnachts-Event 2026 (Test Admin, Schlüssel 'xev'): Zähler je Spieler + eingelöste Aufgaben */
   `CREATE TABLE IF NOT EXISTS xev (uid INTEGER NOT NULL, k TEXT NOT NULL, n INTEGER NOT NULL DEFAULT 0, PRIMARY KEY (uid, k))`,
   `CREATE TABLE IF NOT EXISTS xclaim (uid INTEGER NOT NULL, task INTEGER NOT NULL, t INTEGER NOT NULL, PRIMARY KEY (uid, task))`,
+  `CREATE TABLE IF NOT EXISTS gtask (uid INTEGER NOT NULL, wk INTEGER NOT NULL, k TEXT NOT NULL, n INTEGER NOT NULL DEFAULT 0, PRIMARY KEY (uid, wk, k))`,
+  `CREATE TABLE IF NOT EXISTS gclaim (uid INTEGER NOT NULL, wk INTEGER NOT NULL, task INTEGER NOT NULL, PRIMARY KEY (uid, wk, task))`,
+  `CREATE TABLE IF NOT EXISTS gfree (uid INTEGER PRIMARY KEY, n INTEGER NOT NULL DEFAULT 0)`,
   /* 12.12.2026: begrenzte Exemplare je Karte (Black Hole 401 = 1 von 5), k = laufende Nummer */
   `CREATE TABLE IF NOT EXISTS limited (card INTEGER NOT NULL, k INTEGER NOT NULL, uid INTEGER NOT NULL, t INTEGER NOT NULL, PRIMARY KEY (card, k))`,
   `CREATE TABLE IF NOT EXISTS firstpull (uid INTEGER NOT NULL, card INTEGER NOT NULL, t INTEGER NOT NULL, PRIMARY KEY (uid, card))`,
@@ -367,7 +382,7 @@ const XTASKS = [
 const XRARE = new Set(['x2', 's4', 's5', 'x3', 'x4', 'x5', 'k1', 'k2', 'u1', 'u2']);
 const xActive = (t = Date.now()) => t >= XEV_START && t < XEV_END;
 const xBumpSt = (db, uid, k, n = 1) => db.prepare('INSERT INTO xev (uid, k, n) VALUES (?, ?, ?) ON CONFLICT (uid, k) DO UPDATE SET n = n + excluded.n').bind(uid, k, n);
-const xRun = async (db, u, k, n = 1) => { if (n > 0 && on(u, 'xev') && xActive()) await xBumpSt(db, u.id, k, n).run(); };
+const xRun = async (db, u, k, n = 1) => { if (n > 0 && on(u, 'xev') && xActive()) await xBumpSt(db, u.id, k, n).run(); if (n > 0 && GT_KEYS.has(k) && on(u, 'gold')) await gBump(db, u.id, k, n).run(); };
 const xGet = async (db, uid) => Object.fromEntries((await all(db, 'SELECT k, n FROM xev WHERE uid = ?', uid)).map(r => [r.k, r.n]));
 
 async function xState(db, u) {
@@ -465,14 +480,37 @@ async function openGold(db, u, n, extra) {
     if (Math.random() < GOLD_ODDS.promo) { r.ids[L] = cardOf('x4'); continue; }
     if (Math.random() < GOLD_ODDS.xmas) r.ids[L] = cardOf('x5');
   }
-  const out = await finishPacks(db, u, n, rolls, extra, claimed, {});
+  const hits = rolls.flatMap(r => r.ids).filter(id => ['x4', 'x5'].includes(RAR_OF(id)) || isCrown(id)).length;
+  const out = await finishPacks(db, u, n, rolls, [...extra, gBump(db, u.id, 'gpack', n), ...(hits ? [gBump(db, u.id, 'ghit', hits)] : [])], claimed, {});
   out.gold = true; return out;
 }
 async function goldState(db, u) {
   const r = await one(db, `SELECT COUNT(DISTINCT ${BASE_SQL('card')}) AS c FROM (SELECT card FROM firstpull WHERE uid = ? UNION SELECT card FROM col WHERE uid = ? AND n > 0) WHERE card <= ${TOTAL} AND card NOT IN (${[...EXCLUDED].join(',') || 0})`, u.id, u.id);
   const have = r ? r.c : 0;
-  return { have, total: SET_TOTAL, unlocked: !!u.admin || have >= SET_TOTAL, price: GOLD_PRICE, odds: GOLD_ODDS };
+  const wk = gWeek(), [prog, cl, fr] = await Promise.all([all(db, 'SELECT k, n FROM gtask WHERE uid = ? AND wk = ?', u.id, wk), all(db, 'SELECT task FROM gclaim WHERE uid = ? AND wk = ?', u.id, wk), one(db, 'SELECT n FROM gfree WHERE uid = ?', u.id)]);
+  const P = Object.fromEntries(prog.map(r => [r.k, r.n])), C = new Set(cl.map(r => r.task));
+  return { have, total: SET_TOTAL, unlocked: !!u.admin || have >= SET_TOTAL, price: GOLD_PRICE,
+    odds: { promo: GOLD_ODDS.promo, xmas: GOLD_ODDS.xmas, crown: GOLD_ODDS.crown }, // 1 von 1 / 1 von 5 bleiben geheim
+    tasks: GTASKS.map(t => ({ id: t.id, n: t.n, goal: t.goal, r: t.r, have: Math.min(t.goal, P[t.k] || 0), claimed: C.has(t.id) })),
+    free: fr ? fr.n : 0, endsIn: GWEEK0 + (wk + 1) * 7 * 864e5 - Date.now() };
 }
+route('POST', '/api/gold/claim', async ({ db, u, body }) => {
+  beta(u, 'gold'); const st = await goldState(db, u);
+  if (!st.unlocked) fail(403, 'Gold-Aufgaben schaltest du mit dem vollen Set frei');
+  const t = st.tasks.find(x => x.id === +(body && body.task)); if (!t) fail(400, 'Unbekannte Aufgabe');
+  if (t.claimed) fail(409, 'Schon abgeholt'); if (t.have < t.goal) fail(409, 'Aufgabe noch nicht geschafft');
+  const r = await db.prepare('INSERT OR IGNORE INTO gclaim (uid, wk, task) VALUES (?, ?, ?)').bind(u.id, gWeek(), t.id).run();
+  if (!r.meta || !r.meta.changes) fail(409, 'Schon abgeholt');
+  await run(db, 'INSERT INTO gfree (uid, n) VALUES (?, ?) ON CONFLICT (uid) DO UPDATE SET n = n + excluded.n', u.id, t.r);
+  return goldState(db, u);
+});
+route('POST', '/api/gold/free', async ({ db, u }) => {
+  beta(u, 'gold');
+  const r = await db.prepare('UPDATE gfree SET n = n - 1 WHERE uid = ? AND n > 0').bind(u.id).run();
+  if (!r.meta || !r.meta.changes) fail(409, 'Kein Gratis-Gold-Pack übrig');
+  try { return await openPacks(db, u, 1, [], { gold: true }); }
+  catch (e) { await run(db, 'UPDATE gfree SET n = n + 1 WHERE uid = ?', u.id); throw e; }
+});
 route('GET', '/api/gold', async ({ db, u }) => { beta(u, 'gold'); return goldState(db, u); });
 route('POST', '/api/gold/buy', async ({ db, u, body }) => {
   beta(u, 'gold');
@@ -979,7 +1017,7 @@ async function closeSale(db, u, l, buyerId, price, now, pre) {
   const stmts = [...pre, openGuard(db, l.id, now),
     db.prepare(`UPDATE listings SET status = 'sold', buyer = ?, final = ?, upd = ?, seen_s = 0 WHERE id = ?`).bind(buyerId, price, now, l.id),
     ...refundStmts(db, l.id, now),
-    credit(db, l.seller, netOf(price)), giveCard(db, buyerId, l.card), ...(xActive(now) ? [xBumpSt(db, l.seller, 'sell', 1)] : []),
+    credit(db, l.seller, netOf(price)), giveCard(db, buyerId, l.card), ...(xActive(now) ? [xBumpSt(db, l.seller, 'sell', 1)] : []), gBump(db, l.seller, 'sell', 1),
     ustat(db, l.seller, 'sales'), ustat(db, buyerId, 'buys'), bumpTask(db, l.seller, 'deal'), bumpTask(db, buyerId, 'deal')];
   try { await db.batch(stmts); }
   catch (e) { if (lowCoins(e)) fail(409, 'Nicht genug Freakcoins'); fail(409, 'Diese Karte ist nicht mehr zu haben'); }
