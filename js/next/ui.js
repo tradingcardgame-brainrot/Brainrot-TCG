@@ -49,9 +49,9 @@ window.MYTHIC_FX = (c, op) => {
     const tabsNow = () => { const t = [...document.querySelectorAll('.tabs button[data-v]')].filter(b => b.offsetParent); return { t, i: t.findIndex(b => b.getAttribute('aria-current') === 'page') }; };
     addEventListener('touchstart', e => {
       g = null; if (e.touches.length !== 1 || blocked(e.target)) return;
-      const t = e.touches[0], pg = e.target.closest('#gpPager') || (e.target.closest('.pack-spot,#gpCtl') && document.getElementById('gpPager')); // ganzer Pack-Bereich = Pack wechseln, nie Tab
-      if (pg && pg._snap) { cancelAnimationFrame(pg._snap); pg._snap = 0; }
-      g = { x: t.clientX, y: t.clientY, t: Date.now(), axis: '', pg, base: pg ? pg.scrollLeft : 0, view: pg ? null : curView(), lx: t.clientX, lt: Date.now(), vx: 0 };
+      const t = e.touches[0], pg = window.GP && GP.el.isConnected && e.target.closest('.pack-spot,#gpCtl') ? GP : null; // ganzer Pack-Bereich = Pack wechseln, nie Tab
+      if (pg) pg.stop();
+      g = { x: t.clientX, y: t.clientY, t: Date.now(), axis: '', pg, base: pg ? pg.off() : 0, view: pg ? null : curView(), lx: t.clientX, lt: Date.now(), vx: 0 };
     }, { passive: true, capture: true });
     addEventListener('touchmove', e => {
       if (!g) return; const t = e.touches[0], dx = t.clientX - g.x, dy = t.clientY - g.y, now = Date.now();
@@ -64,7 +64,7 @@ window.MYTHIC_FX = (c, op) => {
     }, { passive: true, capture: true }); // passiv: senkrechtes Scrollen bleibt flüssig (touch-action:pan-y verhindert seitliches Verschieben)
     function paint() {
       const G1 = g; if (!G1) return; G1.raf = 0; const dx = G1.dx;
-      if (G1.pg) { G1.pg.scrollLeft = G1.base - dx; return; }
+      if (G1.pg) { const w = G1.pg.w(); let x = G1.base + dx; if (x > 0) x *= .3; else if (x < -w) x = -w + (x + w) * .3; G1.pg.set(x); return; } // an den Enden federt es
       const v = G1.view; if (!v) return; const d = G1.has[dx < 0 ? 1 : 0] ? dx : dx * .25; // am Rand federt es nur
       v.style.transform = `translate3d(${d}px,0,0)`; // nur verschieben – keine Deckkraft (würde die 3D-Karten teuer flachrechnen)
     }
@@ -83,7 +83,7 @@ window.MYTHIC_FX = (c, op) => {
       const G0 = g; g = null; if (!G0 || G0.axis !== 'x') return; if (G0.raf) cancelAnimationFrame(G0.raf);
       const t = e.changedTouches[0], dx = t.clientX - G0.x, avg = Math.abs(dx) / Math.max(1, Date.now() - G0.t), fast = (Math.abs(G0.vx) > .35 && Math.sign(G0.vx) === Math.sign(dx)) || (avg > .45 && Math.abs(dx) > 30);
       lastSwipe = Date.now();
-      if (G0.pg) { const w = G0.pg.clientWidth, p0 = Math.round(G0.base / w), n = G0.pg.children.length; let p = p0; if (fast || Math.abs(dx) > w * .22) p = p0 + (dx < 0 ? 1 : -1); p = Math.max(0, Math.min(n - 1, p)); snap(G0.pg, p); return; }
+      if (G0.pg) { const w = G0.pg.w(), p0 = G0.pg.page(); let p = p0; if (fast || Math.abs(dx) > w * .2) p = p0 + (dx < 0 ? 1 : -1); p = Math.max(0, Math.min(1, p)); G0.pg.snap(p); return; }
       const v = G0.view; if (!v) return; const { t: T, i } = tabsNow(), nx = T[i + (dx < 0 ? 1 : -1)];
       if (!nx || !(fast || Math.abs(dx) > innerWidth * .28)) { reset(v); return; }
       v.style.transition = 'transform .15s cubic-bezier(.4,0,1,1)'; v.style.transform = `translate3d(${dx < 0 ? -innerWidth : innerWidth}px,0,0)`;
@@ -99,7 +99,7 @@ window.MYTHIC_FX = (c, op) => {
         }));
       }, 150);
     }, { passive: true, capture: true });
-    addEventListener('touchcancel', () => { if (g && g.pg) snap(g.pg); else if (g && g.view) reset(g.view); else done(); g = null; }, { passive: true, capture: true });
+    addEventListener('touchcancel', () => { if (g && g.pg) g.pg.snap(g.pg.page()); else if (g && g.view) reset(g.view); else done(); g = null; }, { passive: true, capture: true });
     addEventListener('click', e => { if (Date.now() - lastSwipe < 400) { e.stopPropagation(); e.preventDefault(); } }, true); // nach dem Wischen kein versehentliches Antippen (z. B. Pack öffnen)
   }
   window.ALB_CACHE = true; // Album beim Tab-Wechsel nur neu aufbauen, wenn sich etwas geändert hat

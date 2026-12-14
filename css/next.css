@@ -1263,3 +1263,6 @@ html,body{overflow-x:clip;overscroll-behavior-x:none}
 /* Während des Wischens alle Dauer-Animationen kurz anhalten (mehr Rechenzeit fürs Verschieben) */
 html.swp *,html.swp *::before,html.swp *::after{animation-play-state:paused!important}
 html.swp .view{pointer-events:none}
+.gp-pager{overflow:hidden;touch-action:pan-y}
+.gp-track{display:flex;width:100%;will-change:transform}
+.gp-track > .gp-slide{flex:0 0 100%;min-width:0}

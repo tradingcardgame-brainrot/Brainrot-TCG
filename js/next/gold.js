@@ -9,16 +9,26 @@
   function mount() {
     const spot = $('#v-home .pack-spot'); if (!ST || !spot || !$('#homePack')) return;
     if (!$('#gpPager')) {
-      spot.insertAdjacentHTML('afterbegin', '<div class="gp-pager" id="gpPager"></div>');
-      const pg = $('#gpPager'); pg.appendChild($('#homePack')); $('#homePack').classList.add('gp-slide');
-      pg.insertAdjacentHTML('beforeend', '<div class="gp-slide" id="goldPack"></div>');
+      spot.insertAdjacentHTML('afterbegin', '<div class="gp-pager" id="gpPager"><div class="gp-track" id="gpTrack"></div></div>');
+      const pg = $('#gpPager'), tr = $('#gpTrack'); tr.appendChild($('#homePack')); $('#homePack').classList.add('gp-slide');
+      tr.insertAdjacentHTML('beforeend', '<div class="gp-slide" id="goldPack"></div>');
       spot.insertAdjacentHTML('beforeend', '<div class="gp-dots" id="gpDots"><button type="button" data-gp="0" aria-label="Normales Pack"></button><button type="button" data-gp="1" aria-label="Gold-Pack"></button></div>');
       $('#openBtn').insertAdjacentHTML('beforebegin', '<div class="gp-ctl" id="gpCtl"></div>');
-      pg.addEventListener('scroll', () => { const st = pg.children[1].offsetLeft - pg.children[0].offsetLeft || pg.clientWidth, p = Math.round(pg.scrollLeft / st); if (p !== page) { page = p; SFX.play('tap'); apply(); } }, { passive: true });
-      $('#gpDots').addEventListener('click', e => { const b = e.target.closest('[data-gp]'); if (b) { if (window.GP_SNAP) GP_SNAP(pg, +b.dataset.gp); else pg.scrollLeft = +b.dataset.gp * pg.clientWidth; } });
+      /* Wechseln per Verschiebung (kein Browser-Scrollen – das blieb auf dem iPhone teils hängen): GP.set beim Ziehen, GP.snap zum Einrasten */
+      let off = 0, anim = 0;
+      const set = x => { off = x; tr.style.transform = `translate3d(${x}px,0,0)`; };
+      const snap = p => {
+        p = Math.max(0, Math.min(1, p)); const a = off, b = -p * pg.clientWidth, t0 = performance.now(), ms = Math.min(340, 170 + Math.abs(b - a) * .45);
+        cancelAnimationFrame(anim); if (p !== page) { page = p; SFX.play('tap'); apply(); }
+        const step = now => { const k = Math.min(1, (now - t0) / ms), e = 1 - Math.pow(1 - k, 3); set(a + (b - a) * e); if (k < 1) anim = requestAnimationFrame(step); else { anim = 0; set(b); document.documentElement.classList.remove('swp'); } };
+        anim = requestAnimationFrame(step);
+      };
+      window.GP = { el: pg, page: () => page, off: () => off, stop: () => { cancelAnimationFrame(anim); anim = 0; }, set, snap, w: () => pg.clientWidth };
+      addEventListener('resize', () => set(-page * pg.clientWidth));
+      $('#gpDots').addEventListener('click', e => { const b = e.target.closest('[data-gp]'); if (b) GP.snap(+b.dataset.gp); });
       $('#gpCtl').addEventListener('click', e => { const b = e.target.closest('[data-gbuy]'); if (b) { buy(+b.dataset.gbuy); return; } if (e.target.closest('[data-gtasks]')) { SFX.play('tap'); tasksSheet(); return; } if (e.target.closest('[data-gfree]')) openFree(); });
       spot.insertAdjacentHTML('beforeend', '<button type="button" class="gp-hint" id="gpHint"><b>GOLD-PACK</b><i>›</i></button>');
-      $('#gpHint').addEventListener('click', () => { if (window.GP_SNAP) GP_SNAP(pg, page ? 0 : 1); else pg.scrollLeft = page ? 0 : pg.clientWidth; });
+      $('#gpHint').addEventListener('click', () => GP.snap(page ? 0 : 1));
     }
     drawPack(); apply();
   }
