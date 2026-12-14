@@ -114,7 +114,11 @@ function mountHomePack() {
 /* ---------- Album ---------- */
 let albFilter = 'all';
 const AF = [['all', 'Alle'], ['own', 'Gesammelt'], ['miss', 'Fehlt'], ['p', '◆ Punkte'], ['s', '★ Sterne'], ['x', '✦ Shiny']];
+/* ALB_CACHE (Test): Album beim Tab-Wechsel nicht neu aufbauen, wenn sich nichts geändert hat (spart den großen Aufbau beim Wischen) */
+let albLast = '', albAt = 0;
+const albSig = () => { let n = 0, k = 0; for (const id in S.col) { n += S.col[id] | 0; k++; } return `${n}|${k}|${S.opened}|${albFilter}|${window.ALB_SIG ? ALB_SIG() : ''}`; };
 function renderAlbum() {
+  if (window.ALB_CACHE) { albLast = albSig(); albAt = Date.now(); }
   const own = cards.filter(c => cnt(c) > 0), pct = cards.length ? Math.floor(own.length / cards.length * 100) : 0;
   $('#albRing').style.setProperty('--p', pct); $('#albPct').textContent = pct + ' %';
   $('#albSum').textContent = `${own.length} von ${cards.length} Karten gesammelt`;
@@ -468,7 +472,7 @@ document.querySelector('.tabs').addEventListener('click', e => {
   document.querySelectorAll('.tabs button').forEach(x => x.toggleAttribute('aria-current', x === b));
   document.querySelectorAll('.tabs button[aria-current]').forEach(x => x.setAttribute('aria-current', 'page'));
   document.querySelectorAll('main > .view').forEach(v => { v.hidden = v.id !== 'v-' + b.dataset.v; });
-  if (b.dataset.v === 'album') renderAlbum(); else if (b.dataset.v === 'home') renderHome();
+  if (b.dataset.v === 'album') { if (!(window.ALB_CACHE && albSig() === albLast && Date.now() - albAt < 60000)) renderAlbum(); } else if (b.dataset.v === 'home') renderHome();
   else window.G && G.onView && G.onView(b.dataset.v);
   scrollTo(0, 0);
 });

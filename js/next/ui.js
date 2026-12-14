@@ -58,30 +58,43 @@ window.MYTHIC_FX = (c, op) => {
       if (!g.axis) { if (Math.abs(dx) < 8 && Math.abs(dy) < 8) return; g.axis = Math.abs(dx) > Math.abs(dy) * 1.15 ? 'x' : 'y';
         if (g.axis === 'x' && g.pg) { const pk = e.target.closest('.pack'); if (pk) pk.dispatchEvent(new PointerEvent('pointercancel', { bubbles: false })); } } // Pack-Kippen abbrechen: Wechseln hat Vorrang
       if (g.axis !== 'x') { g = null; return; }
-      if (e.cancelable) e.preventDefault();
-      if (g.pg) { g.pg.scrollLeft = g.base - dx; return; }
-      const v = g.view; if (!v) return; const { t: T, i } = tabsNow(), has = T[i + (dx < 0 ? 1 : -1)];
-      const d = has ? dx : dx * .25; // am Rand federt es nur
-      v.style.transition = 'none'; v.style.transform = `translate3d(${d}px,0,0)`; v.style.opacity = String(1 - Math.min(.5, Math.abs(d) / innerWidth * .6));
-    }, { passive: false, capture: true });
-    const reset = v => { v.style.transition = 'transform .22s cubic-bezier(.2,.8,.3,1), opacity .22s'; v.style.transform = ''; v.style.opacity = ''; setTimeout(() => { v.style.transition = ''; }, 240); };
+      if (!g.on) { g.on = true; H.classList.add('swp'); if (g.view) { const { t: T, i } = tabsNow(); g.has = [!!T[i - 1], !!T[i + 1]]; g.view.style.willChange = 'transform'; g.view.style.transition = 'none'; } }
+      g.dx = dx; if (!g.raf) g.raf = requestAnimationFrame(paint); // höchstens 1× pro Bild schreiben
+    }, { passive: true, capture: true }); // passiv: senkrechtes Scrollen bleibt flüssig (touch-action:pan-y verhindert seitliches Verschieben)
+    function paint() {
+      const G1 = g; if (!G1) return; G1.raf = 0; const dx = G1.dx;
+      if (G1.pg) { G1.pg.scrollLeft = G1.base - dx; return; }
+      const v = G1.view; if (!v) return; const d = G1.has[dx < 0 ? 1 : 0] ? dx : dx * .25; // am Rand federt es nur
+      v.style.transform = `translate3d(${d}px,0,0)`; // nur verschieben – keine Deckkraft (würde die 3D-Karten teuer flachrechnen)
+    }
+    const done = () => H.classList.remove('swp');
+    const reset = v => { v.style.transition = 'transform .22s cubic-bezier(.2,.8,.3,1)'; v.style.transform = ''; setTimeout(() => { v.style.transition = ''; v.style.willChange = ''; done(); }, 240); };
     addEventListener('touchend', e => {
-      const G0 = g; g = null; if (!G0 || G0.axis !== 'x') return;
+      const G0 = g; g = null; if (!G0 || G0.axis !== 'x') return; if (G0.raf) cancelAnimationFrame(G0.raf);
       const t = e.changedTouches[0], dx = t.clientX - G0.x, avg = Math.abs(dx) / Math.max(1, Date.now() - G0.t), fast = (Math.abs(G0.vx) > .35 && Math.sign(G0.vx) === Math.sign(dx)) || (avg > .45 && Math.abs(dx) > 30);
       lastSwipe = Date.now();
-      if (G0.pg) { const w = G0.pg.clientWidth, p0 = Math.round(G0.base / w), n = G0.pg.children.length; let p = p0; if (fast || Math.abs(dx) > w * .22) p = p0 + (dx < 0 ? 1 : -1); p = Math.max(0, Math.min(n - 1, p)); G0.pg.scrollTo({ left: p * w, behavior: 'smooth' }); return; }
+      if (G0.pg) { const w = G0.pg.clientWidth, p0 = Math.round(G0.base / w), n = G0.pg.children.length; let p = p0; if (fast || Math.abs(dx) > w * .22) p = p0 + (dx < 0 ? 1 : -1); p = Math.max(0, Math.min(n - 1, p)); G0.pg.scrollTo({ left: p * w, behavior: 'smooth' }); setTimeout(done, 350); return; }
       const v = G0.view; if (!v) return; const { t: T, i } = tabsNow(), nx = T[i + (dx < 0 ? 1 : -1)];
       if (!nx || !(fast || Math.abs(dx) > innerWidth * .28)) { reset(v); return; }
-      v.style.transition = 'transform .16s ease-in, opacity .16s'; v.style.transform = `translate3d(${dx < 0 ? -innerWidth : innerWidth}px,0,0)`; v.style.opacity = '.2';
+      v.style.transition = 'transform .15s cubic-bezier(.4,0,1,1)'; v.style.transform = `translate3d(${dx < 0 ? -innerWidth : innerWidth}px,0,0)`;
       setTimeout(() => {
-        v.style.transition = ''; v.style.transform = ''; v.style.opacity = '';
-        lastSwipe = 0; nx.click(); const nv = document.getElementById('v-' + nx.dataset.v);
-        if (nv) nv.animate([{ transform: `translate3d(${dx < 0 ? innerWidth * .35 : -innerWidth * .35}px,0,0)`, opacity: .3 }, { transform: 'none', opacity: 1 }], { duration: 240, easing: 'cubic-bezier(.2,.8,.3,1)' });
+        const nv = document.getElementById('v-' + nx.dataset.v), from = dx < 0 ? innerWidth : -innerWidth;
+        if (nv) { nv.style.transition = 'none'; nv.style.willChange = 'transform'; nv.style.transform = `translate3d(${from}px,0,0)`; }
+        lastSwipe = 0; nx.click(); // neue Seite aufbauen, solange sie noch außerhalb liegt
+        v.style.transition = ''; v.style.transform = ''; v.style.willChange = '';
+        requestAnimationFrame(() => requestAnimationFrame(() => { // erst nach dem Aufbau hereingleiten lassen
+          if (!nv) { done(); return; }
+          nv.style.transition = 'transform .26s cubic-bezier(.15,.85,.3,1)'; nv.style.transform = '';
+          setTimeout(() => { nv.style.transition = ''; nv.style.willChange = ''; done(); }, 280);
+        }));
       }, 150);
     }, { passive: true, capture: true });
-    addEventListener('touchcancel', () => { if (g && g.view) reset(g.view); g = null; }, { passive: true, capture: true });
+    addEventListener('touchcancel', () => { if (g && g.view) reset(g.view); else done(); g = null; }, { passive: true, capture: true });
     addEventListener('click', e => { if (Date.now() - lastSwipe < 400) { e.stopPropagation(); e.preventDefault(); } }, true); // nach dem Wischen kein versehentliches Antippen (z. B. Pack öffnen)
   }
+  window.ALB_CACHE = true; // Album beim Tab-Wechsel nur neu aufbauen, wenn sich etwas geändert hat
+  { const pre = () => { if (window.G && G.S && G.renderAlbum && document.getElementById('v-album') && document.getElementById('v-album').hidden && !G.opening) G.renderAlbum(); }; // Album im Leerlauf vorbauen → erster Wechsel ohne Hänger
+    setTimeout(() => (window.requestIdleCallback ? requestIdleCallback(pre, { timeout: 4000 }) : pre()), 2500); }
   window.TILT_SLEEP = true; // Leistung: unsichtbare Karten/Packs/Trophäen pausieren, Trophäen in Listen nur beim Antippen
   const m = document.querySelector('meta[name="theme-color"]'); if (m) m.content = '#000000';
   // Angriffswerte aus dem Kampfwerte-Entwurf sind seit 11.12.2026 fest in data/cards.json
