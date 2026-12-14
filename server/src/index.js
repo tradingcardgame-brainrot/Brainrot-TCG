@@ -24,6 +24,11 @@ const RATES = {
   g10: [['s3', 25], ['s4', 20], ['s5', 19], ['x1', 10], ['x2', 7], ['x3', 19]]
 };
 const GOD_CHANCE = .002;
+/* Gold-Pack (14.12.2026, Test Admin, Schlüssel gold): gleiches Set, 500.000 pro Pack. Keine garantierten Plätze, keine God-Packs:
+   meist nur Häufige – dafür viel bessere Chancen auf Promo, Weihnachten, Krone und 1 von 1 / 1 von 5. Freischalten: ganzes Set (ohne Promos) gesammelt. */
+const GOLD_PRICE = 500000;
+const GOLD_SLOT = [['p1', 72], ['p2', 16], ['p3', 6], ['p4', 2.4], ['s1', 1.2], ['s2', .7], ['s3', .45], ['s4', .25], ['s5', .15], ['x1', .55], ['x2', .2], ['x3', .1]];
+const GOLD_ODDS = { promo: 1 / 40, xmas: 1 / 20, crown: 1 / 250, one: 1 / 5000, bh: 1 / 4000 }; // je Pack (normal: Promo ~1:2.000, Weihnachten 1:500, Krone 1:10.000, 1 von 1 je 1:500.000)
 /* Sonderkarten: eigene Nummer im Spielstand, zählen im Album als ihre Grundkarte (derzeit keine) */
 const SPECIAL = {};
 const BASE_SQL = col => Object.keys(SPECIAL).length ? `CASE ${Object.entries(SPECIAL).map(([id, v]) => `WHEN ${col} = ${id} THEN ${v.base}`).join(' ')} ELSE ${col} END` : col;
@@ -396,6 +401,7 @@ route('POST', '/api/xmas/open', async ({ db, u }) => {
 
 /* n Packs auf einmal ziehen – alles in einem Datenbank-Schritt (entweder alle oder keins) */
 async function openPacks(db, u, n, extra = [], opt = {}) {
+  if (opt.gold) return openGold(db, u, n, extra);
   const rolls = [...Array(n)].map(() => roll(u));
   const xev = on(u, 'xev');
   if (on(u, 'promo')) rolls.forEach(r => { if (Math.random() < (xev ? 10 / 8000 : 10 / 20000)) r.ids[r.ids.length - 1] = cardOf('x4'); }); // je Promo-Karte 1:20.000 pro Pack (Test Admin: 1:8.000)
@@ -414,6 +420,9 @@ async function openPacks(db, u, n, extra = [], opt = {}) {
     r.ids[r.ids.length - 1] = id; break; // höchstens eine 1-von-1-Karte pro Pack
   }
   if (on(u, 'crown')) rolls.forEach(r => { if (Math.random() < (u.admin ? 20 : 10) / 100000) r.ids[r.ids.length - 1] = cardOf(!u.admin || Math.random() < .5 ? 'k1' : 'k2'); }); // Diamant (k2) noch nur Admin // je Kronen-Karte 1:100.000 pro Pack
+  return finishPacks(db, u, n, rolls, extra, claimed, opt);
+}
+async function finishPacks(db, u, n, rolls, extra, claimed, opt) {
   const have = await all(db, 'SELECT card, n FROM col WHERE uid = ?', u.id);
   const owned = new Set(have.filter(r => r.n > 0).map(r => r.card));
   if (opt.forceX5) rolls[0].ids[rolls[0].ids.length - 1] = cardOf('x5'); // Weihnachts-Pack: garantierte Weihnachtskarte
@@ -439,6 +448,42 @@ async function openPacks(db, u, n, extra = [], opt = {}) {
   }
   return out;
 }
+/* Gold-Pack öffnen: eigene Ziehung, danach gleicher Ablauf wie normale Packs */
+async function openGold(db, u, n, extra) {
+  const rolls = [...Array(n)].map(() => ({ god: false, ids: [...Array(5)].map(() => cardOf(pick(GOLD_SLOT))) }));
+  const claimed = [];
+  for (const r of rolls) {
+    const L = r.ids.length - 1, rr = Math.random();
+    // höchstens ein Volltreffer pro Pack, von selten nach häufig
+    if (rr < GOLD_ODDS.one + GOLD_ODDS.bh) {
+      const id = rr < GOLD_ODDS.one ? 402 : 401;
+      if (!u.admin && id === 401) { const c = await db.prepare('INSERT INTO limited (card, k, uid, t) SELECT ?, COALESCE(MAX(k), 0) + 1, ?, ? FROM limited WHERE card = ? HAVING COALESCE(MAX(k), 0) + (SELECT COUNT(*) FROM oneone WHERE card = ?) < 5').bind(id, u.id, Date.now(), id, id).run(); if (c.meta && c.meta.changes) { claimed.push(-id); r.ids[L] = id; continue; } }
+      else if (!u.admin) { const c = await db.prepare('INSERT INTO oneone (card, uid, t) VALUES (?, ?, ?) ON CONFLICT (card) DO NOTHING').bind(id, u.id, Date.now()).run(); if (c.meta && c.meta.changes) { claimed.push(id); r.ids[L] = id; continue; } }
+      else { r.ids[L] = id; continue; }
+    }
+    if (Math.random() < GOLD_ODDS.crown) { r.ids[L] = cardOf(!u.admin || Math.random() < .5 ? 'k1' : 'k2'); continue; } // Diamant (k2) weiter nur Admin
+    if (Math.random() < GOLD_ODDS.promo) { r.ids[L] = cardOf('x4'); continue; }
+    if (Math.random() < GOLD_ODDS.xmas) r.ids[L] = cardOf('x5');
+  }
+  const out = await finishPacks(db, u, n, rolls, extra, claimed, {});
+  out.gold = true; return out;
+}
+async function goldState(db, u) {
+  const r = await one(db, `SELECT COUNT(DISTINCT ${BASE_SQL('card')}) AS c FROM (SELECT card FROM firstpull WHERE uid = ? UNION SELECT card FROM col WHERE uid = ? AND n > 0) WHERE card <= ${TOTAL} AND card NOT IN (${[...EXCLUDED].join(',') || 0})`, u.id, u.id);
+  const have = r ? r.c : 0;
+  return { have, total: SET_TOTAL, unlocked: !!u.admin || have >= SET_TOTAL, price: GOLD_PRICE, odds: GOLD_ODDS };
+}
+route('GET', '/api/gold', async ({ db, u }) => { beta(u, 'gold'); return goldState(db, u); });
+route('POST', '/api/gold/buy', async ({ db, u, body }) => {
+  beta(u, 'gold');
+  const n = +(body && body.n) === 10 ? 10 : 1, cost = GOLD_PRICE * n;
+  if (!(await goldState(db, u)).unlocked) fail(403, 'Das Gold-Pack schaltest du frei, wenn du das ganze Set gesammelt hast');
+  const what = `${n === 10 ? '10 Gold-Packs kosten' : 'Ein Gold-Pack kostet'} ${cost.toLocaleString('de-DE')} Freakcoins`;
+  await needCoins(db, u, cost, what);
+  const extra = u.admin ? [] : [debit(db, u.id, cost)];
+  try { return { ...(await openPacks(db, u, n, extra, { gold: true })), paid: cost }; }
+  catch (e) { if (lowCoins(e)) fail(409, what); throw e; }
+});
 
 route('POST', '/api/showcase', async ({ db, u, body }) => {
   const ids = Array.isArray(body.ids) ? body.ids.slice(0, 9) : [];

@@ -1202,3 +1202,34 @@ body{background:#000}
 html.zz *,html.zz *::before,html.zz *::after{animation-play-state:paused!important}
 /* ECO: Tab-Leiste ohne Live-Weichzeichner (musste bei jedem Scroll-/Animationsbild neu berechnet werden), dafür fast deckend */
 .tabs{background:rgba(18,18,20,.95);-webkit-backdrop-filter:none;backdrop-filter:none}
+/* ============ 14.12.2026 Test: Gold-Pack (rechts neben dem normalen Pack) ============ */
+.gp-pager{display:flex;width:100%;overflow-x:auto;overflow-y:visible;scroll-snap-type:x mandatory;scrollbar-width:none;-webkit-overflow-scrolling:touch;overscroll-behavior-x:contain}
+.gp-pager::-webkit-scrollbar{display:none}
+.gp-slide{flex:0 0 100%;scroll-snap-align:center;scroll-snap-stop:always;display:grid;place-items:center;padding:6px 0}
+.gp-dots{display:flex;justify-content:center;gap:8px;margin-top:8px}
+.gp-dots button{width:8px;height:8px;padding:0;border:0;border-radius:4px;background:rgba(255,255,255,.3);transition:width .2s,background .2s}
+.gp-dots button.on{width:22px;background:#fff}.gp-dots button[data-gp="1"].on{background:#ffd43b}
+html.gpage #charges,html.gpage #timer,html.gpage #bonus,html.gpage #openBtn,html.gpage #buyBtn,html.gpage #buy10Btn,html.gpage #open10Btn{display:none!important}
+.gp-ctl{display:none;flex-direction:column;align-items:stretch;gap:10px;width:min(100%,420px);margin:0 auto}
+html.gpage .gp-ctl{display:flex}
+.gp-info{display:flex;flex-direction:column;align-items:center;gap:5px;text-align:center}
+.gp-info b{font:900 22px/1 'Saira Condensed',sans-serif;letter-spacing:.12em;background:linear-gradient(180deg,#fff6c2,#ffd43b 45%,#c88a00);-webkit-background-clip:text;background-clip:text;color:transparent}
+.gp-info span{font-size:13px;color:var(--mut,#aaa);line-height:1.35}.gp-info small{font-size:12px;color:#ffd43b;font-weight:800}
+.gp-bar{width:80%;height:8px;border-radius:5px;background:rgba(255,255,255,.12);overflow:hidden}.gp-bar i{display:block;height:100%;background:linear-gradient(90deg,#c88a00,#ffd43b)}
+.gp-odds{display:flex;flex-wrap:wrap;justify-content:center;gap:5px}.gp-odds span{padding:3px 8px;border-radius:8px;background:rgba(255,212,59,.12);color:#ffe08a;font-size:11.5px;font-weight:700}
+.gp-b{background:linear-gradient(110deg,#b8860b,#ffd43b 40%,#fff1a8 50%,#ffd43b 60%,#b8860b)!important;color:#1a0d00!important;font-weight:900}
+.gp-b.ten{background:linear-gradient(110deg,#6b4a00,#c8941a 45%,#ffd43b 55%,#6b4a00)!important;color:#fff!important}
+.gp-b.armed{box-shadow:0 0 0 3px #fff,0 0 24px #ffd43b}.gp-b.poor{opacity:.5}
+.gp-wrap{position:relative}
+.gp-wrap.locked .pack{filter:grayscale(.85) brightness(.55)}
+.gp-lock{position:absolute;inset:0;display:grid;place-items:center;pointer-events:none}.gp-lock b{font-size:54px;filter:drop-shadow(0 4px 10px #000)}
+/* Gold-Folie: auf der Startseite (.pack.gold) und beim Öffnen (html.gpk) */
+.pk2 .pack.gold .p-body,.pk2 .pack.gold .p-top,html.gpk .pk2 .pack .p-body,html.gpk .pk2 .pack .p-top,html.gpk.pk2 .pack .p-body,html.gpk.pk2 .pack .p-top{background:linear-gradient(100deg,#8a5a00,#ffe27a 18%,#c8901c 34%,#fff1b0 52%,#b07a10 70%,#ffe48a 86%,#7a4c00)}
+.pk2 .pack.gold .p-top::after,.pk2 .pack.gold .p-body::after,html.gpk.pk2 .pack .p-top::after,html.gpk.pk2 .pack .p-body::after{background:
+  linear-gradient(180deg,rgba(255,255,255,.6),rgba(255,255,255,0) 30%,rgba(80,40,0,.3) 70%,rgba(255,255,255,.4)),
+  repeating-linear-gradient(90deg,rgba(255,250,210,.6) 0 .45cqw,rgba(120,70,0,.55) .45cqw 1.3cqw),
+  linear-gradient(100deg,#a06a00,#fff1b0 30%,#d29a20 60%,#ffe48a)}
+.pk2 .pack.gold .p-body::after,html.gpk.pk2 .pack .p-body::after{content:'GEN 1 · GOLD';color:rgba(90,50,0,.8);text-shadow:0 .2cqw 0 rgba(255,250,210,.8)}
+.pk2 .pack.gold.has-cover .p-body .p-cov,html.gpk.pk2 .pack.has-cover .p-body .p-cov{box-shadow:0 0 0 .5cqw #fff1b0,0 0 0 .9cqw #8a5a00,0 0 3cqw rgba(255,200,40,.6)}
+.pk2 .pack.gold,html.gpk.pk2 #op .pack{filter:drop-shadow(0 0 3cqw rgba(255,190,0,.45))}
+.pk2 .gp-wrap.locked .pack.gold{filter:grayscale(.85) brightness(.5)}
