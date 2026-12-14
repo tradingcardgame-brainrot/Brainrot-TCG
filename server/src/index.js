@@ -122,6 +122,10 @@ const SCHEMA = [
   `CREATE TABLE IF NOT EXISTS gtask (uid INTEGER NOT NULL, wk INTEGER NOT NULL, k TEXT NOT NULL, n INTEGER NOT NULL DEFAULT 0, PRIMARY KEY (uid, wk, k))`,
   `CREATE TABLE IF NOT EXISTS gclaim (uid INTEGER NOT NULL, wk INTEGER NOT NULL, task INTEGER NOT NULL, PRIMARY KEY (uid, wk, task))`,
   `CREATE TABLE IF NOT EXISTS gfree (uid INTEGER PRIMARY KEY, n INTEGER NOT NULL DEFAULT 0)`,
+  `CREATE TABLE IF NOT EXISTS pullstat (card INTEGER PRIMARY KEY, n INTEGER NOT NULL DEFAULT 0)`,
+  `CREATE TABLE IF NOT EXISTS fe_first (card INTEGER PRIMARY KEY, uid INTEGER NOT NULL, t INTEGER NOT NULL)`,
+  `CREATE TABLE IF NOT EXISTS fe_given (uid INTEGER NOT NULL, card INTEGER NOT NULL, PRIMARY KEY (uid, card))`,
+  `CREATE TABLE IF NOT EXISTS meta (k TEXT PRIMARY KEY, v TEXT)`,
   /* 12.12.2026: begrenzte Exemplare je Karte (Black Hole 401 = 1 von 5), k = laufende Nummer */
   `CREATE TABLE IF NOT EXISTS limited (card INTEGER NOT NULL, k INTEGER NOT NULL, uid INTEGER NOT NULL, t INTEGER NOT NULL, PRIMARY KEY (card, k))`,
   `CREATE TABLE IF NOT EXISTS firstpull (uid INTEGER NOT NULL, card INTEGER NOT NULL, t INTEGER NOT NULL, PRIMARY KEY (uid, card))`,
@@ -154,7 +158,12 @@ async function checkPw(pw, stored) {
 const validName = n => typeof n === 'string' && /^[\p{L}\p{N} _.\-]{2,16}$/u.test(n) && n.trim() === n && !/\s{2}/.test(n);
 const cardOk = id => Number.isInteger(id) && !EXCLUDED.has(id) && ((id >= 1 && id <= TOTAL) || (id >= RANGE.x4[0] && id <= RANGE.x5[1]) || (id >= RANGE.k1[0] && id <= RANGE.k2[1]) || id === 401 || id === 402 || !!SPECIAL[id]);
 /* Kronen-Karten (301–320): nicht handelbar (Markt, Tausch, Clan-Spende), nicht im Glücksrad/Poker */
-const isCrown = id => (id >= 301 && id <= 320) || id === 401 || id === 402; // Kronen- und 1-von-1-Karten
+/* First Edition (14.12.2026): für jede Karte ab ✦✦ (✦✦, ✦✦✦, Promo, Weihnachten, Kronen, 1 von 1) bekommt der erste Spieler (ohne Admin),
+   der sie gezogen hat, eine First-Edition-Version (ID = 1000 + Karte). Der Admin bekommt jede einmal. Nicht handelbar. */
+const FE_OFF = 1000, FE_RAR = new Set(['x2', 'x3', 'x4', 'x5', 'k1', 'k2', 'u1', 'u2']);
+const FE_IDS = Object.entries(RANGE).filter(([k]) => FE_RAR.has(k)).flatMap(([, [a, b]]) => [...Array(b - a + 1)].map((_, i) => a + i));
+const FE_SET = new Set(FE_IDS);
+const isCrown = id => (id >= 301 && id <= 320) || id === 401 || id === 402 || id > FE_OFF; // Kronen-, 1-von-1- und First-Edition-Karten
 const noCrown = id => { if (isCrown(id)) fail(409, 'Kronen- und 1-von-1-Karten kann man nicht handeln oder abgeben'); };
 const parseItems = arr => {
   if (!Array.isArray(arr) || arr.length > 20) fail(400, 'Ungültige Kartenliste');
@@ -316,6 +325,7 @@ route('POST', '/api/logout', async ({ db, req }) => {
 
 route('GET', '/api/me', async ({ db, u }) => {
   tick(u, Date.now());
+  if (on(u, 'fe')) await giveFE(db, u); // First-Edition-Karten nachreichen (Admin: alle einmal)
   if (on(u, 'xev') && xActive()) { // Weihnachts-Event: Anmelde-Serie (Tage in Folge, Berliner Zeit)
     const day = Math.floor(Date.parse(berlinDay() + 'T00:00:00Z') / 864e5), x = await xGet(db, u.id);
     if (x.lday !== day) {
@@ -454,8 +464,17 @@ async function finishPacks(db, u, n, rolls, extra, claimed, opt) {
   ]); } catch (e) { for (const id of claimed) { if (id < 0) await run(db, 'DELETE FROM limited WHERE card = ? AND uid = ? AND k = (SELECT MAX(k) FROM limited WHERE card = ? AND uid = ?)', -id, u.id, -id, u.id); else await run(db, 'DELETE FROM oneone WHERE card = ? AND uid = ?', id, u.id); } throw e; }
   await statsOf(db, u.id);
   await run(db, 'UPDATE stats SET pulled = pulled + ? WHERE uid = ?', ids.length, u.id);
+  let feNew = [];
+  if (!u.admin) { // Statistik ohne Admin-Ziehungen
+    await statInit(db);
+    await db.batch([...cnt].map(([id, k]) => db.prepare('INSERT INTO pullstat (card, n) VALUES (?, ?) ON CONFLICT (card) DO UPDATE SET n = n + excluded.n').bind(id, k)));
+    const el = [...cnt.keys()].filter(id => FE_SET.has(id));
+    for (const id of el) { const r = await db.prepare('INSERT OR IGNORE INTO fe_first (card, uid, t) VALUES (?, ?, ?)').bind(id, u.id, now).run(); if (r.meta && r.meta.changes) feNew.push(id); }
+    STAT_CACHE.t = 0;
+  }
+  const feGot = feNew.length ? await giveFE(db, u) : [];
   if (!opt.noCount) { await xRun(db, u, 'packs', n); await xRun(db, u, 'rare', ids.filter(id => XRARE.has(RAR_OF(id))).length); }
-  const out = { packs, me: meOf(u) };
+  const out = { packs, me: meOf(u), ...(feGot.length ? { fe: feGot } : {}) };
   if (on(u, 'coins')) { // ab 1.20: +50 Freakcoins je Pack, Tagesaufgabe, Clan-Wochenaufgabe
     await ensureWallet(db, u.id);
     await db.batch([credit(db, u.id, COIN_PER_PACK * n), bumpTask(db, u.id, 'pack', n), ...await clanBump(db, u.id, 'mpacks', n)]);
@@ -463,6 +482,55 @@ async function finishPacks(db, u, n, rolls, extra, claimed, opt) {
   }
   return out;
 }
+/* Einmalig: Zieh-Zähler aus dem heutigen Bestand schätzen (Besitz + Gradings, ohne Admin) und „zuerst gezogen“ aus firstpull übernehmen */
+let statDone = false;
+async function statInit(db) {
+  if (statDone) return;
+  const r = await db.prepare("INSERT OR IGNORE INTO meta (k, v) VALUES ('statinit', ?)").bind(String(Date.now())).run();
+  if (r.meta && r.meta.changes) {
+    await run(db, `INSERT OR IGNORE INTO pullstat (card, n) SELECT card, SUM(n) FROM (SELECT c.card AS card, c.n AS n FROM col c JOIN users u ON u.id = c.uid WHERE u.admin = 0 UNION ALL SELECT g.card AS card, 1 AS n FROM graded g JOIN users u ON u.id = g.uid WHERE u.admin = 0) GROUP BY card HAVING SUM(n) > 0`);
+    await run(db, `INSERT OR IGNORE INTO fe_first (card, uid, t) SELECT f.card, f.uid, f.t FROM firstpull f JOIN users u ON u.id = f.uid WHERE u.admin = 0 AND f.card IN (${FE_IDS.join(',')})
+      AND f.t = (SELECT MIN(f2.t) FROM firstpull f2 JOIN users u2 ON u2.id = f2.uid WHERE u2.admin = 0 AND f2.card = f.card) ORDER BY f.t, f.uid`);
+  }
+  statDone = true;
+}
+/* First-Edition-Karten vergeben (idempotent über fe_given). Nur mit Schlüssel fe (sonst nur vermerkt, wer erster war). */
+async function giveFE(db, u) {
+  if (!on(u, 'fe')) return [];
+  await statInit(db);
+  const want = u.admin ? FE_IDS : (await all(db, 'SELECT card FROM fe_first WHERE uid = ?', u.id)).map(r => r.card);
+  if (!want.length) return [];
+  const had = new Set((await all(db, 'SELECT card FROM fe_given WHERE uid = ?', u.id)).map(r => r.card)), todo = want.filter(id => !had.has(id));
+  const got = [];
+  for (const id of todo) {
+    const r = await db.prepare('INSERT OR IGNORE INTO fe_given (uid, card) VALUES (?, ?)').bind(u.id, id).run();
+    if (r.meta && r.meta.changes) { await run(db, 'INSERT INTO col (uid, card, n) VALUES (?, ?, 1) ON CONFLICT (uid, card) DO UPDATE SET n = n + 1', u.id, FE_OFF + id); got.push(FE_OFF + id); }
+  }
+  return got;
+}
+/* Live-Statistik je Karte (ohne Admin): wie oft gezogen, wie viele im Umlauf, wer zuerst – 10 s zwischengespeichert */
+const STAT_CACHE = { t: 0, v: null };
+route('GET', '/api/stats/cards', async ({ db, u }) => {
+  beta(u, 'cstats');
+  if (Date.now() - STAT_CACHE.t > 10000) {
+    await statInit(db);
+    const [ps, circ, gr, first, ff] = await Promise.all([
+      all(db, 'SELECT card, n FROM pullstat'),
+      all(db, 'SELECT c.card, SUM(c.n) AS n FROM col c JOIN users u ON u.id = c.uid WHERE u.admin = 0 GROUP BY c.card'),
+      all(db, 'SELECT g.card, COUNT(*) AS n FROM graded g JOIN users u ON u.id = g.uid WHERE u.admin = 0 GROUP BY g.card'),
+      all(db, `SELECT f.card, u.name, f.t FROM firstpull f JOIN users u ON u.id = f.uid WHERE u.admin = 0 AND f.t = (SELECT MIN(f2.t) FROM firstpull f2 JOIN users u2 ON u2.id = f2.uid WHERE u2.admin = 0 AND f2.card = f.card)`),
+      all(db, 'SELECT f.card, u.name FROM fe_first f JOIN users u ON u.id = f.uid')]);
+    const M = new Map(), get = id => { if (!M.has(id)) M.set(id, { id, pulls: 0, circ: 0, first: null }); return M.get(id); };
+    ps.forEach(r => { get(r.card).pulls = r.n; });
+    circ.forEach(r => { if (r.card < FE_OFF) get(r.card).circ += r.n; });
+    gr.forEach(r => { get(r.card).circ += r.n; });
+    first.forEach(r => { const o = get(r.card); if (!o.first) { o.first = r.name; o.ft = r.t; } });
+    ff.forEach(r => { get(r.card).fe = r.name; });
+    for (const o of M.values()) if (o.pulls < o.circ) o.pulls = o.circ; // Schätzung von früher nie kleiner als der Bestand
+    STAT_CACHE.v = [...M.values()].filter(o => o.id < FE_OFF); STAT_CACHE.t = Date.now();
+  }
+  return { cards: STAT_CACHE.v, at: STAT_CACHE.t, since: 'Zähler seit 14.12.2026 genau, davor aus dem Bestand geschätzt' };
+});
 /* Gold-Pack öffnen: eigene Ziehung, danach gleicher Ablauf wie normale Packs */
 async function openGold(db, u, n, extra) {
   const rolls = [...Array(n)].map(() => ({ god: false, ids: [...Array(5)].map(() => cardOf(pick(GOLD_SLOT))) }));
