@@ -1254,3 +1254,7 @@ html.gpage .gp-hint{right:auto;left:8px;background:rgba(255,255,255,.14);color:#
 .gp-t.done{opacity:.55}.gp-t.lock{opacity:.7}
 .gp-tt{flex:1;display:flex;flex-direction:column;gap:5px}.gp-tt b{font-size:13.5px;font-weight:700}.gp-tt small{font-size:11px;color:var(--mut,#aaa)}.gp-tt .gp-bar{width:100%}
 .gp-ok{font-size:20px;color:#2fd36b}.gp-rw{font-size:12px;font-weight:800;color:#ffd43b;white-space:nowrap}
+/* 14.12.2026: nie seitlich wackeln – nur nach unten scrollen (waagerechte Bereiche scrollen weiter in sich) */
+html,body{overflow-x:clip;overscroll-behavior-x:none}
+.view{overflow-x:clip;touch-action:pan-y}
+.gp-pager,.chips,.seg,[style*="overflow-x"]{touch-action:pan-x pan-y}

@@ -37,6 +37,24 @@ window.MYTHIC_FX = (c, op) => {
     ['pointerdown', 'touchstart', 'keydown', 'wheel', 'scroll'].forEach(ev => addEventListener(ev, poke, { passive: true, capture: true }));
     document.addEventListener('visibilitychange', () => { if (document.hidden) { clearTimeout(tm); H.classList.add('zz'); } else poke(); });
     poke(); }
+  /* 14.12.2026 (Test): Seiten wackeln nicht mehr seitlich; seitlich wischen wechselt den Tab (Home ⇄ Album ⇄ Markt …).
+     Nicht ausgelöst in waagerecht scrollbaren Bereichen (z. B. Gold-Pack, Chips), Fenstern, beim Pack-Öffnen, in Eingabefeldern. */
+  { let sx = 0, sy = 0, st = 0, ok = false;
+    const H = document.documentElement;
+    const hScroll = el => { for (let e = el; e && e !== document.body; e = e.parentElement) { if (e.scrollWidth > e.clientWidth + 2) { const o = getComputedStyle(e).overflowX; if (o === 'auto' || o === 'scroll') return true; } } return false; };
+    const blocked = el => !el || !el.closest || H.classList.contains('op-open') || el.closest('input,textarea,select,[contenteditable],.sheet,dialog,#op,.sl3-mach,.cs-wheel,.wh-wrap,.gm,[data-noswipe],.gp-pager,.pick,.viewer') || hScroll(el)
+      || [...document.querySelectorAll('.sheet, [role=dialog]')].some(x => !x.hidden && x.offsetParent);
+    addEventListener('touchstart', e => { const t = e.touches[0]; ok = e.touches.length === 1 && !blocked(e.target); sx = t.clientX; sy = t.clientY; st = Date.now(); }, { passive: true });
+    addEventListener('touchend', e => {
+      if (!ok) return; ok = false; const t = e.changedTouches[0], dx = t.clientX - sx, dy = t.clientY - sy;
+      if (Date.now() - st > 650 || Math.abs(dx) < 70 || Math.abs(dx) < Math.abs(dy) * 1.8) return;
+      const tabs = [...document.querySelectorAll('.tabs button[data-v]')].filter(b => b.offsetParent), i = tabs.findIndex(b => b.getAttribute('aria-current') === 'page');
+      const nx = tabs[i + (dx < 0 ? 1 : -1)]; if (i < 0 || !nx) return;
+      nx.click();
+      const v = document.getElementById('v-' + nx.dataset.v);
+      if (v) v.animate([{ transform: `translateX(${dx < 0 ? 40 : -40}px)`, opacity: .4 }, { transform: 'none', opacity: 1 }], { duration: 220, easing: 'cubic-bezier(.2,.8,.3,1)' });
+    }, { passive: true });
+  }
   window.TILT_SLEEP = true; // Leistung: unsichtbare Karten/Packs/Trophäen pausieren, Trophäen in Listen nur beim Antippen
   const m = document.querySelector('meta[name="theme-color"]'); if (m) m.content = '#000000';
   // Angriffswerte aus dem Kampfwerte-Entwurf sind seit 11.12.2026 fest in data/cards.json
