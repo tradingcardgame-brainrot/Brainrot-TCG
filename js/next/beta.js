@@ -292,9 +292,8 @@
   /* Module der Version 1.20 nacheinander laden */
   const base = SELF.replace(/beta\.js(\?.*)?$/, ''), v = (SELF.split('?')[1] || '');
   const mods = ['ui', 'img', 'coins', 'market', 'clan', 'grading', 'casino', 'slot', 'xmas', 'gold', 'stats'];
-  (function next() {
-    const m = mods.shift();
-    if (!m) { API.get('/api/me').then(() => { refreshAll(); }).catch(() => {}); maybeInstallHint(); BETA.ready && BETA.ready.forEach(f => f()); return; }
-    const sc = document.createElement('script'); sc.src = `${base}${m}.js?${v}`; sc.onload = next; sc.onerror = next; document.body.appendChild(sc);
-  })();
+  /* 14.12.2026: alle Module gleichzeitig laden (async=false hält die Reihenfolge beim Ausführen ein) – vorher nacheinander, je eine Netzwerk-Runde pro Modul */
+  let left = mods.length;
+  const done = () => { if (--left) return; API.get('/api/me').then(() => { refreshAll(); }).catch(() => {}); maybeInstallHint(); BETA.ready && BETA.ready.forEach(f => f()); };
+  for (const m of mods) { const sc = document.createElement('script'); sc.src = `${base}${m}.js?${v}`; sc.async = false; sc.onload = done; sc.onerror = done; document.body.appendChild(sc); }
 })();

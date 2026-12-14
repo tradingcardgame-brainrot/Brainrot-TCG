@@ -1293,3 +1293,14 @@ html.swp .view{pointer-events:none}
 .fe-win h3{margin:0;font:400 30px/1 'Bungee','Arial Black',sans-serif;background:linear-gradient(90deg,#7af3ff,#ff7af5,#fff27a,#7affb0);-webkit-background-clip:text;background-clip:text;color:transparent}
 .fe-win p{margin:0;font-size:13.5px;color:#cfcaf0}
 .fe-show{width:min(72vw,300px);container-type:inline-size}
+/* 14.12.2026 Leistung: lange Listen nur zeichnen, wenn sichtbar (inkl. Animationen der Karten darin) */
+#albGrid > .slotc,#albPromo .alb-grid > .slotc,.st-row{content-visibility:auto;contain-intrinsic-size:auto 220px}
+/* kleine First-Edition-Karten (Album): nur die ruhigen Effekte, die vielen bewegten Teile erst in der großen Ansicht */
+.fe.mini .hv-rise,.fe.mini .hv-bolt,.fe.mini .hv-sigil,.fe.mini .hv-cloud.b,.fe.mini .c-led{display:none}
+.fe.mini .fe-stamp .fs-shine,.fe.mini .fe-stamp .fs-glit{animation:none}
+.st-row{contain-intrinsic-size:auto 82px}
+/* Startbildschirm-Pack: sanftes Glanzlicht per CSS statt Dauer-Kippen */
+#v-home .pack .p-glare{opacity:1}
+/* 14.12.2026 Leistung: Trophäen-Animationen, die jedes Bild neu gezeichnet werden müssen (Filter, Hintergrund-Verschiebung), ruhig stellen */
+.mat-freak .tro-body{animation:none}
+.mat-freak .tro-l,.tro-tier.mat-freak{animation:none}

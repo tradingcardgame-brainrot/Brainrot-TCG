@@ -369,7 +369,7 @@
   const clamp = v => Math.min(1, Math.max(0, v));
   const MAX_X = 26, MAX_Y = 32; // Grad
   function tilt(el, o = {}) {
-    const s = { x: .5, y: .5, vx: 0, vy: 0, tx: .5, ty: .5, g: 0, tg: 0, lift: 0, tl: 0, idle: !!o.idle, hold: false, drag: null, k: o.strength ?? 1, t: Math.random() * 6 };
+    const s = { x: .5, y: .5, vx: 0, vy: 0, tx: .5, ty: .5, g: 0, tg: 0, lift: 0, tl: 0, idle: !!o.idle && !(window.ECO && el.closest && el.closest('#v-home')) /* ECO: Startbildschirm-Packs ohne Dauer-Kippen (größter Dauer-Verbrauch), sie schweben weiter per CSS */, hold: false, drag: null, k: o.strength ?? 1, t: Math.random() * 6 };
     el._t = s;
     if (io) io.observe(el);
     el.addEventListener('pointerdown', e => {
@@ -407,6 +407,7 @@
       if (!el.isConnected) { active.delete(el); el.classList.remove('tilting'); continue; }
       if (sleepy && !s.drag && (el._vis === false || covered(el) || !el.offsetParent)) { active.delete(el); sleeping.add(el); el.classList.remove('tilting'); continue; }
       if (perf && !el.classList.contains('tilting')) el.classList.add('tilting');
+      if (eco && s.idle && (el._home ?? (el._home = !!el.closest('#v-home')))) s.idle = false; // ECO: Startbildschirm-Packs ohne Dauer-Kippen
       if (eco && s.idle && !s.hold && !s.drag && !gyro && (fr & 1)) continue; // ECO: langsames Leerlauf-Wackeln mit 30 statt 60 Bildern/s
       if (!s.hold && gyro && el.classList.contains('gyro')) { s.tx = gyro.x; s.ty = gyro.y; s.tg = .8; }
       else if (s.idle && !s.hold) { s.t += .011; s.tx = .5 + Math.sin(s.t) * .24; s.ty = .5 + Math.cos(s.t * .77) * .17; s.tg = .6; }
