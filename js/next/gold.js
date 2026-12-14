@@ -15,10 +15,10 @@
       spot.insertAdjacentHTML('beforeend', '<div class="gp-dots" id="gpDots"><button type="button" data-gp="0" aria-label="Normales Pack"></button><button type="button" data-gp="1" aria-label="Gold-Pack"></button></div>');
       $('#openBtn').insertAdjacentHTML('beforebegin', '<div class="gp-ctl" id="gpCtl"></div>');
       pg.addEventListener('scroll', () => { const st = pg.children[1].offsetLeft - pg.children[0].offsetLeft || pg.clientWidth, p = Math.round(pg.scrollLeft / st); if (p !== page) { page = p; SFX.play('tap'); apply(); } }, { passive: true });
-      $('#gpDots').addEventListener('click', e => { const b = e.target.closest('[data-gp]'); if (b) { const s = pg.children[+b.dataset.gp]; pg.scrollTo({ left: s.offsetLeft - (pg.clientWidth - s.offsetWidth) / 2, behavior: 'smooth' }); } });
+      $('#gpDots').addEventListener('click', e => { const b = e.target.closest('[data-gp]'); if (b) { if (window.GP_SNAP) GP_SNAP(pg, +b.dataset.gp); else pg.scrollLeft = +b.dataset.gp * pg.clientWidth; } });
       $('#gpCtl').addEventListener('click', e => { const b = e.target.closest('[data-gbuy]'); if (b) { buy(+b.dataset.gbuy); return; } if (e.target.closest('[data-gtasks]')) { SFX.play('tap'); tasksSheet(); return; } if (e.target.closest('[data-gfree]')) openFree(); });
       spot.insertAdjacentHTML('beforeend', '<button type="button" class="gp-hint" id="gpHint"><b>GOLD-PACK</b><i>›</i></button>');
-      $('#gpHint').addEventListener('click', () => { const s1 = pg.children[1]; pg.scrollTo({ left: page ? 0 : s1.offsetLeft - (pg.clientWidth - s1.offsetWidth) / 2, behavior: 'smooth' }); });
+      $('#gpHint').addEventListener('click', () => { if (window.GP_SNAP) GP_SNAP(pg, page ? 0 : 1); else pg.scrollLeft = page ? 0 : pg.clientWidth; });
     }
     drawPack(); apply();
   }

@@ -49,7 +49,8 @@ window.MYTHIC_FX = (c, op) => {
     const tabsNow = () => { const t = [...document.querySelectorAll('.tabs button[data-v]')].filter(b => b.offsetParent); return { t, i: t.findIndex(b => b.getAttribute('aria-current') === 'page') }; };
     addEventListener('touchstart', e => {
       g = null; if (e.touches.length !== 1 || blocked(e.target)) return;
-      const t = e.touches[0], pg = e.target.closest('#gpPager');
+      const t = e.touches[0], pg = e.target.closest('#gpPager') || (e.target.closest('.pack-spot,#gpCtl') && document.getElementById('gpPager')); // ganzer Pack-Bereich = Pack wechseln, nie Tab
+      if (pg && pg._snap) { cancelAnimationFrame(pg._snap); pg._snap = 0; }
       g = { x: t.clientX, y: t.clientY, t: Date.now(), axis: '', pg, base: pg ? pg.scrollLeft : 0, view: pg ? null : curView(), lx: t.clientX, lt: Date.now(), vx: 0 };
     }, { passive: true, capture: true });
     addEventListener('touchmove', e => {
@@ -68,12 +69,21 @@ window.MYTHIC_FX = (c, op) => {
       v.style.transform = `translate3d(${d}px,0,0)`; // nur verschieben – keine Deckkraft (würde die 3D-Karten teuer flachrechnen)
     }
     const done = () => H.classList.remove('swp');
+    /* Pack einrasten: eigene Animation (scrollTo „smooth“ bleibt auf iOS in einem overflow:hidden-Bereich teils in der Mitte hängen) */
+    function snap(pg, p) {
+      const n = pg.children.length, w = pg.clientWidth; p = Math.max(0, Math.min(n - 1, p == null ? Math.round(pg.scrollLeft / w) : p));
+      const a = pg.scrollLeft, b = p * w, t0 = performance.now(), ms = Math.min(340, 160 + Math.abs(b - a) * .5);
+      if (pg._snap) cancelAnimationFrame(pg._snap);
+      const step = now => { const k = Math.min(1, (now - t0) / ms), e = 1 - Math.pow(1 - k, 3); pg.scrollLeft = a + (b - a) * e; if (k < 1) pg._snap = requestAnimationFrame(step); else { pg._snap = 0; pg.scrollLeft = b; done(); } };
+      pg._snap = requestAnimationFrame(step);
+    }
+    window.GP_SNAP = snap;
     const reset = v => { v.style.transition = 'transform .22s cubic-bezier(.2,.8,.3,1)'; v.style.transform = ''; setTimeout(() => { v.style.transition = ''; v.style.willChange = ''; done(); }, 240); };
     addEventListener('touchend', e => {
       const G0 = g; g = null; if (!G0 || G0.axis !== 'x') return; if (G0.raf) cancelAnimationFrame(G0.raf);
       const t = e.changedTouches[0], dx = t.clientX - G0.x, avg = Math.abs(dx) / Math.max(1, Date.now() - G0.t), fast = (Math.abs(G0.vx) > .35 && Math.sign(G0.vx) === Math.sign(dx)) || (avg > .45 && Math.abs(dx) > 30);
       lastSwipe = Date.now();
-      if (G0.pg) { const w = G0.pg.clientWidth, p0 = Math.round(G0.base / w), n = G0.pg.children.length; let p = p0; if (fast || Math.abs(dx) > w * .22) p = p0 + (dx < 0 ? 1 : -1); p = Math.max(0, Math.min(n - 1, p)); G0.pg.scrollTo({ left: p * w, behavior: 'smooth' }); setTimeout(done, 350); return; }
+      if (G0.pg) { const w = G0.pg.clientWidth, p0 = Math.round(G0.base / w), n = G0.pg.children.length; let p = p0; if (fast || Math.abs(dx) > w * .22) p = p0 + (dx < 0 ? 1 : -1); p = Math.max(0, Math.min(n - 1, p)); snap(G0.pg, p); return; }
       const v = G0.view; if (!v) return; const { t: T, i } = tabsNow(), nx = T[i + (dx < 0 ? 1 : -1)];
       if (!nx || !(fast || Math.abs(dx) > innerWidth * .28)) { reset(v); return; }
       v.style.transition = 'transform .15s cubic-bezier(.4,0,1,1)'; v.style.transform = `translate3d(${dx < 0 ? -innerWidth : innerWidth}px,0,0)`;
@@ -89,7 +99,7 @@ window.MYTHIC_FX = (c, op) => {
         }));
       }, 150);
     }, { passive: true, capture: true });
-    addEventListener('touchcancel', () => { if (g && g.view) reset(g.view); else done(); g = null; }, { passive: true, capture: true });
+    addEventListener('touchcancel', () => { if (g && g.pg) snap(g.pg); else if (g && g.view) reset(g.view); else done(); g = null; }, { passive: true, capture: true });
     addEventListener('click', e => { if (Date.now() - lastSwipe < 400) { e.stopPropagation(); e.preventDefault(); } }, true); // nach dem Wischen kein versehentliches Antippen (z. B. Pack öffnen)
   }
   window.ALB_CACHE = true; // Album beim Tab-Wechsel nur neu aufbauen, wenn sich etwas geändert hat
