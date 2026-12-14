@@ -4,7 +4,7 @@
 (function () {
   const $ = s => document.querySelector(s);
   const T = window.TCG, esc = T.esc;
-  const VERSION = '1.25';
+  const VERSION = '1.26';
   const SELF = (document.currentScript && document.currentScript.src) || '';
   const busy = (b, on) => { if (b) { b.disabled = on; b.classList.toggle('busy', on); } };
   async function act(btn, fn) { busy(btn, true); try { return await fn(); } catch (e) { G.toast(e.message); return null; } finally { busy(btn, false); } }
@@ -291,10 +291,9 @@
 
   /* Module der Version 1.20 nacheinander laden */
   const base = SELF.replace(/beta\.js(\?.*)?$/, ''), v = (SELF.split('?')[1] || '');
-  const mods = ['ui', 'img', 'coins', 'market', 'clan', 'grading', 'casino', 'slot', 'xmas', 'gold'];
-  (function next() {
-    const m = mods.shift();
-    if (!m) { API.get('/api/me').then(() => { refreshAll(); }).catch(() => {}); maybeInstallHint(); BETA.ready && BETA.ready.forEach(f => f()); return; }
-    const sc = document.createElement('script'); sc.src = `${base}${m}.js?${v}`; sc.onload = next; sc.onerror = next; document.body.appendChild(sc);
-  })();
+  const mods = ['ui', 'img', 'coins', 'market', 'clan', 'grading', 'casino', 'slot', 'xmas', 'gold', 'stats'];
+  /* 14.12.2026: alle Module gleichzeitig laden (async=false hält die Reihenfolge beim Ausführen ein) – vorher nacheinander, je eine Netzwerk-Runde pro Modul */
+  let left = mods.length;
+  const done = () => { if (--left) return; API.get('/api/me').then(() => { refreshAll(); }).catch(() => {}); maybeInstallHint(); BETA.ready && BETA.ready.forEach(f => f()); };
+  for (const m of mods) { const sc = document.createElement('script'); sc.src = `${base}${m}.js?${v}`; sc.async = false; sc.onload = done; sc.onerror = done; document.body.appendChild(sc); }
 })();

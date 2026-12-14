@@ -111,7 +111,7 @@
   av.insertAdjacentHTML('beforeend', '<div id="grView" hidden></div>');
 
   /* ---------- Sortieren: Nummer / seltenste zuerst / häufigste zuerst (Album + Gradings) ---------- */
-  const RANK = ['p1', 'p2', 'p3', 'p4', 's1', 'x1', 's2', 's3', 'x2', 's4', 's5', 'x3', 'x5', 'x4', 'k1', 'k2', 'u1', 'u2']; // je seltener, desto weiter hinten – Spezialkarten (Weihnachten, Promo, Krone, 1 von 1) ganz oben bei „Seltenste zuerst“
+  const RANK = ['p1', 'p2', 'p3', 'p4', 's1', 'x1', 's2', 's3', 'x2', 's4', 's5', 'x3', 'x5', 'x4', 'k1', 'k2', 'u1', 'u2', 'fe']; // je seltener, desto weiter hinten – Spezialkarten (Weihnachten, Promo, Krone, 1 von 1) ganz oben bei „Seltenste zuerst“
   const rk = c => { const i = RANK.indexOf(c && c.rarity); return i < 0 ? 0 : i; };
   const num = c => (c && (c.base || c.id)) || 0;
   let sortMode = 'nr'; try { sortMode = localStorage.getItem('tcg.sort') || 'nr'; } catch { /* egal */ }
@@ -221,7 +221,7 @@
     const sh = B.sheet('grMassSheet', '');
     let mode = 'dupes', rar = null, dupes = false, arm = 0;
     const RARS = Object.keys(PR.prices);
-    const own = () => Object.entries(G.S.col).map(([id, n]) => ({ c: B.cardOf(+id), n })).filter(x => x.c && x.n > 0);
+    const own = () => Object.entries(G.S.col).map(([id, n]) => ({ c: B.cardOf(+id), n })).filter(x => x.c && x.n > 0 && !x.c.fe); // First Edition nur einzeln
     const rarCnt = r => own().filter(x => x.c.rarity === r).reduce((a, x) => a + x.n, 0);
     function calc() {
       let n = 0, full = 0, price = 0, gone = 0;
@@ -333,7 +333,7 @@
     const cardEl = $('#vStage .card'); if (!cardEl) return;
     const id = +cardEl.dataset.id, c = B.cardOf(id);
     if (!(G.S.col[id] > 0) || !PR) return;
-    const price = PR.prices[c.rarity] || 10000;
+    const price = PR.prices[c.fe ? c.baseRar : c.rarity] || 10000; // First Edition: Preis der Grundkarte
     $('#vMeta').insertAdjacentHTML('afterend', `<div id="grBtnRow"><button class="btn wide gr-btn" type="button" id="grBtn">Graden · ${B.amount(price)}</button></div>`);
     $('#grBtn').onclick = () => confirmGrade(id, price);
   }).observe(viewer, { attributes: true, attributeFilter: ['hidden'] });

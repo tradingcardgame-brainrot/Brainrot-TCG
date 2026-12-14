@@ -51,23 +51,20 @@
   setInterval(() => { if (!document.hidden && !$('#v-home').hidden) load(); }, 120000);
 
   /* ---------- Neuigkeiten nach dem Update (einmal pro Gerät) ---------- */
-  const NEWS = '2026-12-14';
+  const NEWS = '2026-12-14b';
   function news() {
     try { if (localStorage.getItem('tcg.news') === NEWS) return; } catch { return; }
     const sh = B.sheet('newsSheet');
-    sh.body.innerHTML = `<div class="nw-head"><h3>Neu im Spiel 🎉</h3><p>Version 1.25 – das ist neu:</p></div><ul class="nw-list">
-      <li><b>✨ Gold-Pack</b> – auf dem Startbildschirm nach rechts wischen. Wird freigeschaltet, wenn du das ganze Set hast. Teuer, meist Häufige – aber viel bessere Chancen auf ✦✦✦, Gold, Weihnachten, Promo, Kronen … und vielleicht noch mehr</li>
-      <li><b>★ Gold-Aufgaben</b> – jede Woche neu, Belohnung: Gratis-Gold-Packs</li>
-      <li><b>💎 Diamant-Kronen</b> – die 10 Diamant-Kronenkarten sind jetzt im Spiel</li>
-      <li><b>🎰 Slot</b> – Bonus direkt kaufen, bessere Chancen auf Freispiele und Spezialspiel, große Gewinnanzeige (BIG → MEGA → ULTRA …), Book-Symbol wird groß ausgelost, viel mehr Effekte und flüssigere Walzen</li>
-      <li><b>🍬 Kaugummi-Automat</b> – Gewinne erscheinen direkt vor dem Automaten</li>
-      <li><b>👆 Wischen</b> – seitlich wischen wechselt zwischen Home, Album, Markt …</li>
-      <li><b>🔋 Akku</b> – das Spiel spart jetzt Strom, wenn du gerade nichts tippst</li></ul>
+    sh.body.innerHTML = `<div class="nw-head"><h3>Neu im Spiel 🎉</h3><p>Version 1.26 – das ist neu:</p></div><ul class="nw-list">
+      <li><b>🥇 First Edition</b> – wer eine Karte ab ✦✦ als Erster zieht, bekommt zusätzlich ihre First-Edition-Version mit heiligen Effekten und Stempel. Die gibt es nur einmal – und sie graden fast immer 8 bis 10</li>
+      <li><b>📊 Karten-Statistik live</b> – ganz unten im Profil: wie oft jede Karte gezogen wurde, wie viele im Umlauf sind und wer sie zuerst hatte</li>
+      <li><b>⚡ Flüssiger und sparsamer</b> – schnellerer Start, weniger Akku, ruhigere Listen</li>
+      <li><b>✨ Gold-Pack, Diamant-Kronen, Slot-Ausbau</b> – falls du es noch nicht gesehen hast: auf dem Startbildschirm nach rechts wischen</li></ul>
       <button class="btn wide prime" type="button" id="nwOk">Los geht's</button>`;
     sh.hidden = false;
     sh.body.querySelector('#nwOk').onclick = () => { sh.hidden = true; try { localStorage.setItem('tcg.news', NEWS); } catch { /* egal */ } };
   }
   // erst zeigen, wenn kein anderes Fenster (Geschenk, App-Hinweis …) offen ist
-  const tryNews = (n = 0) => { const busy = [...document.querySelectorAll('.sheet')].some(x => !x.hidden) || !document.getElementById('op').hidden; if (busy && n < 40) setTimeout(() => tryNews(n + 1), 1500); else if (!busy) news(); };
+  const tryNews = (n = 0) => { const busy = [...document.querySelectorAll('.sheet')].some(x => !x.hidden) || !document.getElementById('op').hidden || !!document.getElementById('feR') /* nicht während der First-Edition-Enthüllung */; if (busy && n < 40) setTimeout(() => tryNews(n + 1), 1500); else if (!busy) news(); };
   (B.ready ||= []).push(() => setTimeout(tryNews, 2500));
 })();

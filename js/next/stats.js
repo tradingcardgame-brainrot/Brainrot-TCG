@@ -61,15 +61,49 @@
     tm = setInterval(() => { if (sh.hidden || document.hidden) { if (sh.hidden) clearInterval(tm); return; } load(); }, 10000);
   }
   document.addEventListener('click', e => { if (e.target.closest('#stOpen')) { SFX.play('tap'); open(); } });
-  /* Nach dem Öffnen: neue First-Edition-Karte groß zeigen */
-  function feShow(ids) {
-    regFE(); const c = G.byId.get(ids[0]); if (!c) return;
-    const sh = B.sheet('feSheet');
-    sh.body.innerHTML = `<div class="fe-win"><h3>FIRST EDITION!</h3><p>Du hast ${ids.length > 1 ? `${ids.length} Karten` : 'diese Karte'} als Erster gezogen – dafür gibt es die First-Edition-Version, die nur du hast.</p>
-      <div class="fe-show">${G.draw(c, 'big')}</div><button type="button" class="btn prime wide" data-close>Wow</button></div>`;
-    sh.hidden = false; SFX.play('god'); FX.rain && FX.rain('rainbow', 160);
-    const p = sh.body.querySelector('.card'); if (p && window.TCG) TCG.tilt(p, { idle: true });
+  /* First-Edition-Enthüllung: beim App-Start für neu erhaltene Karten und nach dem Pack zurück auf dem Startbildschirm.
+     Schon gezeigte merkt sich das Gerät (localStorage tcg.feSeen). */
+  const seenGet = () => { try { return new Set(JSON.parse(localStorage.getItem('tcg.feSeen') || '[]')); } catch { return new Set(); } };
+  const seenAdd = ids => { const s0 = seenGet(); ids.forEach(i => s0.add(i)); try { localStorage.setItem('tcg.feSeen', JSON.stringify([...s0])); } catch { /* egal */ } };
+  let showing = false;
+  function check(stable) {
+    if (showing || G.opening || !G.S || !G.S.col) return; regFE(); if (!FE.length) return;
+    if ([...document.querySelectorAll('.sheet, [role=dialog], #instBody')].some(x => !x.hidden && x.offsetParent) || !document.getElementById('op').hidden) { setTimeout(check, 1500); return; } // erst wenn kein anderes Fenster offen ist
+    const seen = seenGet(), todo = Object.keys(G.S.col).map(Number).filter(id => id > 1000 && G.S.col[id] > 0 && !seen.has(id) && G.byId.get(id));
+    if (todo.length) { if (stable === true) feShow(todo); else setTimeout(() => check(true), 1800); } // erst zeigen, wenn 1,8 s lang kein anderes Fenster aufgeht
   }
-  const op = G.onPack; G.onPack = (res, src) => { op && op(res, src); if (res && res.fe && res.fe.length) setTimeout(() => feShow(res.fe), 2600); };
+  function feShow(ids) {
+    regFE(); ids = ids.filter(id => G.byId.get(id)); if (!ids.length || showing) return; showing = true;
+    let k = 0;
+    document.body.insertAdjacentHTML('beforeend', `<div class="fer" id="feR"><i class="fer-bg"></i><i class="fer-rays"></i><i class="fer-flash"></i>
+      <div class="fer-in"><div class="fer-top"><b>FIRST EDITION</b><small id="ferSub"></small></div><div class="fer-card" id="ferCard"></div>
+      <div class="fer-btns"><button type="button" class="btn prime wide" id="ferNext"></button><button type="button" class="btn ghost" id="ferSkip">Alle überspringen</button></div></div></div>`);
+    const el = $('#feR');
+    const one = () => {
+      const c = G.byId.get(ids[k]), base = G.byId.get(c.base) || c;
+      $('#ferSub').textContent = `Du warst der Erste, der „${base.name || 'diese Karte'}“ gezogen hat – nur du hast diese Karte.`;
+      $('#ferNext').textContent = k < ids.length - 1 ? `Weiter (${ids.length - k - 1} übrig)` : 'Ins Album';
+      $('#ferSkip').hidden = ids.length - k <= 1;
+      const box = $('#ferCard'); box.innerHTML = `<div class="fer-fly">${G.draw(c, 'big')}</div><i class="fer-wave"></i><i class="fer-wave b"></i>`;
+      el.classList.remove('go'); void el.offsetWidth; el.classList.add('go');
+      SFX.play('whoosh'); setTimeout(() => SFX.play('reveal3'), 700);
+      setTimeout(() => { // Stempel knallt drauf
+        SFX.play('impact'); SFX.play('god'); if (navigator.vibrate) navigator.vibrate([60, 40, 90]);
+        const r = box.getBoundingClientRect(); FX.burst(r.left + r.width * .3, r.top + r.height * .62, { n: 140, pal: 'rainbow', speed: 15 }); FX.rain && FX.rain('rainbow', 90);
+        el.animate([{ transform: 'translate(0,0)' }, { transform: 'translate(-5px,3px)' }, { transform: 'translate(4px,-3px)' }, { transform: 'none' }], { duration: 300 });
+      }, 1550);
+      const p = box.querySelector('.card'); if (p && window.TCG) setTimeout(() => TCG.tilt(p, { idle: true }), 1300);
+      seenAdd([ids[k]]);
+    };
+    const close = () => { seenAdd(ids); el.classList.add('out'); setTimeout(() => { el.remove(); showing = false; }, 350); };
+    el.addEventListener('click', e => {
+      if (e.target.closest('#ferNext')) { if (++k < ids.length) one(); else close(); }
+      else if (e.target.closest('#ferSkip')) close();
+    });
+    one();
+  }
+  const op = G.onPack; G.onPack = (res, src) => { op && op(res, src); };
+  const oh = G.onHome; G.onHome = () => { oh && oh(); if (!G.opening) setTimeout(check, 700); }; // zurück auf dem Startbildschirm (z. B. nach dem Pack)
+  setTimeout(check, 4500); setTimeout(check, 9000); // beim App-Start, nachdem die Daten da sind
   B.feShow = feShow;
 })();

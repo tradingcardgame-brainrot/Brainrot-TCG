@@ -308,6 +308,7 @@
     box.innerHTML = extraRow('Promo 1', 'promo-h', P, c => `P${String(c.id - 200).padStart(2, '0')}`, '✦✦✦✦')
       + (X.length ? extraRow('Weihnachten', 'xmas-h', X, c => `X${String(c.id - 210).padStart(2, '0')}`, '❄') : '')
       + (K.length ? extraRow('Kronen-Set', 'crown-h', K, c => `K${String(c.id - 300).padStart(2, '0')}`, '♛') : '')
-      + (U.length ? extraRow('1 von 1', 'one-h', U, c => c.id === 401 ? 'BH' : 'GRG', '1/1') : '');
+      + (U.length ? extraRow('1 von 1', 'one-h', U, c => c.id === 401 ? 'BH' : 'GRG', '1/1') : '')
+      + ((window.FE_CARDS || []).some(c => (G.S.col[c.id] || 0) > 0) ? extraRow('First Edition', 'fe-h', window.FE_CARDS.filter(c => (G.S.col[c.id] || 0) > 0), c => `1ST·${String(c.base).padStart(3, '0')}`, '1ST') : '');
   };
 })();

@@ -49,7 +49,7 @@ const SWAPS_PER_DAY = 5;                     // Tausche pro Tag mit derselben Pe
 const TIERS = ['Pappe', 'Bronze', 'Silber', 'Titan', 'Gold', 'Roségold', 'Chrom', 'Rainbow', 'Shiny', 'Iced out'];
 const QUARTER = 91.3125 * 864e5;             // 3 Monate
 /* Versionen: 1.20 ist live (inkl. 1.10). Neue Funktionen gelten nur für den Admin, bis sie hier freigegeben werden. */
-const RELEASED = new Set(['flags', 'avatar', 'leaderboard', 'coins', 'market', 'clans', 'grading', 'mgrade', 'casino', 'open10', 'promo', 'xmas', 'crown', 'one', 'upset', 'pfee', 'wheel3', 'mkall', 'rgum', 'bh5', 'slot', 'xev', 'clan2', 'slot2', 'sbuy', 'gold']); /* 14.12.2026 für alle: Gold-Pack + Gold-Aufgaben, Diamant-Kronen */ /* 12.12.2026 für alle: neues Glücksrad, Markt ohne Grenze, seltene Kugeln, Black Hole 1 von 5, Slot, Weihnachts-Event, Clan 2.0 */ /* 11.12.2026: neue Karten für alle außer Diamant (k2) */ // 1.10 + 1.20 am 10.12.2026, 1.23 (Casino, 10 Packs öffnen) am 11.12.2026 – Promo/Krone/Weihnachten noch nur Admin
+const RELEASED = new Set(['flags', 'avatar', 'leaderboard', 'coins', 'market', 'clans', 'grading', 'mgrade', 'casino', 'open10', 'promo', 'xmas', 'crown', 'one', 'upset', 'pfee', 'wheel3', 'mkall', 'rgum', 'bh5', 'slot', 'xev', 'clan2', 'slot2', 'sbuy', 'gold', 'cstats', 'fe']); /* 14.12.2026 für alle: Gold-Pack + Gold-Aufgaben, Diamant-Kronen; 22:40 Live-Statistik + First Edition */ /* 12.12.2026 für alle: neues Glücksrad, Markt ohne Grenze, seltene Kugeln, Black Hole 1 von 5, Slot, Weihnachts-Event, Clan 2.0 */ /* 11.12.2026: neue Karten für alle außer Diamant (k2) */ // 1.10 + 1.20 am 10.12.2026, 1.23 (Casino, 10 Packs öffnen) am 11.12.2026 – Promo/Krone/Weihnachten noch nur Admin
 const on = (u, f) => RELEASED.has(f) || !!u.admin;
 const beta = (u, f) => { if (!on(u, f)) fail(403, 'Diese Funktion ist noch nicht freigegeben'); };
 /* Gewichtung für die Seltenheits-Rangliste (grob: wie selten pro Pack) */
@@ -156,7 +156,7 @@ async function checkPw(pw, stored) {
   return d === 0;
 }
 const validName = n => typeof n === 'string' && /^[\p{L}\p{N} _.\-]{2,16}$/u.test(n) && n.trim() === n && !/\s{2}/.test(n);
-const cardOk = id => Number.isInteger(id) && !EXCLUDED.has(id) && ((id >= 1 && id <= TOTAL) || (id >= RANGE.x4[0] && id <= RANGE.x5[1]) || (id >= RANGE.k1[0] && id <= RANGE.k2[1]) || id === 401 || id === 402 || !!SPECIAL[id]);
+const cardOk = id => Number.isInteger(id) && !EXCLUDED.has(id) && ((id > 1000 && FE_SET.has(id - 1000)) || (id >= 1 && id <= TOTAL) || (id >= RANGE.x4[0] && id <= RANGE.x5[1]) || (id >= RANGE.k1[0] && id <= RANGE.k2[1]) || id === 401 || id === 402 || !!SPECIAL[id]);
 /* Kronen-Karten (301–320): nicht handelbar (Markt, Tausch, Clan-Spende), nicht im Glücksrad/Poker */
 /* First Edition (14.12.2026): für jede Karte ab ✦✦ (✦✦, ✦✦✦, Promo, Weihnachten, Kronen, 1 von 1) bekommt der erste Spieler (ohne Admin),
    der sie gezogen hat, eine First-Edition-Version (ID = 1000 + Karte). Der Admin bekommt jede einmal. Nicht handelbar. */
@@ -164,13 +164,15 @@ const FE_OFF = 1000, FE_RAR = new Set(['x2', 'x3', 'x4', 'x5', 'k1', 'k2', 'u1',
 const FE_IDS = Object.entries(RANGE).filter(([k]) => FE_RAR.has(k)).flatMap(([, [a, b]]) => [...Array(b - a + 1)].map((_, i) => a + i));
 const FE_SET = new Set(FE_IDS);
 const isCrown = id => (id >= 301 && id <= 320) || id === 401 || id === 402 || id > FE_OFF; // Kronen-, 1-von-1- und First-Edition-Karten
+const isFE = id => id > 1000; // First Edition: graden, Vitrine, Profilbild ja – handeln, verkaufen, spenden, Rad, Poker, Boss nein
+const noFE = id => { if (isFE(id)) fail(409, 'First-Edition-Karten kann man nicht handeln, verkaufen oder einsetzen'); };
 const noCrown = id => { if (isCrown(id)) fail(409, 'Kronen- und 1-von-1-Karten kann man nicht handeln oder abgeben'); };
 const parseItems = arr => {
   if (!Array.isArray(arr) || arr.length > 20) fail(400, 'Ungültige Kartenliste');
   const m = new Map();
   for (const it of arr) {
     const [id, n] = Array.isArray(it) ? it : [it, 1];
-    if (!cardOk(id) || !Number.isInteger(n) || n < 1 || n > 99) fail(400, 'Ungültige Karte im Angebot');
+    if (!cardOk(id) || !Number.isInteger(n) || n < 1 || n > 99) fail(400, 'Ungültige Karte im Angebot'); noFE(id);
     m.set(id, (m.get(id) || 0) + n);
   }
   return [...m.entries()];
@@ -325,7 +327,7 @@ route('POST', '/api/logout', async ({ db, req }) => {
 
 route('GET', '/api/me', async ({ db, u }) => {
   tick(u, Date.now());
-  if (on(u, 'fe')) await giveFE(db, u); // First-Edition-Karten nachreichen (Admin: alle einmal)
+  if (on(u, 'fe')) await giveFE(db, u); // First-Edition-Karten nachreichen (Admin: alle einmal) – die App zeigt neue beim Start
   if (on(u, 'xev') && xActive()) { // Weihnachts-Event: Anmelde-Serie (Tage in Folge, Berliner Zeit)
     const day = Math.floor(Date.parse(berlinDay() + 'T00:00:00Z') / 864e5), x = await xGet(db, u.id);
     if (x.lday !== day) {
@@ -739,7 +741,7 @@ route('POST', '/api/swaps/:id/:act', async ({ db, u, p, body }) => {
   if (act === 'counter') {
     if (s.dst !== u.id || s.status !== 'requested') fail(409, 'Diese Anfrage ist nicht mehr offen');
     const card = body.card;
-    if (!cardOk(card) || RAR_OF(card) !== s.rar) fail(400, 'Du kannst nur eine Karte derselben Seltenheit anbieten');
+    if (!cardOk(card) || isFE(card) || RAR_OF(card) !== s.rar) fail(400, 'Du kannst nur eine Karte derselben Seltenheit anbieten');
     const have = await one(db, 'SELECT n FROM col WHERE uid = ? AND card = ?', u.id, card);
     if (!have || have.n < 1) fail(409, 'Diese Karte hast du nicht');
     const r = await run(db, `UPDATE swaps SET status = 'countered', card_dst = ?, upd = ?, seen_src = 0, seen_dst = 1 WHERE id = ? AND status = 'requested'`, card, now, id);
@@ -1067,7 +1069,7 @@ route('POST', '/api/market/list', async ({ db, u, body }) => {
   if (body.graded !== undefined) return listGraded(db, u, body);
   const card = body.card, price = body.price, hours = body.hours === undefined ? 48 : body.hours;
   if (!cardOk(card)) fail(400, 'Ungültige Karte');
-  if (!on(u, 'mkall')) noCrown(card); // Test Admin: alle Karten auf dem Markt verkaufbar
+  noFE(card); if (!on(u, 'mkall')) noCrown(card); // alle Karten auf dem Markt verkaufbar – außer First Edition
   if (!intIn(price, 1, on(u, 'mkall') ? 1e15 : MAX_PRICE)) fail(400, on(u, 'mkall') ? 'Ungültiger Preis' : 'Preis: 1 bis 1.000.000.000 Freakcoins');
   if (!DURATIONS.includes(hours)) fail(400, 'Ungültige Laufzeit');
   const cnt = await one(db, `SELECT COUNT(*) AS c FROM listings WHERE seller = ? AND status = 'open'`, u.id);
@@ -1389,7 +1391,7 @@ route('GET', '/api/clan/boss', async ({ db, u }) => { beta(u, 'clan2'); return c
 route('POST', '/api/clan/boss/hit', async ({ db, u, body }) => {
   beta(u, 'clan2');
   const c = await myClan(db, u), wk = weekKey(), day = berlinDay(), card = +(body && body.card);
-  if (!cardOk(card)) fail(400, 'Ungültige Karte');
+  if (!cardOk(card)) fail(400, 'Ungültige Karte'); noFE(card);
   const own = await one(db, 'SELECT n FROM col WHERE uid = ? AND card = ?', u.id, card); if (!own || own.n < 1) fail(409, 'Diese Karte hast du nicht');
   const me = await one(db, 'SELECT * FROM cbhit WHERE cid = ? AND wk = ? AND uid = ?', c.id, wk, u.id);
   if (me && me.hday === day && me.hn >= BOSS_HITS) fail(409, `Du hast heute schon ${BOSS_HITS}× angegriffen – morgen wieder`);
@@ -1480,7 +1482,7 @@ route('GET', '/api/grading', async ({ db, u }) => {
 route('POST', '/api/grading', async ({ db, u, body }) => {
   beta(u, 'grading');
   const card = body.card; if (!cardOk(card)) fail(400, 'Ungültige Karte');
-  const price = GRADE_PRICE[RAR_OF(card)] || 10000, now = Date.now();
+  const price = GRADE_PRICE[RAR_OF(isFE(card) ? card - FE_OFF : card)] || 10000, now = Date.now(); // First Edition: Preis der Grundkarte, Noten wie Kronen (8–10, selten ALL WHITE)
   const fp = await one(db, 'SELECT t FROM firstpull WHERE uid = ? AND card = ?', u.id, card);
   const year = +new Date(fp ? fp.t : u.created).toLocaleDateString('sv-SE', { timeZone: 'Europe/Berlin' }).slice(0, 4);
   const have = await one(db, 'SELECT n FROM col WHERE uid = ? AND card = ?', u.id, card);
@@ -1507,7 +1509,7 @@ async function massPlan(db, u, body) {
   const rows = await all(db, 'SELECT card, n FROM col WHERE uid = ? AND n > 0', u.id);
   const items = [];
   for (const { card, n } of rows) {
-    if (!cardOk(card)) continue;
+    if (!cardOk(card) || isFE(card)) continue; // First Edition nur einzeln graden
     const r = RAR_OF(card);
     if (mode === 'rar' && r !== rar) continue;
     const k = mode === 'dupes' || (mode === 'rar' && dupes) ? n - 1 : n;
@@ -1546,7 +1548,7 @@ async function listGraded(db, u, body) {
   beta(u, 'grading');
   const gid = body.graded, price = body.price, hours = body.hours === undefined ? 48 : body.hours;
   if (!Number.isInteger(gid)) fail(400, 'Ungültige Karte');
-  const gc = await one(db, 'SELECT card FROM graded WHERE id = ? AND uid = ?', gid, u.id); if (gc && !on(u, 'mkall')) noCrown(gc.card);
+  const gc = await one(db, 'SELECT card FROM graded WHERE id = ? AND uid = ?', gid, u.id); if (gc) noFE(gc.card); if (gc && !on(u, 'mkall')) noCrown(gc.card);
   if (!intIn(price, 1, on(u, 'mkall') ? 1e15 : MAX_PRICE)) fail(400, on(u, 'mkall') ? 'Ungültiger Preis' : 'Preis: 1 bis 1.000.000.000 Freakcoins');
   if (!DURATIONS.includes(hours)) fail(400, 'Ungültige Laufzeit');
   const cnt = await one(db, `SELECT COUNT(*) AS c FROM listings WHERE seller = ? AND status = 'open'`, u.id);
