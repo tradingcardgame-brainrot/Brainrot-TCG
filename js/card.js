@@ -272,6 +272,8 @@
     if (!P.l) return;
     const sm = (ql * (1 - ql) + qr * (1 - qr)) * 2.4, f = v => v.toFixed(3);
     el.classList.add('tq-on'); el.classList.toggle('tq-l', ql > 0); el.classList.toggle('tq-r', qr > 0); el.classList.toggle('tq-x', ql >= 1 || qr >= 1);
+    if (window.PERF2) for (const [q, c] of [[ql, 'tq-fl'], [qr, 'tq-fr']]) { // 15.12.2026: Grafikspeicher der verdeckten Seite nach kurzer Ruhe freigeben
+      const tk = '_t' + c; if (q > 0) { clearTimeout(el[tk]); el[tk] = 0; el.classList.remove(c); } else if (!el[tk] && !el.classList.contains(c)) el[tk] = setTimeout(() => { el[tk] = 0; if (!el.classList.contains(c === 'tq-fl' ? 'tq-l' : 'tq-r')) el.classList.add(c); }, 1200); }
     P.l.style.opacity = f(ql); P.l.style.transform = `translate3d(${f((1 - ql) * -5)}%,0,0) scale(${f(1.05 - ql * .05)})`;
     P.r.style.opacity = f(qr); P.r.style.transform = `translate3d(${f((1 - qr) * 5)}%,0,0) scale(${f(1.05 - qr * .05)})`;
     P.c.style.transform = `scale(${f(1 + Math.max(ql, qr) * .04)})`;
@@ -584,6 +586,7 @@
       s.x += s.vx; s.y += s.vy;
       s.g += (s.tg - s.g) * .1; s.lift += (s.tl - s.lift) * .14;
       const px = (s.x - .5) * 2, py = (s.y - .5) * 2, st = el.style;
+      if (window.PERF2 && window.FXQ > 0 && window.FXQ < 3 && !el._tri && (fr & 1) && sleepy) { setv(el, st, '--rx', (-py * MAX_X * s.k).toFixed(2) + 'deg'); setv(el, st, '--ry', (px * MAX_Y * s.k).toFixed(2) + 'deg'); continue; } // Mittel/Spar: Glanz mit halber Bildrate neu malen
       if (el._tri ?? (el._tri = el.classList.contains('d-trio'))) trioTilt(el, px, py, -py * MAX_X * s.k, px * MAX_Y * s.k, s.x * 100, s.y * 100, Math.min(1, Math.hypot(px, py)), s.g, s.lift);
       else if (sleepy) {
         setv(el, st, '--rx', (-py * MAX_X * s.k).toFixed(2) + 'deg'); setv(el, st, '--ry', (px * MAX_Y * s.k).toFixed(2) + 'deg');

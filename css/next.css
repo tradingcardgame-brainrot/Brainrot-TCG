@@ -1553,3 +1553,10 @@ html.pp-ready #promoPack .pp-wrap::after{content:'';position:absolute;left:50%;t
 html.pp-ready .pp-edge{animation:ppEdgeO 1.1s ease-in-out infinite alternate;box-shadow:0 0 34px #ff7ac8,0 0 80px #d070ff,0 0 120px #ff3d9a}
 @keyframes ppEdgeO{from{opacity:.5}to{opacity:1}}
 html.ppage .pp-edge,html.gpage .pp-edge{opacity:0;animation:none}
+
+/* 15.12.2026 Leistung Karten-Ansichten (perf.js) */
+html.sh-open main *,html.sh-open main *::before,html.sh-open main *::after,html.sh-open .sky *,html.sh-open .sky::before,html.sh-open .sky::after{animation-play-state:paused!important}
+html.vw-open main,html.vw-open .sky,html.vw-open .appbar,html.vw-open .tabs{visibility:hidden}
+#viewer .scrim{background:rgba(3,3,12,.93);-webkit-backdrop-filter:none;backdrop-filter:none}
+.card.mini.ofs{visibility:hidden}
+.card.mini.ofs *,.card.mini.ofs *::before,.card.mini.ofs *::after,.card.mini.ofs::before,.card.mini.ofs::after{animation-play-state:paused!important}

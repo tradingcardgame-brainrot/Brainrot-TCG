@@ -32,7 +32,7 @@
   try {
     const h = +localStorage.getItem(HK) || 0; localStorage.removeItem(HK);
     if (h && Date.now() - h < 15 * 60000 && st.mode === 'auto' && autoQ() > 1) {
-      st.pen = (st.pen || 0) + 1; save(); apply();
+      st.pen = (st.pen || 0) + 1; st.crashT = Date.now(); st.ok = 0; save(); apply();
       (B.ready ||= []).push(() => setTimeout(() => G.toast && G.toast(`Die App wurde vom Handy beendet – Effekte auf „${NAME[level()]}“ gestellt (Profil → Grafik)`), 4000));
     }
   } catch { /* egal */ }
@@ -70,16 +70,28 @@
     setTimeout(measure, 6000);
   });
 
-  /* ---------- Ruckel-Wächter ---------- */
+  /* ---------- Ruckel-Wächter + automatisches Hochstufen ----------
+     Runter: 3 Messfenster (je 4 s) hintereinander unter 40 % der Bildrate. Hoch: läuft es in schweren Szenen lange flüssig (≥ 85 %),
+     geht es eine Stufe hoch. Damit es nicht hin- und herspringt, wird die nötige flüssige Zeit nach jedem Runterstufen länger
+     (60 s, 2 min, 4 min …), und nach einem Absturz wird 2 Tage lang nicht hochgestuft. */
   let fr = 0, w0 = 0, bad = 0;
-  (function tick(t) {
+  const upNeed = () => 15 * Math.pow(2, Math.min(4, st.dn || 0)); // Messfenster à 4 s
+  function up() {
+    if (st.mode !== 'auto' || !(st.pen > 0) || (st.crashT && Date.now() - st.crashT < 2 * 864e5)) return;
+    st.pen--; st.ok = 0; save(); apply(); row(); G.toast && G.toast(`Läuft flüssig – Effekte wieder auf „${NAME[level()]}“ gestellt`);
+  }
+  let on = false; // misst nur, solange eine schwere Szene offen ist – sonst kein Dauer-Takt (spart Akku)
+  setInterval(() => { if (!on && !document.hidden && st.mode === 'auto' && heavy()) { on = true; w0 = 0; requestAnimationFrame(tick); } }, 1000);
+  function tick(t) {
+    if (document.hidden || !heavy() || st.mode !== 'auto') { on = false; w0 = 0; fr = 0; return; }
     requestAnimationFrame(tick);
-    if (document.hidden || !heavy() || st.mode !== 'auto' || autoQ() <= 1 || (st.hz >= 100 && autoQ() === 3)) { w0 = 0; fr = 0; return; }
     if (!w0) { w0 = t; fr = 0; return; }
     fr++; if (t - w0 < 4000) return;
     const fps = fr * 1000 / (t - w0), target = st.hz || 60; w0 = 0; fr = 0;
-    if (fps < target * .4) { if (++bad >= 3) { bad = 0; st.pen = (st.pen || 0) + 1; save(); apply(); row(); G.toast && G.toast(`Effekte auf „${NAME[level()]}“ gestellt, damit es flüssig läuft (Profil → Grafik)`); } } else bad = 0;
-  })(0);
+    const canDown = autoQ() > 1 && !(st.hz >= 100 && autoQ() === 3);
+    if (fps < target * .4 && canDown) { st.ok = 0; if (++bad >= 3) { bad = 0; st.pen = (st.pen || 0) + 1; st.dn = (st.dn || 0) + 1; save(); apply(); row(); G.toast && G.toast(`Effekte auf „${NAME[level()]}“ gestellt, damit es flüssig läuft (Profil → Grafik)`); } }
+    else { bad = 0; if (fps >= target * .85 && st.pen > 0) { st.ok = (st.ok || 0) + 1; if (st.ok % 5 === 0) save(); if (st.ok >= upNeed()) up(); } }
+  }
 
   /* ---------- Profil: Grafik-Einstellung ---------- */
   function row() {
@@ -98,4 +110,25 @@
   }
   new MutationObserver(() => { if (!document.getElementById('fxqSet')) row(); }).observe(document.getElementById('profBody'), { childList: true });
   window.FXQS = { get: () => ({ ...st, level: level(), auto: autoQ() }), measure };
+})();
+
+/* ---------- Leistung überall (15.12.2026, Test Admin + Tester), ohne sichtbaren Unterschied ----------
+   1. Offenes Fenster (Karte groß, Menüs): alles dahinter steht still. Bei der großen Karte wird der Bereich dahinter ganz ausgeblendet
+      (verdeckt ihn sowieso) – vorher liefen dahinter z. B. alle Album-Karten weiter und mussten durch den Weichzeichner neu berechnet werden.
+   2. Kleine Karten (Album, Listen), die gerade nicht auf dem Bildschirm sind: unsichtbar geschaltet + Animationen angehalten
+      (Platz bleibt gleich, beim Hinscrollen sind sie ab 500 px vorher wieder da). Spart sehr viel Grafikspeicher. */
+(function () {
+  window.PERF2 = true; // schaltet die neuen Spar-Tricks in card.js ein (Trilogie-Speicher, Glanz-Takt auf Mittel/Spar)
+  const H = document.documentElement;
+  const sync = () => {
+    const open = [...document.querySelectorAll('.sheet')].filter(s => !s.hidden), vw = document.getElementById('viewer');
+    H.classList.toggle('sh-open', open.length > 0); H.classList.toggle('vw-open', !!(vw && !vw.hidden));
+  };
+  new MutationObserver(sync).observe(document.body, { attributes: true, attributeFilter: ['hidden'], subtree: true });
+  sync();
+  if (!('IntersectionObserver' in window)) return;
+  const io = new IntersectionObserver(es => es.forEach(e => e.target.classList.toggle('ofs', !e.isIntersecting)), { rootMargin: '500px 0px' });
+  const seen = new WeakSet(), add = root => { (root.matches && root.matches('.card.mini') ? [root] : root.querySelectorAll ? root.querySelectorAll('.card.mini') : []).forEach(c => { if (!seen.has(c)) { seen.add(c); io.observe(c); } }); };
+  new MutationObserver(ms => { for (const m of ms) for (const n of m.addedNodes) if (n.nodeType === 1) add(n); }).observe(document.body, { childList: true, subtree: true });
+  add(document.body);
 })();
