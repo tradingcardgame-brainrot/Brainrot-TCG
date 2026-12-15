@@ -679,5 +679,11 @@
     return { img, fx };
   }
 
-  window.TCG = { SET, resume, TYPES, BUILTIN, GLYPHS, addTypes, loadTypes, fit, RAR, DESIGN, DNAME, LAYOUT, NEEDS, WANTS_CUT, FX0, design, fxOf, render, textures, fastTex, tilt, enableGyro, pad, esc, hasOwn, demoView, ti, TINTS, TINT_FOR };
+  // Diamant-Mosaik vorab berechnen + speichern (js/next/pre.js, nur mit Schalter tcg.texc)
+  const gemWarm = async (src, small) => {
+    if (!gemFast()) return false; const key = src + (small ? '#s' : ''); if (GEM.has(key)) return true;
+    try { if (await (await caches.open(GEMC)).match(`${location.origin}/__gem/${encodeURIComponent(key)}`)) return true; } catch { return false; }
+    const u = await gemURL(src, !!small); GEM.delete(key); if (u && u.startsWith('blob:')) URL.revokeObjectURL(u); return !!u;
+  };
+  window.TCG = { gemWarm, SET, resume, TYPES, BUILTIN, GLYPHS, addTypes, loadTypes, fit, RAR, DESIGN, DNAME, LAYOUT, NEEDS, WANTS_CUT, FX0, design, fxOf, render, textures, fastTex, tilt, enableGyro, pad, esc, hasOwn, demoView, ti, TINTS, TINT_FOR };
 })();
