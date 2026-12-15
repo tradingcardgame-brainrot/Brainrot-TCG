@@ -578,4 +578,24 @@ async function githubGate() {
   load(first >= 0 ? first : 0);
 })();
 $('#tokReset') && $('#tokReset').addEventListener('click', () => { if (confirm('GitHub-Schlüssel auf diesem Gerät löschen?')) { BE.setToken(''); location.reload(); } });
+/* ---------- Handy (15.12.2026): Ansicht umschalten – Karten | Karte | Bearbeiten ---------- */
+(function () {
+  const mq = matchMedia('(max-width:860px)'), tabs = $('#mtabs');
+  const setV = v => { document.body.dataset.mv = v; tabs.querySelectorAll('[data-mv]').forEach(b => b.setAttribute('aria-pressed', String(b.dataset.mv === v))); try { sessionStorage.setItem('ed.mv', v); } catch { /* egal */ } };
+  let v0 = 'card'; try { v0 = sessionStorage.getItem('ed.mv') || 'card'; } catch { /* egal */ }
+  setV(v0);
+  tabs.addEventListener('click', e => { const b = e.target.closest('[data-mv]'); if (b) { setV(b.dataset.mv); if (b.dataset.mv === 'list') { const s = $('#items [aria-selected="true"]'); if (s) s.scrollIntoView({ block: 'center' }); } } });
+  /* Karte in der Liste gewählt → gleich die Karte zeigen */
+  $('#items').addEventListener('click', e => { if (mq.matches && e.target.closest('.it')) setV('card'); });
+  /* Zoom-Knöpfe (Finger statt Trackpad) */
+  document.querySelector('.center').addEventListener('click', e => { const b = e.target.closest('[data-mz]'); if (b) zoomBy(+b.dataset.mz > 0 ? 1.06 : 1 / 1.06); });
+  /* Speichern auch in der Kartenansicht */
+  $('#mSaveBtn').addEventListener('click', () => $('#saveBtn').click());
+  const sync = () => { const d = $('#dirty'), t = d ? d.textContent.trim() : ''; $('#mDirty').textContent = t; document.querySelector('.msave').classList.toggle('on', !!t); };
+  /* kompakte Knöpfe unter der Karte: ◀ ▶ − + in einer Reihe */
+  if (mq.matches) { $('#prevBtn').textContent = '◀'; $('#prevBtn').setAttribute('aria-label', 'Vorherige Karte'); $('#nextBtn').textContent = '▶'; $('#nextBtn').setAttribute('aria-label', 'Nächste Karte');
+    $('#emptyBtn').textContent = 'Nächste leere'; const nav = document.querySelector('.nav'), z = document.querySelector('.mzoom');
+    z.querySelectorAll('.btn').forEach(b => nav.insertBefore(b, $('#nextBtn'))); z.remove(); }
+  new MutationObserver(sync).observe($('#dirty'), { childList: true, characterData: true, subtree: true }); sync();
+})();
 }
