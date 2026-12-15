@@ -1339,3 +1339,57 @@ html.swp .view{pointer-events:none}
 .gc-n{display:flex;align-items:center;gap:6px;border:0;background:none;padding:0 0 2px;color:#b9a6ff;font:800 13px/1.2 'Saira',sans-serif;cursor:pointer}
 .gc-adm{font-style:normal;font:800 10px/1 'Saira',sans-serif;padding:3px 6px;border-radius:6px;background:linear-gradient(135deg,#ffd76a,#ff9f3a);color:#2a1500}
 .gc-del{margin-left:8px;border:0;background:none;padding:0;color:#ff7a8c;font:700 11px/1 'Saira',sans-serif;cursor:pointer}
+
+/* ---------- Clan 3 (Test Admin 15.12.2026): Ränge, gezeichneter Boss, Clan-Karten ---------- */
+.clan-h{background:linear-gradient(90deg,#ffe7a6,#e0a83c,#ff5a7a);-webkit-background-clip:text;background-clip:text;color:transparent}
+.c3-testnote{margin:0 0 10px;padding:9px 12px;border-radius:12px;background:rgba(120,200,255,.12);border:1px dashed rgba(120,200,255,.45);font:600 13px/1.35 'Saira',sans-serif;color:#bfe6ff}
+.c3-rank{position:relative;padding:14px;border-radius:18px;margin-bottom:12px;overflow:hidden;
+  background:radial-gradient(120% 90% at 0% 0%,color-mix(in srgb,var(--rc) 28%,transparent),transparent 60%),linear-gradient(160deg,#1b1624,#0f0d14);
+  border:1px solid color-mix(in srgb,var(--rc) 45%,transparent)}
+.c3-rk-top{display:flex;align-items:center;gap:12px}
+.c3-rk-top small{display:block;font:600 12px/1.2 'Saira',sans-serif;color:var(--mut)}
+.c3-rk-top h3{margin:1px 0 2px;font:900 24px/1.05 'Saira',sans-serif;color:var(--rc);letter-spacing:.3px}
+.c3-rk-top span{font:600 13px/1.3 'Saira',sans-serif;color:#d8d2e6}
+.c3-badge{display:inline-grid;place-items:center;width:24px;height:27px;font:900 13px/1 'Saira',sans-serif;color:#1a1020;vertical-align:-7px;
+  background:linear-gradient(165deg,#fff,var(--rc) 45%,color-mix(in srgb,var(--rc) 50%,#000));clip-path:polygon(50% 0,100% 14%,100% 55%,50% 100%,0 55%,0 14%)}
+.c3-badge.big{width:58px;height:66px;font-size:28px;flex:none;filter:drop-shadow(0 4px 10px color-mix(in srgb,var(--rc) 55%,transparent))}
+.c3-bar{height:10px;margin:12px 0 8px;border-radius:6px;background:rgba(255,255,255,.08);overflow:hidden}
+.c3-bar i{display:block;height:100%;border-radius:inherit;background:linear-gradient(90deg,color-mix(in srgb,var(--rc) 60%,#fff),var(--rc))}
+.c3-steps{display:grid;grid-template-columns:repeat(10,1fr);gap:4px}
+.c3-steps span{display:grid;place-items:center;height:22px;border-radius:7px;font:800 11px/1 'Saira',sans-serif;color:#8d86a0;background:rgba(255,255,255,.05)}
+.c3-steps span.ok{color:#1a1020;background:color-mix(in srgb,var(--rc) 70%,#222)}
+.c3-steps span.on{color:#1a1020;background:var(--rc);box-shadow:0 0 0 2px #fff,0 0 12px var(--rc)}
+.c3-warn{margin:10px 0 4px;padding:8px 10px;border-radius:10px;background:rgba(255,90,90,.12);font:600 13px/1.35 'Saira',sans-serif;color:#ffc0c0}
+.c3-warn.ok{background:rgba(90,255,160,.1);color:#b8ffd6}
+.c3-warn b{color:#ff8a8a}
+.c3-mon{position:relative;width:100%;height:auto;aspect-ratio:400/430;max-width:330px;margin:6px auto 10px;border-radius:18px;overflow:hidden;background:#000;animation:none;
+  box-shadow:0 0 0 2px rgba(255,255,255,.85),0 12px 30px rgba(0,0,0,.6)}
+.c3-mon::before,.c3-mon::after{display:none}
+.c3-art{display:block;width:100%;height:100%}
+.c3-body{transform-origin:50% 90%;animation:c3Sway 4.2s ease-in-out infinite}
+.c3-body .pu{animation:c3Look 5s ease-in-out infinite}
+.c3-mon.hit .c3-body{animation:c3Hit .45s ease-out}
+@keyframes c3Sway{0%,100%{transform:rotate(-1.6deg) translateY(0)}50%{transform:rotate(1.6deg) translateY(-4px)}}
+@keyframes c3Look{0%,40%,100%{transform:translate(0,0)}50%,70%{transform:translate(4px,-2px)}80%,90%{transform:translate(-3px,1px)}}
+@keyframes c3Hit{0%{transform:translate(0,0) scale(1)}20%{transform:translate(-10px,4px) scale(.96) rotate(-4deg)}45%{transform:translate(8px,-3px) rotate(3deg)}70%{transform:translate(-4px,2px)}100%{transform:none}}
+html.zz .c3-body,html.zz .c3-body .pu{animation-play-state:paused}
+.c3-week,.c3-cards,.c3-ladder,.c3-test{margin-top:14px}
+.c3-goal{margin:4px 0;padding:9px 12px;border-radius:12px;background:rgba(255,255,255,.05);font:700 14px/1.35 'Saira',sans-serif}
+.c3-goal.ok{background:rgba(90,255,160,.1);color:#b8ffd6}
+.c3-grid{display:grid;grid-template-columns:repeat(4,1fr);gap:8px}
+.c3-cc{position:relative;display:block;width:100%;border:0;padding:0;background:none;cursor:pointer;color:inherit}
+.c3-cc .card{--cw:100%}
+.ccn-card .card{--cw:100%}
+.c3-n{position:absolute;right:4px;bottom:4px;z-index:9;padding:2px 6px;border-radius:8px;background:rgba(0,0,0,.7);font:800 11px/1.2 'Saira',sans-serif;font-style:normal;color:#fff}
+.c3-miss{aspect-ratio:63/88;border-radius:9px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px;
+  background:linear-gradient(160deg,#241018,#120709);border:1px dashed rgba(226,174,72,.35)}
+.c3-miss span{font:900 22px/1 'Saira',sans-serif;color:rgba(226,174,72,.5)}
+.c3-miss small{font:700 10px/1 'Saira',sans-serif;color:#9b8a7a}
+.c3-miss.t2{border-color:rgba(255,140,220,.45)}.c3-miss.t3{border-color:rgba(255,215,120,.6)}.c3-miss.t4{border:1px solid #ff7a2e;box-shadow:0 0 12px rgba(255,90,30,.35) inset}
+.c3-tb{display:flex;flex-wrap:wrap;gap:6px}
+.c3-tb .btn{flex:1 1 30%;min-height:38px;font-size:13px}
+.ccn{text-align:center}
+.ccn-k{margin:0 0 10px;font:900 14px/1.2 'Saira',sans-serif;letter-spacing:1.5px;text-transform:uppercase;color:#e3b04b}
+.ccn.t2 .ccn-k{color:#ff9ad8}.ccn.t3 .ccn-k{color:#ffe08a}.ccn.t4 .ccn-k{color:#ff7a2e;text-shadow:0 0 12px rgba(255,90,30,.7)}
+.ccn-card{width:min(64vw,290px);margin:0 auto 12px;animation:ccnIn .7s cubic-bezier(.2,1.4,.4,1) both}
+@keyframes ccnIn{0%{transform:scale(.4) rotate(-8deg);opacity:0}100%{transform:none;opacity:1}}

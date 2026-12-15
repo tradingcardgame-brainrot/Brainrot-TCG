@@ -10,7 +10,7 @@ const SESSION_DAYS = 120;
 const ORIGINS = ['https://tradingcardgame-brainrot.github.io', 'http://localhost:8777', 'http://127.0.0.1:8777'];
 
 /* Karten-Nummern je Seltenheit (fest laut GDD, identisch mit data/cards.json) */
-const RANGE = { p1: [1, 40], p2: [41, 60], p3: [61, 90], p4: [91, 105], s1: [106, 120], s2: [121, 130], s3: [131, 138], s4: [139, 143], s5: [144, 145], x1: [146, 155], x2: [156, 160], x3: [161, 162], x4: [201, 210], x5: [211, 215], k1: [301, 310], k2: [311, 320], u1: [401, 401], u2: [402, 402] }; // x4 = Promo 1, x5 = Weihnachts-Promo, k1/k2 = Kronen-Set Galaxy/Diamant, u1/u2 = 1 von 1 Black Hole / Gold Rainbow Galaxy Iced Out (ab 1.23)
+const RANGE = { p1: [1, 40], p2: [41, 60], p3: [61, 90], p4: [91, 105], s1: [106, 120], s2: [121, 130], s3: [131, 138], s4: [139, 143], s5: [144, 145], x1: [146, 155], x2: [156, 160], x3: [161, 162], x4: [201, 210], x5: [211, 215], k1: [301, 310], k2: [311, 320], u1: [401, 401], u2: [402, 402], c1: [501, 506], c2: [507, 510], c3: [511, 514], c4: [515, 516] }; // x4 = Promo 1, x5 = Weihnachts-Promo, k1/k2 = Kronen-Set Galaxy/Diamant, u1/u2 = 1 von 1 Black Hole / Gold Rainbow Galaxy Iced Out (ab 1.23)
 const TOTAL = 162;                           // höchste Kartennummer
 /* Aus dem Spiel genommene Karten: Nummer bleibt frei („Mythos“), zählt nicht zum Set. 093 entfernt am 10.12.2026 */
 const EXCLUDED = new Set([93]);
@@ -53,7 +53,7 @@ const RELEASED = new Set(['flags', 'avatar', 'leaderboard', 'coins', 'market', '
 const on = (u, f) => RELEASED.has(f) || !!u.admin;
 const beta = (u, f) => { if (!on(u, f)) fail(403, 'Diese Funktion ist noch nicht freigegeben'); };
 /* Gewichtung für die Seltenheits-Rangliste (grob: wie selten pro Pack) */
-const RARE_W = { p1: 1, p2: 2, p3: 4, p4: 4, s1: 16, s2: 40, s3: 80, s4: 300, s5: 800, x1: 40, x2: 200, x3: 1000, x4: 5000, x5: 1500, k1: 20000, k2: 20000, u1: 250000, u2: 250000 };
+const RARE_W = { p1: 1, p2: 2, p3: 4, p4: 4, s1: 16, s2: 40, s3: 80, s4: 300, s5: 800, x1: 40, x2: 200, x3: 1000, x4: 5000, x5: 1500, k1: 20000, k2: 20000, u1: 250000, u2: 250000, c1: 500, c2: 3000, c3: 8000, c4: 100000 };
 const RARE_SQL = 'CASE ' + Object.entries(SPECIAL).map(([id, v]) => `WHEN c.card = ${id} THEN ${RARE_W[v.rar]} `).join('') + Object.entries(RANGE).map(([k, [a, b]]) => `WHEN c.card BETWEEN ${a} AND ${b} THEN ${RARE_W[k]}`).join(' ') + ' ELSE 0 END';
 const berlinDay = (t = Date.now()) => new Date(t).toLocaleDateString('sv-SE', { timeZone: 'Europe/Berlin' });
 
@@ -127,6 +127,11 @@ const SCHEMA = [
   `CREATE TABLE IF NOT EXISTS fe_given (uid INTEGER NOT NULL, card INTEGER NOT NULL, PRIMARY KEY (uid, card))`,
   `CREATE TABLE IF NOT EXISTS meta (k TEXT PRIMARY KEY, v TEXT)`,
   `CREATE TABLE IF NOT EXISTS cfirst (card INTEGER PRIMARY KEY, uid INTEGER NOT NULL, t INTEGER NOT NULL)`,
+  /* Clan 3 (15.12.2026, Test Admin, Schlüssel clan3): Clan-Ränge 1–10, Boss-Schaden je Tag, bester Rang je Woche, besiegte Level mit Rang */
+  `CREATE TABLE IF NOT EXISTS crank (cid INTEGER PRIMARY KEY, pts INTEGER NOT NULL DEFAULT 0, day TEXT NOT NULL DEFAULT '', lost INTEGER NOT NULL DEFAULT 0)`,
+  `CREATE TABLE IF NOT EXISTS cbday (cid INTEGER NOT NULL, day TEXT NOT NULL, dmg INTEGER NOT NULL DEFAULT 0, PRIMARY KEY (cid, day))`,
+  `CREATE TABLE IF NOT EXISTS cbest (cid INTEGER NOT NULL, wk TEXT NOT NULL, best INTEGER NOT NULL, PRIMARY KEY (cid, wk))`,
+  `CREATE TABLE IF NOT EXISTS ckill (cid INTEGER NOT NULL, wk TEXT NOT NULL, lvl INTEGER NOT NULL, rank INTEGER NOT NULL, t INTEGER NOT NULL, PRIMARY KEY (cid, wk, lvl))`,
   `CREATE TABLE IF NOT EXISTS gchat (id INTEGER PRIMARY KEY, uid INTEGER NOT NULL, body TEXT NOT NULL, t INTEGER NOT NULL)`,
   `CREATE INDEX IF NOT EXISTS gchat_ut ON gchat (uid, t)`,
   /* 12.12.2026: begrenzte Exemplare je Karte (Black Hole 401 = 1 von 5), k = laufende Nummer */
@@ -159,16 +164,17 @@ async function checkPw(pw, stored) {
   return d === 0;
 }
 const validName = n => typeof n === 'string' && /^[\p{L}\p{N} _.\-]{2,16}$/u.test(n) && n.trim() === n && !/\s{2}/.test(n);
-const cardOk = id => Number.isInteger(id) && !EXCLUDED.has(id) && ((id > 1000 && FE_SET.has(id - 1000)) || (id >= 1 && id <= TOTAL) || (id >= RANGE.x4[0] && id <= RANGE.x5[1]) || (id >= RANGE.k1[0] && id <= RANGE.k2[1]) || id === 401 || id === 402 || !!SPECIAL[id]);
+const cardOk = id => Number.isInteger(id) && !EXCLUDED.has(id) && ((id > 1000 && FE_SET.has(id - 1000)) || (id >= 1 && id <= TOTAL) || (id >= RANGE.x4[0] && id <= RANGE.x5[1]) || (id >= RANGE.k1[0] && id <= RANGE.k2[1]) || id === 401 || id === 402 || isCC(id) || !!SPECIAL[id]);
 /* Kronen-Karten (301–320): nicht handelbar (Markt, Tausch, Clan-Spende), nicht im Glücksrad/Poker */
 /* First Edition (14.12.2026): für jede Karte ab ✦✦ (✦✦, ✦✦✦, Promo, Weihnachten, Kronen, 1 von 1) bekommt der erste Spieler (ohne Admin),
    der sie gezogen hat, eine First-Edition-Version (ID = 1000 + Karte). Der Admin bekommt jede einmal. Nicht handelbar. */
 const FE_OFF = 1000, FE_RAR = new Set(['x2', 'x3', 'x4', 'x5', 'k1', 'k2', 'u1', 'u2']);
 const FE_IDS = Object.entries(RANGE).filter(([k]) => FE_RAR.has(k)).flatMap(([, [a, b]]) => [...Array(b - a + 1)].map((_, i) => a + i));
 const FE_SET = new Set(FE_IDS);
-const isCrown = id => (id >= 301 && id <= 320) || id === 401 || id === 402 || id > FE_OFF; // Kronen-, 1-von-1- und First-Edition-Karten
-const isFE = id => id > 1000; // First Edition: graden, Vitrine, Profilbild ja – handeln, verkaufen, spenden, Rad, Poker, Boss nein
-const noFE = id => { if (isFE(id)) fail(409, 'First-Edition-Karten kann man nicht handeln, verkaufen oder einsetzen'); };
+const isCrown = id => (id >= 301 && id <= 320) || id === 401 || id === 402 || id > FE_OFF || isCC(id); // Kronen-, 1-von-1-, First-Edition- und Clan-Karten
+const isFE = id => id > 1000;
+function isCC(id) { return id >= 501 && id <= 516; } // Clan-Karten (15.12.2026, Test Admin): nur über Clan-Boss und Clan-Aufgaben // First Edition: graden, Vitrine, Profilbild ja – handeln, verkaufen, spenden, Rad, Poker, Boss nein
+const noFE = id => { if (isFE(id)) fail(409, 'First-Edition-Karten kann man nicht handeln, verkaufen oder einsetzen'); if (isCC(id)) fail(409, 'Clan-Karten kann man nicht handeln, verkaufen oder einsetzen'); };
 const noCrown = id => { if (isCrown(id)) fail(409, 'Kronen- und 1-von-1-Karten kann man nicht handeln oder abgeben'); };
 const parseItems = arr => {
   if (!Array.isArray(arr) || arr.length > 20) fail(400, 'Ungültige Kartenliste');
@@ -777,7 +783,7 @@ route('POST', '/api/swaps/:id/:act', async ({ db, u, p, body }) => {
   if (act === 'counter') {
     if (s.dst !== u.id || s.status !== 'requested') fail(409, 'Diese Anfrage ist nicht mehr offen');
     const card = body.card;
-    if (!cardOk(card) || isFE(card) || RAR_OF(card) !== s.rar) fail(400, 'Du kannst nur eine Karte derselben Seltenheit anbieten');
+    if (!cardOk(card) || isFE(card) || isCC(card) || RAR_OF(card) !== s.rar) fail(400, 'Du kannst nur eine Karte derselben Seltenheit anbieten');
     const have = await one(db, 'SELECT n FROM col WHERE uid = ? AND card = ?', u.id, card);
     if (!have || have.n < 1) fail(409, 'Diese Karte hast du nicht');
     const r = await run(db, `UPDATE swaps SET status = 'countered', card_dst = ?, upd = ?, seen_src = 0, seen_dst = 1 WHERE id = ? AND status = 'requested'`, card, now, id);
@@ -1020,9 +1026,12 @@ route('POST', '/api/tasks/claim', async ({ db, u, body }) => {
   if (item.have < item.goal) fail(409, 'Noch nicht geschafft');
   await ensureWallet(db, u.id);
   if (item.packs) u.bonus += item.packs; // Clan 2.0: Wochenaufgaben geben zusätzlich Packs
-  try { await db.batch([db.prepare('INSERT INTO claims (uid, k, t) VALUES (?, ?, ?)').bind(u.id, key, Date.now()), credit(db, u.id, item.r), ...(item.packs ? [db.prepare('UPDATE users SET bonus = bonus + ? WHERE id = ?').bind(item.packs, u.id)] : [])]); }
+  let ccard = 0; // Clan 3: jede erledigte Clan-Wochenaufgabe – 35 % Chance auf eine Clan-Karte (Seltenheit nach Clan-Rang, nie Ultra Rare)
+  if (k.startsWith('c:') && on(u, 'clan3') && Math.random() < .35) { const c = await myClan(db, u); ccard = c3Roll(c3Rank((await c3Pts(db, c3Cid(c))).pts), false); }
+  try { await db.batch([db.prepare('INSERT INTO claims (uid, k, t) VALUES (?, ?, ?)').bind(u.id, key, Date.now()), credit(db, u.id, item.r), ...(item.packs ? [db.prepare('UPDATE users SET bonus = bonus + ? WHERE id = ?').bind(item.packs, u.id)] : []),
+    ...(ccard ? [db.prepare('INSERT INTO col (uid, card, n) VALUES (?, ?, 1) ON CONFLICT (uid, card) DO UPDATE SET n = n + 1').bind(u.id, ccard)] : [])]); }
   catch { fail(409, 'Schon abgeholt'); }
-  return { ok: true, reward: item.r, coins: await coinsOf(db, u), tasks: await tasksOf(db, u) };
+  return { ok: true, reward: item.r, cards: ccard ? [ccard] : [], coins: await coinsOf(db, u), tasks: await tasksOf(db, u) };
 });
 
 /* ---------- Markt (nur Spieler untereinander, nur Freakcoins) ---------- */
@@ -1423,9 +1432,9 @@ async function clan2State(db, u) {
   return { boss: { lvl: b.lvl, hp: b.hp, maxhp: b.maxhp, name: BOSS_NAMES[(b.lvl - 1) % BOSS_NAMES.length] }, hits: hits.map(({ name, dmg, hits }) => ({ name, dmg, hits })),
     left: BOSS_HITS - (me && me.hday === day ? me.hn : 0), used, kills, rewards, war, endsIn: nextWeekIn() };
 }
-route('GET', '/api/clan/boss', async ({ db, u }) => { beta(u, 'clan2'); return clan2State(db, u); });
+route('GET', '/api/clan/boss', async ({ db, u }) => { beta(u, 'clan2'); return on(u, 'clan3') ? clan3State(db, u) : clan2State(db, u); });
 route('POST', '/api/clan/boss/hit', async ({ db, u, body }) => {
-  beta(u, 'clan2');
+  beta(u, 'clan2'); if (on(u, 'clan3')) return clan3Hit(db, u, body);
   const c = await myClan(db, u), wk = weekKey(), day = berlinDay(), card = +(body && body.card);
   if (!cardOk(card)) fail(400, 'Ungültige Karte'); noFE(card);
   const own = await one(db, 'SELECT n FROM col WHERE uid = ? AND card = ?', u.id, card); if (!own || own.n < 1) fail(409, 'Diese Karte hast du nicht');
@@ -1446,7 +1455,7 @@ route('POST', '/api/clan/boss/hit', async ({ db, u, body }) => {
   return { dmg, crit, killed, killedLvl: killed ? b.lvl : 0, ...(await clan2State(db, u)) };
 });
 route('POST', '/api/clan/boss/claim', async ({ db, u, body }) => {
-  beta(u, 'clan2');
+  beta(u, 'clan2'); if (on(u, 'clan3')) return clan3Claim(db, u, body);
   const st = await clan2State(db, u), wk = weekKey(), what = String(body && body.k || '');
   let packs = 0, coins = 0, key = '';
   if (what === 'war') { if (!st.war.last.prize) fail(409, 'Keine Kriegs-Belohnung offen'); ({ packs, coins } = st.war.last.prize); key = `w:${prevWeek()}`; }
@@ -1456,6 +1465,132 @@ route('POST', '/api/clan/boss/claim', async ({ db, u, body }) => {
   catch { fail(409, 'Schon abgeholt'); }
   u.bonus += packs;
   return { packs, coins, me: meOf(u), money: await coinsOf(db, u), ...(await clan2State(db, u)) };
+});
+
+/* ============ Clan 3 (15.12.2026, Test Admin, Schlüssel clan3): Ränge, Clan-Karten, Boss nach Rang ============
+   Rang 1–10 über Punkte: 1 Punkt je 1.000 Boss-Schaden, + Bonus je besiegtem Level (100 × Rang × Level).
+   Jeder Tag (Berlin), an dem der ganze Clan keinen Boss-Schaden macht: −10 % der Punkte (man kann absteigen).
+   Boss-Leben = 120.000 × Mitglieder × 1,45^(Rang−1) × 1,6^(Level−1) – je höher der Rang, desto exponentiell zäher.
+   Belohnung je besiegtem Level: Packs/Coins × (1 + 0,25 × (Rang−1)) + Chance auf eine Clan-Karte (Seltenheit nach Rang).
+   Wochenziel: Boss mind. einmal besiegen → nach der Woche Rang-Belohnung (bester Rang der Woche) + sichere Clan-Karte.
+   Clan-Karten: 6 Common (501–506), 4 Rainbow (507–510), 4 Full Art (511–514), 2 Ultra Rare (515–516, nur Rang 10 über den Boss).
+   Solange nicht freigegeben: der Admin kämpft gegen einen eigenen Probe-Boss (cid = −Clan), ohne Angriffsgrenze – die Spieler merken nichts. */
+const C3_PTS = [0, 300, 1000, 2500, 5000, 9000, 15000, 24000, 36000, 50000];
+const C3_NAMES = ['Holz', 'Stein', 'Bronze', 'Eisen', 'Silber', 'Gold', 'Platin', 'Diamant', 'Meister', 'Legende'];
+const C3_BASE = 120000, C3_HPX = 1.45, C3_DECAY = .9;
+/* je Rang: [Chance auf Clan-Karte je besiegtem Level, Gewichte Common / Rainbow / Full Art / Ultra Rare] */
+const C3_TIER = [null, [.3, [100, 0, 0, 0]], [.3, [100, 0, 0, 0]], [.35, [80, 20, 0, 0]], [.4, [80, 20, 0, 0]], [.45, [55, 30, 15, 0]],
+  [.5, [55, 30, 15, 0]], [.55, [35, 35, 30, 0]], [.6, [35, 35, 30, 0]], [.65, [20, 40, 40, 0]], [.75, [12, 35, 50, 3]]];
+const CC_RAR = ['c1', 'c2', 'c3', 'c4'];
+const c3Rank = pts => C3_PTS.reduce((r, p, i) => pts >= p ? i + 1 : r, 1);
+const c3Mult = r => 1 + .25 * (r - 1);
+const c3Hp = (members, lvl, r) => Math.min(2 ** 50, Math.round(C3_BASE * Math.max(1, members) * C3_HPX ** (r - 1) * BOSS_GROW ** (lvl - 1)));
+const c3Test = () => !RELEASED.has('clan3');
+const c3Cid = c => c3Test() ? -c.id : c.id;
+const addDay = (d, n) => new Date(Date.parse(d + 'T12:00:00Z') + n * 864e5).toISOString().slice(0, 10);
+function c3Roll(rank, ultra) {
+  const w = C3_TIER[rank][1].map((x, i) => i === 3 && !ultra ? 0 : x), sum = w.reduce((a, b) => a + b, 0);
+  let x = Math.random() * sum, i = 0; while (i < 3 && (x -= w[i]) >= 0) i++;
+  const [a, b] = RANGE[CC_RAR[i]]; return a + Math.floor(Math.random() * (b - a + 1));
+}
+/* Punkte holen und verpasste Tage abziehen (einmal je Tag, nur über den Primärschlüssel) */
+async function c3Pts(db, cid) {
+  const yest = addDay(berlinDay(), -1);
+  let r = await one(db, 'SELECT * FROM crank WHERE cid = ?', cid);
+  if (!r) { await run(db, 'INSERT OR IGNORE INTO crank (cid, pts, day) VALUES (?, 0, ?)', cid, yest); return { pts: 0, lost: 0 }; }
+  if (r.day < yest) {
+    const act = new Set((await all(db, 'SELECT day FROM cbday WHERE cid = ? AND day > ? AND day <= ? AND dmg > 0', cid, r.day, yest)).map(x => x.day));
+    let pts = r.pts, d = r.day, n = 0;
+    while (d < yest && n++ < 60) { d = addDay(d, 1); if (!act.has(d)) pts = Math.floor(pts * C3_DECAY); }
+    await run(db, 'UPDATE crank SET pts = ?, day = ?, lost = ? WHERE cid = ? AND day = ?', pts, yest, r.pts - pts, cid, r.day);
+    return { pts, lost: r.pts - pts };
+  }
+  return { pts: r.pts, lost: r.lost };
+}
+async function c3Boss(db, cid, wk, members, rank) {
+  let b = await one(db, 'SELECT * FROM cboss WHERE cid = ? AND wk = ?', cid, wk);
+  if (!b) { const hp = c3Hp(members, 1, rank); await run(db, 'INSERT OR IGNORE INTO cboss (cid, wk, lvl, hp, maxhp) VALUES (?, ?, 1, ?, ?)', cid, wk, hp, hp); b = await one(db, 'SELECT * FROM cboss WHERE cid = ? AND wk = ?', cid, wk); }
+  return b;
+}
+async function clan3State(db, u) {
+  const c = await myClan(db, u), cid = c3Cid(c), test = c3Test(), wk = weekKey(), day = berlinDay(), pw = prevWeek();
+  const [pt, mem] = await Promise.all([c3Pts(db, cid), one(db, 'SELECT COUNT(*) AS n FROM cmembers WHERE cid = ?', c.id)]);
+  const rank = c3Rank(pt.pts), b = await c3Boss(db, cid, wk, mem.n, rank);
+  const [hits, me, used, kills, claimedRows, today, pk, pbest, phit, ladder] = await Promise.all([
+    all(db, 'SELECT us.name, h.dmg, h.hits FROM cbhit h JOIN users us ON us.id = h.uid WHERE h.cid = ? AND h.wk = ? ORDER BY h.dmg DESC', cid, wk),
+    one(db, 'SELECT * FROM cbhit WHERE cid = ? AND wk = ? AND uid = ?', cid, wk, u.id),
+    all(db, 'SELECT card FROM cbused WHERE uid = ? AND wk = ?', u.id, test ? 'T' + wk : wk),
+    all(db, 'SELECT lvl, rank FROM ckill WHERE cid = ? AND wk = ? ORDER BY lvl', cid, wk),
+    all(db, 'SELECT k FROM cbclaim WHERE uid = ? AND (k LIKE ? OR k LIKE ?)', u.id, `b3:${cid}:%`, `w3:${cid}:%`),
+    one(db, 'SELECT dmg FROM cbday WHERE cid = ? AND day = ?', cid, day),
+    one(db, 'SELECT COUNT(*) AS n FROM ckill WHERE cid = ? AND wk = ?', cid, pw),
+    one(db, 'SELECT best FROM cbest WHERE cid = ? AND wk = ?', cid, pw),
+    one(db, 'SELECT dmg FROM cbhit WHERE cid = ? AND wk = ? AND uid = ?', cid, pw, u.id),
+    all(db, 'SELECT cr.cid, cl.name, cr.pts FROM crank cr JOIN clans cl ON cl.id = cr.cid ORDER BY cr.pts DESC, cr.cid LIMIT 10')]);
+  const claimed = new Set(claimedRows.map(r => r.k));
+  const rewards = me && me.dmg > 0 ? kills.filter(k => !claimed.has(`b3:${cid}:${wk}:${k.lvl}`)).map(k => ({ lvl: k.lvl, rank: k.rank,
+    packs: Math.round((3 + 2 * k.lvl) * c3Mult(k.rank)), coins: Math.round(k.lvl * 20000 * c3Mult(k.rank)), chance: C3_TIER[k.rank][0] })) : [];
+  const pr = pbest ? pbest.best : 1;
+  const last = pk.n > 0 && phit && phit.dmg > 0 && !claimed.has(`w3:${cid}:${pw}`) ? { rank: pr, name: C3_NAMES[pr - 1], packs: 5 + 3 * pr, coins: 30000 * pr } : null;
+  return { v: 3, test, seed: wk, members: mem.n,
+    rank: { r: rank, name: C3_NAMES[rank - 1], pts: pt.pts, cur: C3_PTS[rank - 1], next: rank < 10 ? C3_PTS[rank] : null, lost: pt.lost, today: today ? today.dmg : 0,
+      names: C3_NAMES, steps: C3_PTS, hpx: C3_HPX, card: C3_TIER[rank] },
+    boss: { lvl: b.lvl, hp: b.hp, maxhp: b.maxhp }, hits, left: test ? 99 : BOSS_HITS - (me && me.hday === day ? me.hn : 0),
+    used: test ? [] : used.map(r => r.card), kills: kills.map(k => k.lvl), rewards, // im Test jede Karte beliebig oft
+    week: { done: kills.length > 0, goal: c3Hp(mem.n, 1, rank), last }, ladder, endsIn: nextWeekIn() };
+}
+async function clan3Hit(db, u, body) {
+  const c = await myClan(db, u), cid = c3Cid(c), test = c3Test(), wk = weekKey(), day = berlinDay(), card = +(body && body.card);
+  if (!cardOk(card)) fail(400, 'Ungültige Karte'); noFE(card);
+  const own = await one(db, 'SELECT n FROM col WHERE uid = ? AND card = ?', u.id, card); if (!own || own.n < 1) fail(409, 'Diese Karte hast du nicht');
+  const me = await one(db, 'SELECT * FROM cbhit WHERE cid = ? AND wk = ? AND uid = ?', cid, wk, u.id);
+  if (!test && me && me.hday === day && me.hn >= BOSS_HITS) fail(409, `Du hast heute schon ${BOSS_HITS}× angegriffen – morgen wieder`);
+  const r = await db.prepare('INSERT INTO cbused (uid, wk, card) VALUES (?, ?, ?) ON CONFLICT DO NOTHING').bind(u.id, test ? 'T' + wk : wk, card).run();
+  if (!test && (!r.meta || !r.meta.changes)) fail(409, 'Diese Karte hast du diese Woche schon eingesetzt');
+  const [pt, mem] = await Promise.all([c3Pts(db, cid), one(db, 'SELECT COUNT(*) AS n FROM cmembers WHERE cid = ?', c.id)]);
+  const rank = c3Rank(pt.pts), b = await c3Boss(db, cid, wk, mem.n, rank), crit = Math.random() < .1;
+  const dmg = Math.round((RANK[RAR_OF(card)] || 1) ** 1.6 * 2000 * (.75 + Math.random() * .5) * (crit ? 2 : 1));
+  const killed = dmg >= b.hp, gain = Math.round(dmg / 1000) + (killed ? 100 * rank * b.lvl : 0), nRank = c3Rank(pt.pts + gain);
+  const stmts = [
+    db.prepare(`INSERT INTO cbhit (cid, wk, uid, dmg, hits, hday, hn) VALUES (?, ?, ?, ?, 1, ?, 1) ON CONFLICT (cid, wk, uid) DO UPDATE SET dmg = dmg + excluded.dmg, hits = hits + 1, hn = CASE WHEN hday = excluded.hday THEN hn + 1 ELSE 1 END, hday = excluded.hday`).bind(cid, wk, u.id, dmg, day),
+    db.prepare('INSERT INTO cbday (cid, day, dmg) VALUES (?, ?, ?) ON CONFLICT (cid, day) DO UPDATE SET dmg = dmg + excluded.dmg').bind(cid, day, dmg),
+    db.prepare('UPDATE crank SET pts = pts + ? WHERE cid = ?').bind(gain, cid),
+    db.prepare('INSERT INTO cbest (cid, wk, best) VALUES (?, ?, ?) ON CONFLICT (cid, wk) DO UPDATE SET best = MAX(best, excluded.best)').bind(cid, wk, nRank)];
+  if (!test) stmts.push(cweekStmt(db, c.id, 'cboss', dmg));
+  if (killed) { const hp = c3Hp(mem.n, b.lvl + 1, nRank);
+    stmts.push(db.prepare('UPDATE cboss SET lvl = lvl + 1, hp = ?, maxhp = ? WHERE cid = ? AND wk = ? AND lvl = ?').bind(hp, hp, cid, wk, b.lvl),
+      db.prepare('INSERT OR IGNORE INTO ckill (cid, wk, lvl, rank, t) VALUES (?, ?, ?, ?, ?)').bind(cid, wk, b.lvl, rank, Date.now()));
+    if (!test) stmts.push(clog(db, c.id, u.id, 'boss', { lvl: b.lvl })); }
+  else stmts.push(db.prepare('UPDATE cboss SET hp = hp - ? WHERE cid = ? AND wk = ?').bind(dmg, cid, wk));
+  await db.batch(stmts);
+  return { dmg, crit, killed, killedLvl: killed ? b.lvl : 0, gain, up: nRank > rank ? nRank : 0, ...(await clan3State(db, u)) };
+}
+async function clan3Claim(db, u, body) {
+  const st = await clan3State(db, u), c = await myClan(db, u), cid = c3Cid(c), wk = weekKey(), what = String(body && body.k || '');
+  let packs = 0, coins = 0, key = '', card = 0;
+  if (what === 'week') { const l = st.week.last; if (!l) fail(409, 'Keine Wochen-Belohnung offen'); ({ packs, coins } = l); key = `w3:${cid}:${prevWeek()}`; card = c3Roll(l.rank, false); }
+  else { const rw = st.rewards.find(x => x.lvl === +what); if (!rw) fail(409, 'Keine Belohnung offen'); ({ packs, coins } = rw); key = `b3:${cid}:${wk}:${rw.lvl}`;
+    if (Math.random() < rw.chance) card = c3Roll(rw.rank, rw.rank >= 10); }
+  await ensureWallet(db, u.id);
+  try { await db.batch([db.prepare('INSERT INTO cbclaim (uid, k, t) VALUES (?, ?, ?)').bind(u.id, key, Date.now()), credit(db, u.id, coins),
+    db.prepare('UPDATE users SET bonus = bonus + ? WHERE id = ?').bind(packs, u.id),
+    ...(card ? [db.prepare('INSERT INTO col (uid, card, n) VALUES (?, ?, 1) ON CONFLICT (uid, card) DO UPDATE SET n = n + 1').bind(u.id, card)] : [])]); }
+  catch { fail(409, 'Schon abgeholt'); }
+  u.bonus += packs;
+  return { packs, coins, cards: card ? [card] : [], me: meOf(u), money: await coinsOf(db, u), ...(await clan3State(db, u)) };
+}
+/* Nur Admin im Test: Rang-Punkte setzen, Probe-Boss neu starten, einen Tag ohne Schaden simulieren */
+route('POST', '/api/clan/boss/test', async ({ db, u, body }) => {
+  if (!u.admin || !c3Test()) fail(403, 'Nur im Test');
+  const c = await myClan(db, u), cid = c3Cid(c), wk = weekKey();
+  await c3Pts(db, cid);
+  if (body.pts !== undefined) await run(db, 'UPDATE crank SET pts = ? WHERE cid = ?', Math.max(0, +body.pts || 0), cid);
+  if (body.reset) await db.batch([db.prepare('DELETE FROM cboss WHERE cid = ? AND wk = ?').bind(cid, wk), db.prepare('DELETE FROM ckill WHERE cid = ? AND wk = ?').bind(cid, wk),
+    db.prepare('DELETE FROM cbhit WHERE cid = ? AND wk = ?').bind(cid, wk), db.prepare('DELETE FROM cbclaim WHERE uid = ? AND k LIKE ?').bind(u.id, `b3:${cid}:${wk}:%`)]);
+  if (body.nearly) { await c3Boss(db, cid, wk, 1, 1); await run(db, 'UPDATE cboss SET hp = 1 WHERE cid = ? AND wk = ?', cid, wk); }
+  if (body.decay) await db.batch([db.prepare('DELETE FROM cbday WHERE cid = ? AND day = ?').bind(cid, addDay(berlinDay(), -1)),
+    db.prepare('UPDATE crank SET day = ? WHERE cid = ?').bind(addDay(berlinDay(), -2), cid)]);
+  return clan3State(db, u);
 });
 
 /* Clan-Ranglisten */
@@ -1495,7 +1630,7 @@ route('GET', '/api/beta/summary', async ({ db, u }) => {
 /* ---------- Ab hier: Version 1.22 (erst nur Admin) – Grading ---------- */
 const GRADE_MS = 3 * 60 * 1000; // 3 Minuten beim Grading
 /* Preis je Seltenheit (Freakcoins): ◆ 10.000 … Gold 100.000 */
-const GRADE_PRICE = { p1: 10000, p2: 12500, p3: 15000, p4: 20000, s1: 25000, x1: 30000, s2: 35000, s3: 50000, x2: 60000, s4: 75000, s5: 100000, x3: 150000, x4: 250000, x5: 200000, k1: 1000000, k2: 1000000, u1: 5000000, u2: 5000000 };
+const GRADE_PRICE = { p1: 10000, p2: 12500, p3: 15000, p4: 20000, s1: 25000, x1: 30000, s2: 35000, s3: 50000, x2: 60000, s4: 75000, s5: 100000, x3: 150000, x4: 250000, x5: 200000, k1: 1000000, k2: 1000000, u1: 5000000, u2: 5000000, c1: 50000, c2: 150000, c3: 300000, c4: 2000000 };
 /* Wahrscheinlichkeit je Note in Promille (Summe 1000). 11 = „All White Label“ (perfekte 10, sehr selten) */
 const GRADE_ODDS = [[11, 1], [10, 20], [9, 60], [8, 160], [7, 220], [6, 220], [5, 170], [4, 80], [3, 40], [2, 20], [1, 9]];
 /* Promo- und Kronen-Karten: meist 8–10, selten All White Label (Promille) */
@@ -1601,7 +1736,7 @@ async function listGraded(db, u, body) {
 
 /* ============ 1.23 (erst nur Admin): Casino – Glücksrad, Automat, Poker ============ */
 /* Seltenheitswert (Rang 1–13): ◆=1 … ✦✦✦=12, Promo=13 */
-const RANK = { p1: 1, p2: 2, p3: 3, p4: 4, s1: 5, x1: 6, s2: 7, s3: 8, x2: 9, s4: 10, s5: 11, x3: 12, x4: 13, x5: 13, k1: 14, k2: 14, u1: 15, u2: 15 };
+const RANK = { p1: 1, p2: 2, p3: 3, p4: 4, s1: 5, x1: 6, s2: 7, s3: 8, x2: 9, s4: 10, s5: 11, x3: 12, x4: 13, x5: 13, k1: 14, k2: 14, u1: 15, u2: 15, c1: 8, c2: 11, c3: 12, c4: 15 };
 const rankOf = id => RANK[RAR_OF(id)] || 1;
 const takeN = (db, uid, card, k) => [
   db.prepare('INSERT INTO guard (x) SELECT 1 WHERE NOT EXISTS (SELECT 1 FROM col WHERE uid = ? AND card = ? AND n >= ?)').bind(uid, card, k),

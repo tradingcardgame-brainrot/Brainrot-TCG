@@ -309,6 +309,7 @@
       + (X.length ? extraRow('Weihnachten', 'xmas-h', X, c => `X${String(c.id - 210).padStart(2, '0')}`, '❄') : '')
       + (K.length ? extraRow('Kronen-Set', 'crown-h', K, c => `K${String(c.id - 300).padStart(2, '0')}`, '♛') : '')
       + (U.length ? extraRow('1 von 1', 'one-h', U, c => c.id === 401 ? 'BH' : 'GRG', '1/1') : '')
-      + ((window.FE_CARDS || []).some(c => (G.S.col[c.id] || 0) > 0) ? extraRow('First Edition', 'fe-h', window.FE_CARDS.filter(c => (G.S.col[c.id] || 0) > 0), c => `1ST·${String(c.base).padStart(3, '0')}`, '1ST') : '');
+      + ((window.FE_CARDS || []).some(c => (G.S.col[c.id] || 0) > 0) ? extraRow('First Edition', 'fe-h', window.FE_CARDS.filter(c => (G.S.col[c.id] || 0) > 0), c => `1ST·${String(c.base).padStart(3, '0')}`, '1ST') : '')
+      + ((G.clanCards || []).some(c => (G.S.col[c.id] || 0) > 0) ? extraRow('Clan-Karten', 'clan-h', G.clanCards, c => `CL${String(c.id - 500).padStart(2, '0')}`, '⛨') : ''); // Clan-Karten (Test Admin 15.12.2026)
   };
 })();

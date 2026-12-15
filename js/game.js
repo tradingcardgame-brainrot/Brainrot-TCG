@@ -23,7 +23,7 @@ function setMe(me, col) {
   PERIOD = me.period || PERIOD; MAXP = me.max || MAXP;
   window.G && G.onMe && G.onMe();
 }
-let cards = [], byRar = {}, byId = new Map(), allCards = [], PROMOS = [];
+let cards = [], byRar = {}, byId = new Map(), allCards = [], PROMOS = [], CLAN = [];
 /* Sonderkarten (eigene Nummer im Spielstand, zählen im Album als Grundkarte) – derzeit keine */
 const SPECIAL = {}, SP_OF = {};
 const spOwned = (c, col = S.col) => SP_OF[c.id] && col[SP_OF[c.id]] > 0;
@@ -581,7 +581,7 @@ API.onAuthLost = msg => { if (S) { S = null; showLogin(msg); } };
 
 /* Für js/online.js (Profil, Freunde, Chats, Tausch) */
 window.G = {
-  get S() { return S; }, get cards() { return cards; }, get allCards() { return allCards; }, get promos() { return PROMOS; }, get byId() { return byId; }, face, cnt, setMe, draw, toast, openViewer, cname, rarName, demoOn,
+  get S() { return S; }, get cards() { return cards; }, get allCards() { return allCards; }, get promos() { return PROMOS; }, get clanCards() { return CLAN; }, get byId() { return byId; }, face, cnt, setMe, draw, toast, openViewer, cname, rarName, demoOn,
   renderHome, renderAlbum, startOpen, packHTML, backHTML, get pack() { return PACK; }, avail, get opening() { return !!OP || opening; }
 };
 
@@ -589,11 +589,12 @@ window.G = {
 (async () => {
   T.textures(); clipPaths();
   await T.loadTypes();
-  try { const d = await (await fetch('data/cards.json', { cache: 'no-store' })).json(); const extra = c => c.rarity === 'x4' || c.rarity === 'x5' || c.rarity[0] === 'k' || c.rarity[0] === 'u'; cards = d.cards.filter(c => !extra(c)); PROMOS = d.cards.filter(extra); T.SET.total = d.total || cards.length; }
+  try { const d = await (await fetch('data/cards.json', { cache: 'no-store' })).json(); const extra = c => c.rarity === 'x4' || c.rarity === 'x5' || c.rarity[0] === 'k' || c.rarity[0] === 'u', clan = c => c.rarity[0] === 'c'; CLAN = d.cards.filter(clan); cards = d.cards.filter(c => !extra(c) && !clan(c)); PROMOS = d.cards.filter(c => extra(c) && !clan(c)); T.SET.total = d.total || cards.length; }
   catch { toast('Kartendaten konnten nicht geladen werden'); return; }
   try { const r = await fetch('data/pack.json', { cache: 'no-store' }); if (r.ok) PACK = { ...PACK, ...(await r.json()) }; } catch { /* Standard-Pack */ }
   byRar = {}; byId = new Map(); cards.forEach(c => { (byRar[c.rarity] ||= []).push(c); byId.set(c.id, c); });
   PROMOS.forEach(c => byId.set(c.id, c)); // Promo-Karten (ab 1.23): nicht im Album-Set, aber überall darstellbar
+  CLAN.forEach(c => byId.set(c.id, c)); // Clan-Karten (15.12.2026): weder Album-Set noch Promo-Liste – nur darstellbar, wer sie hat
   allCards = [...cards, ...PROMOS];
   for (const [id, sp] of Object.entries(SPECIAL)) { const b = byId.get(sp.base); if (b) { const v = { ...b, id: +id, base: sp.base, rarity: sp.rarity, special: true }; byId.set(v.id, v); allCards.push(v); } }
   SFX.on = SET.sfx;

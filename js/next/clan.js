@@ -92,7 +92,7 @@
   const RNK = { p1: 1, p2: 2, p3: 3, p4: 4, s1: 5, x1: 6, s2: 7, s3: 8, x2: 9, s4: 10, s5: 11, x3: 12, x4: 13, x5: 13, k1: 14, k2: 14, u1: 15, u2: 15 };
   const est = id => Math.round((RNK[(B.cardOf(id) || {}).rarity] || 1) ** 1.6 * 2000);
   const tleft = ms => { const d = Math.floor(ms / 864e5), h = Math.floor(ms / 36e5) % 24; return d ? `${d} T ${h} Std` : `${h} Std`; };
-  async function c2load() { try { C2 = await API.get('/api/clan/boss'); } catch (e) { const el = $('#c2box'); if (el) el.innerHTML = `<p class="empty-note">${esc(e.message)}</p>`; return; } c2draw(); }
+  async function c2load() { try { C2 = await API.get('/api/clan/boss'); } catch (e) { const el = $('#c2box'); if (el) el.innerHTML = `<p class="empty-note">${esc(e.message)}</p>`; return; } (C2.v === 3 ? c3draw : c2draw)(); }
   function c2draw() {
     const el = $('#c2box'); if (!el || !C2) return;
     const b = C2.boss, pct = Math.max(0, b.hp / b.maxhp * 100), w = C2.war;
@@ -112,9 +112,144 @@
         ${w.rank > 10 ? `<p class="c2-note">Dein Clan: Platz ${w.rank} · ${fmtN(w.pts)}</p>` : ''}
       </div>`;
   }
+  /* ============ Clan 3 (Test Admin, 15.12.2026): Ränge 1–10, Clan-Karten, gezeichneter Wochen-Boss ============ */
+  const RK_COL = ['#a0703c', '#9aa1a8', '#cd7f32', '#7d8b9c', '#d9dee5', '#f1c75a', '#9ff0e6', '#7fd7ff', '#c58bff', '#ff5a7a'];
+  const TIER_N = ['Common', 'Rainbow', 'Full Art', 'Ultra Rare'];
+  const isCCid = id => id >= 501 && id <= 516;
+  /* Zufall aus einem Text (gleiche Woche = gleicher Boss) */
+  const seeded = str => { let h = 1779033703 ^ str.length; for (let i = 0; i < str.length; i++) { h = Math.imul(h ^ str.charCodeAt(i), 3432918353); h = h << 13 | h >>> 19; }
+    return () => { h = Math.imul(h ^ h >>> 16, 2246822507); h = Math.imul(h ^ h >>> 13, 3266489909); return ((h ^= h >>> 16) >>> 0) / 4294967296; }; };
+  function bossName(seed) {
+    const R = seeded(seed + 'n'), p = a => a[Math.floor(R() * a.length)];
+    const a = p(['Glotz', 'Sabber', 'Warzen', 'Knorpel', 'Schiel', 'Fratzen', 'Beulen', 'Glibber', 'Hirn', 'Grins', 'Eiter', 'Schleim', 'Zappel', 'Kau', 'Brabbel']);
+    const b = p(['ogg', 'grimm', 'kopp', 'mampf', 'fratz', 'knoll', 'brumm', 'wurm', 'zahn', 'kloß', 'lump', 'schädel', 'maul']);
+    return a + b + ' ' + p(['der Doppelköpfige', 'der Vieläugige', 'der Grinsende', 'aus Ohio', 'der Ewig-Hungrige', 'der Schielende', 'vom Brainrot-Berg', 'der Gehörnte', 'der Zahnige', 'der Sabbernde', 'mit dem Zweitgesicht']);
+  }
+  /* Glatte, geschlossene Form durch Punkte (Catmull-Rom → Bézier) */
+  const smooth = P => { let d = `M${P[0][0].toFixed(1)} ${P[0][1].toFixed(1)}`;
+    for (let i = 0; i < P.length; i++) { const p0 = P[(i - 1 + P.length) % P.length], p1 = P[i], p2 = P[(i + 1) % P.length], p3 = P[(i + 2) % P.length];
+      d += `C${(p1[0] + (p2[0] - p0[0]) / 6).toFixed(1)} ${(p1[1] + (p2[1] - p0[1]) / 6).toFixed(1)} ${(p2[0] - (p3[0] - p1[0]) / 6).toFixed(1)} ${(p2[1] - (p3[1] - p1[1]) / 6).toFixed(1)} ${p2[0].toFixed(1)} ${p2[1].toFixed(1)}`; }
+    return d + 'Z'; };
+  const blob = (R, cx, cy, rx, ry, n = 12, j = .22) => smooth([...Array(n)].map((_, i) => { const a = i / n * Math.PI * 2, k = 1 + (R() - .5) * j; return [cx + Math.cos(a) * rx * k, cy + Math.sin(a) * ry * k]; }));
+  /* Der Boss als Tusche-Zeichnung: weißer Körper, dicke schwarze Linien, Schraffur, Poren, Zähne, Glotzaugen, Hörner, Zweitgesicht */
+  function bossArt(seed, lvl, rank) {
+    const R = seeded(seed), r = (a, b) => a + R() * (b - a), ch = p => R() < p, id = 'bz' + Math.floor(R() * 1e6);
+    const cx = r(190, 210), cy = r(205, 225), rx = r(104, 134), ry = r(124, 156), head = blob(R, cx, cy, rx, ry, 9 + Math.floor(R() * 4), .34);
+    const inHead = (x, y) => ((x - cx) / rx) ** 2 + ((y - cy) / ry) ** 2 < .78;
+    let back = '', sil = '', front = '', top = '';
+    /* Hirn-Schädel oben (gepunktet) */
+    if (ch(.5)) { const s = blob(R, cx + r(-30, 30), cy - ry * r(.55, .8), rx * r(.8, 1.05), ry * r(.5, .7), 12, .28); sil += `<path d="${s}"/>`; back += `<path d="${s}" class="w"/>`;
+      for (let i = 0; i < 70; i++) back += `<circle cx="${(cx + r(-rx, rx) * .85).toFixed(1)}" cy="${(cy - ry * r(.45, 1.25)).toFixed(1)}" r="${r(1, 3.4).toFixed(1)}" class="${ch(.5) ? 'w' : 'k'}"/>`; }
+    /* Zweitgesicht am Hinterkopf */
+    if (ch(.6) || lvl >= 3) { const fx = cx + rx * r(.95, 1.12) * (ch(.5) ? 1 : -1), fy = cy - ry * r(.35, .65), fr = r(46, 62), f = blob(R, fx, fy, fr, fr * r(1, 1.25), 10, .25);
+      sil += `<path d="${f}"/>`; back += `<path d="${f}" class="w"/>`;
+      const ne = ch(.5) ? 2 : 1; for (let i = 0; i < ne; i++) { const ex = fx + (ne === 1 ? 0 : (i ? 1 : -1) * fr * .32), ey = fy - fr * .28, er = r(9, 14);
+        back += `<ellipse cx="${ex.toFixed(1)}" cy="${ey.toFixed(1)}" rx="${er.toFixed(1)}" ry="${(er * 1.2).toFixed(1)}" class="w"/><circle cx="${(ex + r(-2, 2)).toFixed(1)}" cy="${(ey + 2).toFixed(1)}" r="${(er * .45).toFixed(1)}" class="k p"/>`; }
+      const my = fy + fr * .35, mw = fr * .6; back += `<path d="M${fx - mw} ${my}Q${fx} ${my + fr * .55} ${fx + mw} ${my}Q${fx} ${my + fr * .2} ${fx - mw} ${my}Z" class="k"/>`;
+      for (let i = 0; i < 5; i++) back += `<rect x="${(fx - mw * .8 + i * mw * .34).toFixed(1)}" y="${(my + 1).toFixed(1)}" width="${(mw * .28).toFixed(1)}" height="${r(5, 9).toFixed(1)}" rx="1.5" class="w"/>`; }
+    /* Ohr(en) */
+    if (ch(.65)) { const sd = ch(.5) ? 1 : -1, ox = cx + sd * rx * .95, oy = cy + r(-10, 25), o = blob(R, ox, oy, r(20, 30), r(30, 44), 8, .3);
+      sil += `<path d="${o}"/>`; back += `<path d="${o}" class="w"/><path d="M${ox - sd * 6} ${oy - 18}q${sd * 16} 14 0 34" class="ln t"/>`; }
+    /* Hals: wellige Stränge nach unten */
+    const nk = 3 + Math.floor(R() * 3); let neck = '';
+    for (let i = 0; i < nk; i++) { const x0 = cx - rx * .45 + i * rx * .9 / (nk - 1); let d = `M${x0.toFixed(1)} ${cy + ry * .7}`; for (let y = cy + ry * .7; y < 430; y += 28) d += `Q${(x0 + r(-26, 26)).toFixed(1)} ${y + 14} ${(x0 + r(-10, 10)).toFixed(1)} ${y + 28}`; neck += `<path d="${d}" class="ln"/>`; }
+    const nw = `M${cx - rx * .55} ${cy + ry * .6}L${cx - rx * .62} 430L${cx + rx * .62} 430L${cx + rx * .55} ${cy + ry * .6}Z`; sil += `<path d="${nw}"/>`;
+    /* Hörner */
+    const nh = Math.min(4, (ch(.75) ? 1 + Math.floor(R() * 2) : 0) + (lvl >= 2 ? 1 : 0));
+    for (let i = 0; i < nh; i++) { const a = -Math.PI / 2 + (i - (nh - 1) / 2) * r(.45, .7) + r(-.15, .15), bx = cx + Math.cos(a) * rx * .9, by = cy + Math.sin(a) * ry * .9, L = r(42, 78), w = r(14, 22);
+      const tx = bx + Math.cos(a) * L + r(-25, 25), ty = by + Math.sin(a) * L, px = -Math.sin(a) * w, py = Math.cos(a) * w;
+      const h = `M${(bx - px).toFixed(1)} ${(by - py).toFixed(1)}Q${((bx + tx) / 2 - px * .2 + r(-10, 10)).toFixed(1)} ${((by + ty) / 2).toFixed(1)} ${tx.toFixed(1)} ${ty.toFixed(1)}Q${((bx + tx) / 2 + px * .8).toFixed(1)} ${((by + ty) / 2 + py * .3).toFixed(1)} ${(bx + px).toFixed(1)} ${(by + py).toFixed(1)}Z`;
+      sil += `<path d="${h}"/>`; back += `<path d="${h}" class="w"/><path d="M${(bx + px * .4).toFixed(1)} ${(by + py * .4).toFixed(1)}Q${((bx + tx) / 2 + px * .5).toFixed(1)} ${((by + ty) / 2).toFixed(1)} ${tx.toFixed(1)} ${ty.toFixed(1)}" class="ln t"/>`; }
+    /* Kopf + Schatten-Schraffur + Poren + Warzen */
+    sil += `<path d="${head}"/>`;
+    front += `<path d="${head}" class="w"/><g clip-path="url(#${id}h)"><ellipse cx="${(cx + rx * .75).toFixed(1)}" cy="${(cy + ry * .15).toFixed(1)}" rx="${(rx * .6).toFixed(1)}" ry="${(ry * 1.1).toFixed(1)}" class="hx"/><ellipse cx="${(cx + rx * .95).toFixed(1)}" cy="${(cy + ry * .25).toFixed(1)}" rx="${(rx * .35).toFixed(1)}" ry="${(ry * .8).toFixed(1)}" class="hx2"/><ellipse cx="${(cx - rx * .2).toFixed(1)}" cy="${(cy + ry * 1.05).toFixed(1)}" rx="${(rx * 1.1).toFixed(1)}" ry="${(ry * .4).toFixed(1)}" class="hx2"/></g>`;
+    for (let i = 0, nf = 2 + Math.floor(R() * 3); i < nf; i++) { const fy = cy - ry * (.58 + i * .1), fw = rx * r(.25, .45), fx = cx + r(-20, 20); front += `<path d="M${(fx - fw).toFixed(1)} ${(fy + r(-4, 4)).toFixed(1)}Q${fx.toFixed(1)} ${(fy - r(6, 14)).toFixed(1)} ${(fx + fw).toFixed(1)} ${(fy + r(-4, 4)).toFixed(1)}" class="ln t"/>`; }
+    for (let i = 0, n = 0; i < 600 && n < 210; i++) { const x = cx + r(-rx, rx), y = cy + r(-ry, ry); if (inHead(x, y)) { n++; front += `<circle cx="${x.toFixed(1)}" cy="${y.toFixed(1)}" r="${r(.7, 1.7).toFixed(1)}" class="k"/>`; } }
+    for (let i = 0, n = 0, nn = 3 + Math.floor(R() * 6); i < 60 && n < nn; i++) { const x = cx + r(-rx, rx), y = cy + r(-ry, ry); if (inHead(x, y)) { n++; front += `<circle cx="${x.toFixed(1)}" cy="${y.toFixed(1)}" r="${r(3, 7).toFixed(1)}" class="w ol"/>`; } }
+    /* Mund: breites Grinsen mit Zähnen (oder offenes Maul mit Zunge) */
+    const my = cy + ry * r(.34, .46), mw = rx * r(.7, 1.05), md = r(42, 68), open = ch(.35);
+    const mo = `M${(cx - mw).toFixed(1)} ${my.toFixed(1)}Q${cx.toFixed(1)} ${(my + md * (open ? 1.6 : 1.25)).toFixed(1)} ${(cx + mw).toFixed(1)} ${(my - r(0, 12)).toFixed(1)}Q${cx.toFixed(1)} ${(my + md * .25).toFixed(1)} ${(cx - mw).toFixed(1)} ${my.toFixed(1)}Z`;
+    top += `<path d="${mo}" class="k"/><g clip-path="url(#${id}m)">`;
+    const nt = 5 + Math.floor(R() * 5), tw = mw * 2 / nt;
+    for (let i = 0; i < nt; i++) if (!ch(.12)) top += `<rect x="${(cx - mw + i * tw + 1).toFixed(1)}" y="${(my - 6).toFixed(1)}" width="${(tw - 2.5).toFixed(1)}" height="${r(20, 36).toFixed(1)}" rx="3" class="w ol t" transform="rotate(${r(-9, 9).toFixed(1)} ${(cx - mw + (i + .5) * tw).toFixed(1)} ${my.toFixed(1)})"/>`;
+    if (open) top += `<ellipse cx="${(cx + r(-10, 10)).toFixed(1)}" cy="${(my + md * 1.05).toFixed(1)}" rx="${(mw * .5).toFixed(1)}" ry="${(md * .5).toFixed(1)}" class="w ol"/><path d="M${cx} ${my + md * .75}v${md * .5}" class="ln t"/>`;
+    else for (let i = 0; i < nt - 2; i++) if (ch(.7)) top += `<rect x="${(cx - mw * .8 + i * tw).toFixed(1)}" y="${(my + md * .55).toFixed(1)}" width="${(tw - 3).toFixed(1)}" height="${r(10, 18).toFixed(1)}" rx="3" class="w ol t"/>`;
+    top += `</g><path d="${mo}" class="ol b"/><path d="M${(cx - mw - 6).toFixed(1)} ${(my - 22).toFixed(1)}q-14 22 4 40" class="ln"/><path d="M${(cx + mw + 6).toFixed(1)} ${(my - 30).toFixed(1)}q14 22 -4 40" class="ln"/><path d="M${(cx - 30).toFixed(1)} ${(my + md * 1.25 + 8).toFixed(1)}q30 12 60 0" class="ln t"/>`;
+    /* Knollennase */
+    const nx = cx + r(-22, 22), ny = cy + ry * r(.02, .14), nr = r(24, 40), nose = blob(R, nx, ny, nr * 1.1, nr, 9, .25);
+    top += `<path d="${nose}" class="w ol"/><path d="M${nx - nr * .7} ${ny + nr * .2}q${nr * .7} ${nr * .9} ${nr * 1.4} 0" class="ln t"/><circle cx="${(nx - nr * .35).toFixed(1)}" cy="${(ny + nr * .45).toFixed(1)}" r="${(nr * .17).toFixed(1)}" class="k"/><circle cx="${(nx + nr * .35).toFixed(1)}" cy="${(ny + nr * .45).toFixed(1)}" r="${(nr * .17).toFixed(1)}" class="k"/>`;
+    /* Glotzaugen (schielend), höhere Level = mehr Augen */
+    const ne = Math.min(5, 1 + Math.floor(R() * 3) + (lvl >= 3 ? 1 : 0) + (lvl >= 5 ? 1 : 0)), ey0 = cy - ry * r(.22, .36);
+    for (let i = 0; i < ne; i++) { const ex = cx + (ne === 1 ? r(-10, 10) : (i / (ne - 1) - .5) * rx * r(1, 1.25)), ey = ey0 + r(-18, 18), er = r(ne > 2 ? 14 : 20, ne > 2 ? 26 : 40), ery = er * r(.85, 1.3);
+      const px = ex + r(-.45, .45) * er, py = ey + r(-.2, .45) * ery;
+      top += `<ellipse cx="${ex.toFixed(1)}" cy="${ey.toFixed(1)}" rx="${er.toFixed(1)}" ry="${ery.toFixed(1)}" class="w ol"/><g class="pu" style="animation-delay:${(-R() * 4).toFixed(2)}s"><circle cx="${px.toFixed(1)}" cy="${py.toFixed(1)}" r="${(er * r(.22, .36)).toFixed(1)}" class="k${rank >= 8 ? ' rd' : ''}"/><circle cx="${(px - 2).toFixed(1)}" cy="${(py - 2).toFixed(1)}" r="1.6" class="w"/></g>`;
+      top += `<path d="M${(ex - er * .9).toFixed(1)} ${(ey + ery * .95).toFixed(1)}Q${ex.toFixed(1)} ${(ey + ery * 1.5).toFixed(1)} ${(ex + er * .9).toFixed(1)} ${(ey + ery * .95).toFixed(1)}" class="ln t"/>`;
+      if (ch(.7)) top += `<path d="M${(ex - er * 1.1).toFixed(1)} ${(ey - ery * .55).toFixed(1)}Q${ex.toFixed(1)} ${(ey - ery * r(1.1, 1.6)).toFixed(1)} ${(ex + er * 1.1).toFixed(1)} ${(ey - ery * .35).toFixed(1)}" class="ln b"/>`; }
+    const glow = RK_COL[rank - 1] || '#ff5a7a';
+    return `<svg class="c3-art" viewBox="0 0 400 430" role="img" aria-label="Wochen-Boss"><defs>
+      <pattern id="${id}x" width="7" height="7" patternUnits="userSpaceOnUse" patternTransform="rotate(40)"><path d="M0 0v7" stroke="#000" stroke-width="1.6"/></pattern>
+      <pattern id="${id}y" width="6" height="6" patternUnits="userSpaceOnUse" patternTransform="rotate(-35)"><path d="M0 0v6" stroke="#000" stroke-width="1.3"/></pattern>
+      <clipPath id="${id}h"><path d="${head}"/></clipPath><clipPath id="${id}m"><path d="${mo}"/></clipPath>
+      <radialGradient id="${id}g"><stop offset="0" stop-color="${glow}" stop-opacity=".55"/><stop offset="1" stop-color="${glow}" stop-opacity="0"/></radialGradient></defs>
+      <style>#${id} .ol{fill:none}#${id} .w{fill:#fff}#${id} .k{fill:#000}#${id} .rd{fill:#c3122c}#${id} .ol,#${id} .w{stroke:#000;stroke-width:4.6;stroke-linejoin:round}#${id} .k{stroke:none}
+      #${id} .ln{fill:none;stroke:#000;stroke-width:4;stroke-linecap:round}#${id} .t{stroke-width:2.4}#${id} .b{stroke-width:6}#${id} .hx{fill:url(#${id}x);stroke:none}#${id} .hx2{fill:url(#${id}y);stroke:none}
+      #${id} .sil path{fill:#fff;stroke:#fff;stroke-width:16;stroke-linejoin:round}#${id} .sil2 path{fill:#000;stroke:#000;stroke-width:9;stroke-linejoin:round}</style>
+      <rect width="400" height="430" fill="#000"/><circle cx="200" cy="210" r="210" fill="url(#${id}g)"/>
+      <g id="${id}" class="c3-body"><g class="sil">${sil}</g><g class="sil2">${sil}</g><g>${neck}</g><path d="${nw}" class="w"/><g>${neck}</g>${back}${front}${top}</g></svg>`;
+  }
+  const rkBadge = (r, cls = '') => `<span class="c3-badge ${cls}" style="--rc:${RK_COL[r - 1]}">${r}</span>`;
+  function c3draw() {
+    const el = $('#c2box'); if (!el || !C2) return;
+    const b = C2.boss, k = C2.rank, pct = Math.max(0, b.hp / b.maxhp * 100), wk = C2.week, my = G.S.col || {};
+    const span = k.next ? Math.max(1, k.next - k.cur) : 1, prog = k.next ? Math.min(100, (k.pts - k.cur) / span * 100) : 100;
+    const [chance, w] = k.card, wsum = w.reduce((a, x) => a + x, 0);
+    const odds = w.map((x, i) => x ? `${TIER_N[i]} ${Math.round(x / wsum * 100)} %` : '').filter(Boolean).join(' · ');
+    const cc = (G.clanCards || []), have = cc.filter(c => (my[c.id] || 0) > 0).length;
+    el.innerHTML = `${C2.test ? '<p class="c3-testnote">🧪 Test: Probe-Boss mit eigenem Rang – nur du siehst ihn. Die Spieler kämpfen weiter gegen den normalen Boss.</p>' : ''}
+      <div class="c3-rank" style="--rc:${RK_COL[k.r - 1]}">
+        <div class="c3-rk-top">${rkBadge(k.r, 'big')}<div><small>Clan-Rang ${k.r} von 10</small><h3>${esc(k.name)}</h3><span>${fmtN(k.pts)} Punkte${k.next ? ` · ${esc(k.names[k.r])} ab ${fmtN(k.next)}` : ' · höchster Rang!'}</span></div></div>
+        <div class="c3-bar"><i style="width:${prog.toFixed(1)}%"></i></div>
+        <div class="c3-steps">${k.names.map((n, i) => `<span class="${i + 1 === k.r ? 'on' : i + 1 < k.r ? 'ok' : ''}" style="--rc:${RK_COL[i]}" title="${esc(n)} ab ${fmtN(k.steps[i])}">${i + 1}</span>`).join('')}</div>
+        <p class="c3-warn ${k.today > 0 ? 'ok' : ''}">${k.today > 0 ? `✅ Heute schon ${fmtN(k.today)} Schaden – eure Punkte sind sicher` : '⚠️ Heute noch kein Boss-Schaden. Macht bis Mitternacht niemand Schaden, verliert der Clan 10 % seiner Punkte.'}${k.lost > 0 ? ` <b>Zuletzt verloren: −${fmtN(k.lost)}</b>` : ''}</p>
+        <p class="c2-note">1 Punkt je 1.000 Schaden + Bonus für jedes besiegte Level. Je höher der Rang, desto mehr Leben hat der Boss (×${(k.hpx ** (k.r - 1)).toFixed(1)}) – und desto besser die Belohnung (×${(1 + .25 * (k.r - 1)).toFixed(2)}).</p>
+      </div>
+      <div class="c2-boss c3-boss">
+        <div class="c2-bh"><span class="c2-lv">Level ${b.lvl}</span><h3>${esc(bossName(C2.seed))}</h3><small>Wochen-Boss · jede Woche ein anderer · noch ${tleft(C2.endsIn)}</small></div>
+        <div class="c2-mon c3-mon">${bossArt(C2.seed, b.lvl, k.r)}</div>
+        <div class="c2-hp"><i style="width:${pct}%"></i><span>${fmtN(b.hp)} / ${fmtN(b.maxhp)}</span></div>
+        <button class="btn wide prime c2-atk" type="button" id="c2Atk"${C2.left > 0 ? '' : ' disabled'}>${C2.left > 0 ? `⚔️ Angreifen${C2.test ? '' : ` · noch ${C2.left}× heute`}` : 'Heute keine Angriffe mehr'}</button>
+        ${C2.rewards.map(r => `<button class="btn wide c2-rew" type="button" data-c2claim="${r.lvl}">🏆 Level ${r.lvl} besiegt! ${r.packs} Packs + ${fmtN(r.coins)} Coins + ${Math.round(r.chance * 100)} % Chance auf eine Clan-Karte</button>`).join('')}
+        ${C2.hits.length ? `<div class="sec-h"><h3>Schaden diese Woche</h3></div><div class="c2-list">${C2.hits.map((h, i) => `<div><span>${i + 1}. ${esc(h.name)}</span><b>${fmtN(h.dmg)}</b><small>${h.hits} Angriffe</small></div>`).join('')}</div>` : ''}
+      </div>
+      <div class="c3-week"><div class="sec-h"><h3>🎯 Wochenziel</h3><span>noch ${tleft(C2.endsIn)}</span></div>
+        <p class="c3-goal ${wk.done ? 'ok' : ''}">${wk.done ? '✅ Geschafft: Boss diese Woche besiegt!' : `Besiegt den Boss mindestens einmal (${fmtN(wk.goal)} Schaden).`}</p>
+        <p class="c2-note">Geschafft? Nach der Woche bekommt jedes Mitglied, das Schaden gemacht hat, die Rang-Belohnung des besten Rangs der Woche: (5 + 3 × Rang) Packs + Rang × 30.000 Coins + 1 sichere Clan-Karte.</p>
+        ${wk.last ? `<button class="btn wide prime c2-rew" type="button" data-c2claim="week">🎁 Letzte Woche geschafft (Rang ${wk.last.rank} · ${esc(wk.last.name)}): ${wk.last.packs} Packs + ${fmtN(wk.last.coins)} Coins + Clan-Karte abholen</button>` : ''}
+      </div>
+      <div class="c3-cards"><div class="sec-h"><h3>🛡️ Clan-Karten</h3><span>${have} / 16</span></div>
+        <p class="c2-note">Nur über den Boss und die Clan-Aufgaben. Auf Rang ${k.r}: ${Math.round(chance * 100)} % Chance je besiegtem Level – ${odds}.${k.r < 10 ? ' Ultra Rare gibt es nur auf Rang 10.' : ''}</p>
+        <div class="c3-grid">${cc.map(c => (my[c.id] || 0) > 0 ? `<button type="button" class="c3-cc" data-ccv="${c.id}">${G.draw(c, 'mini')}${my[c.id] > 1 ? `<i class="c3-n">×${my[c.id]}</i>` : ''}</button>`
+          : `<div class="c3-miss t${c.rarity[1]}"><span>?</span><small>${TIER_N[+c.rarity[1] - 1]}</small></div>`).join('') || '<p class="empty-note">Kartenliste lädt …</p>'}</div>
+      </div>
+      <div class="c3-ladder"><div class="sec-h"><h3>⚔️ Clan-Ränge</h3></div>
+        <div class="c2-list war">${C2.ladder.length ? C2.ladder.map((x, i) => { const r = C2.rank.steps.reduce((a, p, j) => x.pts >= p ? j + 1 : a, 1); return `<div class="${x.name === D.clan.name ? 'me' : ''}"><span>${i + 1}. ${rkBadge(r)} ${esc(x.name)}</span><b>${fmtN(x.pts)}</b></div>`; }).join('') : '<p class="empty-note">Noch kein Clan hat Rang-Punkte.</p>'}</div>
+      </div>
+      ${C2.test ? `<div class="c3-test"><div class="sec-h"><h3>🧪 Test-Werkzeuge</h3></div><div class="c3-tb">${[1, 3, 5, 7, 9, 10].map(r => `<button class="btn" type="button" data-c3t="r${r}">Rang ${r}</button>`).join('')}
+        <button class="btn" type="button" data-c3t="reset">Boss neu</button><button class="btn" type="button" data-c3t="decay">Tag ohne Schaden</button><button class="btn" type="button" data-c3t="kill">Boss fast tot</button></div></div>` : ''}`;
+  }
+  /* Neue Clan-Karte zeigen */
+  function ccShow(ids) {
+    const list = ids.map(id => B.cardOf(id)).filter(Boolean); if (!list.length) return;
+    const sh = B.sheet('ccNew'), c = list[0], t = +c.rarity[1];
+    sh.body.innerHTML = `<div class="ccn t${t}"><p class="ccn-k">Neue Clan-Karte · ${TIER_N[t - 1]}</p><div class="ccn-card">${G.draw(c, 'big')}</div><h3>${esc(c.name || '')}</h3><button class="btn wide prime" type="button" data-close>Stark!</button></div>`;
+    sh.hidden = false; SFX.play(t >= 3 ? 'god' : 'reveal3'); if (navigator.vibrate) navigator.vibrate(t >= 3 ? [60, 40, 120] : 60);
+    const rc = sh.body.querySelector('.ccn-card').getBoundingClientRect(); FX.burst(rc.left + rc.width / 2, rc.top + rc.height / 2, { n: 40 + 40 * t, pal: 'gold', speed: 10 + 2 * t });
+    if (window.G && G.S && G.S.col) ids.forEach(id => { G.S.col[id] = (G.S.col[id] || 0) + 1; });
+  }
+  B.ccShow = ccShow;
   function c2pick() {
     const sh = B.sheet('c2Pick'), used = new Set(C2.used);
-    const list = Object.entries(G.S.col).map(([id, n]) => ({ id: +id, n, c: B.cardOf(+id) })).filter(x => x.n > 0 && x.c && !used.has(x.id)).sort((a, b) => est(b.id) - est(a.id) || a.id - b.id);
+    const list = Object.entries(G.S.col).map(([id, n]) => ({ id: +id, n, c: B.cardOf(+id) })).filter(x => x.n > 0 && x.c && !used.has(x.id) && x.id < 1000 && !isCCid(x.id)).sort((a, b) => est(b.id) - est(a.id) || a.id - b.id);
     sh.body.innerHTML = `<h3>Karte für den Angriff</h3><p class="cs-sub">Zahl = ungefährer Schaden. Jede Karte einmal pro Woche.</p>
       <div class="cs-pgrid">${list.map(x => `<button type="button" class="cs-pi" data-c2card="${x.id}"><span class="cs-v c2-v">${fmtN(est(x.id))}</span><span class="cs-n">×${x.n}</span>${G.draw(x.c, 'mini')}</button>`).join('') || '<p class="empty-note">Keine Karten mehr übrig für diese Woche.</p>'}</div>`;
     sh.hidden = false;
@@ -125,7 +260,7 @@
   }
   async function c2hit(card) {
     const btn = $('#c2Atk'); if (btn) btn.disabled = true;
-    let r; try { r = await API.post('/api/clan/boss/hit', { card }); } catch (e) { G.toast(e.message); c2draw(); return; }
+    let r; try { r = await API.post('/api/clan/boss/hit', { card }); } catch (e) { G.toast(e.message); (C2.v === 3 ? c3draw : c2draw)(); return; }
     const mon = $('#c2box .c2-mon'), rc = mon && mon.getBoundingClientRect();
     if (mon) { mon.insertAdjacentHTML('beforeend', `<b class="c2-dmg${r.crit ? ' crit' : ''}">-${fmtN(r.dmg)}${r.crit ? ' VOLLTREFFER!' : ''}</b>`); mon.classList.add('hit'); }
     SFX.play(r.crit ? 'reveal3' : 'impact'); if (navigator.vibrate) navigator.vibrate(r.crit ? [40, 30, 80] : 40);
@@ -133,12 +268,18 @@
     await new Promise(res => setTimeout(res, 1100));
     C2 = r;
     if (r.killed) { SFX.play('god'); FX.rain && FX.rain('gold', 160); G.toast(`Level ${r.killedLvl} besiegt! Belohnung abholen`); }
-    c2draw();
+    if (r.up) setTimeout(() => { SFX.play('god'); G.toast(`⬆️ Clan-Rang ${r.up}: ${r.rank.name}! Der Boss wird stärker – die Belohnungen auch`); }, r.killed ? 1600 : 0);
+    (C2.v === 3 ? c3draw : c2draw)();
   }
   document.addEventListener('click', async e => {
     if (e.target.closest('#c2Atk')) { e.stopPropagation(); if (C2 && C2.left > 0) c2pick(); return; }
+    const v = e.target.closest('[data-ccv]'); if (v) { e.stopPropagation(); G.openViewer(+v.dataset.ccv); return; }
+    const t = e.target.closest('[data-c3t]');
+    if (t && C2 && C2.test) { e.stopPropagation(); const k = t.dataset.c3t, body = k[0] === 'r' ? { pts: C2.rank.steps[+k.slice(1) - 1] } : k === 'reset' ? { reset: 1 } : k === 'decay' ? { decay: 1 } : null;
+      try { if (k === 'kill') { G.toast('Nächster Angriff besiegt den Boss'); C2.boss.hp = 1; await API.post('/api/clan/boss/test', { nearly: 1 }); } else { C2 = await API.post('/api/clan/boss/test', body); if (k === 'decay') G.toast(C2.rank.lost ? `−${fmtN(C2.rank.lost)} Punkte (10 %)` : 'Keine Punkte zum Verlieren'); }
+        c3draw(); } catch (er) { G.toast(er.message); } return; }
     const c = e.target.closest('[data-c2claim]');
-    if (c) { e.stopPropagation(); c.disabled = true; try { const r = await API.post('/api/clan/boss/claim', { k: c.dataset.c2claim }); C2 = r; if (r.me) G.setMe(r.me); if (r.money) B.setCoins(r.money); SFX.play('god'); G.toast(`+${r.packs} Packs · +${fmtN(r.coins)} Coins`); c2draw(); } catch (er) { G.toast(er.message); c.disabled = false; } }
+    if (c) { e.stopPropagation(); c.disabled = true; try { const r = await API.post('/api/clan/boss/claim', { k: c.dataset.c2claim }); C2 = r; if (r.me) G.setMe(r.me); if (r.money) B.setCoins(r.money); SFX.play('god'); G.toast(`+${r.packs} Packs · +${fmtN(r.coins)} Coins${r.cards && r.cards.length ? ' · Clan-Karte!' : ''}`); if (r.cards && r.cards.length) ccShow(r.cards); (C2.v === 3 ? c3draw : c2draw)(); } catch (er) { G.toast(er.message); c.disabled = false; } }
   }, true);
 
   async function refresh() {
@@ -248,7 +389,7 @@
       if (await B.act(t, () => API.post('/api/clan/leave'))) { G.toast(alone ? 'Clan aufgelöst' : 'Du hast den Clan verlassen'); refresh(); }
       return;
     }
-    if (ds.claim) { const r = await B.act(t, () => API.post('/api/tasks/claim', { k: ds.claim })); if (r) { B.setCoins(r.coins); SFX.play('reveal2'); burst(t); loadClanTasks(); B.poll(); } return; }
+    if (ds.claim) { const r = await B.act(t, () => API.post('/api/tasks/claim', { k: ds.claim })); if (r) { B.setCoins(r.coins); if (r.cards && r.cards.length && B.ccShow) B.ccShow(r.cards); SFX.play('reveal2'); burst(t); loadClanTasks(); B.poll(); } return; }
     if (ds.show) return B.showClan(+ds.show);
     if (ds.card) return G.openViewer(+ds.card);
     if (ds.u) return G.showUser(ds.u);

@@ -146,7 +146,7 @@
     sh.body.onclick = async e => {
       const s = e.target.closest('[data-tseg]'); if (s) { tseg = s.dataset.tseg; SFX.play('tap'); renderTasks(); return; }
       const c = e.target.closest('[data-claim]'); if (!c) return;
-      const r = await B.act(c, () => API.post('/api/tasks/claim', { k: c.dataset.claim }));
+      const r = await B.act(c, () => API.post('/api/tasks/claim', { k: c.dataset.claim })); if (r && r.cards && r.cards.length && B.ccShow) B.ccShow(r.cards);
       if (r) { TK = r.tasks; B.setCoins(r.coins); SFX.play('reveal2'); try { const rc = c.getBoundingClientRect(); FX.burst(rc.left + rc.width / 2, rc.top + rc.height / 2, { n: 40, pal: 'gold', speed: 8 }); } catch { /* egal */ } renderTasks(); taskCard(); B.poll && B.poll(); }
     };
     loadTasks().then(renderTasks);

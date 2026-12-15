@@ -935,3 +935,82 @@ html.fx2 .mini.d-shiny3::before{animation:none}
 .fe .fe-stamp svg{filter:brightness(1.05) saturate(1.2)}
 .fe .fe-stamp::before{background:radial-gradient(circle at 35% 30%,rgba(255,255,255,.3),transparent 60%)}
 .fe .fe-stamp .fs-glit{opacity:.6}
+
+/* =========================================================
+   CLAN-KARTEN (15.12.2026, erst Admin): Common · Rainbow · Full Art · Ultra Rare „Kriegsschmiede“
+   Erkennungszeichen aller Clan-Karten: Wappen oben + Rand in Clan-Rot/Gold
+   ========================================================= */
+.rs-c{width:3.2cqw; height:3.7cqw; clip-path:polygon(50% 0,100% 14%,100% 52%,50% 100%,0 52%,0 14%);
+  background:linear-gradient(165deg,#ffe7a6,#e0a83c 40%,#9a1b2c 75%,#5c0b16)}
+.clanb{position:absolute; left:50%; top:-.6cqw; z-index:7; width:9.5cqw; height:11cqw; translate:-50% 0; pointer-events:none;
+  filter:drop-shadow(0 .5cqw .6cqw rgba(0,0,0,.65))}
+.clanb svg{width:100%; height:100%; display:block}
+.clanb path{fill:#e3b04b}
+.clanb .i{fill:#8e1424}
+.clanb .s{fill:#ffefb8}
+.clanr{position:absolute; inset:0; border-radius:inherit; z-index:8; pointer-events:none;
+  box-shadow:inset 0 0 0 .9cqw #7c1020, inset 0 0 0 1.35cqw #e2ae48, inset 0 0 2.2cqw 1.4cqw rgba(140,16,36,.55)}
+.card.clan .hd{padding-top:3.4cqw}
+.card.clan .exb{display:none}
+/* Common: Clan-Eisen in Dunkelrot */
+.cc-c1.L-win .c-base{background:linear-gradient(150deg,rgba(255,220,160,.2),transparent 20% 70%,rgba(255,200,140,.12)),linear-gradient(160deg,#5a1a22 0%,#22080c 35%,#4a141c 66%,#160407 100%)}
+.cc-c1.L-win .c-base::after{background:
+  repeating-linear-gradient(45deg,rgba(255,255,255,.035) 0 .5cqw,transparent .5cqw 2.4cqw),
+  radial-gradient(120% 70% at 20% 0%,rgba(226,174,72,.35) 0%,transparent 60%),
+  linear-gradient(172deg,#3b0d14 0%,#1d0609 58%,#0c0204 100%);
+  box-shadow:inset 0 0 0 .35cqw rgba(226,174,72,.5),inset 0 .6cqw 1.4cqw rgba(255,255,255,.1),0 0 0 .4cqw rgba(0,0,0,.55)}
+.cc-c1 .c-art{box-shadow:0 0 0 .55cqw #e2ae48,0 0 0 1cqw #4a0a12,0 1.2cqw 2cqw rgba(0,0,0,.5)}
+.cc-c1 .strip{color:#ffdca0}
+/* Rainbow + Full Art: Clan-Rand über der Folie */
+.cc-c2 .clanr{box-shadow:inset 0 0 0 1cqw #8e1424, inset 0 0 0 1.5cqw #ffe4a0, inset 0 0 2.6cqw 1.6cqw rgba(255,120,160,.35)}
+.cc-c3 .c-art{box-shadow:0 0 0 .45cqw #e2ae48}
+.cc-c3 .c-base{background:#1c0509}
+
+/* ---------- Ultra Rare „Kriegsschmiede“: Runenkreise drehen sich, Flammen lodern, Glut steigt, Blitze zucken ---------- */
+.d-clanult{--bw:2.4cqw; --ink:#fff6e6; --scrim:rgba(20,0,4,.55)}
+.d-clanult .c-base{background:radial-gradient(120% 80% at 50% 100%,#ff5a1f 0%,#8e1424 35%,#25040a 70%,#0a0103 100%)}
+.d-clanult .c-art{z-index:2}
+.d-clanult .c-ui{z-index:4}
+.d-clanult .top,.d-clanult .bot{text-shadow:0 .3cqw .8cqw rgba(0,0,0,.85)}
+.d-clanult .rs-c{background:conic-gradient(#ffe7a6,#ff7a2e,#ff2e5a,#ffe7a6)}
+.cu-fx{position:absolute; inset:var(--bw); border-radius:2.4cqw; overflow:hidden; z-index:3; pointer-events:none}
+.cu-sky{position:absolute; inset:0; background:radial-gradient(90% 55% at 50% 108%,rgba(255,110,30,.85),rgba(255,40,70,.35) 45%,transparent 72%);
+  mix-blend-mode:screen; animation:cuPulse 2.8s ease-in-out infinite}
+.cu-rings{position:absolute; left:50%; top:40%; width:120cqw; height:120cqw; translate:-50% -50%; mix-blend-mode:screen; opacity:.75}
+.cu-ring{position:absolute; inset:0; width:100%; height:100%; overflow:visible}
+.cu-ring circle{fill:none; stroke:#ffcf6a; stroke-width:.7; opacity:.7}
+.cu-ring text{fill:#ffd98a; font:700 9px/1 serif; letter-spacing:2.2px}
+.cu-ring1{animation:cuSpin 26s linear infinite}
+.cu-ring2{animation:cuSpin 18s linear infinite reverse; opacity:.85}
+.cu-ring2 text{font-size:8px; fill:#ff9a6a}
+.cu-fl{position:absolute; bottom:-12%; width:70%; height:60%; border-radius:50% 50% 40% 40%;
+  background:radial-gradient(50% 60% at 50% 70%,rgba(255,230,140,.95),rgba(255,120,30,.75) 40%,rgba(220,20,60,.35) 65%,transparent 75%);
+  mix-blend-mode:screen; transform-origin:50% 100%; filter:blur(1.6cqw)}
+.cu-fl.f1{left:-18%; animation:cuFlame 1.7s ease-in-out infinite}
+.cu-fl.f2{left:15%; width:72%; height:66%; animation:cuFlame 2.1s ease-in-out infinite -.7s}
+.cu-fl.f3{right:-20%; animation:cuFlame 1.9s ease-in-out infinite -1.2s}
+.cu-bolt{position:absolute; left:12%; top:6%; width:30%; height:46%; opacity:0;
+  background:linear-gradient(180deg,#fff,#ffe08a 40%,#ff7a2e);
+  clip-path:polygon(46% 0,64% 0,52% 34%,70% 34%,30% 100%,42% 48%,24% 48%);
+  filter:drop-shadow(0 0 1.4cqw #ffb347); mix-blend-mode:screen; animation:cuBolt 5.3s steps(1,end) infinite}
+.cu-rim{position:absolute; inset:0; border-radius:inherit; z-index:6; pointer-events:none; padding:var(--bw);
+  background:linear-gradient(135deg,#ffe9a8,#e0a83c 25%,#8e1424 50%,#ff7a2e 70%,#ffe9a8);
+  -webkit-mask:linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0); -webkit-mask-composite:xor;
+  mask:linear-gradient(#000 0 0) content-box exclude, linear-gradient(#000 0 0); overflow:hidden}
+.cu-rim::after{content:''; position:absolute; inset:-50%; background:linear-gradient(105deg,transparent 42%,rgba(255,255,255,.9) 50%,transparent 58%);
+  animation:cuSheen 3.4s ease-in-out infinite}
+.cu-emb{position:absolute; inset:0; z-index:7; pointer-events:none; overflow:hidden; border-radius:inherit}
+.cu-emb i{position:absolute; bottom:-3cqw; width:calc(1.1cqw * var(--s)); height:calc(1.1cqw * var(--s)); border-radius:50%;
+  background:#ffd27a; box-shadow:0 0 1.2cqw .4cqw rgba(255,120,40,.85); opacity:0; animation:cuEmber 3.5s linear infinite}
+.d-clanult .clanb path{fill:#ffcf6a}
+.d-clanult .clanb .i{fill:#5c0b16}
+.d-clanult .clanr{box-shadow:inset 0 0 2.6cqw 1.6cqw rgba(255,90,30,.4)}
+@keyframes cuSpin{to{transform:rotate(360deg)}}
+@keyframes cuPulse{0%,100%{opacity:.75}50%{opacity:1}}
+@keyframes cuFlame{0%,100%{transform:scale(1,1) translateY(0); opacity:.85}35%{transform:scale(.92,1.18) translateY(-2%); opacity:1}70%{transform:scale(1.06,.92) translateY(1%); opacity:.75}}
+@keyframes cuBolt{0%,86%,90%,100%{opacity:0}87%,89%{opacity:1}88%{opacity:.3}}
+@keyframes cuSheen{0%,55%{transform:translateX(-60%)}100%{transform:translateX(60%)}}
+@keyframes cuEmber{0%{transform:translate(0,0) scale(1); opacity:0}10%{opacity:1}80%{opacity:.8}100%{transform:translate(var(--dx),-120cqw) scale(.3); opacity:0}}
+.mini .cu-sky,.mini .cu-ring1,.mini .cu-ring2,.mini .cu-fl,.mini .cu-bolt,.mini .cu-rim::after{animation:none}
+.mini .cu-emb{display:none}
+html.zz .cu-sky,html.zz .cu-ring,html.zz .cu-fl,html.zz .cu-bolt,html.zz .cu-rim::after,html.zz .cu-emb i{animation-play-state:paused}
