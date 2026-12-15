@@ -308,13 +308,15 @@
     const EX = c => !!c.excl, P = G.promos.filter(c => c.rarity === 'x4' && !EX(c)), X = G.promos.filter(c => c.rarity === 'x5'), K = G.promos.filter(c => c.rarity === 'k1' || c.rarity === 'k2'),
       U = G.promos.filter(c => c.rarity[0] === 'u').sort((a, b) => (a.id === 611) - (b.id === 611) || a.id - b.id),
       DS = { wind: 'Sturm', meer: 'Tiefsee' }, num = (l, c) => String(l.indexOf(c) + 1).padStart(2, '0');
+    /* First Edition in derselben Reihenfolge wie die Sammlung (Set, Promo 1, Weihnachten, Exklusiv, Clan, Kronen, 1 von 1) – alles in einer Reihe */
+    const feRank = f => { const r = f.baseRar || '', b = f.base; return b === 611 ? 9 : r[0] === 'u' ? 8 : r[0] === 'k' ? 7 : r[0] === 'c' ? 6 : f.excl ? (f.design === 'meer' ? 5 : 4) : r === 'x5' ? 3 : r === 'x4' ? 2 : 1; };
     const exRows = Object.entries(DS).map(([d, n]) => { const L = G.promos.filter(c => EX(c) && c.design === d && c.id !== 611).sort((a, b) => a.id - b.id);
       return L.length ? extraRow(`Exklusiv · ${n}`, 'excl-h', L, c => `${n.slice(0, 2).toUpperCase()}${num(L, c)}`, '✦✦✦✦') : ''; }).join('');
     box.innerHTML = extraRow('Promo 1', 'promo-h', P, c => `P${String(c.id - 200).padStart(2, '0')}`, '✦✦✦✦')
       + (X.length ? extraRow('Weihnachten', 'xmas-h', X, c => `X${String(c.id - 210).padStart(2, '0')}`, '❄') : '')
       + exRows
       + ((G.clanCards || []).some(c => (G.S.col[c.id] || 0) > 0) ? extraRow('Clan-Karten', 'clan-h', G.clanCards, c => `CL${String(c.id - 500).padStart(2, '0')}`, '⛨') : '')
-      + ((window.FE_CARDS || []).some(c => (G.S.col[c.id] || 0) > 0) ? extraRow('First Edition', 'fe-h', window.FE_CARDS.filter(c => (G.S.col[c.id] || 0) > 0), c => `1ST·${String(c.base).padStart(3, '0')}`, '1ST') : '')
+      + ((window.FE_CARDS || []).some(c => (G.S.col[c.id] || 0) > 0) ? extraRow('First Edition', 'fe-h', window.FE_CARDS.filter(c => (G.S.col[c.id] || 0) > 0).sort((a, b) => feRank(a) - feRank(b) || (window.ALB_CMP && G.byId.get(a.base) && G.byId.get(b.base) ? ALB_CMP(G.byId.get(a.base), G.byId.get(b.base)) : 0) || a.base - b.base), c => `1ST·${String(c.base).padStart(3, '0')}`, '1ST') : '')
       + (K.length ? extraRow('Kronen-Set', 'crown-h', K, c => `K${String(c.id - 300).padStart(2, '0')}`, '♛') : '')
       + (U.length ? extraRow('1 von 1', 'one-h', U, c => c.id === 401 ? 'BH' : c.id === 611 ? 'TRI' : 'GRG', '1/1') : ''); // ganz unten
   };

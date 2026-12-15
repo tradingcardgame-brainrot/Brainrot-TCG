@@ -1495,23 +1495,49 @@ html.pp-ready .pp-b[data-pp="daily"]{animation:ppGlowB 1.2s ease-in-out infinite
 .sl3-whd span{left:50%;top:50%;width:47%;margin-top:-.5em;padding-right:5%;box-sizing:border-box;text-align:right;translate:none;transform-origin:0 50%;
   transform:rotate(calc(var(--a) - 90deg));font:900 11px/1 'Saira Condensed',sans-serif;letter-spacing:.02em;overflow:hidden;text-overflow:clip}
 
-/* ---------- 15.12.2026: Spielhintergründe für die Exklusiv-Karten (Sturm, Tiefsee, Trilogie) ---------- */
-[data-bg="wind"] .sky{background:linear-gradient(170deg,#2b3946,#121a22 55%,#070b10)}
-[data-bg="wind"] .sky::before{inset:-40% -60%;background:repeating-linear-gradient(-14deg,transparent 0 46px,rgba(200,230,255,.07) 46px 48px,transparent 48px 120px);will-change:transform;animation:bgWind 9s linear infinite}
-[data-bg="wind"] .sky::after{inset:0;background:radial-gradient(60% 40% at 30% 20%,rgba(160,200,230,.16),transparent 70%),radial-gradient(50% 35% at 80% 70%,rgba(120,160,200,.12),transparent 70%)}
-@keyframes bgWind{to{transform:translate3d(-240px,56px,0)}}
-[data-bg="meer"] .sky{background:linear-gradient(180deg,#0b3550,#05182b 50%,#010812)}
-[data-bg="meer"] .sky::before{inset:-10% 0 auto;height:80%;background:repeating-linear-gradient(100deg,transparent 0 60px,rgba(140,220,255,.07) 60px 90px,transparent 90px 170px);-webkit-mask:linear-gradient(180deg,#000,transparent);mask:linear-gradient(180deg,#000,transparent);will-change:transform;animation:bgRays 14s ease-in-out infinite alternate}
-[data-bg="meer"] .sky::after{inset:0 0 -200px;background:radial-gradient(circle,rgba(200,240,255,.35) 0 2px,transparent 3px) 0 0/90px 140px,radial-gradient(circle,rgba(200,240,255,.25) 0 1.5px,transparent 2.5px) 40px 60px/70px 110px;will-change:transform;animation:bgBub 18s linear infinite}
-@keyframes bgRays{to{transform:translate3d(40px,0,0)}}
-@keyframes bgBub{to{transform:translate3d(0,-200px,0)}}
-[data-bg="trio"] .sky{background:linear-gradient(100deg,#1c1030 0 33%,#2a1d05 33% 66%,#04202a 66%)}
-[data-bg="trio"] .sky::before{inset:0;background:linear-gradient(100deg,transparent 31%,rgba(255,255,255,.12) 33%,transparent 35%,transparent 64%,rgba(255,255,255,.12) 66%,transparent 68%)}
-[data-bg="trio"] .sky::after{inset:-256px;background:var(--glitter) 0 0/256px 256px;mix-blend-mode:screen;opacity:.14;will-change:transform;animation:bgDrift3 80s linear infinite}
-.bg-o-wind i{background:repeating-linear-gradient(-14deg,#1b2630 0 10px,#3a4a58 10px 11px)}
-.bg-o-meer i{background:linear-gradient(180deg,#1a6a90,#05182b)}
-.bg-o-trio i{background:linear-gradient(100deg,#5a2a9a 0 33%,#b8860b 33% 66%,#0a7a8a 66%)}
-@media (prefers-reduced-motion:reduce){[data-bg="wind"] .sky::before,[data-bg="meer"] .sky::before,[data-bg="meer"] .sky::after,[data-bg="trio"] .sky::after{animation:none}}
+/* ---------- 15.12.2026 v2: Spielhintergründe für die Exklusiv-Karten (Sturm, Tiefsee, Trilogie) – nur transform/opacity animiert ---------- */
+/* Sturm: dunkle Gewitterwolken ziehen, Windböen jagen schräg durchs Bild, ab und zu ein Wetterleuchten */
+[data-bg="wind"] .sky{background:radial-gradient(140% 70% at 50% 0%,#3d4b5a,#1a232d 45%,#0a0f15 80%),#0a0f15}
+[data-bg="wind"] .sky::before{inset:-30% -50%;opacity:.75;will-change:transform,opacity;
+  background:radial-gradient(28% 16% at 18% 22%,rgba(120,140,160,.55),transparent 70%),radial-gradient(34% 18% at 62% 14%,rgba(95,115,138,.6),transparent 70%),
+    radial-gradient(26% 14% at 85% 34%,rgba(110,128,150,.45),transparent 70%),radial-gradient(40% 20% at 35% 48%,rgba(60,76,94,.55),transparent 70%),
+    radial-gradient(30% 15% at 72% 62%,rgba(70,88,108,.45),transparent 70%),radial-gradient(22% 30% at 50% 10%,rgba(210,230,255,.25),transparent 70%);
+  animation:bgCloud 70s linear infinite,bgFlash 9s linear infinite}
+[data-bg="wind"] .sky::after{inset:-50% -80%;will-change:transform;opacity:.8;
+  background:repeating-linear-gradient(-18deg,transparent 0 70px,rgba(210,235,255,.10) 70px 71px,transparent 71px 150px,rgba(210,235,255,.06) 150px 152px,transparent 152px 260px),
+    repeating-linear-gradient(-14deg,transparent 0 120px,rgba(255,255,255,.05) 120px 121px,transparent 121px 330px);
+  animation:bgGust 4.5s linear infinite}
+@keyframes bgCloud{to{transform:translate3d(-25%,0,0)}}
+@keyframes bgGust{to{transform:translate3d(-330px,98px,0)}}
+@keyframes bgFlash{0%,61%,63.5%,66%,100%{opacity:.75}62%{opacity:1}65%{opacity:.98}}
+/* Tiefsee: Licht fällt von oben in langen Strahlen und schwankt, Luftblasen steigen auf, unten wird es schwarz */
+[data-bg="meer"] .sky{background:linear-gradient(180deg,#0f5d80 0%,#0a3a58 22%,#052138 50%,#020c18 80%,#010409)}
+[data-bg="meer"] .sky::before{inset:-20% -30% 25%;transform-origin:50% 0;will-change:transform;opacity:.9;
+  background:linear-gradient(97deg,transparent 18%,rgba(170,235,255,.13) 20%,transparent 23%,transparent 34%,rgba(170,235,255,.09) 36%,transparent 40%,transparent 52%,rgba(170,235,255,.14) 54%,transparent 57%,transparent 70%,rgba(170,235,255,.08) 72%,transparent 76%);
+  -webkit-mask:linear-gradient(180deg,#000 0%,rgba(0,0,0,.6) 45%,transparent 100%);mask:linear-gradient(180deg,#000 0%,rgba(0,0,0,.6) 45%,transparent 100%);
+  animation:bgSway 11s ease-in-out infinite alternate}
+[data-bg="meer"] .sky::after{inset:0 0 -260px;will-change:transform;
+  background:radial-gradient(circle at 35% 35%,rgba(230,250,255,.45) 0 1.5px,rgba(170,230,255,.15) 2.5px 4px,transparent 5px) 0 0/113px 173px,
+    radial-gradient(circle at 35% 35%,rgba(230,250,255,.45) 0 1px,rgba(170,230,255,.14) 2px 3px,transparent 3.5px) 61px 97px/79px 131px,
+    radial-gradient(circle at 35% 35%,rgba(230,250,255,.35) 0 2.5px,rgba(170,230,255,.12) 4px 6px,transparent 7px) 23px 41px/197px 263px;
+  -webkit-mask:linear-gradient(180deg,transparent,#000 30%,#000 75%,transparent);mask:linear-gradient(180deg,transparent,#000 30%,#000 75%,transparent);
+  animation:bgBub 16s linear infinite}
+@keyframes bgSway{from{transform:rotate(-3deg) translate3d(-20px,0,0)}to{transform:rotate(3deg) translate3d(20px,0,0)}}
+@keyframes bgBub{to{transform:translate3d(0,-260px,0)}}
+/* Trilogie: drei Welten nebeneinander – links Zeit (violett, Ziffernringe), Mitte Allmacht (Gold), rechts Realitätsriss (türkis) – an den Nähten flackert Licht */
+[data-bg="trio"] .sky{background:
+  radial-gradient(40% 30% at 16% 40%,rgba(170,110,255,.35),transparent 70%),radial-gradient(30% 26% at 50% 35%,rgba(255,210,90,.5),transparent 70%),radial-gradient(40% 30% at 84% 45%,rgba(60,220,230,.3),transparent 70%),
+  linear-gradient(90deg,#1d0c3a 0 27%,#33240a 39% 61%,#05252e 73%)}
+[data-bg="trio"] .sky::before{inset:0;will-change:opacity;
+  background:radial-gradient(circle at 16% 40%,transparent 0 60px,rgba(200,160,255,.18) 61px 62px,transparent 63px 100px,rgba(200,160,255,.12) 101px 102px,transparent 103px 150px,rgba(200,160,255,.08) 151px 152px,transparent 153px),
+    linear-gradient(90deg,transparent 31.5%,rgba(255,240,200,.22) 33%,transparent 34.5%,transparent 65.5%,rgba(200,250,255,.22) 67%,transparent 68.5%);
+  animation:bgSeam 3.2s ease-in-out infinite}
+[data-bg="trio"] .sky::after{inset:-256px;background:var(--glitter) 0 0/256px 256px;mix-blend-mode:screen;opacity:.16;will-change:transform;animation:bgDrift3 80s linear infinite}
+@keyframes bgSeam{0%,100%{opacity:.75}50%{opacity:1}}
+.bg-o-wind i{background:radial-gradient(60% 40% at 30% 30%,rgba(130,150,170,.8),transparent 70%),repeating-linear-gradient(-18deg,transparent 0 9px,rgba(220,240,255,.25) 9px 10px),linear-gradient(180deg,#3d4b5a,#0a0f15)}
+.bg-o-meer i{background:linear-gradient(97deg,transparent 30%,rgba(170,235,255,.3) 35%,transparent 40%,transparent 58%,rgba(170,235,255,.25) 62%,transparent 66%),radial-gradient(circle,rgba(230,250,255,.7) 0 1.5px,transparent 2.5px) 0 0/16px 22px,linear-gradient(180deg,#0f5d80,#020c18)}
+.bg-o-trio i{background:linear-gradient(100deg,transparent 31%,rgba(255,255,255,.5) 33%,transparent 35%,transparent 65%,rgba(255,255,255,.5) 67%,transparent 69%),linear-gradient(100deg,#5a2a9a 0 33%,#b8860b 33% 66%,#0a7a8a 66%)}
+@media (prefers-reduced-motion:reduce){[data-bg="wind"] .sky::before,[data-bg="wind"] .sky::after,[data-bg="meer"] .sky::before,[data-bg="meer"] .sky::after,[data-bg="trio"] .sky::before,[data-bg="trio"] .sky::after{animation:none}}
 
 /* 15.12.2026: Exklusiv-Reihen im Album (Promo-Pack-Karten) */
 .excl-h h3{background:linear-gradient(90deg,#ff5fa2,#ffd1ec,#b23aff,#5fd2ff);-webkit-background-clip:text;background-clip:text;color:transparent}

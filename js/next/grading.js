@@ -121,6 +121,7 @@
   window.ALB_SIG = () => `${LIST.length}|${LIST.filter(g => g.status === 'done').length}|${sortMode}|${Q}|${XF}|${view}`; // Album-Cache: neu aufbauen, wenn sich Gradings/Sortierung/Suche ändern
   const SPEC = c => rk(c) >= 12;
   const hit = c => (!Q || String(G.cname(c) || '').toLowerCase().includes(Q) || String(num(c)) === Q) && (XF !== 'spec' || SPEC(c)) && (XF !== 'dup' || (G.S.col[c.id] || 0) > 1);
+  window.ALB_CMP = (a, b) => (sortMode === 'nr' || sortMode === 'grade' ? num(a) - num(b) : cmp(a, b)); // 15.12.2026: gleiche Reihenfolge für die First-Edition-Reihe
   window.ALB_SORT = list => { list = Q || XF ? list.filter(hit) : list; return sortMode === 'nr' || sortMode === 'grade' ? list : [...list].sort(cmp); };
   const sortBar = () => { const el = $('#albSort'); if (!el) return; const gb = el.querySelector('[data-s="grade"]'); gb.hidden = view !== 'graded';
     const eff = view !== 'graded' && sortMode === 'grade' ? 'nr' : sortMode; el.querySelectorAll('[data-s]').forEach(x => x.setAttribute('aria-pressed', x.dataset.s === eff)); };
