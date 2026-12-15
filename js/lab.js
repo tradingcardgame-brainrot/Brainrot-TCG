@@ -72,17 +72,23 @@ let railIO = null;
 function renderRail() {
   const seen = new Set(), picks = [];
   for (const c of cards) { const d = T.design(c); if (!seen.has(d)) { seen.add(d); picks.push(c); } }
+  /* 15.12.2026: große Design-Karten erst bauen, wenn sie ins Bild kommen (vorher wurden alle ~35 auf einmal aufgebaut → Ruckeln beim Öffnen) */
   $('#rail').innerHTML = picks.map(c => {
     const d = T.design(c);
-    return `<figure class="slot" style="margin:0">${draw(c, 'show')}<figcaption><b>${T.DNAME[d]}</b><small>${T.RAR[c.rarity].label} · Nr. ${T.pad(c.id)}</small></figcaption></figure>`;
+    return `<figure class="slot lazy" data-id="${c.id}" style="margin:0"><div class="slot-ph"></div><figcaption><b>${T.DNAME[d]}</b><small>${T.RAR[c.rarity].label} · Nr. ${T.pad(c.id)}</small></figcaption></figure>`;
   }).join('');
-  $('#rail').querySelectorAll('.card').forEach(el => { T.tilt(el, { idle: false }); el.addEventListener('click', () => open(+el.dataset.id)); }); // ab 1.23: nur beim Antippen/Ziehen bewegen (spart viel Leistung)
-  // ab 1.23: nur die gerade sichtbaren Design-Karten animieren
+  const mount = fig => {
+    if (!fig.classList.contains('lazy')) return; fig.classList.remove('lazy');
+    const c = cards.find(x => x.id === +fig.dataset.id); if (!c) return;
+    fig.querySelector('.slot-ph').outerHTML = draw(c, 'show');
+    const el = fig.querySelector('.card'); T.tilt(el, { idle: el.classList.contains('d-trio') }); // Wackelbild schwingt von selbst hin und her
+    el.addEventListener('click', () => open(+el.dataset.id));
+  };
   if ('IntersectionObserver' in window) {
     railIO && railIO.disconnect();
-    railIO = new IntersectionObserver(es => es.forEach(e => e.target.classList.toggle('off', !e.isIntersecting)), { root: $('#rail'), rootMargin: '0px 40px' });
+    railIO = new IntersectionObserver(es => es.forEach(e => { if (e.isIntersecting) mount(e.target); e.target.classList.toggle('off', !e.isIntersecting); }), { root: $('#rail'), rootMargin: '0px 60px' });
     $('#rail').querySelectorAll('.slot').forEach(el => { el.classList.add('off'); railIO.observe(el); });
-  }
+  } else $('#rail').querySelectorAll('.slot').forEach(mount);
 }
 function renderGrid() {
   const list = cards.filter(c => filter === 'all' ? true : filter === 'issues' ? ['warn', 'err'].includes(status.get(c.id)?.level) : c.rarity === filter);

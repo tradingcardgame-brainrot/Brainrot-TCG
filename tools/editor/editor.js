@@ -4,7 +4,7 @@ const $ = s => document.querySelector(s);
 const T = window.TCG;
 const SLOT_NAME = { art: 'Bild', cut: 'Freisteller', bg: 'Hintergrund' };
 const SLOTS_FOR = { base: ['art'], holo: ['art'], reverse: ['art'], shiny1: ['art', 'cut'], alt: ['art'],
-  ex: ['bg', 'cut'], fullex: ['bg', 'cut'], altex: ['bg', 'cut'], trio: ['bg', 'cut'], ring: ['bg', 'cut'], riss: ['bg', 'cut'], zeit: ['bg', 'cut'], hoelle: ['bg', 'cut'], meer: ['bg', 'cut'], erde: ['bg', 'cut'], wind: ['bg', 'cut'], elemente: ['bg', 'cut'], usa: ['bg', 'cut'], turbo: ['bg', 'cut'], shiny3: ['bg', 'cut'], rainbow: ['cut'], gold: ['cut'], shiny2: ['cut'] };
+  ex: ['bg', 'cut'], fullex: ['bg', 'cut'], altex: ['bg', 'cut'], allmacht: ['bg', 'cut'], trio: ['bg', 'cut'], ring: ['bg', 'cut'], riss: ['bg', 'cut'], zeit: ['bg', 'cut'], hoelle: ['bg', 'cut'], meer: ['bg', 'cut'], erde: ['bg', 'cut'], wind: ['bg', 'cut'], elemente: ['bg', 'cut'], usa: ['bg', 'cut'], turbo: ['bg', 'cut'], shiny3: ['bg', 'cut'], rainbow: ['cut'], gold: ['cut'], shiny2: ['cut'] };
 const FX0 = () => JSON.parse(JSON.stringify(T.FX0));
 let cards = [], cur = -1, draft = null, pend = {}, slot = 'art', dirty = false, filt = 'all', ver = Date.now();
 let GENS = [], gen1 = [], curGen = 1; // Gens (15.12.2026): Gen 1 = data/cards.json, ab Gen 2 = data/gens.json

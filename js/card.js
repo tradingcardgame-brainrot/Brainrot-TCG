@@ -63,8 +63,8 @@
     d1: { lad: 'x', n: 3, label: 'Sonder-Design' } // 15.12.2026: Design-Karten 601–610 (nur Labor/Editor, nicht ziehbar)
   };
   const DESIGN = { p1: 'base', p2: 'base', p4: 'ex', s1: 'alt', s2: 'fullex', s3: 'rainbow', s4: 'altex', s5: 'gold', x1: 'shiny1', x2: 'shiny2', x3: 'shiny3', x4: 'rosegold', x5: 'xmas', k1: 'galaxy', k2: 'diamond', u1: 'hole', u2: 'icy', fe: 'first', c1: 'base', c2: 'rainbow', c3: 'fullex', c4: 'clanult' };
-  const DNAME = { trio: '3-in-1 Wackelbild', ring: 'Goldener Runenring', riss: 'Realitätsriss', zeit: 'Zeitraffer', hoelle: 'Höllenfeuer', meer: 'Tiefsee', erde: 'Fels & Erde', wind: 'Sturmwind', elemente: 'Vier Elemente', usa: 'America', turbo: 'Turbo-Tech', clanult: 'Clan · Ultra Rare · Kriegsschmiede', first: 'First Edition · Himmel', first2: 'First Edition · Himmelsthron', base: 'Standard', holo: 'Holo', reverse: 'Reverse Holo', ex: 'EX', alt: 'Alt Art', fullex: 'Full Art EX', rainbow: 'Rainbow EX', altex: 'Alt Art EX', gold: 'Gold', shiny1: 'Shiny', shiny2: 'Shiny EX', shiny3: 'Ultra Rare Shiny EX', rosegold: 'Promo Roségold', xmas: 'Weihnachten', galaxy: 'Galaxy', diamond: 'Diamant', hole: 'Black Hole', icy: 'Gold Rainbow Galaxy Iced Out' };
-  const LAYOUT = { trio: 'full', ring: 'full', riss: 'full', zeit: 'full', hoelle: 'full', meer: 'full', erde: 'full', wind: 'full', elemente: 'full', usa: 'full', turbo: 'full', clanult: 'full', base: 'win', holo: 'win', reverse: 'win', shiny1: 'win', ex: 'ex', alt: 'full', fullex: 'full', rainbow: 'full', altex: 'full', gold: 'full', shiny2: 'full', shiny3: 'full', rosegold: 'full', xmas: 'full', galaxy: 'full', diamond: 'full', hole: 'full', icy: 'full', first: 'full', first2: 'full' };
+  const DNAME = { allmacht: 'Allmacht · Zeit & Realität', trio: '3-in-1 Wackelbild', ring: 'Goldener Runenring', riss: 'Realitätsriss', zeit: 'Zeitraffer', hoelle: 'Höllenfeuer', meer: 'Tiefsee', erde: 'Fels & Erde', wind: 'Sturmwind', elemente: 'Vier Elemente', usa: 'America', turbo: 'Turbo-Tech', clanult: 'Clan · Ultra Rare · Kriegsschmiede', first: 'First Edition · Himmel', first2: 'First Edition · Himmelsthron', base: 'Standard', holo: 'Holo', reverse: 'Reverse Holo', ex: 'EX', alt: 'Alt Art', fullex: 'Full Art EX', rainbow: 'Rainbow EX', altex: 'Alt Art EX', gold: 'Gold', shiny1: 'Shiny', shiny2: 'Shiny EX', shiny3: 'Ultra Rare Shiny EX', rosegold: 'Promo Roségold', xmas: 'Weihnachten', galaxy: 'Galaxy', diamond: 'Diamant', hole: 'Black Hole', icy: 'Gold Rainbow Galaxy Iced Out' };
+  const LAYOUT = { allmacht: 'full', trio: 'full', ring: 'full', riss: 'full', zeit: 'full', hoelle: 'full', meer: 'full', erde: 'full', wind: 'full', elemente: 'full', usa: 'full', turbo: 'full', clanult: 'full', base: 'win', holo: 'win', reverse: 'win', shiny1: 'win', ex: 'ex', alt: 'full', fullex: 'full', rainbow: 'full', altex: 'full', gold: 'full', shiny2: 'full', shiny3: 'full', rosegold: 'full', xmas: 'full', galaxy: 'full', diamond: 'full', hole: 'full', icy: 'full', first: 'full', first2: 'full' };
   const EXD = new Set(['ex', 'fullex', 'rainbow', 'altex', 'shiny2', 'shiny3']);
   const STAGE = { basis: 'Basis', entw1: '1. Entwicklung', entw2: '2. Entwicklung' };
   /* Welche Bilddateien ein Design nutzt + erwartetes Seitenverhältnis (Breite/Höhe) */
@@ -243,12 +243,23 @@
     turbo: { b: () => `<i class="tb-grid"></i><div class="tb-floor"><i></i></div><svg class="tb-circ" viewBox="0 0 100 140" preserveAspectRatio="none" aria-hidden="true"><path d="M0 20 H30 L40 30 H70 M100 50 H72 L62 40 M0 90 H24 L34 80 H60 L70 90 H100 M50 140 V110 L40 100 M80 140 V118 L90 108"/></svg>`,
       f: id => `<i class="tb-scan"></i><svg class="tb-hud" viewBox="0 0 200 200" aria-hidden="true"><circle cx="100" cy="100" r="80" stroke-dasharray="30 12 6 12"/><circle cx="100" cy="100" r="64" stroke-dasharray="4 8"/><circle cx="100" cy="100" r="92" stroke-dasharray="60 30"/></svg>` + P(id, 14, (r, i) => `<i class="tb-sp" style="${st(r, i, .4)}"></i>`) + P(id + 5, 10, (r, i) => `<i class="tb-pulse" style="${st(r, i)}"></i>`) + KIT(id, 3) }
   };
+  /* Allmacht: Zeit und Realität verschmelzen – Zifferblatt-Tunnel + Escher-Scherben, goldene Strahlen, Singularität mit Runenring, Zahnräder */
+  XD.allmacht = {
+    b: id => `<i class="am-sky"></i><i class="rg-rays"></i><i class="zt-vx"></i><div class="zt-tun">${[0, 1, 2, 3, 4, 5].map(k => `<i class="zt-dial" style="--d:${(-k * 1.2).toFixed(1)}s"></i>`).join('')}</div>`
+      + `<div class="rs-spin am-sh">${SH.map((p, i) => `<div class="rs-sh s${i}" style="clip-path:polygon(${p})"><i class="rs-st" style="--a:${[0, 90, 200, 270, 45][i]}deg"></i></div>`).join('')}</div>`
+      + `<svg class="zt-gear g1" viewBox="0 0 100 100" aria-hidden="true">${gear(50, 50, 46, 14)}</svg><svg class="zt-gear g3" viewBox="0 0 100 100" aria-hidden="true">${gear(50, 50, 46, 18)}</svg>`
+      + `<svg class="rs-pen a" viewBox="0 0 100 90" aria-hidden="true"><path d="M50 4L96 84H4Z M50 22L80 74H20Z M50 4L35 30 M96 84H66 M4 84L20 56"/></svg>`
+      + `<div class="am-core"><i></i><div class="rg-wrap am-ring">${ringSvg(78, 12, (RUNE2 + ' ').repeat(2), 'am-a')}</div></div>`,
+    f: id => `<svg class="rs-crack" viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true"><path d="${SHL}"/></svg><div class="zt-clock am-clock"><i class="zt-h"></i><i class="zt-m"></i><i class="zt-s"></i><b></b></div>`
+      + P(id, 10, (r, i) => `<i class="rs-chip" style="${st(r, i)};--dx:${((r() - .5) * 60).toFixed(1)}cqw;--dy:${((r() - .5) * 80).toFixed(1)}cqw;--rot:${(r() * 720 - 360).toFixed(0)}deg"></i>`)
+      + P(id + 2, 18, (r, i) => `<i class="dx-tw" style="${st(r, i)}"></i>`) + P(id + 4, 12, (r, i) => `<i class="zt-sand" style="${st(r, i, .4)};left:${(44 + r() * 12).toFixed(1)}%"></i>`) + KIT(id, 3)
+  };
   window.TCG_XD = [...Object.keys(XD), 'trio'];
   /* 3-in-1 Wackelbild (15.12.2026, Test Admin): je nach Neigung links / Mitte / rechts ein anderes Design (Feld trio: { l, c, r }, Bilder imgL / imgR optional).
      Übergang wie ein echtes Wackelbild: das nächste Design schiebt sich in feinen Streifen herein (CSS-Masken aus --px), dazu Regenbogen-Streifen. */
   function trioHTML(c, img, fx) {
     dxTex();
-    const t = c.trio || {}, ds = [t.l, t.c, t.r].map((x, i) => XD[x] ? x : ['hoelle', 'zeit', 'riss'][i]), ims = [c.imgL || img, img, c.imgR || img];
+    const t = c.trio || {}, ds = [t.l, t.c, t.r].map((x, i) => XD[x] ? x : ['zeit', 'allmacht', 'riss'][i]), ims = [c.imgL || img, img, c.imgR || img];
     return ['l', 'c', 'r'].map((k, i) => { const dd = ds[i], im = ims[i] || {}, f = fx; let a = '';
       if (im.bg) a += lay('bg', im.bg, f.bg); a += `<div class="L dx-back">${XD[dd].b(c.id + i * 11)}</div>`;
       if (im.cut) a += lay('cut', im.cut, f.cut); else if (im.art) a += lay('art', im.art, f.art);
@@ -340,7 +351,18 @@
       if (m) try { root.setProperty(k, `url(${blobOf(m[1])})`); } catch { /* bleibt data:-URL */ }
     }
   }
+  /* 15.12.2026: Texturen einmal pro Gerät erzeugen und im Speicher (localStorage) merken – das Neu-Berechnen bei jedem Öffnen
+     dauerte am Rechner ~0,5 s, am iPhone deutlich länger (Labor und Editor „laggten“ beim Öffnen). */
+  const TEX_KEYS = ['--glitter', '--noise', '--galaxy', '--xmas', '--guil', '--gframe', '--swirlP', '--swirlV'], TEX_V = 'tcg.tex.1';
   function textures() {
+    const root = document.documentElement.style;
+    const cache = window.TEX_CACHE || /lab\.html|tools\/editor/.test(location.pathname); // vorerst nur Labor + Editor (Admin)
+    if (!cache) { buildTextures(); return; }
+    try { const j = JSON.parse(localStorage.getItem(TEX_V) || 'null'); if (j && TEX_KEYS.every(k => j[k])) { TEX_KEYS.forEach(k => root.setProperty(k, j[k])); return; } } catch { /* neu erzeugen */ }
+    buildTextures();
+    try { const o = {}; TEX_KEYS.forEach(k => { o[k] = root.getPropertyValue(k).trim(); }); if (TEX_KEYS.every(k => o[k])) localStorage.setItem(TEX_V, JSON.stringify(o)); } catch { /* Speicher voll: nächstes Mal neu */ }
+  }
+  function buildTextures() {
     const root = document.documentElement.style;
     const c = document.createElement('canvas'); c.width = c.height = 256; const x = c.getContext('2d');
     const r = rng(4242);

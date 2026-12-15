@@ -1264,7 +1264,7 @@ html.zz .dx *,html.swp .dx *,html.zz .dx::before{animation-play-state:paused !im
 
 /* ---------- 3-in-1 Wackelbild (15.12.2026, erst Admin): links / Mitte / rechts je ein Design, Streifen-Übergang beim Neigen ---------- */
 .d-trio{--r1:#fff; --r2:#ff2bd6; --r3:#00f0ff; --glow:rgba(255,255,255,.9); --bolt:#fff;
-  --ql:clamp(0, calc((var(--px) * -1 - .12) * 3), 1); --qr:clamp(0, calc((var(--px) - .12) * 3), 1); --sw:3.2cqw}
+  --ql:clamp(0, calc((var(--px, 0) * -1 - .12) * 3), 1); --qr:clamp(0, calc((var(--px, 0) - .12) * 3), 1); --sw:3.2cqw}
 .d-trio .c-base{background:#000}
 .tr-p{position:absolute; inset:0; border-radius:inherit; overflow:hidden; z-index:2}
 .tr-p > .c-base{position:absolute; inset:0}
@@ -1289,3 +1289,20 @@ html.zz .dx *,html.swp .dx *,html.zz .dx::before{animation-play-state:paused !im
 .tr-tag i{width:1.6cqw; height:1.6cqw; border-radius:50%; background:#fff}
 .tr-tag .l{opacity:calc(.25 + var(--ql) * .75)}.tr-tag .r{opacity:calc(.25 + var(--qr) * .75)}.tr-tag .c{opacity:calc(1 - max(var(--ql), var(--qr)) * .75)}
 .mini.d-trio .tr-seam,.mini.d-trio .tr-tag{display:none}
+
+/* Allmacht (Mitte der Trilogie): Zeit + Realität verschmolzen */
+.d-allmacht{--r1:#fff2c0; --r2:#b45cff; --r3:#ffd76a; --bolt:#ffe08a; --glow:rgba(255,220,140,.95)}
+.d-allmacht .c-base{background:radial-gradient(circle at 50% 42%,#ffd76a,#5a1a9a 35%,#0a0218 75%)}
+.am-sky{inset:0; background:radial-gradient(60% 45% at 50% 42%,#fff3c0 0%,#c06bff 25%,#2a0a5a 60%,#05010d 100%)}
+.am-sh{opacity:.55; mix-blend-mode:screen}
+.am-core{position:absolute; left:50%; top:42%; width:0; height:0}
+.am-core > i{left:-16cqw; top:-16cqw; width:32cqw; height:32cqw; border-radius:50%; background:radial-gradient(circle,#fff 0 25%,#ffe08a 45%,rgba(190,90,255,.6) 65%,transparent 72%); box-shadow:0 0 8cqw 3cqw rgba(255,220,140,.8); animation:amPulse 1.6s ease-in-out infinite}
+@keyframes amPulse{0%,100%{transform:scale(.9); opacity:.85}50%{transform:scale(1.12); opacity:1}}
+.am-ring{left:-48cqw; top:-48cqw; width:96cqw; height:96cqw; translate:0 0}
+.am-ring svg{animation:dxSpin 8s linear infinite reverse; filter:drop-shadow(0 0 1.4cqw rgba(255,200,80,.9))}
+.am-ring text{fill:#3a2004; font:700 10px/1 serif; letter-spacing:3.6px}
+.am-clock{top:42%; width:56cqw; height:56cqw; margin:-28cqw 0 0 -28cqw; opacity:.85}
+/* Wackelbild: zusätzlich Überblenden (falls ein Browser die Streifen-Masken nicht kann, wechseln die Ansichten trotzdem sauber) */
+.tr-l{opacity:clamp(0, calc(var(--ql) * 4), 1)}
+.tr-r{opacity:clamp(0, calc(var(--qr) * 4), 1)}
+.tr-c{opacity:clamp(0, calc((1 - max(var(--ql), var(--qr))) * 4), 1)}
