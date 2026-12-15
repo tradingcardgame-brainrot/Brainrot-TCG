@@ -715,5 +715,5 @@
     try { if (await (await caches.open(GEMC)).match(`${location.origin}/__gem/${encodeURIComponent(key)}`)) return true; } catch { return false; }
     const u = await gemURL(src, !!small); GEM.delete(key); if (u && u.startsWith('blob:')) URL.revokeObjectURL(u); return !!u;
   };
-  window.TCG = { trioView, gemWarm, SET, resume, TYPES, BUILTIN, GLYPHS, addTypes, loadTypes, fit, RAR, DESIGN, DNAME, LAYOUT, NEEDS, WANTS_CUT, FX0, design, fxOf, render, textures, fastTex, tilt, enableGyro, pad, esc, hasOwn, demoView, ti, TINTS, TINT_FOR };
+  window.TCG = { dxTex, trioView, gemWarm, SET, resume, TYPES, BUILTIN, GLYPHS, addTypes, loadTypes, fit, RAR, DESIGN, DNAME, LAYOUT, NEEDS, WANTS_CUT, FX0, design, fxOf, render, textures, fastTex, tilt, enableGyro, pad, esc, hasOwn, demoView, ti, TINTS, TINT_FOR };
 })();
