@@ -1421,3 +1421,10 @@ html.zz .c3-body,html.zz .c3-body .pu{animation-play-state:paused}
 .gn-sec{margin-top:18px}
 .gn-sec .sec-h h3{background:linear-gradient(90deg,hsl(var(--gh),90%,72%),hsl(calc(var(--gh) + 60),90%,75%));-webkit-background-clip:text;background-clip:text;color:transparent}
 .gn-sec .alb-grid > .slotc{content-visibility:auto;contain-intrinsic-size:auto 220px}
+
+/* ---------- Online-Status bei Freunden (Test Admin 15.12.2026) ---------- */
+.sn-st{display:block;margin-top:1px;font:600 12px/1.2 'Saira',sans-serif;color:var(--mut)}
+.sn-st.on{color:#5fe0a0}
+.sn-dot{flex:none;align-self:flex-end;width:12px;height:12px;margin:0 0 2px -16px;border-radius:50%;background:#3ddc84;box-shadow:0 0 0 2px #12121c,0 0 8px #3ddc84;z-index:1;font-style:normal}
+.sn-sum{display:flex;align-items:center;gap:7px;margin:4px 2px 8px;font:700 13px/1.2 'Saira',sans-serif;color:#b8ffd6}
+.sn-sum i{width:9px;height:9px;border-radius:50%;background:#3ddc84;box-shadow:0 0 8px #3ddc84}

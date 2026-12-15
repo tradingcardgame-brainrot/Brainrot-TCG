@@ -132,6 +132,8 @@ const SCHEMA = [
   `CREATE TABLE IF NOT EXISTS cbday (cid INTEGER NOT NULL, day TEXT NOT NULL, dmg INTEGER NOT NULL DEFAULT 0, PRIMARY KEY (cid, day))`,
   `CREATE TABLE IF NOT EXISTS cbest (cid INTEGER NOT NULL, wk TEXT NOT NULL, best INTEGER NOT NULL, PRIMARY KEY (cid, wk))`,
   `CREATE TABLE IF NOT EXISTS ckill (cid INTEGER NOT NULL, wk TEXT NOT NULL, lvl INTEGER NOT NULL, rank INTEGER NOT NULL, t INTEGER NOT NULL, PRIMARY KEY (cid, wk, lvl))`,
+  /* Online-Status (15.12.2026): wann zuletzt aktiv – höchstens 1 Schreibzugriff pro Minute und Spieler */
+  `CREATE TABLE IF NOT EXISTS seen (uid INTEGER PRIMARY KEY, t INTEGER NOT NULL)`,
   /* Gens (15.12.2026, Test Admin, Schlüssel gens): eigene Packs je Gen */
   `CREATE TABLE IF NOT EXISTS gpacks (uid INTEGER NOT NULL, gen INTEGER NOT NULL, n INTEGER NOT NULL, t INTEGER NOT NULL, bonus INTEGER NOT NULL DEFAULT 0, opened INTEGER NOT NULL DEFAULT 0, PRIMARY KEY (uid, gen))`,
   `CREATE TABLE IF NOT EXISTS gchat (id INTEGER PRIMARY KEY, uid INTEGER NOT NULL, body TEXT NOT NULL, t INTEGER NOT NULL)`,
@@ -252,8 +254,10 @@ async function auth(db, req) {
   if (!m) fail(401, 'Bitte anmelden');
   const s = await one(db, 'SELECT uid, expires FROM sessions WHERE th = ?', await sha256(m[1]));
   if (!s || s.expires < Date.now()) fail(401, 'Sitzung abgelaufen – bitte neu anmelden');
-  const u = await one(db, 'SELECT * FROM users WHERE id = ?', s.uid);
+  const u = await one(db, 'SELECT u.*, sn.t AS seen_t FROM users u LEFT JOIN seen sn ON sn.uid = u.id WHERE u.id = ?', s.uid);
   if (!u) fail(401, 'Account nicht gefunden');
+  const now = Date.now(); if (!u.seen_t || now - u.seen_t > 60000) await run(db, 'INSERT INTO seen (uid, t) VALUES (?, ?) ON CONFLICT (uid) DO UPDATE SET t = excluded.t', u.id, now);
+  delete u.seen_t;
   return u;
 }
 
@@ -654,6 +658,13 @@ route('GET', '/api/friends', async ({ db, u }) => {
   friends.sort((a, b) => b.unread - a.unread || a.name.localeCompare(b.name));
   const ids = rows.map(r => (r.a === u.id ? r.b : r.a));
   return { friends, incoming, outgoing, avatars: await avatarsOf(db, ids) };
+});
+/* Online-Status der Freunde (Test Admin, Schlüssel online): zuletzt aktiv je Freund */
+route('GET', '/api/friends/seen', async ({ db, u }) => {
+  beta(u, 'online');
+  const rows = await all(db, `SELECT us.name, sn.t FROM friends f JOIN users us ON us.id = CASE WHEN f.a = ? THEN f.b ELSE f.a END
+    LEFT JOIN seen sn ON sn.uid = us.id WHERE (f.a = ? OR f.b = ?) AND f.ok = 1`, u.id, u.id, u.id);
+  return { now: Date.now(), seen: Object.fromEntries(rows.map(r => [r.name, r.t || 0])) };
 });
 route('POST', '/api/friends/add', async ({ db, u, body }) => {
   const o = await userByName(db, body.name);
