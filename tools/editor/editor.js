@@ -172,11 +172,12 @@ function removeBg(c, tol = 34) {
 const encode = (c, s) => isCut(s) ? c.toDataURL('image/png') : c.toDataURL('image/jpeg', .9);
 
 async function importFile(file, s) {
-  if (!file || !/^image\/(png|jpe?g|webp)$/.test(file.type)) { toast('Bitte PNG, JPG oder WebP verwenden', true); return; }
+  if (!file || (file.type && !file.type.startsWith('image/'))) { toast('Bitte ein Bild verwenden (PNG, JPG, WebP, HEIC oder Sticker)', true); return; } // 15.12.2026: auch Apple-Sticker/HEIC
   const allowed = slotsOf(draft); if (!allowed.includes(s)) s = allowed.includes(slot) ? slot : allowed[0];
   const url = URL.createObjectURL(file);
   try {
-    let c = toCanvas(await loadImg(url), isCut(s) ? 1400 : 1800);
+    let im; try { im = await loadImg(url); } catch { throw new Error('Dieses Bildformat kann der Browser nicht öffnen – als PNG oder JPG speichern'); }
+    let c = toCanvas(im, isCut(s) ? 1400 : 1800);
     if (isCut(s)) {
       if (hasAlpha(c)) c = trimAlpha(c);
       else toast('Kein transparenter Hintergrund – unten „Hintergrund entfernen“ nutzen', true);
@@ -241,7 +242,7 @@ function renderSlots() {
     return `<div class="slot ${s === slot ? 'act' : ''}" data-s="${s}">
       <div class="thumb">${src ? `<img src="${src}" alt="">` : 'leer'}</div>
       <div><b>${SLOT_NAME[s]}</b><small>${formatHint(c, s)}</small>
-        <div class="sacts"><button class="btn small" type="button" data-pick="${s}">${src ? 'Ersetzen' : 'Datei wählen'}</button>
+        <div class="sacts"><button class="btn small" type="button" data-pick="${s}">${src ? 'Ersetzen' : 'Datei wählen'}</button><button class="btn small" type="button" data-paste="${s}" title="Apple-Sticker oder „Motiv kopieren“ einfügen">📋 Einfügen</button>
         ${src ? `<button class="btn small" type="button" data-tool="trim" data-ts="${s}">Ränder abschneiden</button>` : ''}
         ${src && isCut(s) ? `<button class="btn small" type="button" data-tool="bg" data-ts="${s}">Hintergrund entfernen</button>` : ''}
         ${src ? `<button class="btn small" type="button" data-reset="${s}">Position zurück</button><button class="btn small" type="button" data-del="${s}">Entfernen</button>` : ''}</div>
@@ -282,12 +283,34 @@ let pickSlot = 'art';
 $('#slots').addEventListener('click', e => {
   const t = e.target;
   if (t.dataset.pick) { pickSlot = t.dataset.pick; $('#filePick').click(); return; }
+  if (t.dataset.paste) { pasteInto(t.dataset.paste); return; }
   if (t.dataset.tool) { tool(t.dataset.ts, t.dataset.tool); return; }
   if (t.dataset.reset) { draft.fx[t.dataset.reset] = FX0()[t.dataset.reset]; setDirty(true); renderStage(); return; }
   if (t.dataset.del) { pend[t.dataset.del] = null; setDirty(true); renderSlots(); renderStage(); return; }
   const sl = t.closest('.slot'); if (sl) { slot = sl.dataset.s; renderSlots(); renderStage(); }
 });
 $('#filePick').addEventListener('change', e => { importFile(e.target.files[0], pickSlot); e.target.value = ''; });
+/* 15.12.2026: Apple-Sticker / „Motiv kopieren“ aus Fotos als Freisteller einfügen (Zwischenablage, PNG mit Transparenz) */
+async function pasteInto(s) {
+  pickSlot = s;
+  if (navigator.clipboard && navigator.clipboard.read) {
+    try {
+      for (const it of await navigator.clipboard.read()) {
+        const ty = it.types.find(t => t.startsWith('image/')); if (!ty) continue;
+        const b = await it.getType(ty); await importFile(new File([b], 'sticker', { type: b.type || ty }), s); return;
+      }
+      toast('In der Zwischenablage ist kein Bild – erst Sticker bzw. Motiv kopieren', true); return;
+    } catch (e) { /* kein Zugriff → Einfügefeld */ }
+  }
+  const box = $('#pasteBox'); box.hidden = false; const f = box.querySelector('[contenteditable]'); f.textContent = ''; f.focus();
+}
+document.addEventListener('paste', e => {
+  const f = [...((e.clipboardData && e.clipboardData.items) || [])].find(i => i.kind === 'file' && i.type.startsWith('image/'));
+  if (!f || !draft) return; e.preventDefault();
+  const sl = slotsOf(draft), s = !$('#pasteBox').hidden ? pickSlot : isCut(slot) || !sl.some(isCut) ? slot : sl.find(isCut);
+  $('#pasteBox').hidden = true; importFile(f.getAsFile(), s);
+});
+$('#pasteBox [data-x]').addEventListener('click', () => { $('#pasteBox').hidden = true; });
 $('#layerbar').addEventListener('click', e => { const b = e.target.closest('[data-s]'); if (!b) return; slot = b.dataset.s; renderSlots(); renderStage(); });
 $('#fxPrev').addEventListener('change', () => renderStage());
 

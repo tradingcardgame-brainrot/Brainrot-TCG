@@ -115,7 +115,7 @@ input[type=range]{width:100%;accent-color:var(--acc)}
 .dhead{position:relative;padding:18px 60px 12px 22px;border-bottom:1px solid var(--line)}
 .dhead h2{margin:0;font-size:20px}
 .dhead p{margin:4px 0 0;color:var(--mut);font-size:13px}
-.dx{position:absolute;top:12px;right:14px;width:36px;height:36px;border-radius:50%;border:0;background:rgba(255,255,255,.08);font-size:22px;line-height:1;cursor:pointer}
+button.dx{position:absolute;top:12px;right:14px;width:36px;height:36px;border-radius:50%;border:0;background:rgba(255,255,255,.08);font-size:22px;line-height:1;cursor:pointer}
 .dfoot{display:flex;align-items:center;justify-content:flex-end;gap:10px;padding:12px 18px;border-top:1px solid var(--line);background:rgba(10,10,24,.9)}
 .dfoot .dirty{margin-right:auto;color:var(--warn);font-size:13px}
 
@@ -246,3 +246,11 @@ dialog .toast{position:fixed}
 .gsa[aria-pressed="true"]{box-shadow:0 0 0 3px var(--acc)}
 .gsa[aria-pressed="true"]::after{content:'✓';position:absolute;top:5px;right:5px;width:22px;height:22px;border-radius:50%;background:var(--acc);color:#04131a;font-weight:900;display:grid;place-items:center}
 @media (max-width:860px){.gsgrid{grid-template-columns:repeat(3,1fr);max-height:46dvh}.gsbar{flex-wrap:wrap}}
+
+/* 15.12.2026: Einfügefeld für Apple-Sticker */
+.pastebox{position:fixed;inset:0;z-index:90;display:grid;place-items:center;background:rgba(0,0,0,.6);padding:20px}
+.pastebox[hidden]{display:none}
+.pastebox .pb-in{display:flex;flex-direction:column;gap:12px;width:min(92vw,380px);padding:20px;border-radius:18px;background:#16182a;box-shadow:0 20px 60px rgba(0,0,0,.6)}
+.pastebox small{opacity:.7;line-height:1.4}
+.pastebox .pb-f{min-height:120px;border-radius:12px;border:2px dashed rgba(255,255,255,.25);display:grid;place-items:center;color:rgba(255,255,255,.5);font-size:16px;-webkit-user-select:text;user-select:text;caret-color:transparent}
+.pastebox .pb-f:empty::before{content:"Hier gedrückt halten → Einfügen"}

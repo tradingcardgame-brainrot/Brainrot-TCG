@@ -136,7 +136,8 @@
 
 <!-- Handy: zwischen Liste, Karte und Formular wechseln (nicht mehr übereinander) -->
 <nav class="mtabs" id="mtabs" aria-label="Ansicht"><button type="button" data-mv="list">☰<span>Karten</span></button><button type="button" data-mv="card">▣<span>Karte</span></button><button type="button" data-mv="form">✎<span>Bearbeiten</span></button></nav>
-<input type="file" id="filePick" accept="image/png,image/jpeg,image/webp" hidden>
+<input type="file" id="filePick" accept="image/*" hidden>
+<div class="pastebox" id="pasteBox" hidden><div class="pb-in"><b>Sticker einfügen</b><small>Vorher in Fotos ein Motiv gedrückt halten → „Kopieren“ (oder einen Sticker kopieren). Dann hier ins Feld tippen, gedrückt halten → „Einfügen“.</small><div class="pb-f" contenteditable="true" aria-label="Hier einfügen"></div><button class="btn" type="button" data-x>Abbrechen</button></div></div>
 <div class="toast" id="toast" role="status"></div>
 
 <div class="gate" id="gate" hidden></div>
