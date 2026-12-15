@@ -82,7 +82,7 @@
 
   /* ---------- Glücksrad ---------- */
   /* Test Admin (12.12.2026): 3 Karten, neue Felder – im Schnitt ~50 Coins pro Wertpunkt, 1 Mio nur mit sehr seltenen Karten und Glück */
-  const WHEEL_SEG = [5, 0, 25, 5, 0, 200, 5, 25, 0, 2000, 5, 0, 30000, 25, 0, 1000000]; // Anzeige; das Ergebnis würfelt der Server
+  const WHEEL_SEG = [25, 5, 25, 0, 200, 25, 5, 2000, 25, 5, 0, 30000, 25, 5, 25, 1000000]; // Anzeige (15.12.2026: passend zu den neuen Chancen); das Ergebnis würfelt der Server
   const SEG_COL = { 0: '#2a2a2e', 5: '#3b5bdb', 25: '#2f9e44', 200: '#0c8599', 2000: '#f08c00', 30000: '#c2255c', 1000000: '#e03131' };
   const WMAX = 3;
   /* Autofill-Filter (bleiben gespeichert) */
@@ -124,7 +124,7 @@
       <div class="wh-sum">Wert <b>${sum}</b>${sum ? ` · möglich: ${fmtN(sum * 5)} bis ${fmtN(sum * 1000000)} Coins` : ''}</div>
       <div class="wh-auto"><button class="btn" type="button" id="whAuto">Autofill …</button>${WSEL.length ? '<button class="btn" type="button" id="whClr">Leeren</button>' : ''}</div>
       <button class="btn wide prime" type="button" id="whGo"${WSEL.length && !spinning ? '' : ' disabled'}>${WSEL.length ? `${WSEL.length} Karte${WSEL.length > 1 ? 'n' : ''} einsetzen und drehen` : 'Erst Karten wählen'}</button>
-      <ul class="cs-odds"><li><b>×1 Mio</b> 0,001 %</li><li><b>×30.000</b> 0,099 %</li><li><b>×2.000</b> 0,3 %</li><li><b>×200</b> 2 %</li><li><b>×25</b> 8 %</li><li><b>×5</b> 28 %</li><li><b>×0</b> 61,6 %</li></ul>
+      <ul class="cs-odds"><li><b>×1 Mio</b> 0,001 %</li><li><b>×30.000</b> 0,05 %</li><li><b>×2.000</b> 0,35 %</li><li><b>×200</b> 5 %</li><li><b>×25</b> 44 %</li><li><b>×5</b> 35 %</li><li><b>×0</b> 15,6 %</li></ul>
       <p class="cs-note">Die Karten sind danach weg – egal, wo das Rad stehen bleibt.</p>`;
   }
   let whArm = 0;
