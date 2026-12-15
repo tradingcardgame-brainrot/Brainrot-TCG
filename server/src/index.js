@@ -1950,6 +1950,9 @@ const batchOr = async (db, stmts, msg) => { try { await db.batch(stmts); } catch
 const WHEEL = [[1000000, 1], [100000, 10], [10000, 3000], [0, 3000], [1000, 3989]];
 /* Test Admin (Schlüssel 'wheel3', 12.12.2026): max. 3 Karten, im Schnitt ~50 Coins pro Wertpunkt (Gewichte von 100.000) */
 const WHEEL3 = [[1000000, 1], [30000, 99], [2000, 300], [200, 2000], [25, 8000], [5, 28000], [0, 61600]]; // seit 11.12.2026 je zwei Nullen mehr
+/* 15.12.2026 (Test Admin, Schlüssel 'wheel4'): viel seltener leer (61,6 % → 15,6 %), meist ×5 oder ×25 – im Schnitt gleich viel wie vorher
+   (~55 statt ~53 Coins pro Wertpunkt). Nicht höher, sonst lohnt sich: Packs für Coins kaufen → Karten ins Rad (≈11 Wertpunkte pro Pack). */
+const WHEEL4 = [[1000000, 1], [30000, 50], [2000, 350], [200, 5000], [25, 44000], [5, 35000], [0, 15599]];
 /* Test 12.12.2026: alle Karten, die man je besessen hat (für dauerhaft freigeschaltete Hintergründe) */
 route('GET', '/api/pulled', async ({ db, u }) => ({ cards: (await all(db, 'SELECT card FROM firstpull WHERE uid = ? UNION SELECT card FROM col WHERE uid = ? AND n > 0 UNION SELECT card FROM graded WHERE uid = ?', u.id, u.id, u.id)).map(r => r.card) }));
 route('POST', '/api/casino/wheel', async ({ db, u, body }) => {
@@ -1959,12 +1962,12 @@ route('POST', '/api/casino/wheel', async ({ db, u, body }) => {
   if (ids.length < 1 || ids.length > maxN || !ids.every(cardOk)) fail(400, `Wähle 1 bis ${maxN} Karten`);
   ids.forEach(noCrown);
   const cnt = new Map(); ids.forEach(id => cnt.set(id, (cnt.get(id) || 0) + 1));
-  const sum = ids.reduce((a, id) => a + rankOf(id), 0), mult = weighted(w3 ? WHEEL3 : WHEEL), win = sum * mult;
+  const WL = on(u, 'wheel4') ? WHEEL4 : w3 ? WHEEL3 : WHEEL, sum = ids.reduce((a, id) => a + rankOf(id), 0), mult = weighted(WL), win = sum * mult;
   await ensureWallet(db, u.id);
   const stmts = [...cnt].flatMap(([id, k]) => takeN(db, u.id, id, k));
   if (win > 0) stmts.push(credit(db, u.id, win));
   await batchOr(db, stmts, 'Diese Karten hast du nicht (mehr)');
-  return { mult, sum, win, slot: (w3 ? WHEEL3 : WHEEL).findIndex(w => w[0] === mult), coins: await coinsOf(db, u), col: await colOf(db, u.id) };
+  return { mult, sum, win, slot: WL.findIndex(w => w[0] === mult), coins: await coinsOf(db, u), col: await colOf(db, u.id) };
 });
 
 /* Kaugummi-Automat: 10.000 pro Zug. 40 % Coins (5.000–50.000), 30 % 2–5 Packs, 29,9 % eine Karte (öfter ★/✦), 0,1 % Promo (je Karte 1:10.000) */
