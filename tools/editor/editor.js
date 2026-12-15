@@ -66,7 +66,7 @@ function renderStage() {
   const card = st.querySelector('.card');
   if ($('#fxPrev').checked) T.tilt(card, { idle: true });
   else if (card && card.classList.contains('d-trio') && (slot === 'cutL' || slot === 'cutR')) { // Trilogie: beim Bearbeiten die passende Seite zeigen
-    card.classList.add(slot === 'cutL' ? 'tq-l' : 'tq-r', 'tq-x'); card.style.setProperty('--px', slot === 'cutL' ? -1 : 1);
+    if (T.trioView) T.trioView(card, slot === 'cutL' ? -1 : 1); else { card.classList.add(slot === 'cutL' ? 'tq-l' : 'tq-r', 'tq-x'); card.style.setProperty('--px', slot === 'cutL' ? -1 : 1); }
   }
   const slots = slotsOf(draft);
   $('#layerbar').innerHTML = slots.length > 1 ? slots.map(s => `<button class="lb" type="button" data-s="${s}" aria-pressed="${s === slot}" ${srcOf(draft, s) ? '' : 'disabled'}>${SLOT_NAME[s]} bewegen</button>`).join('') : '';

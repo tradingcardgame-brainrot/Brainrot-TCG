@@ -260,9 +260,35 @@
   /* 3-in-1 Wackelbild (15.12.2026, Test Admin): je nach Neigung links / Mitte / rechts ein anderes Design (Feld trio: { l, c, r }, Bilder imgL / imgR optional).
      Übergang wie ein echtes Wackelbild: das nächste Design schiebt sich in feinen Streifen herein (CSS-Masken aus --px), dazu Regenbogen-Streifen. */
   /* Nur die gerade sichtbaren Ansichten bleiben eingeschaltet – die anderen werden ganz ausgeblendet (spart viel Grafikspeicher, iPhone stürzte sonst ab) */
+  /* Trilogie: Ansicht je nach Neigung – nur Deckkraft/Verschiebung (GPU), Schritte auf 1/48 gerundet, damit nicht jedes Bild neu gesetzt wird */
+  const ss = t => t * t * (3 - 2 * t); // weicher Ein-/Auslauf
   function trioView(el, px) {
-    const l = px < -.12, r = px > .12, x = px <= -.46 || px >= .46, k = `${+l}${+r}${+x}`;
-    if (el._tv === k) return; el._tv = k; el.classList.toggle('tq-l', l); el.classList.toggle('tq-r', r); el.classList.toggle('tq-x', x);
+    const ql = ss(Math.max(0, Math.min(1, (-px - .1) * 2.8))), qr = ss(Math.max(0, Math.min(1, (px - .1) * 2.8)));
+    const k = Math.round(ql * 48) * 100 + Math.round(qr * 48); if (el._tq === k) return; el._tq = k;
+    const P = el._tp || (el._tp = { l: el.querySelector('.tr-l'), c: el.querySelector('.tr-c'), r: el.querySelector('.tr-r'), s: el.querySelector('.tr-seam'), t: el.querySelector('.tr-tag'), g: el.querySelector('.c-glitter') });
+    if (!P.l) return;
+    const sm = (ql * (1 - ql) + qr * (1 - qr)) * 2.4, f = v => v.toFixed(3);
+    el.classList.add('tq-on'); el.classList.toggle('tq-l', ql > 0); el.classList.toggle('tq-r', qr > 0); el.classList.toggle('tq-x', ql >= 1 || qr >= 1);
+    P.l.style.opacity = f(ql); P.l.style.transform = `translate3d(${f((1 - ql) * -5)}%,0,0) scale(${f(1.05 - ql * .05)})`;
+    P.r.style.opacity = f(qr); P.r.style.transform = `translate3d(${f((1 - qr) * 5)}%,0,0) scale(${f(1.05 - qr * .05)})`;
+    P.c.style.transform = `scale(${f(1 + Math.max(ql, qr) * .04)})`;
+    if (P.s) P.s.style.opacity = f(sm);
+    if (P.g) P.g.style.setProperty('--sm', f(sm / 2));
+    if (P.t) { P.t.style.setProperty('--ql', f(ql)); P.t.style.setProperty('--qr', f(qr)); }
+  }
+  /* 15.12.2026 Leistung Trilogie: Kipp-Werte nicht an die ganze Karte (≈300 Elemente würden jedes Bild neu berechnet),
+     sondern nur an die ~10 Elemente, die sie brauchen: Drehung + Schatten direkt, Holo/Glanz/Bild-Ebenen als eigene Werte */
+  function trioTilt(el, px, py, rx, ry, mx, my, hyp, g, lift) {
+    const C = el._tc || (el._tc = { rot: el.querySelector('.c-rot'), fx: [...el.querySelectorAll('.c-glitter,.c-bands,.c-glare')], L: [...el.querySelectorAll('.tr-p .L-bg,.tr-p .L-cut,.tr-p .L-art')] });
+    const f = (v, n = 3) => v.toFixed(n), key = `${f(px)}|${f(py)}|${f(g, 2)}|${f(lift, 2)}`;
+    if (el._tk === key) return; el._tk = key;
+    if (C.rot) {
+      C.rot.style.transform = `translate(${f(px * lift * 3)}cqw,${f(py * lift * 2)}cqw) rotateX(${f(rx, 2)}deg) rotateY(${f(ry, 2)}deg) scale(${f(1 + lift * .05)})`;
+      C.rot.style.boxShadow = `${f(px * -3.5)}cqw ${f(2.5 - py * 3 + lift * 2)}cqw ${f(5 + lift * 3)}cqw rgba(0,0,0,.4),${f(px * -7)}cqw ${f(9 - py * 6 + lift * 5)}cqw ${f(16 + lift * 6)}cqw -5cqw rgba(0,0,0,.6)`;
+    }
+    for (const e of C.fx) { const t = e.style; t.setProperty('--mx', f(mx, 1) + '%'); t.setProperty('--my', f(my, 1) + '%'); t.setProperty('--hyp', f(hyp)); t.setProperty('--g', f(g)); }
+    for (const e of C.L) { e.style.setProperty('--px', f(px)); e.style.setProperty('--py', f(py)); }
+    trioView(el, px);
   }
   function trioHTML(c, img, fx) {
     dxTex();
@@ -551,17 +577,18 @@
       s.x += s.vx; s.y += s.vy;
       s.g += (s.tg - s.g) * .1; s.lift += (s.tl - s.lift) * .14;
       const px = (s.x - .5) * 2, py = (s.y - .5) * 2, st = el.style;
-      if (sleepy) {
+      if (el._tri ?? (el._tri = el.classList.contains('d-trio'))) trioTilt(el, px, py, -py * MAX_X * s.k, px * MAX_Y * s.k, s.x * 100, s.y * 100, Math.min(1, Math.hypot(px, py)), s.g, s.lift);
+      else if (sleepy) {
         setv(el, st, '--rx', (-py * MAX_X * s.k).toFixed(2) + 'deg'); setv(el, st, '--ry', (px * MAX_Y * s.k).toFixed(2) + 'deg');
         setv(el, st, '--mx', (s.x * 100).toFixed(1) + '%'); setv(el, st, '--my', (s.y * 100).toFixed(1) + '%');
-        setv(el, st, '--px', px.toFixed(3)); setv(el, st, '--py', py.toFixed(3)); if (el._tri ?? (el._tri = el.classList.contains('d-trio'))) trioView(el, px);
+        setv(el, st, '--px', px.toFixed(3)); setv(el, st, '--py', py.toFixed(3));
         setv(el, st, '--hyp', Math.min(1, Math.hypot(px, py)).toFixed(3)); setv(el, st, '--g', s.g.toFixed(3)); setv(el, st, '--lift', s.lift.toFixed(3));
       } else {
       st.setProperty('--rx', (-py * MAX_X * s.k).toFixed(2) + 'deg');
       st.setProperty('--ry', (px * MAX_Y * s.k).toFixed(2) + 'deg');
       st.setProperty('--mx', (s.x * 100).toFixed(1) + '%');
       st.setProperty('--my', (s.y * 100).toFixed(1) + '%');
-      st.setProperty('--px', px.toFixed(3)); st.setProperty('--py', py.toFixed(3)); if (el._tri ?? (el._tri = el.classList.contains('d-trio'))) trioView(el, px);
+      st.setProperty('--px', px.toFixed(3)); st.setProperty('--py', py.toFixed(3));
       st.setProperty('--hyp', Math.min(1, Math.hypot(px, py)).toFixed(3));
       st.setProperty('--g', s.g.toFixed(3));
       st.setProperty('--lift', s.lift.toFixed(3));
@@ -688,5 +715,5 @@
     try { if (await (await caches.open(GEMC)).match(`${location.origin}/__gem/${encodeURIComponent(key)}`)) return true; } catch { return false; }
     const u = await gemURL(src, !!small); GEM.delete(key); if (u && u.startsWith('blob:')) URL.revokeObjectURL(u); return !!u;
   };
-  window.TCG = { gemWarm, SET, resume, TYPES, BUILTIN, GLYPHS, addTypes, loadTypes, fit, RAR, DESIGN, DNAME, LAYOUT, NEEDS, WANTS_CUT, FX0, design, fxOf, render, textures, fastTex, tilt, enableGyro, pad, esc, hasOwn, demoView, ti, TINTS, TINT_FOR };
+  window.TCG = { trioView, gemWarm, SET, resume, TYPES, BUILTIN, GLYPHS, addTypes, loadTypes, fit, RAR, DESIGN, DNAME, LAYOUT, NEEDS, WANTS_CUT, FX0, design, fxOf, render, textures, fastTex, tilt, enableGyro, pad, esc, hasOwn, demoView, ti, TINTS, TINT_FOR };
 })();
