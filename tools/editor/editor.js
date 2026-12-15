@@ -497,6 +497,7 @@ const GEN = {
   pack: {}, pend: {}, dirty: false,
   SPEC: {
     cover: { n: 'Pack-Cover', w: 1000, h: 1667, hint: '3:5 Hochformat · obere 13 % reißen beim Öffnen ab', reset: true },
+    promo: { n: 'Promo-Pack-Cover', w: 1000, h: 1667, hint: '3:5 Hochformat · das Pack links auf der Startseite (leer = pinkes Standard-Design)', reset: true },
     back: { n: 'Kartenrückseite', w: 1260, h: 1760, hint: '63:88 wie eine Karte · gilt für alle Karten', reset: true },
     icon: { n: 'App-Icon', w: 512, h: 512, hint: 'Quadratisch, mind. 512 × 512', reset: false },
     sA: { n: 'Slot-Bild 1 (Bronze)', w: 512, h: 512, hint: 'Quadratisch · kleinstes der 3 Bild-Symbole', reset: true },
@@ -519,6 +520,7 @@ const GEN = {
     try { this.slot = (await BE.json('data/slot.json')) || {}; } catch { this.slot = {}; }
     this.pend = {}; this.setDirty(false);
     $('#gnName').value = this.pack.name || ''; $('#gnSub').value = this.pack.subtitle || '';
+    $('#gnGt').value = this.pack.title || 'Brainwashed Konflicts'; $('#gnGl').value = this.pack.genLabel || 'Gen. 1';
     this.render(); $('#genDlg').showModal();
   },
   render() {
@@ -548,9 +550,9 @@ const GEN = {
   },
   async save() {
     $('#gnSave').disabled = true;
-    const images = {}; ['cover', 'back', 'icon', 'sA', 'sB', 'sC', 'sM', 'sS', 'sW'].forEach(k => { images[k] = this.pend[k] === undefined ? 'keep' : this.pend[k]; });
+    const images = {}; ['cover', 'promo', 'back', 'icon', 'sA', 'sB', 'sC', 'sM', 'sS', 'sW'].forEach(k => { images[k] = this.pend[k] === undefined ? 'keep' : this.pend[k]; });
     try {
-      const j = await BE.post('/api/gen', { pack: { name: $('#gnName').value, subtitle: $('#gnSub').value }, images });
+      const j = await BE.post('/api/gen', { pack: { name: $('#gnName').value, subtitle: $('#gnSub').value, title: $('#gnGt').value, genLabel: $('#gnGl').value }, images });
       this.pack = j.pack; if (j.slot) this.slot = j.slot; else try { this.slot = (await BE.json('data/slot.json')) || {}; } catch { /* egal */ } this.pend = {}; ver = Date.now(); this.setDirty(false); this.render();
       toast(images.icon !== 'keep' ? 'Gespeichert · fürs neue Icon die App auf dem iPhone neu zum Home-Bildschirm hinzufügen' : 'Gespeichert');
     } catch (e) { toast(srvErr(e), true); }
@@ -560,7 +562,7 @@ const GEN = {
 $('#genDlg')._dirty = () => GEN.dirty;
 $('#genBtn').addEventListener('click', () => GEN.open());
 $('#gnSave').addEventListener('click', () => GEN.save());
-['#gnName', '#gnSub'].forEach(id => $(id).addEventListener('input', () => GEN.setDirty(true)));
+['#gnName', '#gnSub', '#gnGt', '#gnGl'].forEach(id => $(id).addEventListener('input', () => GEN.setDirty(true)));
 let genKey = 'cover';
 $('#gnRow').addEventListener('click', e => {
   const p = e.target.closest('[data-pick]'), s = e.target.closest('[data-std]');

@@ -395,7 +395,7 @@
   }
 
   /* ---------- Freispiel-Rad ---------- */
-  const FSN = { ring4: ['4× Ring', '#ffd43b'], mega4: ['4× 3×3', '#7b5cff'], book: ['Book', '#21d4fd'], turbo: ['TURBO', '#ff2bd6'] };
+  const FSN = { ring4: ['4× Ring', '#ffd43b'], mega4: ['4× 3×3', '#7b5cff'], book: ['Book', '#21d4fd'], turbo: ['TURBO', '#ff2bd6'], ppack: ['PROMO-PACKS', '#ff5fa2'] };
   async function wheel(items, pickKey, title) {
     const tot = items.reduce((a, x) => a + x[1], 0); let acc = 0, target = 0;
     const segs = items.map(([k, w]) => { const a0 = acc / tot * 360; acc += w; const a1 = acc / tot * 360; if (k === pickKey) target = a0 + (a1 - a0) * (.2 + Math.random() * .6); return [k, a0, a1]; });
@@ -415,6 +415,7 @@
     if (fs.type === 'ring4') for (let i = 0; i < 4; i++) { info(`<b>RING-FREISPIEL ${i + 1}/4</b>`, 'hot'); await pop(`FREISPIEL ${i + 1}/4`, 'gold'); const o = fs.seq[i]; await spinTo(o); await ring(o.ring); }
     else if (fs.type === 'mega4') for (let i = 0; i < 4; i++) { info(`<b>3×3-SPIN ${i + 1}/4</b>`, 'hot'); await pop(`3×3-SPIN ${i + 1}/4`, 'rainbow'); const o = fs.seq[i]; await spinTo(o, true); await megaShow(o.mega); if (o.sg2) { await sg2(o.sg2); cab.classList.remove('sg2'); cab.classList.add('fs'); } }
     else if (fs.type === 'book') await bookPlay(fs.book);
+    else if (fs.type === 'ppack') await ppWin(fs);
     else await turbo(fs);
     cab.classList.remove('fs');
   }
@@ -438,6 +439,15 @@
       if (s.win) winCount(sum, 'plus');
       await wait(400);
     }
+  }
+  /* 15.12.2026: Promo-Packs gewonnen (1 je 1.000 Einsatz) – liegen danach links auf der Startseite beim Promo-Pack */
+  async function ppWin(fs) {
+    const n = fs.packs || 0;
+    fx().insertAdjacentHTML('beforeend', `<div class="sl3-wov"><h4>${n} PROMO-PACK${n === 1 ? '' : 'S'}!</h4><div class="sl3-tcard pp-win">${G.packHTML('promo', { cover: (G.pack && G.pack.promo) || null, name: 'PROMO PACK', sub: '1 Karte' })}</div></div>`);
+    SFX.play('god'); boom('rainbow', 200); FX.rain && FX.rain('rainbow', 140); await wait(3000);
+    const el = fx().querySelector('.sl3-wov'); if (el) el.remove();
+    info(`<b>+${n} Promo-Pack${n === 1 ? '' : 's'}</b><span>Öffnen auf der Startseite: links beim Promo-Pack</span>`, 'hot');
+    if (B.promoLoad) B.promoLoad();
   }
   async function turbo(fs) {
     info('<b>TURBO-RAD!</b><span>Promo, Krone – oder nichts</span>', 'hot'); await hype('TURBO-RAD!', 'Promo, Krone – oder nichts', 'rainbow', 1500);

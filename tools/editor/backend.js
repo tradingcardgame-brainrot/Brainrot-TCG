@@ -125,9 +125,9 @@
     },
     async '/api/gen'({ pack: p, images }) {
       const pack = JSON.parse((await ghText('data/pack.json')) || '{}'), files = [], st = stamp();
-      ['name', 'subtitle'].forEach(k => { if (p && k in p) pack[k] = String(p[k]).trim().slice(0, 40); });
+      ['name', 'subtitle', 'title', 'genLabel'].forEach(k => { if (p && k in p) pack[k] = String(p[k]).trim().slice(0, 40); });
       let listing = null;
-      for (const slot of ['cover', 'back']) {
+      for (const slot of ['cover', 'back', 'promo']) { // promo: Cover des Promo-Packs (15.12.2026)
         const v = images[slot]; if (v === 'keep' || v === undefined) continue;
         listing = listing || await ghList('packs');
         listing.filter(f => new RegExp(`^${slot}-\\d{8}-\\d{6}\\.(png|jpe?g|webp)$`).test(f.name)).forEach(f => files.push({ path: f.path, del: true }));

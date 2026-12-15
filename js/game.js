@@ -65,18 +65,20 @@ function clipPaths() {
   document.documentElement.style.setProperty('--clipT', `polygon(${top.join(',')})`);
   document.documentElement.style.setProperty('--clipB', `polygon(${bot.join(',')})`);
 }
-function packHTML(cls = '') {
-  const cov = PACK.cover ? T.esc(PACK.cover) : '';
-  const parts = String(PACK.name || '').trim().split(/\s+/);
+/* o (15.12.2026): eigenes Pack, z. B. Promo-Pack { cover, name, sub } – cover null = Standard-Design */
+function packHTML(cls = '', o = null) {
+  const P = o ? { ...PACK, cover: o.cover, name: o.name || PACK.name, subtitle: o.sub ?? PACK.subtitle } : PACK;
+  const cov = P.cover ? T.esc(P.cover) : '';
+  const parts = String(P.name || '').trim().split(/\s+/);
   const small = parts.length > 1 ? parts.slice(0, -1).join(' ') : '', big = parts[parts.length - 1] || '';
   const body = cov
     ? `<img class="p-cov" src="${cov}" alt="" draggable="false" style="top:-14.94%;height:114.94%"><div class="p-foil"></div><div class="p-glare"></div>`
     : `<div class="p-foil"></div><div class="p-art"><img src="demo/creature.svg" alt="" draggable="false"></div>
        <div class="p-logo">${small ? `<span class="p-gen">${T.esc(small)}</span>` : ''}<span class="p-one"${big.length > 3 ? ' style="font-size:' + Math.max(12, 34 - (big.length - 2) * 4) + 'cqw"' : ''}>${T.esc(big)}</span></div>
-       <div class="p-sub">${T.esc(PACK.subtitle || '')}</div><div class="p-glare"></div>`;
+       <div class="p-sub">${T.esc(P.subtitle || '')}</div><div class="p-glare"></div>`;
   const top = cov ? `<img class="p-cov" src="${cov}" alt="" draggable="false" style="top:0;height:769.2%">` : '';
   return `<div class="pack ${cov ? 'has-cover' : ''} ${cls}"><div class="p-rot">
-    <div class="p-body">${body}</div>
+    <div class="p-body">${body}<div class="p-gt"><b>${T.esc(P.title || 'Brainwashed Konflicts')}</b><i>${T.esc(P.genLabel || 'Gen. 1')}</i></div></div>
     <div class="p-top">${top}<div class="p-foil"></div><div class="p-glare"></div></div>
     <div class="p-line"></div></div></div>`;
 }
@@ -185,7 +187,7 @@ async function startOpen(src) {
 const V2 = () => !!window.OPEN_V2;
 function showPack() {
   OP.phase = 'tear';
-  stage.innerHTML = packHTML();
+  stage.innerHTML = packHTML(OP.src && OP.src.pack ? OP.src.pack.cls || '' : '', OP.src && OP.src.pack ? OP.src.pack : null);
   if (OP.multi) { $('#opCount').textContent = `Pack ${OP.k + 1}/${OP.multi}`; $('#opSkip').hidden = false; }
   setInfo(`<span class="hint">${OP.multi ? `${window.OPEN_ALL ? `Alle ${OP.multi} Packs auf einmal · ` : `Pack ${OP.k + 1} von ${OP.multi} · `}` : ''}Zum Öffnen über die obere Kante wischen</span><br><button class="tearbtn" type="button" id="tearBtn">Aufreißen</button>`);
   SFX.play('whoosh');
@@ -592,7 +594,8 @@ window.G = {
 (async () => {
   T.textures(); clipPaths();
   await T.loadTypes();
-  try { const d = await (await fetch('data/cards.json', { cache: 'no-store' })).json(); const extra = c => c.rarity === 'x4' || c.rarity === 'x5' || c.rarity[0] === 'k' || c.rarity[0] === 'u', clan = c => c.rarity[0] === 'c', hide = c => c.rarity === 'd1' || (!c.gen && +c.id > 600 && +c.id < 700); /* Design-Karten 601–699 bleiben verborgen, auch wenn sie im Editor Promo/Einzigartig werden */ CLAN = d.cards.filter(clan); HIDDEN = d.cards.filter(hide); cards = d.cards.filter(c => !extra(c) && !clan(c) && !hide(c)); PROMOS = d.cards.filter(c => extra(c) && !clan(c) && !hide(c)); T.SET.total = d.total || cards.length; }
+  try { const d = await (await fetch('data/cards.json', { cache: 'no-store' })).json(); const extra = c => c.rarity === 'x4' || c.rarity === 'x5' || c.rarity[0] === 'k' || c.rarity[0] === 'u', clan = c => c.rarity[0] === 'c', ppd = c => !c.gen && +c.id > 600 && +c.id < 700 && (['wind', 'meer'].includes(c.design) || +c.id === 611), /* 15.12.2026: Design-Karten im Promo-Pack (wie PP_DESIGNS im Server) – für alle sichtbar, bei den Promos, mit First Edition */
+    hide = c => !ppd(c) && (c.rarity === 'd1' || (!c.gen && +c.id > 600 && +c.id < 700)); /* übrige Design-Karten 601–699 bleiben verborgen */ d.cards.forEach(c => { if (ppd(c)) { c.excl = true; if (c.rarity === 'd1') c.rarity = 'x4'; } }); /* wie im Server: zählen als Promo (4 Shiny-Sterne) */ CLAN = d.cards.filter(clan); HIDDEN = d.cards.filter(hide); cards = d.cards.filter(c => !extra(c) && !c.excl && !clan(c) && !hide(c)); PROMOS = d.cards.filter(c => (extra(c) || c.excl) && !clan(c) && !hide(c)); T.SET.total = d.total || cards.length; }
   catch { toast('Kartendaten konnten nicht geladen werden'); return; }
   try { const r = await fetch('data/pack.json', { cache: 'no-store' }); if (r.ok) PACK = { ...PACK, ...(await r.json()) }; } catch { /* Standard-Pack */ }
   byRar = {}; byId = new Map(); cards.forEach(c => { (byRar[c.rarity] ||= []).push(c); byId.set(c.id, c); });

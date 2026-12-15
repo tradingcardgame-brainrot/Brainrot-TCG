@@ -140,6 +140,8 @@ const SCHEMA = [
   `CREATE INDEX IF NOT EXISTS gchat_ut ON gchat (uid, t)`,
   /* 12.12.2026: begrenzte Exemplare je Karte (Black Hole 401 = 1 von 5), k = laufende Nummer */
   `CREATE TABLE IF NOT EXISTS limited (card INTEGER NOT NULL, k INTEGER NOT NULL, uid INTEGER NOT NULL, t INTEGER NOT NULL, PRIMARY KEY (card, k))`,
+  /* 15.12.2026: Promo-Pack – t = letztes Tages-Pack, n = geöffnete Tages-Packs (jedes 10. garantiert Promo), bonus = Promo-Packs aus dem Slot */
+  `CREATE TABLE IF NOT EXISTS ppack (uid INTEGER PRIMARY KEY, t INTEGER NOT NULL DEFAULT 0, n INTEGER NOT NULL DEFAULT 0, bonus INTEGER NOT NULL DEFAULT 0)`,
   `CREATE TABLE IF NOT EXISTS firstpull (uid INTEGER NOT NULL, card INTEGER NOT NULL, t INTEGER NOT NULL, PRIMARY KEY (uid, card))`,
   /* Sperre für den Tausch: Einfügen schlägt immer fehl → ganzer Tausch wird zurückgerollt */
   `CREATE TABLE IF NOT EXISTS guard (x INTEGER CHECK (x = 0))`,
@@ -168,7 +170,7 @@ async function checkPw(pw, stored) {
   return d === 0;
 }
 const validName = n => typeof n === 'string' && /^[\p{L}\p{N} _.\-]{2,16}$/u.test(n) && n.trim() === n && !/\s{2}/.test(n);
-const cardOk = id => Number.isInteger(id) && !EXCLUDED.has(id) && ((id > 1000 && FE_SET.has(id - 1000)) || (id >= 1 && id <= TOTAL) || (id >= RANGE.x4[0] && id <= RANGE.x5[1]) || (id >= RANGE.k1[0] && id <= RANGE.k2[1]) || id === 401 || id === 402 || isCC(id) || GEN_ID.has(id) || DES.has(id) || !!SPECIAL[id]);
+const cardOk = id => Number.isInteger(id) && !EXCLUDED.has(id) && ((id > 1000 && (FE_SET.has(id - 1000) || PDES.has(id - 1000))) || (id >= 1 && id <= TOTAL) || (id >= RANGE.x4[0] && id <= RANGE.x5[1]) || (id >= RANGE.k1[0] && id <= RANGE.k2[1]) || id === 401 || id === 402 || isCC(id) || GEN_ID.has(id) || DES.has(id) || !!SPECIAL[id]);
 /* Kronen-Karten (301–320): nicht handelbar (Markt, Tausch, Clan-Spende), nicht im Glücksrad/Poker */
 /* First Edition (14.12.2026): für jede Karte ab ✦✦ (✦✦, ✦✦✦, Promo, Weihnachten, Kronen, 1 von 1) bekommt der erste Spieler (ohne Admin),
    der sie gezogen hat, eine First-Edition-Version (ID = 1000 + Karte). Der Admin bekommt jede einmal. Nicht handelbar. */
@@ -487,7 +489,7 @@ async function finishPacks(db, u, n, rolls, extra, claimed, opt) {
     await statInit(db);
     await db.batch([...cnt].flatMap(([id, k]) => [db.prepare('INSERT INTO pullstat (card, n) VALUES (?, ?) ON CONFLICT (card) DO UPDATE SET n = n + excluded.n').bind(id, k),
       db.prepare('INSERT OR IGNORE INTO cfirst (card, uid, t) VALUES (?, ?, ?)').bind(id, u.id, now)]));
-    const el = [...cnt.keys()].filter(id => FE_SET.has(id));
+    const el = [...cnt.keys()].filter(id => FE_SET.has(id) || PDES.has(id)); // + exklusive Design-Karten aus dem Promo-Pack
     for (const id of el) { const r = await db.prepare('INSERT OR IGNORE INTO fe_first (card, uid, t) VALUES (?, ?, ?)').bind(id, u.id, now).run(); if (r.meta && r.meta.changes) feNew.push(id); }
   }
   const feGot = feNew.length ? await giveFE(db, u) : [];
@@ -519,7 +521,7 @@ async function statInit(db) {
 async function giveFE(db, u) {
   if (!on(u, 'fe')) return [];
   await statInit(db);
-  const want = u.admin ? FE_IDS : (await all(db, 'SELECT card FROM fe_first WHERE uid = ?', u.id)).map(r => r.card);
+  const want = u.admin ? [...FE_IDS, ...PDES] : (await all(db, 'SELECT card FROM fe_first WHERE uid = ?', u.id)).map(r => r.card);
   if (!want.length) return [];
   const had = new Set((await all(db, 'SELECT card FROM fe_given WHERE uid = ?', u.id)).map(r => r.card)), todo = want.filter(id => !had.has(id));
   const got = [];
@@ -601,6 +603,60 @@ route('POST', '/api/gold/free', async ({ db, u }) => {
   if (!r.meta || !r.meta.changes) fail(409, 'Kein Gratis-Gold-Pack übrig');
   try { return await openPacks(db, u, 1, [], { gold: true }); }
   catch (e) { await run(db, 'UPDATE gfree SET n = n + 1 WHERE uid = ?', u.id); throw e; }
+});
+/* ============ Promo-Pack (15.12.2026, für alle) ============
+   1 Karte je Pack. Ein Tages-Pack alle 24 h (nicht kaufbar), dazu Promo-Packs aus dem Slot-Freispiel-Rad (bonus).
+   Jedes 10. Tages-Pack: garantiert eine Promo-Karte (Slot-Packs zählen nicht mit). Sonst meist eine 1-Punkt-Karte.
+   Chancen je Pack – alle besser als im Gold-Pack (Promo 1:300, Weihnachten 1:250, Krone 1:1.500, 1 von 5 1:12.000, 1 von 1 1:15.000). */
+const PP_DAY = 864e5;
+const PP_ODDS = [['trio', 1 / 50000], ['one', 1 / 8000], ['bh', 1 / 6000], ['crown', 1 / 300], ['des', 1 / 150], ['xmas', 1 / 50], ['promo', 1 / 40]];
+const ppKind = (guar, R = Math.random) => {
+  const tot = PP_ODDS.reduce((a, [, p]) => a + p, 0); let r = guar ? R() * tot : R();
+  for (const [k, p] of PP_ODDS) if ((r -= p) < 0) return k;
+  return guar ? 'promo' : 'p1';
+};
+/* 1 von 1 (402) / 1 von 5 (401) / begrenzte Karten: Exemplar reservieren (Admin verbraucht keins) */
+async function ppClaim(db, u, id) {
+  if (u.admin) return true;
+  if (id === 401) { const c = await db.prepare('INSERT INTO limited (card, k, uid, t) SELECT ?, COALESCE(MAX(k), 0) + 1, ?, ? FROM limited WHERE card = ? HAVING COALESCE(MAX(k), 0) + (SELECT COUNT(*) FROM oneone WHERE card = ?) < 5').bind(id, u.id, Date.now(), id, id).run(); return !!(c.meta && c.meta.changes); }
+  if (id === 402) { const c = await db.prepare('INSERT INTO oneone (card, uid, t) VALUES (?, ?, ?) ON CONFLICT (card) DO NOTHING').bind(id, u.id, Date.now()).run(); return !!(c.meta && c.meta.changes); }
+  return limOf(id) ? claimLim(db, u, id) : true;
+}
+async function ppRoll(db, u, guar, claimed) {
+  const pdes = [...PDES].filter(id => id !== PP_TRIO), any = l => l[Math.floor(Math.random() * l.length)];
+  for (let tries = 0; tries < 4; tries++) {
+    const k = ppKind(guar);
+    let id = k === 'p1' ? cardOf('p1') : k === 'promo' ? cardOf('x4') : k === 'xmas' ? cardOf('x5') : k === 'crown' ? cardOf(Math.random() < .5 ? 'k1' : 'k2')
+      : k === 'des' ? (pdes.length ? any(pdes) : cardOf('x4')) : k === 'bh' ? 401 : k === 'one' ? 402 : PDES.has(PP_TRIO) ? PP_TRIO : 402;
+    if (id === 401 || id === 402 || limOf(id)) { if (!(await ppClaim(db, u, id))) continue; if (!u.admin) claimed.push(id === 402 ? 402 : -id); }
+    return id;
+  }
+  return cardOf(guar ? 'x4' : 'p1');
+}
+async function ppState(db, u) {
+  const r = await one(db, 'SELECT t, n, bonus FROM ppack WHERE uid = ?', u.id) || { t: 0, n: 0, bonus: 0 }, now = Date.now();
+  const wait = Math.max(0, r.t + PP_DAY - now);
+  return { ready: wait === 0 || !!(u.admin && u.test), wait, n: r.n, bar: r.n % 10, guar: (r.n + 1) % 10 === 0, bonus: r.bonus,
+    odds: Object.fromEntries(PP_ODDS.map(([k, p]) => [k, p])), des: [...PDES] };
+}
+route('GET', '/api/promo', async ({ db, u }) => ppState(db, u));
+route('POST', '/api/promo/open', async ({ db, u, body }) => {
+  const kind = body && body.kind === 'bonus' ? 'bonus' : 'daily', now = Date.now(), test = !!(u.admin && u.test);
+  await run(db, 'INSERT OR IGNORE INTO ppack (uid) VALUES (?)', u.id);
+  let guar = false;
+  if (kind === 'daily') {
+    const st = await one(db, 'SELECT n FROM ppack WHERE uid = ?', u.id); guar = ((st ? st.n : 0) + 1) % 10 === 0;
+    const r = test ? await db.prepare('UPDATE ppack SET n = n + 1 WHERE uid = ?').bind(u.id).run()
+      : await db.prepare('UPDATE ppack SET t = ?, n = n + 1 WHERE uid = ? AND t <= ?').bind(now, u.id, now - PP_DAY).run();
+    if (!r.meta || !r.meta.changes) fail(409, 'Das Promo-Pack gibt es erst wieder in ein paar Stunden');
+  } else {
+    const r = await db.prepare('UPDATE ppack SET bonus = bonus - 1 WHERE uid = ? AND bonus > 0').bind(u.id).run();
+    if (!r.meta || !r.meta.changes) fail(409, 'Du hast keine Promo-Packs aus dem Slot');
+  }
+  const claimed = [], id = await ppRoll(db, u, guar, claimed);
+  const res = await finishPacks(db, u, 1, [{ god: false, ids: [id] }], [], claimed, {});
+  const { god, pulls } = res.packs[0]; delete res.packs;
+  return { god, pulls, ...res, guar, promo: await ppState(db, u) };
 });
 route('GET', '/api/gold', async ({ db, u }) => { beta(u, 'gold'); return goldState(db, u); });
 route('POST', '/api/gold/buy', async ({ db, u, body }) => {
@@ -1619,6 +1675,8 @@ const GEN_ID = new Map(), GEN_BY = new Map(); let GENS_T = 0;
    Begrenzt (Häkchen im Editor → Feld lim = X): von der Karte gibt es nur X Exemplare („1 von X“), egal welche Seltenheit – gilt auch für Gen-Karten.
    Jedes Exemplar wird in „limited“ reserviert; ist keins mehr frei, kommt stattdessen eine normale Karte. Begrenzte Karten sind nicht tauschbar. */
 const DES = new Map();
+/* Promo-Pack (15.12.2026, für alle): 1 Karte je Pack. Erstmal nur Sturm- und Wasser-Design-Karten + Trilogie (611) aus den 600ern */
+const PP_DESIGNS = ['wind', 'meer'], PP_TRIO = 611, PDES = new Set();
 const limOf = id => { const e = DES.get(id) || GEN_ID.get(id); return e && e.lim > 0 ? Math.min(999, e.lim) : 0; };
 const UNIQ_ODDS = u => u.admin && u.test ? 1 / 200 : 1 / 500000; // Admin im Testmodus: viel öfter, zum Ausprobieren
 async function claimLim(db, u, id) {
@@ -1660,8 +1718,14 @@ async function loadGens(env) {
   try {
     const r = await fetch(((env && env.GENS_URL) || GENS_URL).replace(/gens\.json(\?.*)?$/, 'cards.json'), { cf: { cacheTtl: 60 } }); if (!r.ok) return;
     const d = await r.json(), m = new Map();
-    for (const c of d.cards || []) { const id = +c.id; if (id >= 601 && id <= 699 && (c.rarity === 'x4' || c.rarity === 'u2')) m.set(id, { rar: c.rarity, lim: Math.max(0, parseInt(c.lim, 10) || 0) }); }
-    DES.clear(); m.forEach((v, k) => DES.set(k, v));
+    const pd = new Set();
+    for (const c of d.cards || []) {
+      const id = +c.id; if (!(id >= 601 && id <= 699)) continue;
+      const inPP = PP_DESIGNS.includes(c.design) || id === PP_TRIO; // im Promo-Pack (für alle, mit First Edition)
+      if (inPP) pd.add(id);
+      if (inPP || c.rarity === 'x4' || c.rarity === 'u2') m.set(id, { rar: c.rarity === 'u2' ? 'u2' : 'x4', lim: Math.max(0, parseInt(c.lim, 10) || 0) });
+    }
+    DES.clear(); m.forEach((v, k) => DES.set(k, v)); PDES.clear(); pd.forEach(k => PDES.add(k));
   } catch { /* alte Liste behalten */ }
 }
 const genSee = (u, g) => !!g && g.count > 0 && (g.live || !!u.admin);
@@ -1983,6 +2047,8 @@ async function slotRun(db, u, body, force) {
     }
     o.fs.card = id; stmts.push(...giveN(db, u.id, id));
   }
+  // 15.12.2026: Freispiel-Rad „Promo-Packs“ – 1 Pack je 1.000 Einsatz (1k → 1, 10k → 10, 100k → 100)
+  if (o.fs && o.fs.type === 'ppack') { o.fs.packs = Math.max(0, Math.floor(bet / 1000)); if (o.fs.packs) stmts.push(db.prepare('INSERT INTO ppack (uid, bonus) VALUES (?, ?) ON CONFLICT (uid) DO UPDATE SET bonus = bonus + excluded.bonus').bind(u.id, o.fs.packs)); }
   if (stmts.length) try { await db.batch(stmts); } catch { fail(409, 'Nicht genug Freakcoins'); }
   return { ...o, coins: await coinsOf(db, u), ...(o.fs && o.fs.card ? { col: await colOf(db, u.id) } : {}) };
 }

@@ -11,26 +11,28 @@
     if (!$('#gpPager')) {
       spot.insertAdjacentHTML('afterbegin', '<div class="gp-pager" id="gpPager"><div class="gp-track" id="gpTrack"></div></div>');
       const pg = $('#gpPager'), tr = $('#gpTrack'); tr.appendChild($('#homePack')); $('#homePack').classList.add('gp-slide');
+      tr.insertAdjacentHTML('afterbegin', '<div class="gp-slide" id="promoPack"></div>'); // 15.12.2026: Promo-Pack links (Seite −1)
       tr.insertAdjacentHTML('beforeend', '<div class="gp-slide" id="goldPack"></div>');
-      spot.insertAdjacentHTML('beforeend', '<div class="gp-dots" id="gpDots"><button type="button" data-gp="0" aria-label="Normales Pack"></button><button type="button" data-gp="1" aria-label="Gold-Pack"></button></div>');
+      spot.insertAdjacentHTML('beforeend', '<div class="gp-dots" id="gpDots"><button type="button" data-gp="-1" aria-label="Promo-Pack"></button><button type="button" data-gp="0" aria-label="Normales Pack"></button><button type="button" data-gp="1" aria-label="Gold-Pack"></button></div>');
       $('#openBtn').insertAdjacentHTML('beforebegin', '<div class="gp-ctl" id="gpCtl"></div>');
       /* Wechseln per Verschiebung (kein Browser-Scrollen – das blieb auf dem iPhone teils hängen): GP.set beim Ziehen, GP.snap zum Einrasten */
       let off = 0, anim = 0;
       const set = x => { off = x; tr.style.transform = `translate3d(${x}px,0,0)`; };
       const snap = p => {
-        p = Math.max(0, Math.min(1, p)); const a = off, b = -p * pg.clientWidth, t0 = performance.now(), ms = Math.min(340, 170 + Math.abs(b - a) * .45);
+        p = Math.max(-1, Math.min(1, p)); const a = off, b = -(p + 1) * pg.clientWidth, t0 = performance.now(), ms = Math.min(340, 170 + Math.abs(b - a) * .45);
         cancelAnimationFrame(anim); if (p !== page) { page = p; SFX.play('tap'); apply(); }
         const step = now => { const k = Math.min(1, (now - t0) / ms), e = 1 - Math.pow(1 - k, 3); set(a + (b - a) * e); if (k < 1) anim = requestAnimationFrame(step); else { anim = 0; set(b); document.documentElement.classList.remove('swp'); } };
         anim = requestAnimationFrame(step);
       };
-      window.GP = { el: pg, page: () => page, off: () => off, stop: () => { cancelAnimationFrame(anim); anim = 0; }, set, snap, w: () => pg.clientWidth };
-      addEventListener('resize', () => set(-page * pg.clientWidth));
+      window.GP = { el: pg, page: () => page, off: () => off, stop: () => { cancelAnimationFrame(anim); anim = 0; }, set, snap, w: () => pg.clientWidth, min: () => -1, max: () => 1, lo: () => -2 * pg.clientWidth };
+      const fit = () => { if (!anim) set(-(page + 1) * pg.clientWidth); }; addEventListener('resize', fit); fit(); if (window.ResizeObserver) new ResizeObserver(fit).observe(pg); // Breite kann sich nach dem Start noch ändern
       $('#gpDots').addEventListener('click', e => { const b = e.target.closest('[data-gp]'); if (b) GP.snap(+b.dataset.gp); });
       $('#gpCtl').addEventListener('click', e => { const b = e.target.closest('[data-gbuy]'); if (b) { buy(+b.dataset.gbuy); return; } if (e.target.closest('[data-gtasks]')) { SFX.play('tap'); tasksSheet(); return; } if (e.target.closest('[data-gfree]')) openFree(); });
-      spot.insertAdjacentHTML('beforeend', '<button type="button" class="gp-hint" id="gpHint"><b>GOLD-PACK</b><i>›</i></button>');
-      $('#gpHint').addEventListener('click', () => GP.snap(page ? 0 : 1));
+      spot.insertAdjacentHTML('beforeend', '<button type="button" class="gp-hint" id="gpHint"><b>GOLD-PACK</b><i>›</i></button><button type="button" class="gp-hint pp-hint" id="ppHint"><i>‹</i><b>PROMO</b></button><i class="pp-edge" aria-hidden="true"></i>');
+      $('#gpHint').addEventListener('click', () => GP.snap(page === 0 ? 1 : 0));
+      $('#ppHint').addEventListener('click', () => GP.snap(page === -1 ? 0 : -1));
     }
-    drawPack(); apply();
+    drawPack(); apply(); if (B.promoMount) B.promoMount();
   }
   function drawPack() {
     const el = $('#goldPack'); if (!el) return;
@@ -39,7 +41,9 @@
     p.addEventListener('click', () => { if (ST.unlocked) buy(1); else { SFX.play('tap'); G.toast(`Sammle erst alle ${ST.total} Karten des Sets`); } });
   }
   function apply() {
-    H.classList.toggle('gpage', page === 1); const h = $('#gpHint'); if (h) h.innerHTML = page ? '<i>‹</i><b>NORMAL</b>' : '<b>GOLD-PACK</b><i>›</i>';
+    H.classList.toggle('gpage', page === 1); H.classList.toggle('ppage', page === -1);
+    const h = $('#gpHint'); if (h) h.innerHTML = page === 1 ? '<i>‹</i><b>NORMAL</b>' : page === -1 ? '<b>NORMAL</b><i>›</i>' : '<b>GOLD-PACK</b><i>›</i>';
+    const hp = $('#ppHint'); if (hp) hp.hidden = page !== 0;
     document.querySelectorAll('#gpDots [data-gp]').forEach(b => b.classList.toggle('on', +b.dataset.gp === page));
     ctl();
   }

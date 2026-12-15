@@ -160,13 +160,13 @@ def save_gen(req):
     if os.path.exists(PACKF):
         pack = json.load(open(PACKF, encoding='utf-8'))
     p = req.get('pack') or {}
-    for k in ('name', 'subtitle'):
+    for k in ('name', 'subtitle', 'title', 'genLabel'):
         if k in p:
             pack[k] = str(p[k]).strip()[:40]
     imgs = req.get('images') or {}
     os.makedirs(PACKS, exist_ok=True)
     stamp = time.strftime('%Y%m%d-%H%M%S')
-    for slot in ('cover', 'back'):
+    for slot in ('cover', 'back', 'promo'):  # promo: Cover des Promo-Packs (15.12.2026)
         v = imgs.get(slot, 'keep')
         if v == 'keep':
             continue

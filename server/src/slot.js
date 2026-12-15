@@ -21,7 +21,7 @@ export const SL = {
   RING_BOOST: 2, RING_SCAT: .16, SCAT_FS: 10,
   SG2_W: .017, SG2_X: .008,
   /* Freispiel-Rad bei 3+ Scattern: Ring ×4, 3×3 ×4, Book-Freispiele, Turbo-Rad (Karten) */
-  FS_WHEEL: [['ring4', 40], ['mega4', 40], ['book', 19], ['turbo', 1]],
+  FS_WHEEL: [['ring4', 36], ['mega4', 36], ['book', 17], ['turbo', 1], ['ppack', 10]], // 15.12.2026: 10 % Promo-Packs (Anzahl = Einsatz / 1.000), Rest anteilig weniger
   BOOK_SPINS: 10, BOOK_MAX: 60, BOOK_X: .7, BOOK_SYM: [['T', 20], ['J', 18], ['Q', 16], ['K', 14], ['A', 10], ['B', 7], ['C', 4]],
   TURBO: [['none', 50], ['promo', 20], ['crown', 30]]
 };
@@ -105,6 +105,7 @@ function freeSpins(bet, R) {
   if (type === 'ring4') { fs.seq = Array.from({ length: 4 }, () => ringSpin(bet, R)); fs.win = fs.seq.reduce((a, x) => a + x.win, 0); }
   else if (type === 'mega4') { fs.seq = Array.from({ length: 4 }, () => megaSpin(bet, R)); fs.win = fs.seq.reduce((a, x) => a + x.win, 0); }
   else if (type === 'book') { fs.book = book(bet, R); fs.win = fs.book.win; }
+  else if (type === 'ppack') { fs.prize = 'none'; fs.win = 0; } // Packs gibt der Server dazu (alte Apps zeigen „nichts“)
   else { fs.prize = wpick(SL.TURBO, R); fs.win = 0; }
   return fs;
 }

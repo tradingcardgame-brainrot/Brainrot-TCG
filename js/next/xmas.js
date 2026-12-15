@@ -51,11 +51,13 @@
   setInterval(() => { if (!document.hidden && !$('#v-home').hidden) load(); }, 120000);
 
   /* ---------- Neuigkeiten nach dem Update (einmal pro Gerät) ---------- */
-  const NEWS = '2026-12-15b';
+  const NEWS = '2026-12-15c';
   function news() {
     try { if (localStorage.getItem('tcg.news') === NEWS) return; } catch { return; }
     const sh = B.sheet('newsSheet');
-    sh.body.innerHTML = `<div class="nw-head"><h3>Neu im Spiel 🎉</h3><p>Version 1.28 – das ist neu:</p></div><ul class="nw-list">
+    sh.body.innerHTML = `<div class="nw-head"><h3>Neu im Spiel 🎉</h3><p>Version 1.29 – das ist neu:</p></div><ul class="nw-list">
+      <li><b>💖 Promo-Pack</b> – auf der Startseite nach rechts wischen: jeden Tag ein Gratis-Pack mit 1 Karte, jedes 10. garantiert eine Promo. Mit Glück: Exklusiv-Karten, Kronen, 1 von 5, 1 von 1 und die Trilogie</li>
+      <li><b>🎰 Promo-Packs im Slot</b> – neues Feld auf dem Freispiel-Rad: 1 Promo-Pack je 1.000 Einsatz</li>
       <li><b>⚔️ Clan-Ränge & Wochen-Boss</b> – 10 Ränge, jede Woche ein neuer gezeichneter Boss, bessere Belohnungen je Rang und eigene Clan-Karten</li>
       <li><b>✎ Clan umbenennen</b> – der Clan-Leiter tippt auf den Stift neben dem Namen</li>
       <li><b>🟢 Online-Status</b> – in der Freundesliste siehst du, wer gerade online ist oder wann zuletzt</li>

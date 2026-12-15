@@ -1323,7 +1323,7 @@ html.swp .view{pointer-events:none}
 .fer-btns{display:flex;flex-direction:column;align-items:center;gap:6px;width:min(100%,340px)}
 .fer.go .fer-btns{animation:bwIn .4s ease-out 1.9s both}
 
-/* ---------- Globaler Chat (für alle seit 15.12.2026) ---------- */
+/* ---------- Globaler Chat (Test Admin 14.12.2026) ---------- */
 .gc-av{background:linear-gradient(135deg,#2fd2ff,#7b5cff 60%,#ff4fd8)!important;color:#fff;font-weight:900}
 .gc-entry .li-n small,#gcTitle small{display:block;font:500 12.5px/1.3 'Saira',sans-serif;color:var(--mut)}
 .gc-entry{background:linear-gradient(90deg,rgba(123,92,255,.16),transparent 70%)}
@@ -1333,7 +1333,7 @@ html.swp .view{pointer-events:none}
 .gc-adm{font-style:normal;font:800 10px/1 'Saira',sans-serif;padding:3px 6px;border-radius:6px;background:linear-gradient(135deg,#ffd76a,#ff9f3a);color:#2a1500}
 .gc-del{margin-left:8px;border:0;background:none;padding:0;color:#ff7a8c;font:700 11px/1 'Saira',sans-serif;cursor:pointer}
 
-/* ---------- Clan 3 (für alle seit 15.12.2026): Ränge, gezeichneter Boss, Clan-Karten ---------- */
+/* ---------- Clan 3 (Test Admin 15.12.2026): Ränge, gezeichneter Boss, Clan-Karten ---------- */
 .clan-h{background:linear-gradient(90deg,#ffe7a6,#e0a83c,#ff5a7a);-webkit-background-clip:text;background-clip:text;color:transparent}
 .c3-testnote{margin:0 0 10px;padding:9px 12px;border-radius:12px;background:rgba(120,200,255,.12);border:1px dashed rgba(120,200,255,.45);font:600 13px/1.35 'Saira',sans-serif;color:#bfe6ff}
 .c3-rank{position:relative;padding:14px;border-radius:18px;margin-bottom:12px;overflow:hidden;
@@ -1387,7 +1387,7 @@ html.zz .c3-body,html.zz .c3-body .pu{animation-play-state:paused}
 .ccn-card{width:min(64vw,290px);margin:0 auto 12px;animation:ccnIn .7s cubic-bezier(.2,1.4,.4,1) both}
 @keyframes ccnIn{0%{transform:scale(.4) rotate(-8deg);opacity:0}100%{transform:none;opacity:1}}
 
-/* ---------- Gens (für alle seit 15.12.2026): Gen-Auswahl auf dem Startbildschirm, Gen-Packs, Album-Filter ---------- */
+/* ---------- Gens (Test Admin 15.12.2026): Gen-Auswahl auf dem Startbildschirm, Gen-Packs, Album-Filter ---------- */
 .gn-pick{display:flex;align-items:center;gap:8px;margin:2px auto 6px;min-height:42px;padding:0 14px 0 6px;border:0;border-radius:99px;cursor:pointer;color:#fff;
   background:linear-gradient(135deg,hsla(var(--gh),90%,60%,.28),hsla(calc(var(--gh) + 40),90%,55%,.14));box-shadow:inset 0 0 0 1px hsla(var(--gh),90%,70%,.45),0 6px 18px rgba(0,0,0,.35)}
 .gn-k{padding:5px 9px;border-radius:99px;background:hsla(var(--gh),90%,65%,.9);color:#120a24;font:900 11px/1 'Saira',sans-serif;letter-spacing:.8px;text-transform:uppercase}
@@ -1415,7 +1415,7 @@ html.zz .c3-body,html.zz .c3-body .pu{animation-play-state:paused}
 .gn-sec .sec-h h3{background:linear-gradient(90deg,hsl(var(--gh),90%,72%),hsl(calc(var(--gh) + 60),90%,75%));-webkit-background-clip:text;background-clip:text;color:transparent}
 .gn-sec .alb-grid > .slotc{content-visibility:auto;contain-intrinsic-size:auto 220px}
 
-/* ---------- Online-Status bei Freunden (für alle seit 15.12.2026) ---------- */
+/* ---------- Online-Status bei Freunden (Test Admin 15.12.2026) ---------- */
 .sn-st{display:block;margin-top:1px;font:600 12px/1.2 'Saira',sans-serif;color:var(--mut)}
 .sn-st.on{color:#5fe0a0}
 .sn-dot{flex:none;align-self:flex-end;width:12px;height:12px;margin:0 0 2px -16px;border-radius:50%;background:#3ddc84;box-shadow:0 0 0 2px #12121c,0 0 8px #3ddc84;z-index:1;font-style:normal}
@@ -1424,3 +1424,52 @@ html.zz .c3-body,html.zz .c3-body .pu{animation-play-state:paused}
 
 /* ---------- Clan umbenennen (15.12.2026) ---------- */
 .cl-ren{vertical-align:middle;margin-left:6px;width:30px;height:30px;border-radius:50%;border:0;background:rgba(255,255,255,.1);color:inherit;font-size:15px;line-height:1;cursor:pointer}
+
+/* ---------- 15.12.2026: Gen-Name mittig auf allen Packs (Comic-Schrift wie bei Pokémon) ---------- */
+.p-gt{position:absolute;left:4%;right:4%;top:50%;z-index:5;translate:0 -50%;display:flex;flex-direction:column;align-items:center;gap:1.2cqw;pointer-events:none;text-align:center;transform:rotate(-4deg)}
+.p-gt b{font:400 13.5cqw/.9 'Luckiest Guy','Bangers','Impact',sans-serif;letter-spacing:.3cqw;color:#ffcb05;-webkit-text-stroke:1.1cqw #2a5aa8;paint-order:stroke fill;
+  text-shadow:0 .9cqw 0 #1d3f7a,0 1.6cqw 2.2cqw rgba(0,0,0,.55);text-transform:uppercase}
+.p-gt i{font:400 6.6cqw/1 'Luckiest Guy','Bangers','Impact',sans-serif;font-style:normal;letter-spacing:.4cqw;color:#fff;-webkit-text-stroke:.7cqw #c81e3c;paint-order:stroke fill;text-shadow:0 .6cqw 0 #7a0f22}
+.mpk .p-gt,.cl-mini .p-gt{display:none}
+.pack.torn .p-gt{opacity:.25;transition:opacity .3s}
+
+/* ---------- 15.12.2026: Promo-Pack (links neben dem normalen Pack) ---------- */
+.pk2 .pack.promo .p-body,.pk2 .pack.promo .p-top{background:linear-gradient(100deg,#6a0f5a,#ff5fa2 18%,#b23aff 36%,#ffd1ec 52%,#7a2cff 70%,#ff7ac8 86%,#5a0a4a)}
+.pk2 .pack.promo .p-top::after,.pk2 .pack.promo .p-body::after{background:linear-gradient(180deg,rgba(255,255,255,.55),rgba(255,255,255,0) 30%,rgba(60,0,60,.3) 70%,rgba(255,255,255,.35)),
+  repeating-linear-gradient(90deg,rgba(255,220,245,.6) 0 .45cqw,rgba(120,20,120,.5) .45cqw 1.3cqw),linear-gradient(100deg,#9a1c86,#ffd1ec 30%,#b23aff 60%,#ff7ac8)}
+.pk2 .pack.promo .p-body::after{content:'GEN 1 · PROMO';color:rgba(70,0,60,.85);text-shadow:0 .2cqw 0 rgba(255,230,250,.8)}
+.pk2 .pack.promo.has-cover .p-body .p-cov{box-shadow:0 0 0 .5cqw #ffd1ec,0 0 0 .9cqw #7a1a6a,0 0 3cqw rgba(255,90,180,.6)}
+.pk2 .pack.promo{filter:drop-shadow(0 0 3cqw rgba(255,80,180,.5))}
+html.pp-ready .pk2 #promoPack .pack.promo,html.pp-ready.pk2 #promoPack .pack.promo{animation:ppGlow 1.6s ease-in-out infinite}
+@keyframes ppGlow{0%,100%{filter:drop-shadow(0 0 3cqw rgba(255,80,180,.7)) drop-shadow(0 0 8cqw rgba(180,60,255,.5))}50%{filter:drop-shadow(0 0 6cqw rgba(255,120,210,1)) drop-shadow(0 0 16cqw rgba(200,80,255,.85))}}
+/* linker Rand leuchtet pink (verfügbar: extrem, pulsierend) */
+.pp-edge{position:absolute;left:0;top:12%;bottom:22%;width:14px;z-index:6;border-radius:0 10px 10px 0;pointer-events:none;
+  background:linear-gradient(180deg,transparent,#ff5fa2 30%,#ffd1ec 50%,#b23aff 70%,transparent);box-shadow:0 0 18px #ff3d9a;opacity:.55;transition:opacity .2s}
+html.pp-ready .pp-edge{opacity:1;width:20px;animation:ppEdge 1.1s ease-in-out infinite}
+@keyframes ppEdge{0%,100%{box-shadow:0 0 18px #ff3d9a,0 0 40px #b23aff}50%{box-shadow:0 0 34px #ff7ac8,0 0 80px #d070ff,0 0 120px #ff3d9a}}
+html.ppage .pp-edge,html.gpage .pp-edge{opacity:0;animation:none}
+html.ppage .pack-spot:has(#gpPager)::after{opacity:0}
+.gp-hint[hidden]{display:none!important}
+.pp-hint{right:auto;left:8px;color:#fff;background:linear-gradient(110deg,#7a1a6a,#ff5fa2 45%,#ffd1ec 55%,#7a1a6a);box-shadow:0 3px 0 #4a0a40,0 0 16px rgba(255,80,180,.5);animation:ppNudge 1.8s ease-in-out infinite}
+html.pp-ready .pp-hint{box-shadow:0 3px 0 #4a0a40,0 0 26px #ff3d9a,0 0 50px #b23aff}
+@keyframes ppNudge{0%,70%,100%{transform:none}80%{transform:translateX(-4px)}90%{transform:translateX(1px)}}
+.gp-dots button[data-gp="-1"].on{background:#ff5fa2}
+html.ppage #charges,html.ppage #timer,html.ppage #bonus,html.ppage #openBtn,html.ppage #buyBtn,html.ppage #buy10Btn,html.ppage #open10Btn,html.ppage #gpCtl{display:none!important}
+.pp-ctl{display:none;flex-direction:column;align-items:stretch;gap:10px;width:min(100%,420px);margin:0 auto}
+html.ppage .pp-ctl{display:flex}
+.pp-info{display:flex;flex-direction:column;align-items:center;gap:5px;text-align:center}
+.pp-info b{font:900 22px/1 'Saira Condensed',sans-serif;letter-spacing:.12em;background:linear-gradient(180deg,#ffe6f5,#ff5fa2 45%,#b23aff);-webkit-background-clip:text;background-clip:text;color:transparent}
+.pp-info span{font-size:13px;color:var(--mut,#aaa);line-height:1.35}
+.pp-bar{display:grid;grid-template-columns:repeat(10,1fr);gap:4px;padding:0 6%}
+.pp-bar i{height:10px;border-radius:5px;background:rgba(255,255,255,.12)}
+.pp-bar i.on{background:linear-gradient(90deg,#ff5fa2,#b23aff);box-shadow:0 0 8px rgba(255,80,180,.6)}
+.pp-bar i.g{background:rgba(255,212,59,.25);box-shadow:inset 0 0 0 1.5px #ffd43b}.pp-bar i.g.on{background:#ffd43b}
+.pp-cnt{text-align:center;font-size:12.5px;color:#ffc6e6;font-weight:700}.pp-cnt b{color:#ffd43b}
+.pp-odds span{background:rgba(255,95,162,.14);color:#ffc6e6}
+.pp-b{background:linear-gradient(110deg,#7a1a6a,#ff5fa2 40%,#ffd1ec 50%,#ff5fa2 60%,#7a1a6a)!important;color:#2a0020!important;font-weight:900}
+html.pp-ready .pp-b[data-pp="daily"]{animation:ppGlowB 1.2s ease-in-out infinite}
+@keyframes ppGlowB{0%,100%{box-shadow:0 0 0 0 rgba(255,95,162,.0),0 0 18px rgba(255,95,162,.6)}50%{box-shadow:0 0 0 4px rgba(255,209,236,.5),0 0 36px rgba(255,95,162,1)}}
+.pp-b.wait{background:rgba(255,255,255,.08)!important;color:#ffc6e6!important;font-weight:700}
+.pp-b.bonus{background:linear-gradient(110deg,#3a0a6a,#b23aff 45%,#e3c2ff 55%,#3a0a6a)!important;color:#fff!important}
+.pp-hint2{text-align:center;font-size:11.5px;color:var(--mut,#999)}
+.pp-win .pack{--pw:min(40vw,170px)}
