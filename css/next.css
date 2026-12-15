@@ -1434,10 +1434,17 @@ html.zz .c3-body,html.zz .c3-body .pu{animation-play-state:paused}
 
 /* ---------- 15.12.2026: Gen-Name mittig auf allen Packs (Comic-Schrift wie bei Pokémon) ---------- */
 .p-gt{position:absolute;left:5%;right:5%;top:50%;z-index:5;translate:0 -50%;display:flex;flex-direction:column;align-items:center;gap:1.6cqw;pointer-events:none;text-align:center;transform:rotate(-2deg)}
-/* 15.12.2026 v2: schlichter Druck-Look statt Glanz – flache Farbe, dicke Kontur, harter versetzter Schatten (wie gedruckt) */
-.p-gt b{font:400 12.5cqw/.92 'Luckiest Guy','Bangers','Impact',sans-serif;letter-spacing:.1cqw;color:#ffd21f;-webkit-text-stroke:1.3cqw #14213d;paint-order:stroke fill;
-  text-shadow:.7cqw .9cqw 0 #14213d;text-transform:uppercase}
-.p-gt i{font:800 4.4cqw/1 'Saira Condensed',sans-serif;font-style:normal;letter-spacing:.5cqw;text-transform:uppercase;color:#fff;background:#14213d;padding:.9cqw 2.6cqw;border-radius:1cqw}
+/* 15.12.2026 v3: wie auf echten Pokémon-Packs – 1. Wort im Bogen (gelb, blaue Doppelkontur wie das Logo), Rest als Set-Name (Gold-Verlauf, dunkle Kontur), rotes Banner */
+.p-gt{transform:none;gap:.6cqw}
+.p-gt b{display:flex;flex-direction:column;align-items:center;gap:.4cqw;font:inherit;-webkit-text-stroke:0;text-shadow:none;letter-spacing:0;color:inherit}
+.p-gt .w1{display:flex;font:400 14cqw/1 'Lilita One','Luckiest Guy','Arial Black',sans-serif;color:#ffcb05;-webkit-text-stroke:1.5cqw #2a5bb0;paint-order:stroke fill;letter-spacing:-.1cqw;
+  text-shadow:0 .7cqw 0 #1b3a78,.55cqw .45cqw 0 #1b3a78,-.55cqw .45cqw 0 #1b3a78}
+.p-gt .w1 span{display:inline-block;transform:translateY(calc(var(--y) * 3.2cqw)) rotate(calc(var(--r) * 1deg))}
+.p-gt .w2{font:900 italic 13cqw/.95 'Saira Condensed','Arial Narrow',sans-serif;text-transform:uppercase;letter-spacing:.2cqw;
+  background:linear-gradient(180deg,#fffbe6 0%,#ffe36a 40%,#f0a20c 58%,#fff0a0 100%);-webkit-background-clip:text;background-clip:text;color:transparent;
+  filter:drop-shadow(.35cqw 0 0 #2a1400) drop-shadow(-.35cqw 0 0 #2a1400) drop-shadow(0 .35cqw 0 #2a1400) drop-shadow(0 -.3cqw 0 #2a1400) drop-shadow(0 .8cqw .6cqw rgba(0,0,0,.45))}
+.p-gt i{font:800 4.2cqw/1 'Saira Condensed',sans-serif;font-style:normal;letter-spacing:.5cqw;text-transform:uppercase;color:#fff;background:linear-gradient(180deg,#e8323a,#b3151d);
+  padding:.8cqw 3cqw;border-radius:.6cqw;box-shadow:0 0 0 .5cqw #fff,0 .6cqw 0 .5cqw rgba(0,0,0,.35)}
 .mpk .p-gt,.cl-mini .p-gt{display:none}
 .pack.torn .p-gt{opacity:.25;transition:opacity .3s}
 

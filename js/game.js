@@ -65,6 +65,12 @@ function clipPaths() {
   document.documentElement.style.setProperty('--clipT', `polygon(${top.join(',')})`);
   document.documentElement.style.setProperty('--clipB', `polygon(${bot.join(',')})`);
 }
+/* Gen-Name auf den Packs (15.12.2026): 1. Wort im Bogen wie das Pokémon-Logo, Rest darunter wie ein Set-Name, darunter ein Banner */
+const gtArch = w => [...w].map((ch, i, a) => { const t = a.length > 1 ? i / (a.length - 1) * 2 - 1 : 0; return `<span style="--y:${(t * t).toFixed(3)};--r:${(t * 7).toFixed(1)}">${T.esc(ch)}</span>`; }).join('');
+function gtHTML(title, label) {
+  const ws = String(title || '').trim().split(/\s+/), a = (ws[0] || '').toUpperCase(), b = ws.slice(1).join(' ');
+  return `<b><span class="w1">${gtArch(a)}</span>${b ? ` <span class="w2">${T.esc(b)}</span>` : ''}</b><i>${T.esc(label || '')}</i>`;
+}
 /* o (15.12.2026): eigenes Pack, z. B. Promo-Pack { cover, name, sub } – cover null = Standard-Design */
 function packHTML(cls = '', o = null) {
   const P = o ? { ...PACK, cover: o.cover, name: o.name || PACK.name, subtitle: o.sub ?? PACK.subtitle } : PACK;
@@ -78,7 +84,7 @@ function packHTML(cls = '', o = null) {
        <div class="p-sub">${T.esc(P.subtitle || '')}</div><div class="p-glare"></div>`;
   const top = cov ? `<img class="p-cov" src="${cov}" alt="" draggable="false" style="top:0;height:769.2%">` : '';
   return `<div class="pack ${cov ? 'has-cover' : ''} ${cls}"><div class="p-rot">
-    <div class="p-body">${body}<div class="p-gt"><b>${T.esc(P.title || 'Brainwashed Konflicts')}</b><i>${T.esc(P.genLabel || 'Gen. 1')}</i></div></div>
+    <div class="p-body">${body}<div class="p-gt">${gtHTML(P.title || 'Brainwashed Konflicts', P.genLabel || 'Gen. 1')}</div></div>
     <div class="p-top">${top}<div class="p-foil"></div><div class="p-glare"></div></div>
     <div class="p-line"></div></div></div>`;
 }
@@ -587,7 +593,7 @@ API.onAuthLost = msg => { if (S) { S = null; showLogin(msg); } };
 /* Für js/online.js (Profil, Freunde, Chats, Tausch) */
 window.G = {
   get S() { return S; }, get cards() { return cards; }, get allCards() { return allCards; }, get promos() { return PROMOS; }, get clanCards() { return CLAN; }, get byId() { return byId; }, face, cnt, setMe, draw, toast, openViewer, cname, rarName, demoOn,
-  renderHome, renderAlbum, startOpen, packHTML, backHTML, get pack() { return PACK; }, avail, get opening() { return !!OP || opening; }
+  renderHome, renderAlbum, startOpen, packHTML, gtHTML, backHTML, get pack() { return PACK; }, avail, get opening() { return !!OP || opening; }
 };
 
 /* ---------- Start ---------- */

@@ -302,7 +302,7 @@
   }
   function prep(c, rate = 1) {
     const col = colEl(c), cv = canvasOf(c);
-    const cur = [0, 1, 2].map(r => { const el = cell(c, r); if (!el) return rnd(c); const k = el.dataset.sym || ''; return k === 'M' ? 'M' : k; });
+    const cur = [0, 1, 2].map(r => { const el = cell(c, r); if (!el) return rnd(c); const k = el.dataset.sym || ''; return k === 'M' ? (c >= 1 && c <= 3 && r - MOFF >= 0 && r - MOFF <= 2 ? `M:${c}:${r - MOFF}` : 'M') : k; }); // 3×3-Kacheln beim Losdrehen weiterzeichnen
     const R = RL[c] = { c, cv, x: cv.getContext('2d'), seq: {}, pos: 0, v: 0, vt: LOOPV * rate, mode: 'run', t0: performance.now(), last: 0, on: true, ready: false };
     cur.forEach((k, i) => { R.seq[i] = k; }); R.seq[3] = rnd(c);
     R.wait = new Promise(res => { R.res = res; });
@@ -385,7 +385,7 @@
   /* ein Dreh auf ein vorgegebenes Ergebnis (für Freispiele) */
   async function spinTo(o, mega) {
     clearWins(); fx().innerHTML = '';
-    [0, 1, 2, 3, 4].forEach(prep); SFX.play('whoosh'); await wait(120);
+    [0, 1, 2, 3, 4].forEach(c => prep(c)); SFX.play('whoosh'); await wait(120);
     if (o.ring) { fx().insertAdjacentHTML('beforeend', '<i class="sl3-ring fall" style="left:50%;top:50%"></i>'); await wait(700); SFX.play('impact'); }
     const g = o.grid;
     if (mega) {
@@ -473,7 +473,7 @@
     if (m.pos === 'center') { SFX.play('god'); boom('rainbow', 160); $('#slMach').classList.add('bump'); await wait(1800); }
     else if (m.pos === 'off') {
       SFX.play('reveal3'); info('<b>Fast …</b>', 'hot'); await wait(1600);
-      MOFF = 0; [1, 2, 3].forEach(c => prep(c, .5)); // die drei Walzen rutschen eine Reihe nach, die Symbole oben/unten drehen weg
+      [1, 2, 3].forEach(c => prep(c, .5)); MOFF = 0; // die drei Walzen rutschen eine Reihe nach, die Symbole oben/unten drehen weg
       el.style.transition = 'transform .7s cubic-bezier(.3,1.3,.5,1)'; el.style.transform = 'translateY(0)';
       await Promise.all([1, 2, 3].map(c => land(c, ['M', 'M', 'M'], 700, 0, 'cubic-bezier(.3,1.3,.5,1)')));
       SFX.play('god'); boom('rainbow', 160); $('#slMach').classList.add('bump'); await wait(1200);
@@ -547,8 +547,8 @@
     for (let i = 0; i < rg.spins.length; i++) {
       const s = rg.spins[i]; clearWins();
       info(`<b>FREISPIEL ${i + 1}/${rg.spins.length}</b><span>Gewinn bisher ${fmtN(sum)}</span>`, 'hot');
-      if (X === 'S') { [0, 1, 2, 3, 4].forEach(prep); SFX.play('whoosh'); await stopNormal(s.grid); }
-      else { [1, 2, 3].forEach(c => setCol(c, [X, X, X].map(cellHTML).join(''))); [0, 4].forEach(prep); SFX.play('whoosh'); await land(0, s.grid[0], 700); await land(4, s.grid[4], 760); }
+      if (X === 'S') { [0, 1, 2, 3, 4].forEach(c => prep(c)); SFX.play('whoosh'); await stopNormal(s.grid); }
+      else { [1, 2, 3].forEach(c => setCol(c, [X, X, X].map(cellHTML).join(''))); [0, 4].forEach(c => prep(c)); SFX.play('whoosh'); await land(0, s.grid[0], 700); await land(4, s.grid[4], 760); }
       grid = s.grid; sum += s.win; showWins(s); if (s.win) { winCount(sum, 'plus'); SFX.play(s.win >= bet * 10 ? 'reveal3' : 'reveal2'); }
       await wait(s.win ? 1000 : 300);
     }
@@ -561,7 +561,7 @@
     if (!B.canPay(buy ? CFG.buy[buy] * bet : bet)) { G.toast('Nicht genug Freakcoins'); return; }
     busy = true; $('#slGo').disabled = true; $('#slGo').classList.add('spinning'); clearWins(); info(''); winTxt('…');
     fx().innerHTML = ''; $('#slCab').classList.remove('mega', 'sg2', 'fs'); root.querySelectorAll('#slPay .gone').forEach(x => x.classList.remove('gone'));
-    [0, 1, 2, 3, 4].forEach(prep); SFX.play('whoosh');
+    [0, 1, 2, 3, 4].forEach(c => prep(c)); SFX.play('whoosh');
     if (buy) info(`<b>BONUS GEKAUFT</b><span>${BUYS.find(x => x[0] === buy)[1]}</span>`, 'hot');
     let r; try { r = await API.post(buy ? '/api/casino/slot/buy' : '/api/casino/slot/spin', buy ? { bet, kind: buy } : { bet }); } catch (e) { r = { error: e.message }; }
     if (r.error) { G.toast(r.error); await Promise.all([0, 1, 2, 3, 4].map(c => land(c, grid[c], 300, 3))); busy = false; $('#slGo').disabled = false; $('#slGo').classList.remove('spinning'); winTxt('–'); return; }
