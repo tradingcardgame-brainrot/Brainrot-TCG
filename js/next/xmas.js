@@ -51,21 +51,20 @@
   setInterval(() => { if (!document.hidden && !$('#v-home').hidden) load(); }, 120000);
 
   /* ---------- Neuigkeiten nach dem Update (einmal pro Gerät) ---------- */
-  const NEWS = '2026-12-15c';
+  const NEWS = '2026-12-15d';
+  const seen = () => { try { localStorage.setItem('tcg.news', NEWS); } catch { /* egal */ } };
   function news() {
     try { if (localStorage.getItem('tcg.news') === NEWS) return; } catch { return; }
     const sh = B.sheet('newsSheet');
-    sh.body.innerHTML = `<div class="nw-head"><h3>Neu im Spiel 🎉</h3><p>Version 1.29 – das ist neu:</p></div><ul class="nw-list">
-      <li><b>💖 Promo-Pack</b> – auf der Startseite nach rechts wischen: jeden Tag ein Gratis-Pack mit 1 Karte, jedes 10. garantiert eine Promo. Mit Glück: Exklusiv-Karten, Kronen, 1 von 5, 1 von 1 und die Trilogie</li>
-      <li><b>🎰 Promo-Packs im Slot</b> – neues Feld auf dem Freispiel-Rad: 1 Promo-Pack je 1.000 Einsatz</li>
-      <li><b>⚔️ Clan-Ränge & Wochen-Boss</b> – 10 Ränge, jede Woche ein neuer gezeichneter Boss, bessere Belohnungen je Rang und eigene Clan-Karten</li>
-      <li><b>✎ Clan umbenennen</b> – der Clan-Leiter tippt auf den Stift neben dem Namen</li>
-      <li><b>🟢 Online-Status</b> – in der Freundesliste siehst du, wer gerade online ist oder wann zuletzt</li>
-      <li><b>🗂️ Gens</b> – neue Karten-Generationen mit eigenen Packs (kommen bald), im Album nach Gen filtern</li>
-      <li><b>⚡ Schneller & flüssiger</b> – beim ersten Start werden alle Karten aufs Handy geladen (einmalig, am besten im WLAN), danach startet die App viel schneller</li></ul>
+    sh.body.innerHTML = `<div class="nw-head"><h3>Neu im Spiel 🎉</h3><p>Version 1.30 – das ist neu:</p></div><ul class="nw-list">
+      <li><b>🌩️ Neue Spielhintergründe</b> – Sturm, Tiefsee und Trilogie bewegen sich jetzt: Gewitter mit Blitzen, schwimmende Fische, drei geteilte Welten. Freischalten durch die passenden Karten, einschalten im Profil</li>
+      <li><b>🎰 Slot repariert</b> – alle Walzen drehen gleich lang, Scatter im Ring-Freispiel gibt 4 Extra-Ring-Drehs, mehr Wilds bei den 3×3-Freispielen, Rad-Beschriftung lesbar</li>
+      <li><b>💖 10 Promo-Packs auf einmal</b> – Slot-Promo-Packs lassen sich jetzt zu zehnt öffnen</li>
+      <li><b>✨ Design-Karten</b> – mit sehr viel Glück kommen die neuen Design-Karten jetzt auch in normalen Packs</li>
+      <li><b>🃏 Neue Pack-Schrift</b></li></ul>
       <button class="btn wide prime" type="button" id="nwOk">Los geht's</button>`;
-    sh.hidden = false;
-    sh.body.querySelector('#nwOk').onclick = () => { sh.hidden = true; try { localStorage.setItem('tcg.news', NEWS); } catch { /* egal */ } };
+    sh.hidden = false; seen(); // gilt als gelesen, egal ob X, Wischen oder Knopf – kommt nicht wieder
+    sh.body.querySelector('#nwOk').onclick = () => { sh.hidden = true; };
   }
   // erst zeigen, wenn kein anderes Fenster (Geschenk, App-Hinweis …) offen ist
   const tryNews = (n = 0) => { const busy = [...document.querySelectorAll('.sheet')].some(x => !x.hidden) || !document.getElementById('op').hidden || !!document.getElementById('feR') /* nicht während der First-Edition-Enthüllung */; if (busy && n < 40) setTimeout(() => tryNews(n + 1), 1500); else if (!busy) news(); };
