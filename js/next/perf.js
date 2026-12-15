@@ -99,17 +99,33 @@
     let box = document.getElementById('fxqSet');
     if (!box) {
       body.insertAdjacentHTML('beforeend', '<div id="fxqSet" class="fxqset"></div>'); box = document.getElementById('fxqSet');
-      box.addEventListener('click', e => { const b = e.target.closest('[data-q]'); if (!b) return; try { SFX.play('tap'); } catch { /* egal */ }
+      box.addEventListener('click', e => { if (e.target.closest('[data-hud]')) { hudSet(!hud); row(); return; } const b = e.target.closest('[data-q]'); if (!b) return; try { SFX.play('tap'); } catch { /* egal */ }
         st.mode = b.dataset.q === 'auto' ? 'auto' : +b.dataset.q; st.set = 1; if (st.mode === 'auto') st.pen = 0; save(); apply(); row();
         G.toast && G.toast(`Grafik: ${st.mode === 'auto' ? 'Automatisch' : NAME[st.mode]} – gilt ab der nächsten Karte, die angezeigt wird`); });
     }
     const m = String(st.mode), info = st.best ? `Leistungswert ${st.best}${st.hz ? ` · ${st.hz} Hz` : ''}${mem ? ` · ${mem} GB` : ''}` : 'wird gerade gemessen …';
     box.innerHTML = `<div class="sec-h"><h3>Grafik</h3><span>${NAME[level()]}</span></div>
       <div class="fxq-opts">${[['auto', 'Automatisch'], ['3', 'Maximal'], ['2', 'Mittel'], ['1', 'Spar']].map(([k, n]) => `<button type="button" class="chip" data-q="${k}" aria-pressed="${m === k}">${n}</button>`).join('')}</div>
+      ${G.S && G.S.admin ? `<button type="button" class="chip fxq-hud" data-hud aria-pressed="${!!hud}">Leistungsanzeige</button>` : ''}
       <p class="fxq-i">${st.mode === 'auto' ? `Automatisch erkannt: <b>${NAME[autoQ()]}</b> (${info})` : info}. Bei Abstürzen oder Ruckeln auf „Mittel“ oder „Spar“ stellen.</p>`;
   }
   new MutationObserver(() => { if (!document.getElementById('fxqSet')) row(); }).observe(document.getElementById('profBody'), { childList: true });
   window.FXQS = { get: () => ({ ...st, level: level(), auto: autoQ() }), measure };
+  /* Leistungsanzeige (nur Admin, im Profil unter Grafik einschaltbar): Bilder pro Sekunde + längstes Bild der letzten Sekunde,
+     damit man auf dem Handy sieht, WO es ruckelt (z. B. Album scrollen, Trilogie kippen) */
+  let hud = null;
+  function hudSet(on) {
+    try { localStorage.setItem('tcg.hud', on ? '1' : '0'); } catch { /* egal */ }
+    if (!on) { if (hud) { hud.el.remove(); cancelAnimationFrame(hud.r); hud = null; } return; }
+    if (hud) return; const el = document.createElement('div'); el.id = 'fxHud'; document.body.appendChild(el);
+    hud = { el, n: 0, t0: 0, last: 0, mx: 0, r: 0 };
+    const f = t => { hud.r = requestAnimationFrame(f); if (hud.last) hud.mx = Math.max(hud.mx, t - hud.last); hud.last = t; hud.n++;
+      if (!hud.t0) hud.t0 = t; if (t - hud.t0 >= 1000) { const fps = Math.round(hud.n * 1000 / (t - hud.t0));
+        el.textContent = `${fps} fps · max ${Math.round(hud.mx)} ms · ${NAME[level()]}`; el.className = fps < 40 || hud.mx > 50 ? 'bad' : fps < 55 ? 'mid' : ''; hud.n = 0; hud.t0 = t; hud.mx = 0; } };
+    hud.r = requestAnimationFrame(f);
+  }
+  (B.ready ||= []).push(() => { if (G.S && G.S.admin) { try { if (localStorage.getItem('tcg.hud') === '1') hudSet(true); } catch { /* egal */ } } });
+  window.FXQS.hud = hudSet;
 })();
 
 /* ---------- Leistung überall (15.12.2026, Test Admin + Tester), ohne sichtbaren Unterschied ----------
@@ -118,6 +134,7 @@
    2. Kleine Karten (Album, Listen), die gerade nicht auf dem Bildschirm sind: unsichtbar geschaltet + Animationen angehalten
       (Platz bleibt gleich, beim Hinscrollen sind sie ab 1000 px vorher wieder da). Spart sehr viel Grafikspeicher. */
 (function () {
+  window.PF3 = true; document.documentElement.classList.add('pf3'); // 15.12.2026 abends (Test Admin): Trilogie-Seiten bauen/entfernen, kein Weichzeichner in Karten
   window.PERF2 = true; // schaltet die neuen Spar-Tricks in card.js ein (Trilogie-Speicher, Glanz-Takt auf Mittel/Spar)
   const H = document.documentElement;
   const sync = () => {

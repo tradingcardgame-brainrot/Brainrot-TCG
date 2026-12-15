@@ -272,8 +272,9 @@
     if (!P.l) return;
     const sm = (ql * (1 - ql) + qr * (1 - qr)) * 2.4, f = v => v.toFixed(3);
     el.classList.add('tq-on'); el.classList.toggle('tq-l', ql > 0); el.classList.toggle('tq-r', qr > 0); el.classList.toggle('tq-x', ql >= 1 || qr >= 1);
-    if (window.PERF2) for (const [q, c] of [[ql, 'tq-fl'], [qr, 'tq-fr']]) { // 15.12.2026: Grafikspeicher der verdeckten Seite nach kurzer Ruhe freigeben
-      const tk = '_t' + c; if (q > 0) { clearTimeout(el[tk]); el[tk] = 0; el.classList.remove(c); } else if (!el[tk] && !el.classList.contains(c)) el[tk] = setTimeout(() => { el[tk] = 0; if (!el.classList.contains(c === 'tq-fl' ? 'tq-l' : 'tq-r')) el.classList.add(c); }, 1200); }
+    if (window.PERF2) for (const [q, c, sd] of [[ql, 'tq-fl', 'l'], [qr, 'tq-fr', 'r']]) { // 15.12.2026: Grafikspeicher der verdeckten Seite nach kurzer Ruhe freigeben
+      const tk = '_t' + c; if (q > 0) { clearTimeout(el[tk]); el[tk] = 0; el.classList.remove(c); trioBuild(el, P, sd, true); }
+      else if (!el[tk] && !el.classList.contains(c)) el[tk] = setTimeout(() => { el[tk] = 0; if (!el.classList.contains(sd === 'l' ? 'tq-l' : 'tq-r')) { el.classList.add(c); trioBuild(el, P, sd, false); } }, 1200); }
     P.l.style.opacity = f(ql); P.l.style.transform = `translate3d(${f((1 - ql) * -5)}%,0,0) scale(${f(1.05 - ql * .05)})`;
     P.r.style.opacity = f(qr); P.r.style.transform = `translate3d(${f((1 - qr) * 5)}%,0,0) scale(${f(1.05 - qr * .05)})`;
     P.c.style.transform = `scale(${f(1 + Math.max(ql, qr) * .04)})`;
@@ -346,12 +347,23 @@
     KCAP = 1;
     try { return trioP(c, ds, im, f, cuts); } finally { KCAP = 9; }
   }
+  /* 15.12.2026 (window.PF3, Test Admin): Die linke/rechte Ansicht der Trilogie wird erst gebaut, wenn man kippt, und 1,2 s nachdem
+     sie wieder verdeckt ist komplett entfernt (nicht nur versteckt) – so liegt fast immer nur EINE Ansicht im Grafikspeicher.
+     Grund: das iPhone beendete die App bei der großen Trilogie-Karte (zu viel Grafikspeicher). */
+  const TRLZ = new Map();
+  function trioBuild(el, P, side, on) {
+    const p = side === 'l' ? P.l : P.r; if (!p || !p.dataset.lz) return;
+    if (on && !p.firstChild) { const h = TRLZ.get(p.dataset.lz); if (h) { p.innerHTML = h; el._tc = null; } }
+    else if (!on && p.firstChild) { p.textContent = ''; el._tc = null; }
+  }
   function trioP(c, ds, im, f, cuts) {
     return ['l', 'c', 'r'].map((k, i) => { const dd = ds[i], [cs, cf, cc] = cuts[i]; let a = '';
       if (im.bg) a += lay('bg', im.bg, f.bg); a += `<div class="L dx-back">${XD[dd].b(c.id + i * 11)}</div>`;
       if (cs) a += lay('cut', cs, cf, cc); else if (im.art) a += lay('art', im.art, f.art);
       if (!im.cut && !im.art && !im.bg) a += `<div class="ph">${ti(c.type)}<span>Artwork ${pad(c.base || c.id)}</span></div>`;
-      return `<div class="tr-p tr-${k} d-${dd}"><div class="c-base"></div><div class="c-art">${a}</div><div class="dx-front">${XD[dd].f(c.id + i * 11)}</div></div>`; }).join('')
+      const inner = `<div class="c-base"></div><div class="c-art">${a}</div><div class="dx-front">${XD[dd].f(c.id + i * 11)}</div>`;
+      if (window.PF3 && k !== 'c') { let hh = 5381; for (let j = 0; j < inner.length; j++) hh = (hh * 33 + inner.charCodeAt(j)) | 0; const key = `${c.id}-${k}-${(hh >>> 0).toString(36)}`; TRLZ.set(key, inner); return `<div class="tr-p tr-${k} d-${dd}" data-lz="${key}"></div>`; } // Seiten erst beim Kippen bauen
+      return `<div class="tr-p tr-${k} d-${dd}">${inner}</div>`; }).join('')
       + `<i class="tr-seam"></i><span class="tr-tag"><b>3 IN 1</b><i class="l"></i><i class="c"></i><i class="r"></i></span>`;
   }
 

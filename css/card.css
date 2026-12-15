@@ -1313,3 +1313,5 @@ html.q1 .c-glitter{animation-play-state:paused!important}
 html.q1 .card.dx::before,html.q1 .dx-rim::after,html.q1 .c-bands::after{animation:none!important}
 .d-trio.tq-fl:not(.tq-l) .tr-l,.d-trio.tq-fr:not(.tq-r) .tr-r{visibility:hidden}
 .c-shd{position:absolute;inset:0;border-radius:4.6cqw;pointer-events:none;will-change:transform;box-shadow:0 2.5cqw 5cqw rgba(0,0,0,.4),0 9cqw 16cqw -5cqw rgba(0,0,0,.6)}
+/* 15.12.2026 abends (html.pf3, Test Admin): Weichzeichner im Textfeld der EX-Karten aus – beim Kippen musste das iPhone ihn bei jedem Bild neu berechnen */
+html.pf3 .L-ex .bot{-webkit-backdrop-filter:none;backdrop-filter:none;background:linear-gradient(180deg,rgba(14,16,22,.6),rgba(10,11,16,.86))}
