@@ -22,6 +22,8 @@ export const SL = {
   SG2_W: .017, SG2_X: .008,
   /* Freispiel-Rad bei 3+ Scattern: Ring ×4, 3×3 ×4, Book-Freispiele, Turbo-Rad (Karten) */
   FS_WHEEL: [['ring4', 36], ['mega4', 36], ['book', 17], ['turbo', 1], ['ppack', 10]], // 15.12.2026: 10 % Promo-Packs (Anzahl = Einsatz / 1.000), Rest anteilig weniger
+  V3: false, // 15.12.2026 Test Admin (Server-Schlüssel slot3): Ring-Scatter → 4 Ring-Drehs ×n, mehr Wilds in 3×3-Freispielen
+  FS_WILD: .05, FS_WBOOST: 1.6, // 3×3-Freispiele: Wild-Chance je Feld der Walzen 2–4 / Faktor für Wilds im Spezialspiel
   BOOK_SPINS: 10, BOOK_MAX: 60, BOOK_X: .7, BOOK_SYM: [['T', 20], ['J', 18], ['Q', 16], ['K', 14], ['A', 10], ['B', 7], ['C', 4]],
   TURBO: [['none', 50], ['promo', 20], ['crown', 30]]
 };
@@ -42,15 +44,16 @@ export function evalGrid(g, bet, mult = 1, scatPays = true) {
 }
 
 /* ---------- Spezialspiel 2 ---------- */
-function sg2(bet, R) {
+function sg2(bet, R, boost = 1) {
   const wild = new Set(), left = [...SL.ORDER], rounds = []; let spins = 3, guard = 0;
   while (spins > 0 && guard++ < 80) {
     const hits = [];
     for (let c = 0; c < 5; c++) for (let r = 0; r < 3; r++) {
       if (wild.has(c * 3 + r)) continue;
       const x = R();
-      if (x < SL.SG2_W) { wild.add(c * 3 + r); hits.push([c, r, 'W']); }
-      else if (x < SL.SG2_W + SL.SG2_X && left.length > 1) { const k = left.shift(); hits.push([c, r, 'X', k]); }
+      const pw = SL.SG2_W * (c >= 1 && c <= 3 ? boost : 1); // in den 3×3-Freispielen mehr Wilds auf den mittleren Walzen
+      if (x < pw) { wild.add(c * 3 + r); hits.push([c, r, 'W']); }
+      else if (x < pw + SL.SG2_X && left.length > 1) { const k = left.shift(); hits.push([c, r, 'X', k]); }
     }
     spins = hits.length ? 3 : spins - 1;
     rounds.push({ hits, spins, left: [...left] });
@@ -61,26 +64,33 @@ function sg2(bet, R) {
 }
 
 /* ---------- Ring-Freispiele ---------- */
-function ringFs(bet, X, R) {
+/* 15.12.2026: Scatter im Ring → ≥1 Scatter in den Ringen = 4 Ring-Drehs extra, alle Gewinne darin × Anzahl Scatter (statt 10 normaler Freispiele) */
+const ringWin = rg => rg.spins.reduce((a, x) => a + x.win, 0) + (rg.rings || []).reduce((a, x) => a + x.win, 0);
+function ringFs(bet, X, R, mult = 1, deep = 0) {
   if (X === 'S') {
     const cells = [1, 2, 3].map(() => [0, 1, 2].map(() => (R() < SL.RING_SCAT ? 'S' : pick(1, R)))), n = cells.flat().filter(k => k === 'S').length;
-    const spins = n ? Array.from({ length: SL.SCAT_FS }, () => { const g = grid(R); return { grid: g, ...evalGrid(g, bet, n) }; }) : [];
-    return { sym: X, cells, count: n, mult: n || 0, spins };
+    if (!SL.V3) { const spins = n ? Array.from({ length: SL.SCAT_FS }, () => { const g = grid(R); return { grid: g, ...evalGrid(g, bet, n) }; }) : []; return { sym: X, cells, count: n, mult: n || 0, spins }; } // bisher (alle Spieler)
+    const rings = n ? Array.from({ length: 4 }, () => ringSpin(bet, R, n * mult, deep + 1)) : [];
+    return { sym: X, cells, count: n, mult: n || 0, spins: [], rings };
   }
   const W = { ...SL.W }; delete W.S; W[X] *= SL.RING_BOOST;
   const cells = [1, 2, 3].map(() => [0, 1, 2].map(() => wpick(Object.entries(W), R))), n = cells.flat().filter(k => k === X).length;
-  const spins = Array.from({ length: n }, () => { const g = [pick(0, R), X, X, X, pick(4, R)].map((k, c) => c === 0 || c === 4 ? [0, 1, 2].map(() => pick(c, R)) : [X, X, X]); return { grid: g, ...evalGrid(g, bet) }; });
-  return { sym: X, cells, count: n, mult: 1, spins };
+  const spins = Array.from({ length: n }, () => { const g = [pick(0, R), X, X, X, pick(4, R)].map((k, c) => c === 0 || c === 4 ? [0, 1, 2].map(() => pick(c, R)) : [X, X, X]); return { grid: g, ...evalGrid(g, bet, mult) }; });
+  return { sym: X, cells, count: n, mult, spins };
 }
 
 /* ---------- Freispiel-Rad ---------- */
-function ringSpin(bet, R) { const g = grid(R), base = evalGrid(g, bet, 1, false), ring = ringFs(bet, g[2][1], R); return { grid: g, base, ring, win: base.win + ring.spins.reduce((a, x) => a + x.win, 0) }; }
+function ringSpin(bet, R, mult = 1, deep = 0) {
+  const g = grid(R); if (deep && g[2][1] === 'S') g[2][1] = 'T'; // in Extra-Ring-Drehs kein weiterer Scatter im Ring
+  const base = evalGrid(g, bet, mult, false), ring = ringFs(bet, g[2][1], R, mult, deep); return { grid: g, base, ring, mult, win: base.win + ringWin(ring) };
+}
 function megaSpin(bet, R) {
   const g = grid(R), pos = wpick(SL.MEGA_OUT, R), o = { mega: { pos } };
+  if (SL.V3) for (const c of [1, 2, 3]) for (let r = 0; r < 3; r++) if (g[c][r] !== 'S' && R() < SL.FS_WILD) g[c][r] = 'W'; // 15.12.2026: mehr Wilds auf den mittleren Walzen
   if (pos === 'center' || pos === 'off') { o.mega.off = pos === 'off' ? (R() < .5 ? -1 : 1) : 0; for (const c of [1, 2, 3]) g[c] = ['M', 'M', 'M']; }
   else if (pos === 'part') { const off = R() < .5 ? -2 : 2; o.mega.off = off; for (const c of [1, 2, 3]) g[c] = [0, 1, 2].map(rr => (rr - off >= 0 && rr - off <= 2 ? 'M' : g[c][rr])); }
   o.grid = g; o.base = evalGrid(g, bet, 1, false); o.win = o.base.win;
-  if (o.mega.off === 0 || o.mega.off === 1 || o.mega.off === -1) { o.sg2 = sg2(bet, R); o.win += o.sg2.final.win; }
+  if (o.mega.off === 0 || o.mega.off === 1 || o.mega.off === -1) { o.sg2 = sg2(bet, R, SL.V3 ? SL.FS_WBOOST : 1); o.win += o.sg2.final.win; }
   return o;
 }
 /* Book-Freispiele: Zufallssymbol; liegt es in ≥2 Walzen (egal wo), werden diese Walzen ganz damit gefüllt und zahlen auf allen
@@ -127,7 +137,7 @@ function play0(bet, R, force) {
   if (r < SL.P_RING) {
     out.kind = 'ring';
     const ev = evalGrid(g, bet); Object.assign(out, { grid: g, base: ev }); out.win += ev.win;
-    out.ring = ringFs(bet, g[2][1], R); out.win += out.ring.spins.reduce((a, s) => a + s.win, 0);
+    out.ring = ringFs(bet, g[2][1], R); out.win += ringWin(out.ring);
   } else if (r < SL.P_RING + SL.P_MEGA || (!force && R() < SL.P_MEGA_NAT)) {
     const nat = r >= SL.P_RING + SL.P_MEGA;
     const pos = nat || force === 'sg2' ? 'center' : wpick(SL.MEGA_OUT, R);

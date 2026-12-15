@@ -116,12 +116,13 @@ window.MYTHIC_FX = (c, op) => {
 (function () {
   const KEY = 'tcg.bg', UK = 'tcg.bgu', B = window.BETA;
   const OPTS = [['std', 'Schwarz', null], ['s3', '★★★ Silber', 's3'], ['s4', '★★★★ Saphir', 's4'], ['s5', 'Gold', 's5'], ['x1', '✦ Shiny', 'x1'], ['x2', '✦✦ Shiny', 'x2'],
-    ['x3', '✦✦✦ Regenbogen', 'x3'], ['x4', 'Roségold', 'x4'], ['x5', 'Weihnachten', 'x5'], ['galaxy', 'Galaxy', 'k1'], ['diamond', 'Diamant', 'k2'], ['u1', 'Black Hole', 'u1'], ['u2', 'Iced Out', 'u2']];
-  const RNAME = { s3: '★★★', s4: '★★★★', s5: 'Gold', x1: '✦', x2: '✦✦', x3: '✦✦✦', x4: 'Promo', x5: 'Weihnachts', k1: 'Galaxy-Kronen', k2: 'Diamant-Kronen', u1: 'Black-Hole', u2: 'Iced-Out' };
+    ['x3', '✦✦✦ Regenbogen', 'x3'], ['x4', 'Roségold', 'x4'], ['x5', 'Weihnachten', 'x5'], ['galaxy', 'Galaxy', 'k1'], ['diamond', 'Diamant', 'k2'], ['u1', 'Black Hole', 'u1'], ['u2', 'Iced Out', 'u2'],
+    ['wind', 'Sturm', null, 'wind'], ['meer', 'Tiefsee', null, 'meer'], ['trio', 'Trilogie', null, 'trio']]; // 15.12.2026: für die neuen Exklusiv-Karten (nach Design)
+  const RNAME = { s3: '★★★', s4: '★★★★', s5: 'Gold', x1: '✦', x2: '✦✦', x3: '✦✦✦', x4: 'Promo', x5: 'Weihnachts', k1: 'Galaxy-Kronen', k2: 'Diamant-Kronen', u1: 'Black-Hole', u2: 'Iced-Out', wind: 'Sturm', meer: 'Tiefsee', trio: 'Trilogie' };
   const lsGet = (k, d) => { try { return JSON.parse(localStorage.getItem(k)) ?? d; } catch { return d; } };
   const lsSet = (k, v) => { try { localStorage.setItem(k, JSON.stringify(v)); } catch { /* egal */ } };
   let U = new Set(lsGet(UK, []));
-  const addCards = ids => { let ch = []; for (const id of ids) { const c = B.cardOf(+id); if (!c) continue; const o = OPTS.find(x => x[2] === c.rarity); if (o && !U.has(o[0])) { U.add(o[0]); ch.push(o); } } if (ch.length) lsSet(UK, [...U]); return ch; };
+  const addCards = ids => { let ch = []; for (const id of ids) { const c = B.cardOf(+id); if (!c) continue; for (const o of OPTS.filter(x => (x[2] && x[2] === c.rarity) || (x[3] && c.design === x[3]))) if (!U.has(o[0])) { U.add(o[0]); ch.push(o); } } if (ch.length) lsSet(UK, [...U]); return ch; };
   const unlocked = k => k === 'std' || U.has(k);
   const get = () => { try { return JSON.parse(localStorage.getItem(KEY)) || 'std'; } catch { try { return localStorage.getItem(KEY) || 'std'; } catch { return 'std'; } } };
   const set = v => { lsSet(KEY, v); apply(); };

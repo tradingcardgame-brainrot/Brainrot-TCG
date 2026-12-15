@@ -649,12 +649,18 @@ route('POST', '/api/promo/open', async ({ db, u, body }) => {
     const r = test ? await db.prepare('UPDATE ppack SET n = n + 1 WHERE uid = ?').bind(u.id).run()
       : await db.prepare('UPDATE ppack SET t = ?, n = n + 1 WHERE uid = ? AND t <= ?').bind(now, u.id, now - PP_DAY).run();
     if (!r.meta || !r.meta.changes) fail(409, 'Das Promo-Pack gibt es erst wieder in ein paar Stunden');
-  } else {
-    const r = await db.prepare('UPDATE ppack SET bonus = bonus - 1 WHERE uid = ? AND bonus > 0').bind(u.id).run();
+  }
+  let n = 1;
+  if (kind === 'bonus') { // Slot-Promo-Packs: einzeln oder bis zu 10 auf einmal
+    const have = (await one(db, 'SELECT bonus FROM ppack WHERE uid = ?', u.id) || { bonus: 0 }).bonus;
+    n = Math.max(1, Math.min(+(body && body.n) === 10 ? 10 : 1, have));
+    const r = await db.prepare('UPDATE ppack SET bonus = bonus - ? WHERE uid = ? AND bonus >= ?').bind(n, u.id, n).run();
     if (!r.meta || !r.meta.changes) fail(409, 'Du hast keine Promo-Packs aus dem Slot');
   }
-  const claimed = [], id = await ppRoll(db, u, guar, claimed);
-  const res = await finishPacks(db, u, 1, [{ god: false, ids: [id] }], [], claimed, {});
+  const claimed = [], rolls = [];
+  for (let i = 0; i < n; i++) rolls.push({ god: false, ids: [await ppRoll(db, u, guar, claimed)] });
+  const res = await finishPacks(db, u, n, rolls, [], claimed, {});
+  if (n > 1) return { ...res, guar, promo: await ppState(db, u) };
   const { god, pulls } = res.packs[0]; delete res.packs;
   return { god, pulls, ...res, guar, promo: await ppState(db, u) };
 });
@@ -2031,7 +2037,7 @@ async function slotRun(db, u, body, force) {
   const cost = force ? SLOT_BUY[force] * bet : bet;
   await ensureWallet(db, u.id);
   await xRun(db, u, 'slot', 1);
-  const o = on(u, 'slot2') ? slotPlay(bet, Math.random, SL2, force) : slotPlay(bet, Math.random, null, force); // alles (auch Ring-/3×3-Ereignis, Spezialspiel, Freispiele) wird hier vorab berechnet
+  const o = on(u, 'slot2') ? slotPlay(bet, Math.random, on(u, 'slot3') ? { ...SL2, V3: true } : SL2, force) : slotPlay(bet, Math.random, null, force); // alles (auch Ring-/3×3-Ereignis, Spezialspiel, Freispiele) wird hier vorab berechnet
   if (force) { o.bought = force; o.cost = cost; }
   const stmts = [];
   if (!u.admin) { stmts.push(debit(db, u.id, cost)); if (o.win) stmts.push(credit(db, u.id, o.win)); } // Admin: unendlich Coins

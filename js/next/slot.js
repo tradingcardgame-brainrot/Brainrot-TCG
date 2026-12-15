@@ -26,13 +26,14 @@
     return `<span class="sy sy-img rim-${RIM[k]}">${a.img ? `<img src="${esc(a.img)}" alt="" draggable="false">` : `<i>${k === 'A' ? '①' : k === 'B' ? '②' : '③'}</i>`}</span>`;
   }
   const name = k => LOW[k] ? LOW[k][0] : k === 'W' ? 'Wild' : k === 'S' ? 'Scatter' : ((ART[k] || {}).name || k);
+  const rndN = c => { let k; do { k = rnd(c); } while (k === 'S' || k === 'W'); return k; };
   const rnd = c => { const ks = ALL.filter(k => k !== 'S' || c % 2 === 0); return ks[Math.floor(Math.random() * ks.length)]; };
   const cellHTML = k => `<div class="sl3-cell" data-sym="${k}">${sym(k)}</div>`;
   /* Teilstück des großen 3×3-Symbols (beim Landen sieht man es hereinrollen) */
   let MOFF = 0;
   function megaCell(c, r) {
     const my = r - MOFF, mi = (ART.M || {}).img;
-    if (c < 1 || c > 3 || my < 0 || my > 2) return cellHTML('M');
+    if (c < 1 || c > 3 || my < 0 || my > 2) return cellHTML(rndN(c)); // 15.12.2026: über/unter dem verrutschten 3×3 stehen normale Symbole
     const pos = `background-position:${(c - 1) * 50}% ${my * 50}%`;
     return `<div class="sl3-cell mp" data-sym="M"><span class="sy sy-mp${mi ? '' : ' np'}" style="${mi ? `background-image:url('${esc(mi)}');` : ''}${pos}">${!mi && c === 2 && my === 1 ? '<b>3×3</b>' : ''}</span></div>`;
   }
@@ -316,7 +317,7 @@
     const e = (ease.match(/[\d.]+/g) || [.4, .8, .45, 1]).map(Number), slope = e[1] / e[0] || 2;
     const T = Math.max(4, Math.round(R.v * ms * .86 / 1000 / slope));
     const pe = Math.round(R.pos - T);
-    final.forEach((k, r) => { R.seq[pe + r] = k === 'M' ? (c >= 1 && c <= 3 && r - MOFF >= 0 && r - MOFF <= 2 ? `M:${c}:${r - MOFF}` : 'M') : k; });
+    final.forEach((k, r) => { R.seq[pe + r] = k === 'M' ? (c >= 1 && c <= 3 && r - MOFF >= 0 && r - MOFF <= 2 ? `M:${c}:${r - MOFF}` : rndN(c)) : k; });
     Object.assign(R, { mode: 'land', p0: R.pos, pe, ms, l0: performance.now(), e1: bezier(...e), e2: bezier(.35, 0, .45, 1), hit: false, onHit: () => { thud(c); SFX.play('tap'); if (navigator.vibrate) navigator.vibrate(8); } });
     await new Promise(res => { R.done = res; });
     setCol(c, final.map((k, r) => k === 'M' ? megaCell(c, r) : cellHTML(k)).join(''));
@@ -370,10 +371,11 @@
   const boom = (pal = 'gold', n = 120) => { const m = $('#slMach').getBoundingClientRect(); FX.burst(m.left + m.width / 2, m.top + m.height / 2, { n, pal, speed: 14 }); };
 
   /* normaler Dreh (auch für Scatter-Freispiele): Walze 1 → Mitte → Walze 5, bei 2 Scatter Spannung */
-  async function stopNormal(g) {
-    { const R = RL[0]; if (R && R.on) await wait(Math.max(0, 720 - (performance.now() - R.t0))); } // Walze 1 läuft erst ein paar Runden
-    await land(0, g[0], 640);
-    await Promise.all([1, 2, 3].map((c, i) => wait(i * 45).then(() => land(c, g[c], 420))));
+  /* 15.12.2026: alle Walzen drehen gleich – auch Walze 1 –, beim normalen Dreh insgesamt ca. 5 s (total), in Freispielen kürzer */
+  async function stopNormal(g, total = 1500) {
+    const R0 = RL[0], t0 = R0 && R0.on ? R0.t0 : performance.now(), long = total >= 3000, stag = long ? 260 : 60, dur = long ? 700 : 420;
+    await wait(Math.max(0, total - stag * 3 - dur - 600 - (performance.now() - t0)));
+    await Promise.all([0, 1, 2, 3].map((c, i) => wait(i * stag).then(() => land(c, g[c], dur))));
     if ([g[0], g[2]].filter(col => col.includes('S')).length >= 2) {
       colEl(4).classList.add('tease'); $('#slMach').classList.add('tease'); SFX.play('reveal2');
       slow(4, .55); await wait(500); await land(4, g[4], 2600, 0, 'cubic-bezier(.3,.6,.25,1)'); $('#slMach').classList.remove('tease');
@@ -395,19 +397,19 @@
   }
 
   /* ---------- Freispiel-Rad ---------- */
-  const FSN = { ring4: ['4× Ring', '#ffd43b'], mega4: ['4× 3×3', '#7b5cff'], book: ['Book', '#21d4fd'], turbo: ['TURBO', '#ff2bd6'], ppack: ['PROMO-PACKS', '#ff5fa2'] };
+  const FSN = { ring4: ['4× Ring', '#ffd43b', '4× RING'], mega4: ['4× 3×3', '#7b5cff', '4× 3×3'], book: ['Book', '#21d4fd', 'BOOK'], turbo: ['TURBO', '#ff2bd6', 'TURBO'], ppack: ['PROMO-PACKS', '#ff5fa2', 'PROMO'] };
   async function wheel(items, pickKey, title) {
     const tot = items.reduce((a, x) => a + x[1], 0); let acc = 0, target = 0;
     const segs = items.map(([k, w]) => { const a0 = acc / tot * 360; acc += w; const a1 = acc / tot * 360; if (k === pickKey) target = a0 + (a1 - a0) * (.2 + Math.random() * .6); return [k, a0, a1]; });
     const col = k => (FSN[k] || TZ[k] || [k, '#444'])[1], lab = k => (FSN[k] || TZ[k] || [k])[0];
-    fx().insertAdjacentHTML('beforeend', `<div class="sl3-wov" id="slWov"><h4>${title}</h4><div class="sl3-wh"><div class="sl3-whd" id="slWhd" style="background:conic-gradient(${segs.map(([k, a0, a1]) => `${col(k)} ${a0}deg ${a1}deg`).join(',')})">${segs.map(([k, a0, a1]) => a1 - a0 > 12 ? `<span style="--a:${(a0 + a1) / 2}deg">${lab(k)}</span>` : '').join('')}</div><i class="sl3-whp"></i></div></div>`);
+    fx().insertAdjacentHTML('beforeend', `<div class="sl3-wov" id="slWov"><h4>${title}</h4><div class="sl3-wh"><div class="sl3-whd" id="slWhd" style="background:conic-gradient(${segs.map(([k, a0, a1]) => `${col(k)} ${a0}deg ${a1}deg`).join(',')})">${segs.map(([k, a0, a1]) => a1 - a0 > 12 ? `<span style="--a:${(a0 + a1) / 2}deg">${(FSN[k] || TZ[k] || [])[2] || lab(k)}</span>` : '').join('')}</div><i class="sl3-whp"></i></div></div>`);
     await wait(500); SFX.play('whoosh');
     const d = $('#slWhd'); d.style.transition = 'transform 4.2s cubic-bezier(.12,.75,.12,1)'; d.style.transform = `rotate(${360 * 6 - target}deg)`;
     let tk = 0; const iv = setInterval(() => { if (++tk < 36) SFX.play('tick', Math.max(.1, 1 - tk / 36)); }, 115);
     await wait(4300); clearInterval(iv); SFX.play('god'); boom('rainbow', 140);
     $('#slWov').querySelector('h4').innerHTML = `<b>${lab(pickKey)}</b>`; await wait(1400); $('#slWov').remove();
   }
-  const TZ = { none: ['Nichts', '#2b2444'], promo: ['Promo', '#ff7eb3'], crown: ['Krone', '#ffd43b'] };
+  const TZ = { none: ['Nichts', '#2b2444', 'NICHTS'], promo: ['Promo', '#ff7eb3', 'PROMO'], crown: ['Krone', '#ffd43b', 'KRONE'] };
   async function freeSpins(fs) {
     const cab = $('#slCab'); cab.classList.add('fs');
     info('<b>FREISPIELE!</b><span>Dreh am Rad</span>', 'hot'); await hype('FREISPIELE!', '3 Scatter · Dreh am Rad', 'gold', 1700);
@@ -465,11 +467,17 @@
   async function megaShow(m) {
     if (m.pos === 'none') { info('Kein 3×3-Symbol'); await wait(1000); return; }
     const h = cellH();
-    const mi = (ART.M || {}).img;
-    fx().insertAdjacentHTML('beforeend', `<div class="sl3-mega in${m.pos === 'part' ? ' part' : ''}${mi ? ' pic' : ''}" id="slMega" style="transform:translateY(${(m.off || 0) * h}px)"><i></i>${mi ? `<img src="${esc(mi)}" alt="" draggable="false">` : '<b>BRAINROT</b><small>3×3</small>'}<s></s></div>`);
+    /* 15.12.2026: das Bild liegt als 9 Kacheln in den Feldern (immer richtig angeordnet) – hier nur noch der Rahmen */
+    fx().insertAdjacentHTML('beforeend', `<div class="sl3-mega tiles in${m.pos === 'part' ? ' part' : ''}" id="slMega" style="transform:translateY(${(m.off || 0) * h}px)"><s></s></div>`);
     const el = $('#slMega');
     if (m.pos === 'center') { SFX.play('god'); boom('rainbow', 160); $('#slMach').classList.add('bump'); await wait(1800); }
-    else if (m.pos === 'off') { SFX.play('reveal3'); info('<b>Fast …</b>', 'hot'); await wait(2000); el.style.transition = 'transform .6s cubic-bezier(.3,1.5,.5,1)'; el.style.transform = 'translateY(0)'; await wait(650); SFX.play('god'); boom('rainbow', 160); await wait(900); }
+    else if (m.pos === 'off') {
+      SFX.play('reveal3'); info('<b>Fast …</b>', 'hot'); await wait(1600);
+      MOFF = 0; [1, 2, 3].forEach(c => prep(c, .5)); // die drei Walzen rutschen eine Reihe nach, die Symbole oben/unten drehen weg
+      el.style.transition = 'transform .7s cubic-bezier(.3,1.3,.5,1)'; el.style.transform = 'translateY(0)';
+      await Promise.all([1, 2, 3].map(c => land(c, ['M', 'M', 'M'], 700, 0, 'cubic-bezier(.3,1.3,.5,1)')));
+      SFX.play('god'); boom('rainbow', 160); $('#slMach').classList.add('bump'); await wait(1200);
+    }
     else { info('Knapp daneben!'); await wait(1200); el.style.transition = 'opacity .5s'; el.style.opacity = '0'; await wait(500); el.remove(); }
   }
 
@@ -523,6 +531,15 @@
     }
     await wait(700);
     fx().querySelectorAll('.sl3-ring').forEach(x => x.remove());
+    if (rg.rings && rg.rings.length) { // 15.12.2026: Scatter im Ring → 4 Ring-Drehs extra, alle Gewinne × Anzahl Scatter
+      info(`<b>4 RING-DREHS</b><span>alle Gewinne ×${rg.mult}</span>`, 'hot'); SFX.play('god'); boom('gold', 120); await hype('4 RING-DREHS', `Multiplikator ×${rg.mult}`, 'gold', 1500);
+      let sum = 0;
+      for (let i = 0; i < rg.rings.length; i++) {
+        const o = rg.rings[i]; info(`<b>RING-DREH ${i + 1}/4 · ×${rg.mult}</b><span>Gewinn bisher ${fmtN(sum)}</span>`, 'hot');
+        await pop(`RING ${i + 1}/4 · ×${rg.mult}`, 'gold'); await spinTo(o); await ring(o.ring); sum += o.win; if (sum) winCount(sum, 'plus');
+      }
+      return sum;
+    }
     if (!rg.spins.length) { info('Leider kein Treffer'); await wait(1200); return 0; }
     info(X === 'S' ? `<b>${rg.spins.length} FREISPIELE ×${rg.mult}</b>` : `<b>${rg.spins.length} FREISPIEL${rg.spins.length > 1 ? 'E' : ''}</b><span>Mitte voller ${esc(name(X))}</span>`, 'hot'); SFX.play('god'); boom('gold', 120); await wait(1500);
     $('#slCab').classList.add('fs');
@@ -555,7 +572,7 @@
       MOFF = r.mega.off || 0; [1, 2, 3].forEach(c => slow(c, .6)); await land(0, g[0], 1000); await wait(300); await land(4, g[4], 1000);
       [1, 2, 3].forEach(c => { colEl(c).classList.add('tease'); slow(c, .35); }); $('#slMach').classList.add('tease'); SFX.play('riser'); await wait(1600);
       await Promise.all([1, 2, 3].map(c => land(c, g[c], 3600, 0, 'cubic-bezier(.3,.6,.25,1)'))); $('#slMach').classList.remove('tease');
-    } else await stopNormal(g);
+    } else await stopNormal(g, 5000);
     grid = g;
     if (r.base && r.base.win) { showWins(r.base); winCount(r.base.win, 'plus'); SFX.play('reveal2'); if (r.ring || r.sg2) await wait(1300); }
     if (r.mega) await megaShow(r.mega);
