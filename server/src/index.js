@@ -182,6 +182,9 @@ const isFE = id => id > 1000;
 function isCC(id) { return id >= 501 && id <= 516; } // Clan-Karten (15.12.2026, Test Admin): nur über Clan-Boss und Clan-Aufgaben // First Edition: graden, Vitrine, Profilbild ja – handeln, verkaufen, spenden, Rad, Poker, Boss nein
 const noFE = id => { if (isFE(id)) fail(409, 'First-Edition-Karten kann man nicht handeln, verkaufen oder einsetzen'); if (isCC(id)) fail(409, 'Clan-Karten kann man nicht handeln, verkaufen oder einsetzen'); };
 const noCrown = id => { if (isCrown(id)) fail(409, 'Kronen- und 1-von-1-Karten kann man nicht handeln oder abgeben'); };
+/* 15.12.2026 (Test Admin, Schlüssel 'tradeall'): ALLE Karten handelbar (Markt + Tausch) – auch First Edition, Kronen, 1 von 1, Clan-Karten.
+   Tausch „gleiche Seltenheit“: First Edition nur gegen First Edition derselben Grund-Seltenheit (Seltenheit „fe“ + Grundseltenheit). */
+const swRar = id => (isFE(id) ? 'fe' + RAR_OF(id - FE_OFF) : RAR_OF(id));
 const parseItems = arr => {
   if (!Array.isArray(arr) || arr.length > 20) fail(400, 'Ungültige Kartenliste');
   const m = new Map();
@@ -838,13 +841,13 @@ route('POST', '/api/swaps', async ({ db, u, body }) => {
   const o = await needFriend(db, u, body.to);
   const card = body.card;
   if (!cardOk(card)) fail(400, 'Ungültige Karte');
-  noCrown(card);
+  if (!on(u, 'tradeall')) noCrown(card);
   const have = await one(db, 'SELECT n FROM col WHERE uid = ? AND card = ?', u.id, card);
   if (!have || have.n < 1) fail(409, 'Diese Karte hast du nicht');
   if (await swapsToday(db, u.id, o.id) >= SWAPS_PER_DAY) fail(429, `Mit ${o.name} kannst du heute nicht mehr tauschen (max. ${SWAPS_PER_DAY} pro Tag)`);
   const now = Date.now();
   const r = await run(db, 'INSERT INTO swaps (src, dst, card_src, rar, day, t, upd, seen_src, seen_dst) VALUES (?, ?, ?, ?, ?, ?, ?, 1, 0)',
-    u.id, o.id, card, RAR_OF(card), berlinDay(now), now, now);
+    u.id, o.id, card, swRar(card), berlinDay(now), now, now);
   return { id: r.meta.last_row_id };
 });
 route('POST', '/api/swaps/:id/:act', async ({ db, u, p, body }) => {
@@ -859,7 +862,7 @@ route('POST', '/api/swaps/:id/:act', async ({ db, u, p, body }) => {
   if (act === 'counter') {
     if (s.dst !== u.id || s.status !== 'requested') fail(409, 'Diese Anfrage ist nicht mehr offen');
     const card = body.card;
-    if (!cardOk(card) || isFE(card) || isCC(card) || RAR_OF(card) !== s.rar) fail(400, 'Du kannst nur eine Karte derselben Seltenheit anbieten');
+    if (!cardOk(card) || (!on(u, 'tradeall') && (isFE(card) || isCC(card))) || swRar(card) !== s.rar) fail(400, 'Du kannst nur eine Karte derselben Seltenheit anbieten');
     const have = await one(db, 'SELECT n FROM col WHERE uid = ? AND card = ?', u.id, card);
     if (!have || have.n < 1) fail(409, 'Diese Karte hast du nicht');
     const r = await run(db, `UPDATE swaps SET status = 'countered', card_dst = ?, upd = ?, seen_src = 0, seen_dst = 1 WHERE id = ? AND status = 'requested'`, card, now, id);
@@ -1190,7 +1193,7 @@ route('POST', '/api/market/list', async ({ db, u, body }) => {
   if (body.graded !== undefined) return listGraded(db, u, body);
   const card = body.card, price = body.price, hours = body.hours === undefined ? 48 : body.hours;
   if (!cardOk(card)) fail(400, 'Ungültige Karte');
-  noFE(card); if (!on(u, 'mkall')) noCrown(card); // alle Karten auf dem Markt verkaufbar – außer First Edition
+  if (!on(u, 'tradeall')) noFE(card); if (!on(u, 'mkall')) noCrown(card); // alle Karten auf dem Markt verkaufbar (mit 'tradeall' auch First Edition + Clan-Karten)
   if (!intIn(price, 1, on(u, 'mkall') ? 1e15 : MAX_PRICE)) fail(400, on(u, 'mkall') ? 'Ungültiger Preis' : 'Preis: 1 bis 1.000.000.000 Freakcoins');
   if (!DURATIONS.includes(hours)) fail(400, 'Ungültige Laufzeit');
   const cnt = await one(db, `SELECT COUNT(*) AS c FROM listings WHERE seller = ? AND status = 'open'`, u.id);
@@ -1915,7 +1918,7 @@ async function listGraded(db, u, body) {
   beta(u, 'grading');
   const gid = body.graded, price = body.price, hours = body.hours === undefined ? 48 : body.hours;
   if (!Number.isInteger(gid)) fail(400, 'Ungültige Karte');
-  const gc = await one(db, 'SELECT card FROM graded WHERE id = ? AND uid = ?', gid, u.id); if (gc) noFE(gc.card); if (gc && !on(u, 'mkall')) noCrown(gc.card);
+  const gc = await one(db, 'SELECT card FROM graded WHERE id = ? AND uid = ?', gid, u.id); if (gc && !on(u, 'tradeall')) noFE(gc.card); if (gc && !on(u, 'mkall')) noCrown(gc.card);
   if (!intIn(price, 1, on(u, 'mkall') ? 1e15 : MAX_PRICE)) fail(400, on(u, 'mkall') ? 'Ungültiger Preis' : 'Preis: 1 bis 1.000.000.000 Freakcoins');
   if (!DURATIONS.includes(hours)) fail(400, 'Ungültige Laufzeit');
   const cnt = await one(db, `SELECT COUNT(*) AS c FROM listings WHERE seller = ? AND status = 'open'`, u.id);

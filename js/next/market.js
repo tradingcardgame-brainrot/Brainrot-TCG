@@ -1,5 +1,6 @@
 /* 1.20 Beta – Markt: Spieler verkaufen Karten an Spieler, nur gegen Freakcoins. Nur Admin. */
 (function () {
+  window.TRADE_ALL = true; // 15.12.2026 (Test Admin): alle Karten handelbar (Markt + Tausch), Server-Schlüssel 'tradeall'
   const B = window.BETA, $ = B.$, esc = B.esc, fmtN = B.fmtN, T = window.TCG;
   const DUR = [[12, '12 Std'], [24, '1 Tag'], [48, '2 Tage'], [72, '3 Tage'], [168, '7 Tage']];
   const RARS = ['p1', 'p2', 'p3', 'p4', 's1', 's2', 's3', 's4', 's5', 'x1', 'x2', 'x3'];
@@ -175,7 +176,7 @@
     const sh = B.sheet('mkSellSheet');
     sh.hidden = false;
     if (preset) { sellForm(preset); return; }
-    const own = G.allCards.filter(c => G.S.col[c.id] > 0 && true); // Test Admin (12.12.2026): alle Karten verkaufbar
+    const own = window.TRADE_ALL ? Object.keys(G.S.col).filter(k => G.S.col[k] > 0).map(k => G.byId.get(+k)).filter(Boolean) : G.allCards.filter(c => G.S.col[c.id] > 0 && true); // Test Admin (12.12.2026): alle Karten verkaufbar; 15.12.2026 (TRADE_ALL): auch First Edition + Clan-Karten
     const list = (sellF === 'dupe' ? own.filter(c => G.S.col[c.id] > 1) : own).sort((a, b) => b.id - a.id);
     const gl = sellF === 'graded' && B.gradedDone ? B.gradedDone().sort((a, b) => b.grade - a.grade || b.card - a.card) : null;
     sh.body.innerHTML = `<h3>Karte verkaufen</h3>

@@ -224,7 +224,11 @@ $('#chForm').addEventListener('submit', async e => {
 /* ================= Tausch: anbieten · Gegenangebot · annehmen ================= */
 let SWP = null;
 const FILT = [['all', 'Alle'], ['p', '◆'], ['s', '★'], ['x', '✦']];
-const rarLabel = r => `${sym(r)} ${T.RAR[r].label}`;
+/* 15.12.2026 (window.TRADE_ALL, Test Admin): alle eigenen Karten tauschbar – auch First Edition, Kronen, 1 von 1, Clan-Karten.
+   First Edition hat beim Tausch die Seltenheit „fe“ + Grundseltenheit (nur gegen First Edition derselben Stufe). */
+const swR = c => (c.fe ? 'fe' + c.baseRar : c.rarity);
+const ownList = () => (window.TRADE_ALL ? Object.keys(G.S.col).filter(k => G.S.col[k] > 0).map(k => G.byId.get(+k)).filter(Boolean) : (G.allCards || G.cards).filter(c => G.S.col[c.id] > 0));
+const rarLabel = r => (/^fe/.test(r) && T.RAR[r.slice(2)] ? `First Edition · ${sym(r.slice(2))} ${T.RAR[r.slice(2)].label}` : T.RAR[r] ? `${sym(r)} ${T.RAR[r].label}` : r);
 const single = id => (G.S.col[id] || 0) <= 1;
 const warnSingle = id => !single(id) || confirm(`Achtung: „${G.cname(card(id))}“ hast du nur 1×. Nach dem Tausch ist sie weg. Trotzdem anbieten?`);
 function grid(list, sel) {
@@ -251,7 +255,7 @@ function renderSwap() {
   const b = $('#trBody'), P = SWP;
   if (P.mode === 'new') {
     const left = P.limit.max - P.limit.used;
-    const list = (G.allCards || G.cards).filter(c => G.S.col[c.id] > 0 && (P.filt === 'all' || c.rarity[0] === P.filt)).sort((a, x) => x.id - a.id);
+    const list = ownList().filter(c => P.filt === 'all' || (!c.fe && c.rarity[0] === P.filt)).sort((a, x) => x.id - a.id);
     b.innerHTML = `<p class="hint-s">Wähle die Karte, die du anbietest. ${esc(P.to)} sucht dann eine Karte <b>derselben Seltenheit</b> aus. Heute noch <b>${left}</b> von ${P.limit.max} Tauschen mit ${esc(P.to)}.</p>
       <div class="chips">${FILT.map(([k, l]) => `<button class="chip" type="button" data-f="${k}" aria-pressed="${k === P.filt}">${l}</button>`).join('')}</div>
       ${grid(list, P.pick)}
@@ -261,7 +265,7 @@ function renderSwap() {
   }
   const s = P.s, offered = s.mine ? s.cardSrc : s.cardSrc;
   if (P.mode === 'counter') {
-    const list = (G.allCards || G.cards).filter(c => G.S.col[c.id] > 0 && c.rarity === s.rar).sort((a, x) => x.id - a.id);
+    const list = ownList().filter(c => swR(c) === s.rar).sort((a, x) => x.id - a.id);
     b.innerHTML = `<div class="sw-offer">${mini(offered)}<div><b>${esc(s.other)}</b> bietet dir<br><span class="muted">${esc(G.cname(card(offered)))} · ${rarLabel(s.rar)}</span></div></div>
       <p class="hint-s">Wähle deine Karte derselben Seltenheit, die du dafür gibst:</p>${grid(list, P.pick)}
       <div class="tr-send"><button class="btn" type="button" id="swNo">Ablehnen</button><button class="btn prime" type="button" id="swGo" ${P.pick ? '' : 'disabled'}>Gegenangebot senden</button></div>`;
