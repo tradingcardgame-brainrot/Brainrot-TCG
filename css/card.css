@@ -1014,3 +1014,172 @@ html.fx2 .mini.d-shiny3::before{animation:none}
 .mini .cu-sky,.mini .cu-ring1,.mini .cu-ring2,.mini .cu-fl,.mini .cu-bolt,.mini .cu-rim::after{animation:none}
 .mini .cu-emb{display:none}
 html.zz .cu-sky,html.zz .cu-ring,html.zz .cu-fl,html.zz .cu-bolt,html.zz .cu-rim::after,html.zz .cu-emb i{animation-play-state:paused}
+
+/* =========================================================
+   10 SONDER-DESIGNS (15.12.2026, erst Admin, im Editor wählbar): .dx + .d-<name>
+   Ebenen: .dx-back (hinter dem Freisteller) · .dx-front (über dem Bild) · .dx-rim (Rand). Nur transform/opacity.
+   ========================================================= */
+.dx{--bw:2.4cqw; --ink:#fff; --scrim:rgba(0,0,0,.42)}
+.dx .c-ui{z-index:4}
+.dx .top,.dx .bot{text-shadow:0 .3cqw .9cqw rgba(0,0,0,.85)}
+.dx .exb{display:none}
+.dx-back{pointer-events:none; overflow:hidden}
+.dx:not(.has-cut) .dx-back{mix-blend-mode:screen; opacity:.75}
+.dx-front{position:absolute; inset:var(--bw); border-radius:2.4cqw; overflow:hidden; z-index:3; pointer-events:none}
+.dx-back i,.dx-front i{position:absolute; display:block}
+.dx-back svg,.dx-front svg{position:absolute; overflow:visible}
+.dx-rim{position:absolute; inset:0; border-radius:inherit; z-index:6; pointer-events:none; padding:var(--bw); overflow:hidden;
+  -webkit-mask:linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0); -webkit-mask-composite:xor;
+  mask:linear-gradient(#000 0 0) content-box exclude, linear-gradient(#000 0 0)}
+.dx-rim::after{content:''; position:absolute; inset:-50%; background:linear-gradient(105deg,transparent 42%,rgba(255,255,255,.85) 50%,transparent 58%); animation:dxSheen 3.6s ease-in-out infinite}
+@keyframes dxSheen{0%,50%{transform:translateX(-60%)}100%{transform:translateX(60%)}}
+@keyframes dxSpin{to{transform:rotate(360deg)}}
+@keyframes dxRise{0%{transform:translateY(0) scale(var(--s)); opacity:0}12%{opacity:1}85%{opacity:.8}100%{transform:translateY(-130cqw) scale(calc(var(--s) * .4)); opacity:0}}
+@keyframes dxTw{0%,100%{opacity:0; transform:scale(.3) rotate(0)}50%{opacity:1; transform:scale(var(--s)) rotate(90deg)}}
+@keyframes dxPulse{0%,100%{opacity:.55}50%{opacity:1}}
+.mini.dx .dx-front i,.mini.dx .dx-back i,.mini.dx svg,.mini.dx .dx-rim::after,.mini.dx div{animation:none !important}
+.mini.dx .dx-front > i{display:none}
+html.zz .dx *,html.swp .dx *{animation-play-state:paused !important}
+
+/* 1 · Goldener Runenring: goldener Ring mit Runen dreht sich hinter der Figur */
+.d-ring .c-base{background:radial-gradient(120% 90% at 50% 45%,#5a3a08,#1c1003 70%)}
+.d-ring .dx-rim{background:linear-gradient(135deg,#fff6c8,#e3a83a 30%,#7a4a0a 55%,#ffd76a 75%,#a86c12)}
+.rg-wrap{position:absolute; left:50%; top:42%; width:120cqw; height:120cqw; translate:-50% -50%}
+.rg-wrap svg{inset:0; width:100%; height:100%}
+.rg-a{animation:dxSpin 22s linear infinite; filter:drop-shadow(0 0 1.6cqw rgba(255,200,80,.7))}
+.rg-b{animation:dxSpin 14s linear infinite reverse; opacity:.85}
+.rg-wrap text{fill:#3a2004; font:700 10px/1 serif; letter-spacing:3.4px}
+.rg-b text{font-size:7px; fill:#ffe9a8; letter-spacing:2px}
+.rg-glow{left:50%; top:42%; width:90cqw; height:90cqw; translate:-50% -50%; border-radius:50%; background:radial-gradient(circle,rgba(255,215,110,.55),transparent 65%); animation:dxPulse 3s ease-in-out infinite}
+.dx-tw{left:var(--x); top:var(--y); width:3cqw; height:3cqw; background:#fff6c8; clip-path:polygon(50% 0,60% 40%,100% 50%,60% 60%,50% 100%,40% 60%,0 50%,40% 40%); animation:dxTw var(--t) ease-in-out infinite var(--d)}
+
+/* 2 · Realitätsriss: Bruchstücke treiben, Risse glühen, Bildstörungen zucken */
+.d-riss .c-base{background:#05010a}
+.d-riss .dx-rim{background:conic-gradient(from 0deg,#ff2bd6,#00f0ff,#000,#ff2bd6,#fff,#00f0ff)}
+.rs-void{inset:0; background:radial-gradient(60% 50% at 50% 50%,#2a0a5a,#05010a 70%),repeating-radial-gradient(circle at 30% 60%,rgba(255,255,255,.18) 0 .2cqw,transparent .2cqw 5cqw)}
+.rs-sh{inset:0; background:linear-gradient(135deg,rgba(0,240,255,.55),rgba(255,43,214,.5)); box-shadow:inset 0 0 0 .3cqw #fff; animation:rsDrift var(--t) ease-in-out infinite alternate var(--d)}
+@keyframes rsDrift{0%{transform:translate(0,0) rotate(0)}100%{transform:translate(4cqw,-6cqw) rotate(8deg)}}
+.rs-crack{inset:0; width:100%; height:100%}
+.rs-crack path{fill:none; stroke:#fff; stroke-width:.9; filter:drop-shadow(0 0 .8px #0ff) drop-shadow(0 0 1.5px #f0f); animation:dxPulse 1.6s steps(2,end) infinite}
+.rs-gl{left:0; right:0; height:5cqw; background:linear-gradient(90deg,rgba(255,0,180,.55),rgba(0,240,255,.55)); mix-blend-mode:screen; opacity:0; animation:rsGl var(--t) steps(1,end) infinite var(--d)}
+@keyframes rsGl{0%,82%,100%{opacity:0; transform:translateX(0)}84%{opacity:1; transform:translateX(-8cqw)}88%{opacity:.8; transform:translateX(6cqw)}92%{opacity:0}}
+
+/* 3 · Zeitraffer: Tag und Nacht rasen vorbei, Sternspuren, Uhr dreht durch */
+.d-zeit .c-base{background:#0b1030}
+.d-zeit .dx-rim{background:linear-gradient(135deg,#ffe9a8,#6d8bff 40%,#1a1f4a 60%,#ffd76a)}
+.zt-sky{inset:0; background:linear-gradient(180deg,#0b1030,#3a2a6a 55%,#ff9a5a)}
+.zt-trail{left:50%; top:30%; width:150cqw; height:150cqw; translate:-50% -50%; animation:dxSpin 6s linear infinite}
+.zt-trail circle{fill:none; stroke:rgba(255,255,255,.55); stroke-width:.6}
+.zt-disc{position:absolute; left:50%; top:105%; width:170cqw; height:170cqw; translate:-50% -50%; animation:dxSpin 5s linear infinite}
+.zt-sun,.zt-moon{width:16cqw; height:16cqw; border-radius:50%; left:50%; translate:-50% 0}
+.zt-sun{top:0; background:radial-gradient(circle,#fff6c8,#ffb340 60%,transparent 72%); box-shadow:0 0 6cqw 2cqw rgba(255,170,60,.6)}
+.zt-moon{bottom:0; background:radial-gradient(circle at 40% 40%,#fff,#c8d2ff 60%,transparent 72%)}
+.zt-clock{position:absolute; left:50%; top:22%; width:34cqw; height:34cqw; translate:-50% -50%; border-radius:50%; border:.5cqw solid rgba(255,255,255,.55); opacity:.75}
+.zt-clock i{left:50%; bottom:50%; transform-origin:50% 100%; border-radius:1cqw; background:#fff}
+.zt-h{width:1.2cqw; height:9cqw; margin-left:-.6cqw; animation:dxSpin 3s linear infinite}
+.zt-m{width:.8cqw; height:13cqw; margin-left:-.4cqw; animation:dxSpin .6s linear infinite}
+.zt-s{width:.4cqw; height:15cqw; margin-left:-.2cqw; background:#ffcf6a !important; animation:dxSpin .15s linear infinite}
+.zt-st{left:var(--x); top:var(--y); width:18cqw; height:.4cqw; background:linear-gradient(90deg,transparent,#fff); opacity:0; animation:ztSt var(--t) linear infinite var(--d)}
+@keyframes ztSt{0%{transform:translateX(-30cqw); opacity:0}20%{opacity:.9}100%{transform:translateX(60cqw); opacity:0}}
+
+/* 4 · Höllenfeuer: Lavahimmel, glühende Risse, Flammen und Glut */
+.d-hoelle .c-base{background:radial-gradient(120% 80% at 50% 100%,#ff5a1f,#7a0a10 40%,#140203 80%)}
+.d-hoelle .dx-rim{background:linear-gradient(135deg,#2a0404,#ff2a1a 30%,#ffb340 50%,#ff2a1a 70%,#2a0404)}
+.hl-sky{inset:0; background:radial-gradient(90% 60% at 50% 100%,#ff7a2e,#9a0f14 45%,#1a0204 85%)}
+.hl-cr{inset:0; width:100%; height:100%}
+.hl-cr path{fill:none; stroke:#ffd27a; stroke-width:1.4; filter:drop-shadow(0 0 2px #ff5a1f); animation:dxPulse 1.4s ease-in-out infinite}
+.hl-fl{bottom:-14%; width:75%; height:62%; border-radius:50% 50% 40% 40%; background:radial-gradient(50% 60% at 50% 70%,rgba(255,240,170,.95),rgba(255,120,30,.8) 40%,rgba(220,20,40,.4) 66%,transparent 76%); mix-blend-mode:screen; transform-origin:50% 100%; filter:blur(1.4cqw)}
+.hl-fl.a{left:-20%; animation:hlF 1.6s ease-in-out infinite}
+.hl-fl.b{left:14%; width:72%; height:72%; animation:hlF 1.9s ease-in-out infinite -.6s}
+.hl-fl.c{right:-22%; animation:hlF 1.7s ease-in-out infinite -1.1s}
+@keyframes hlF{0%,100%{transform:scale(1,1); opacity:.85}35%{transform:scale(.9,1.25); opacity:1}70%{transform:scale(1.08,.9); opacity:.75}}
+.hl-heat{inset:0; background:linear-gradient(0deg,rgba(255,90,30,.25),transparent 50%); mix-blend-mode:screen; animation:dxPulse 2.2s ease-in-out infinite}
+.hl-em{left:var(--x); bottom:-3cqw; width:1.2cqw; height:1.2cqw; border-radius:50%; background:#ffd27a; box-shadow:0 0 1.2cqw .4cqw rgba(255,100,30,.9); opacity:0; animation:dxRise var(--t) linear infinite var(--d)}
+
+/* 5 · Tiefsee: Lichtstrahlen, Wasser-Lichtmuster, Wellen und Blasen */
+.d-meer .c-base{background:linear-gradient(180deg,#0a6a9a,#032a4a 60%,#010d1a)}
+.d-meer .dx-rim{background:linear-gradient(135deg,#bff6ff,#2fb6e8 30%,#0a3a6a 55%,#7ff0ff 80%,#0a5a8a)}
+.mr-deep{inset:0; background:linear-gradient(180deg,#1aa6d6,#0a4a7a 50%,#021a30)}
+.mr-ray{top:-10%; width:14%; height:120%; background:linear-gradient(180deg,rgba(220,250,255,.6),transparent 80%); transform-origin:50% 0; animation:mrRay 6s ease-in-out infinite}
+.mr-ray.a{left:18%}.mr-ray.b{left:46%; animation-delay:-2s; width:10%}.mr-ray.c{left:72%; animation-delay:-4s}
+@keyframes mrRay{0%,100%{transform:rotate(-8deg); opacity:.45}50%{transform:rotate(6deg); opacity:.9}}
+.mr-caus{inset:-30%; background:repeating-radial-gradient(ellipse at 30% 40%,rgba(255,255,255,.22) 0 .5cqw,transparent .6cqw 6cqw),repeating-radial-gradient(ellipse at 70% 60%,rgba(160,240,255,.2) 0 .4cqw,transparent .5cqw 7cqw); animation:mrC 7s linear infinite}
+@keyframes mrC{0%{transform:translate(0,0) rotate(0)}50%{transform:translate(4cqw,3cqw) rotate(3deg)}100%{transform:translate(0,0) rotate(0)}}
+.mr-wave{left:-5%; top:-1cqw; width:210%; height:9cqw; animation:mrW 4s linear infinite}
+.mr-wave path{fill:rgba(200,250,255,.55)}
+@keyframes mrW{to{transform:translateX(-47.6%)}}
+.mr-bb{left:var(--x); bottom:-3cqw; width:calc(2.2cqw * var(--s)); height:calc(2.2cqw * var(--s)); border-radius:50%; border:.3cqw solid rgba(220,250,255,.85); background:radial-gradient(circle at 35% 35%,rgba(255,255,255,.8),transparent 45%); opacity:0; animation:dxRise var(--t) ease-in infinite var(--d)}
+
+/* 6 · Fels & Erde: schwebende Felsbrocken, glühende Bernstein-Adern, Staub */
+.d-erde .c-base{background:linear-gradient(160deg,#6b5236,#2e2216 60%,#120c06)}
+.d-erde .dx-rim{background:linear-gradient(135deg,#d9b27a,#6b5236 30%,#2e2216 55%,#ffb347 70%,#6b5236)}
+.er-sky{inset:0; background:linear-gradient(180deg,#d8b07a,#8a5a2a 55%,#2e1a0a)}
+.er-strata{inset:auto 0 0; height:40%; background:repeating-linear-gradient(172deg,#5a3e22 0 3cqw,#3e2a16 3cqw 6cqw,#6e4c2a 6cqw 8cqw)}
+.er-rock{left:var(--x); top:calc(var(--y) * .6); width:var(--w); height:var(--w); background:linear-gradient(150deg,#a88a62,#5a4228 60%,#2a1e10); box-shadow:inset 0 0 0 .3cqw rgba(0,0,0,.4); animation:erBob var(--t) ease-in-out infinite alternate var(--d)}
+@keyframes erBob{0%{transform:translateY(0) rotate(-4deg)}100%{transform:translateY(-5cqw) rotate(6deg)}}
+.er-vein{inset:0; width:100%; height:100%}
+.er-vein path{fill:none; stroke:#ffb347; stroke-width:1.6; filter:drop-shadow(0 0 2px #ff8a1a); animation:dxPulse 2.4s ease-in-out infinite}
+.er-dust{left:var(--x); top:var(--y); width:.9cqw; height:.9cqw; border-radius:50%; background:#e8cfa0; opacity:0; animation:erD var(--t) ease-in-out infinite var(--d)}
+@keyframes erD{0%{transform:translate(0,0); opacity:0}30%{opacity:.8}100%{transform:translate(8cqw,-10cqw); opacity:0}}
+
+/* 7 · Sturmwind: Wirbelringe, ziehende Wolken, Windlinien, fliegende Blätter */
+.d-wind .c-base{background:linear-gradient(180deg,#bfe6ff,#6aa8d8 60%,#2a5a8a)}
+.d-wind .dx-rim{background:linear-gradient(135deg,#fff,#bfe6ff 30%,#6aa8d8 55%,#fff 75%,#9fd0ff)}
+.wd-sky{inset:0; background:linear-gradient(180deg,#d8f0ff,#8ac4ec 55%,#4a86bc)}
+.wd-vx{left:50%; top:45%; width:150cqw; height:150cqw; translate:-50% -50%; animation:dxSpin 7s linear infinite}
+.wd-vx circle{fill:none; stroke:rgba(255,255,255,.7); stroke-width:1.4; stroke-linecap:round}
+.wd-cl{width:70cqw; height:22cqw; border-radius:50%; background:radial-gradient(ellipse,rgba(255,255,255,.9),transparent 70%); animation:wdC 9s linear infinite}
+.wd-cl.a{top:6%; left:-70cqw}.wd-cl.b{top:58%; left:-70cqw; animation-delay:-4.5s; opacity:.7}
+@keyframes wdC{to{transform:translateX(220cqw)}}
+.wd-ln{left:-40cqw; top:var(--y); width:40cqw; height:.5cqw; border-radius:1cqw; background:linear-gradient(90deg,transparent,rgba(255,255,255,.95),transparent); animation:wdL var(--t) linear infinite var(--d)}
+@keyframes wdL{to{transform:translateX(200cqw)}}
+.wd-lf{left:-6cqw; top:var(--y); width:3.2cqw; height:1.8cqw; border-radius:0 100% 0 100%; background:#6ad07a; animation:wdF var(--t) linear infinite var(--d)}
+@keyframes wdF{0%{transform:translate(0,0) rotate(0)}50%{transform:translate(50cqw,-8cqw) rotate(360deg)}100%{transform:translate(110cqw,4cqw) rotate(720deg)}}
+
+/* 8 · Vier Elemente: Feuer, Wasser, Erde, Luft – Elementwirbel, kreisende Kugeln, Schockwellen */
+.d-elemente .c-base{background:#07050f}
+.d-elemente .dx-rim{background:conic-gradient(#ff4a1a,#ffb347,#2fb6e8,#bff6ff,#a8814e,#6ad07a,#fff,#ff4a1a)}
+.d-elemente .dx-rim::before{content:''; position:absolute; inset:-40%; background:conic-gradient(#ff4a1a,#2fb6e8,#a8814e,#fff,#ff4a1a); animation:dxSpin 4s linear infinite; opacity:.85}
+.el-vx{left:50%; top:45%; width:170cqw; height:170cqw; translate:-50% -50%; border-radius:50%;
+  background:conic-gradient(rgba(255,74,26,.85),rgba(255,180,70,.2) 12%,rgba(47,182,232,.85) 25%,rgba(190,246,255,.2) 37%,rgba(168,129,78,.85) 50%,rgba(106,208,122,.2) 62%,rgba(255,255,255,.85) 75%,rgba(255,74,26,.2) 87%,rgba(255,74,26,.85)); animation:dxSpin 6s linear infinite}
+.el-vx.b{width:110cqw; height:110cqw; animation:dxSpin 4s linear infinite reverse; opacity:.6}
+.el-core{left:50%; top:45%; width:50cqw; height:50cqw; translate:-50% -50%; border-radius:50%; background:radial-gradient(circle,#fff,rgba(255,255,255,.3) 40%,transparent 70%); animation:dxPulse 1.6s ease-in-out infinite}
+.el-orbit{position:absolute; left:50%; top:45%; width:76cqw; height:76cqw; translate:-50% -50%; animation:dxSpin 5s linear infinite}
+.el-o{width:9cqw; height:9cqw; border-radius:50%}
+.el-o.f{top:-4.5cqw; left:calc(50% - 4.5cqw); background:radial-gradient(circle,#fff6c8,#ff4a1a 60%,transparent 72%); box-shadow:0 0 4cqw #ff4a1a}
+.el-o.w{right:-4.5cqw; top:calc(50% - 4.5cqw); background:radial-gradient(circle,#fff,#2fb6e8 60%,transparent 72%); box-shadow:0 0 4cqw #2fb6e8}
+.el-o.e{bottom:-4.5cqw; left:calc(50% - 4.5cqw); background:radial-gradient(circle,#ffe0a8,#a8814e 60%,transparent 72%); box-shadow:0 0 4cqw #ffb347}
+.el-o.a{left:-4.5cqw; top:calc(50% - 4.5cqw); background:radial-gradient(circle,#fff,#bff6ff 60%,transparent 72%); box-shadow:0 0 4cqw #fff}
+.el-shock{left:50%; top:45%; width:40cqw; height:40cqw; margin:-20cqw 0 0 -20cqw; border-radius:50%; border:.6cqw solid rgba(255,255,255,.8); opacity:0; animation:elS 2.4s ease-out infinite}
+.el-shock.b{animation-delay:-1.2s; border-color:rgba(255,180,70,.8)}
+@keyframes elS{0%{transform:scale(.3); opacity:.9}100%{transform:scale(2.6); opacity:0}}
+.el-p{left:var(--x); bottom:-3cqw; width:1.3cqw; height:1.3cqw; border-radius:50%; opacity:0; animation:dxRise var(--t) linear infinite var(--d)}
+.el-p.k0{background:#ffb347; box-shadow:0 0 1.2cqw #ff4a1a}.el-p.k1{background:none; border:.3cqw solid #bff6ff}.el-p.k2{background:#a8814e; border-radius:.2cqw}.el-p.k3{background:#fff; height:.4cqw; width:4cqw}
+
+/* 9 · America: wehende Flagge, Feuerwerk, funkelnde Sterne */
+.d-usa .c-base{background:#0a1640}
+.d-usa .dx-rim{background:repeating-linear-gradient(45deg,#b22234 0 2.4cqw,#fff 2.4cqw 4.8cqw,#3c3b6e 4.8cqw 7.2cqw)}
+.us-flag{position:absolute; inset:-6% -10%; animation:usW 3s ease-in-out infinite; transform-origin:0 50%}
+.us-stripes{inset:0; background:repeating-linear-gradient(180deg,#b22234 0 7.7%,#fff 7.7% 15.4%)}
+.us-canton{left:0; top:0; width:48%; height:54%; background:#3c3b6e radial-gradient(circle,#fff 0 .9cqw,transparent 1cqw) 0 0/6cqw 6cqw}
+@keyframes usW{0%,100%{transform:skewY(0) scaleX(1)}25%{transform:skewY(2.5deg) scaleX(.98)}75%{transform:skewY(-2.5deg) scaleX(1.01)}}
+.us-fw{left:var(--x); top:calc(var(--y) * .55); width:28cqw; height:28cqw; margin:-14cqw 0 0 -14cqw; border-radius:50%; opacity:0;
+  background:repeating-conic-gradient(var(--h) 0 4deg,transparent 4deg 18deg); -webkit-mask:radial-gradient(circle,transparent 30%,#000 32% 48%,transparent 50%); mask:radial-gradient(circle,transparent 30%,#000 32% 48%,transparent 50%);
+  animation:usF var(--t) ease-out infinite var(--d)}
+@keyframes usF{0%{transform:scale(.1); opacity:0}10%{opacity:1}70%{transform:scale(1.15); opacity:.9}100%{transform:scale(1.3); opacity:0}}
+.us-star{left:var(--x); top:var(--y); width:3.4cqw; height:3.4cqw; background:#fff; clip-path:polygon(50% 0%,61% 35%,98% 35%,68% 57%,79% 91%,50% 70%,21% 91%,32% 57%,2% 35%,39% 35%); animation:dxTw var(--t) ease-in-out infinite var(--d)}
+
+/* 10 · Turbo-Tech: Platinen-Leiterbahnen, HUD-Ringe, Scanner, Geschwindigkeitslinien */
+.d-turbo .c-base{background:#02060f}
+.d-turbo .dx-rim{background:linear-gradient(135deg,#00f0ff,#0a1a3a 30%,#ff2bd6 55%,#0a1a3a 75%,#00f0ff)}
+.tb-grid{inset:0; background:linear-gradient(180deg,#04122a,#020814),repeating-linear-gradient(0deg,rgba(0,240,255,.14) 0 .2cqw,transparent .2cqw 5cqw),repeating-linear-gradient(90deg,rgba(0,240,255,.14) 0 .2cqw,transparent .2cqw 5cqw); background-blend-mode:normal}
+.tb-circ{inset:0; width:100%; height:100%}
+.tb-circ path{fill:none; stroke:#00f0ff; stroke-width:.9; filter:drop-shadow(0 0 1.5px #00f0ff); animation:dxPulse 1.8s ease-in-out infinite}
+.tb-scan{left:0; right:0; top:-10%; height:10%; background:linear-gradient(180deg,transparent,rgba(0,240,255,.55),transparent); animation:tbS 2.6s linear infinite}
+@keyframes tbS{to{transform:translateY(1200%)}}
+.tb-hud{left:50%; top:40%; width:110cqw; height:110cqw; translate:-50% -50%; animation:dxSpin 8s linear infinite; opacity:.7}
+.tb-hud circle{fill:none; stroke:#ff2bd6; stroke-width:1.2}
+.tb-hud circle + circle{stroke:#00f0ff}
+.tb-sp{right:-30cqw; top:var(--y); width:30cqw; height:.35cqw; background:linear-gradient(90deg,transparent,#e8fbff); animation:tbL var(--t) linear infinite var(--d)}
+@keyframes tbL{to{transform:translateX(-220cqw)}}
+.tb-pulse{left:var(--x); top:var(--y); width:1.4cqw; height:1.4cqw; border-radius:50%; background:#00f0ff; box-shadow:0 0 1.6cqw #00f0ff; animation:dxPulse var(--t) ease-in-out infinite var(--d)}

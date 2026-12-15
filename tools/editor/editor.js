@@ -4,7 +4,7 @@ const $ = s => document.querySelector(s);
 const T = window.TCG;
 const SLOT_NAME = { art: 'Bild', cut: 'Freisteller', bg: 'Hintergrund' };
 const SLOTS_FOR = { base: ['art'], holo: ['art'], reverse: ['art'], shiny1: ['art', 'cut'], alt: ['art'],
-  ex: ['bg', 'cut'], fullex: ['bg', 'cut'], altex: ['bg', 'cut'], shiny3: ['bg', 'cut'], rainbow: ['cut'], gold: ['cut'], shiny2: ['cut'] };
+  ex: ['bg', 'cut'], fullex: ['bg', 'cut'], altex: ['bg', 'cut'], ring: ['bg', 'cut'], riss: ['bg', 'cut'], zeit: ['bg', 'cut'], hoelle: ['bg', 'cut'], meer: ['bg', 'cut'], erde: ['bg', 'cut'], wind: ['bg', 'cut'], elemente: ['bg', 'cut'], usa: ['bg', 'cut'], turbo: ['bg', 'cut'], shiny3: ['bg', 'cut'], rainbow: ['cut'], gold: ['cut'], shiny2: ['cut'] };
 const FX0 = () => JSON.parse(JSON.stringify(T.FX0));
 let cards = [], cur = -1, draft = null, pend = {}, slot = 'art', dirty = false, filt = 'all', ver = Date.now();
 let GENS = [], gen1 = [], curGen = 1; // Gens (15.12.2026): Gen 1 = data/cards.json, ab Gen 2 = data/gens.json
@@ -195,7 +195,7 @@ function fillForm() {
   const c = draft, d = T.design(c);
   $('#fTitle').textContent = `${c.gen ? `Gen ${c.gen} · ` : ''}Nr. ${T.pad(c.gen ? c.no : c.id)} · ${T.DNAME[d]}`;
   $('#fSub').textContent = c.gen ? `${T.RAR[c.rarity].label} · Seltenheit frei wählbar${c.src ? ` · Artwork von Nr. ${T.pad(c.src)}` : ''}` : `${T.RAR[c.rarity].label} · Seltenheit und Design sind fest`;
-  $('#genCtl').hidden = !c.gen; if (c.gen) $('#fRar').value = c.rarity;
+  $('#genCtl').hidden = !c.gen; if (c.gen) { $('#fRar').value = c.rarity; $('#fDes').value = c.design && (window.TCG_XD || []).includes(c.design) ? c.design : ''; }
   $('#fName').value = c.name || ''; $('#fHp').value = c.hp || ''; $('#fStage').value = c.stage || 'basis';
   $('#fIll').value = c.illustrator || ''; $('#fFlav').value = c.flavor || '';
   $('#flavorFld').hidden = T.LAYOUT[d] !== 'win';
@@ -649,6 +649,8 @@ $('#gsGo').addEventListener('click', async () => {
   if (!ok) { GENS = old; renderGenSel(); return; }
   $('#gensDlg').close(); switchGen(g.id);
 });
+$('#fDes').innerHTML = '<option value="">Nach Seltenheit</option>' + (window.TCG_XD || []).map(k => `<option value="${k}">★ ${T.DNAME[k]}</option>`).join('');
+$('#fDes').addEventListener('change', e => { if (!draft) return; if (e.target.value) draft.design = e.target.value; else draft.design = null; slot = slotsOf(draft)[0]; fillForm(); renderStage(); setDirty(true); });
 $('#fRar').addEventListener('change', e => { if (!draft) return; draft.rarity = e.target.value; slot = slotsOf(draft)[0]; fillForm(); renderStage(); setDirty(true); });
 $('#dupBtn').addEventListener('click', async () => {
   if (!draft || curGen === 1) return; if (dirty) { toast('Erst speichern', true); return; }
