@@ -8,10 +8,11 @@
   const H = document.documentElement, KINDS = ['wind', 'meer', 'trio'];
   let cv = null, x = null, W = 0, Hh = 0, D = 1, kind = null, raf = 0, last = 0, t0 = 0, S = null;
   const rnd = (a, b) => a + Math.random() * (b - a);
+  const Q = () => (window.FXQ > 0 && window.FXQ < 3 ? window.FXQ : 3), N = n => Math.max(1, Math.round(n * [0, .35, .6, 1][Q()])); // Effekt-Stufe (perf.js)
   const off = (w, h) => { const c = document.createElement('canvas'); c.width = Math.max(1, Math.round(w)); c.height = Math.max(1, Math.round(h)); return c; };
 
   function size() {
-    if (!cv) return; D = Math.min(1.5, window.devicePixelRatio || 1); W = innerWidth; Hh = innerHeight;
+    if (!cv) return; D = Math.min(Q() === 3 ? 1.5 : 1, window.devicePixelRatio || 1); W = innerWidth; Hh = innerHeight;
     cv.width = Math.round(W * D); cv.height = Math.round(Hh * D); x.setTransform(D, 0, 0, D, 0, 0); if (kind) S = SCENES[kind].init();
   }
   function start(k) {
@@ -23,7 +24,7 @@
   function stop() { kind = null; H.classList.remove('bgfx-on'); if (cv) cv.remove(); cancelAnimationFrame(raf); raf = 0; S = null; }
   function loop(now) {
     raf = requestAnimationFrame(loop);
-    if (!kind || document.hidden || H.classList.contains('op-open') || (now - last) < 33) return; // max. 30 Bilder/s, Pause beim Pack-Öffnen
+    if (!kind || document.hidden || H.classList.contains('op-open') || (now - last) < [0, 66, 45, 33][Q()]) return; // max. 30 Bilder/s, Pause beim Pack-Öffnen
     const dt = Math.min(.1, (now - (last || now)) / 1000); last = now;
     SCENES[kind].draw((now - t0) / 1000, dt);
   }
@@ -61,7 +62,7 @@
       gr.addColorStop(0, '#2a3440'); gr.addColorStop(.35, '#161d26'); gr.addColorStop(1, '#05080c'); g.fillStyle = gr; g.fillRect(0, 0, W, Hh);
       const tones = [[48, 58, 70], [66, 78, 92], [86, 98, 114]];
       const layers = [0, 1, 2].map(l => ({ sp: [6, 13, 24][l], y: [-.06, .06, .2][l], cl: Array.from({ length: 4 }, (_, i) => ({ s: cloudSprite(W * [1.5, 1.25, 1.05][l], Hh * [.38, .34, .3][l], tones[l]), x: i * W * .8 + rnd(-40, 40), dy: rnd(-.03, .04) * Hh })) }));
-      const rain = Array.from({ length: 140 }, () => ({ x: rnd(0, W), y: rnd(0, Hh), l: rnd(10, 22), v: rnd(700, 1000) }));
+      const rain = Array.from({ length: N(140) }, () => ({ x: rnd(0, W), y: rnd(0, Hh), l: rnd(10, 22), v: rnd(700, 1000) }));
       const gust = Array.from({ length: 6 }, () => ({ x: rnd(0, W * 2), y: rnd(.15, .9) * Hh, l: rnd(W * .3, W * .7), v: rnd(380, 620), a: rnd(.05, .12) }));
       return { bg, layers, rain, gust, flash: 0, bolt: null, boltT: 0, next: rnd(1.5, 4) };
     },
@@ -117,12 +118,12 @@
       rg.fillStyle = rgr; rg.fillRect(0, 0, 120, Hh); rg.globalCompositeOperation = 'destination-in'; const fade = rg.createLinearGradient(0, 0, 0, Hh); fade.addColorStop(0, '#000'); fade.addColorStop(.75, 'rgba(0,0,0,0)'); rg.fillStyle = fade; rg.fillRect(0, 0, 120, Hh);
       const fish = [];
       const mk = (o) => ({ x: rnd(-100, W + 100), y: rnd(.18, .8) * Hh, dir: Math.random() < .5 ? 1 : -1, v: rnd(25, 55), size: rnd(26, 46), wag: rnd(8, 12), ph: rnd(0, 6), a: 1, c: FISH[Math.floor(rnd(0, FISH.length))], ...o });
-      for (let i = 0; i < 9; i++) fish.push(mk());
+      for (let i = 0; i < N(9); i++) fish.push(mk());
       for (let k = 0; k < 2; k++) { const d = k ? -1 : 1, y = rnd(.25, .7) * Hh, x0 = rnd(0, W), c = FISH[Math.floor(rnd(0, FISH.length))]; // Schwärme
         for (let i = 0; i < 9; i++) fish.push(mk({ x: x0 - d * i * 18 + rnd(-8, 8), y: y + rnd(-26, 26), dir: d, v: 62, size: rnd(12, 16), c, school: true })); }
       fish.push(mk({ size: 150, v: 14, y: Hh * .82, a: .28, c: ['#0a2236', '#04101c'], wag: 3 })); // großer Schatten in der Tiefe
-      const bub = Array.from({ length: 34 }, () => ({ x: rnd(0, W), y: rnd(0, Hh), r: rnd(1.5, 5), v: rnd(20, 55), ph: rnd(0, 6) }));
-      const snow = Array.from({ length: 60 }, () => ({ x: rnd(0, W), y: rnd(0, Hh), r: rnd(.5, 1.4), v: rnd(4, 12) }));
+      const bub = Array.from({ length: N(34) }, () => ({ x: rnd(0, W), y: rnd(0, Hh), r: rnd(1.5, 5), v: rnd(20, 55), ph: rnd(0, 6) }));
+      const snow = Array.from({ length: N(60) }, () => ({ x: rnd(0, W), y: rnd(0, Hh), r: rnd(.5, 1.4), v: rnd(4, 12) }));
       const kelp = Array.from({ length: 7 }, (_, i) => ({ x: (i + rnd(.1, .9)) * W / 7, h: rnd(.12, .26) * Hh, ph: rnd(0, 6), c: Math.random() < .5 ? '#0d3b2a' : '#123f35' }));
       return { bg, ray, rays: Array.from({ length: 5 }, (_, i) => ({ x: (i + .3) * W / 5, w: rnd(60, 130), ph: rnd(0, 6) })), fish, bub, snow, kelp };
     },
@@ -158,7 +159,7 @@
       const ring = off(420, 420), rg = ring.getContext('2d'); rg.translate(210, 210); rg.strokeStyle = '#ffd76a'; rg.lineWidth = 3; rg.beginPath(); rg.arc(0, 0, 190, 0, 7); rg.stroke(); rg.lineWidth = 1.2; rg.beginPath(); rg.arc(0, 0, 160, 0, 7); rg.stroke();
       rg.fillStyle = '#ffe9a8'; rg.font = '22px serif'; rg.textAlign = 'center'; rg.textBaseline = 'middle'; const txt = (RUNE + RUNE).split('');
       txt.forEach((ch, i) => { rg.save(); rg.rotate(i / txt.length * Math.PI * 2); rg.fillText(ch, 0, -175); rg.restore(); });
-      const shards = Array.from({ length: 7 }, (_, i) => ({ x: w3 * 2 + rnd(0, w3), y: rnd(0, Hh), r: rnd(40, 90), rot: rnd(0, 6), vr: rnd(-.3, .3), vy: rnd(-12, 12), img: i % 4, n: Math.floor(rnd(3, 6)) }));
+      const shards = Array.from({ length: N(7) }, (_, i) => ({ x: w3 * 2 + rnd(0, w3), y: rnd(0, Hh), r: rnd(40, 90), rot: rnd(0, 6), vr: rnd(-.3, .3), vy: rnd(-12, 12), img: i % 4, n: Math.floor(rnd(3, 6)) }));
       const cracks = Array.from({ length: 4 }, () => { const p = [[w3 * 2 + rnd(0, w3), rnd(0, Hh)]]; for (let i = 0; i < 6; i++) { const [px, py] = p[p.length - 1]; p.push([px + rnd(-40, 40), py + rnd(20, 70)]); } return p; });
       const R = Math.round(Hh * .6), rays = off(R * 2, R * 2), ry = rays.getContext('2d'); ry.translate(R, R); ry.globalCompositeOperation = 'lighter';
       for (let i = 0; i < 16; i++) { ry.rotate(Math.PI / 8); const gg = ry.createLinearGradient(0, 0, 0, -R); gg.addColorStop(0, 'rgba(255,220,140,.3)'); gg.addColorStop(1, 'rgba(255,220,140,0)'); ry.fillStyle = gg; ry.beginPath(); ry.moveTo(-7, 0); ry.lineTo(7, 0); ry.lineTo(0, -R); ry.fill(); }

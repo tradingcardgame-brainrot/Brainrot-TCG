@@ -1303,3 +1303,11 @@ html.zz .dx *,html.swp .dx *,html.zz .dx::before{animation-play-state:paused !im
 
 /* 15.12.2026: First-Edition-Trilogie – Großansicht stürzte ab (zu viele große Ebenen). Nur Glanz, Rand, Stempel und wenige Funken, keine LED-Kette/Prisma */
 .fe.d-trio .hv-prism,.fe.d-trio .c-led{display:none}
+
+/* 15.12.2026 Effekt-Stufen je Gerät (js/next/perf.js): html.q2 = Mittel, html.q1 = Spar. Ohne Klasse (Maximal) ändert sich nichts. */
+html.q2 .fe .hv-prism,html.q2 .fe .hv-sigil,html.q2 .fe .hv-cloud.b{display:none}
+html.q2 .d-trio.tq-on:not(.tq-l) .tr-l,html.q2 .d-trio.tq-on:not(.tq-r) .tr-r{visibility:hidden}
+html.q1 .c-led,html.q1 .hv-prism,html.q1 .hv-rise,html.q1 .hv-rays,html.q1 .hv-cloud,html.q1 .hv-bolt,html.q1 .hv-sigil,html.q1 .dx-flash{display:none}
+html.q1 .d-trio:not(.tq-l) .tr-l,html.q1 .d-trio:not(.tq-r) .tr-r{display:none}
+html.q1 .c-glitter{animation-play-state:paused!important}
+html.q1 .card.dx::before,html.q1 .dx-rim::after,html.q1 .c-bands::after{animation:none!important}
