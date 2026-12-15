@@ -225,3 +225,20 @@ dialog .toast{position:fixed}
   .mtabs button[aria-pressed="true"]{background:rgba(126,227,255,.14);color:var(--acc)}
   dialog.dlg{max-height:calc(100dvh - 20px)}
 }
+
+/* ---------- Gens (15.12.2026) ---------- */
+.genbar{display:flex;gap:6px;padding:12px 12px 0}
+.genbar select{flex:1;min-height:36px;border-radius:10px;border:0;background:rgba(255,255,255,.08);padding:0 10px;font-weight:700}
+.genctl{margin-top:10px;padding:12px;border-radius:14px;background:rgba(126,227,255,.07);box-shadow:inset 0 0 0 1px rgba(126,227,255,.25)}
+.genctl select{width:100%}
+.btn.danger{background:rgba(255,90,110,.16);color:#ffb3bf}
+.gslive{margin:4px 18px 10px}
+.gsbar{display:flex;gap:8px;align-items:center;padding:0 18px 10px}
+.gsbar input{flex:1;min-height:34px;border-radius:9px;border:0;background:rgba(255,255,255,.08);padding:0 10px}
+.gsgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(96px,1fr));grid-auto-rows:min-content;align-content:start;gap:8px;padding:0 18px 14px;max-height:52vh;min-height:200px;flex:1 1 auto;overflow:auto}
+.gsa{position:relative;border:0;padding:0;border-radius:10px;overflow:hidden;background:#000;cursor:pointer;box-shadow:inset 0 0 0 1px var(--line)}
+.gsa img{width:100%;aspect-ratio:1;height:auto;object-fit:cover;display:block}
+.gsa span{display:block;padding:3px 5px;font-size:11px;line-height:1.2;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;text-align:left}
+.gsa[aria-pressed="true"]{box-shadow:0 0 0 3px var(--acc)}
+.gsa[aria-pressed="true"]::after{content:'✓';position:absolute;top:5px;right:5px;width:22px;height:22px;border-radius:50%;background:var(--acc);color:#04131a;font-weight:900;display:grid;place-items:center}
+@media (max-width:860px){.gsgrid{grid-template-columns:repeat(3,1fr);max-height:46dvh}.gsbar{flex-wrap:wrap}}

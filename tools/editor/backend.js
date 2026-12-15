@@ -51,14 +51,32 @@
     const head = Object.entries(data).filter(([k]) => k !== 'cards').map(([k, v]) => `${JSON.stringify(k)}: ${py(v)},`);
     return ['{', ...head, '"cards": [', (data.cards || []).map(py).join(',\n'), ']', '}'].join('\n') + '\n';
   }
+  /* Gens (ab 15.12.2026): data/gens.json, eine Karte pro Zeile */
+  const GEN_RAR = ['p1', 'p2', 'p3', 'p4', 's1', 's2', 's3', 's4', 's5', 'x1', 'x2', 'x3', 'x4', 'k1', 'k2'];
+  function gensText(d) {
+    return '{\n"gens": [\n' + d.gens.map(g => { const { cards, ...h } = g; return JSON.stringify(h).slice(0, -1) + ', "cards": [\n' + (cards || []).map(c => JSON.stringify(c)).join(',\n') + '\n]}'; }).join(',\n') + '\n]\n}\n';
+  }
+  function cleanGens(gens) {
+    return { gens: (gens || []).map(g => { const gid = +g.id; if (!(gid >= 2 && gid <= 99)) throw new Error('Ungültige Gen-Nummer');
+      return { id: gid, name: String(g.name || `Gen ${gid}`).trim().slice(0, 24), sub: String(g.sub || '').trim().slice(0, 40), live: !!g.live,
+        cards: (g.cards || []).map(c => { const no = +c.no; if (!(no >= 1 && no <= 9999) || +c.id !== gid * 10000 + no) throw new Error(`Ungültige Karten-Nummer in Gen ${gid}`);
+          if (!GEN_RAR.includes(c.rarity)) throw new Error(`Seltenheit ${c.rarity} gibt es nicht`); return { ...c, gen: gid }; }) }; }) };
+  }
   const stamp = () => { const d = new Date(), p = n => String(n).padStart(2, '0'); return `${d.getFullYear()}${p(d.getMonth() + 1)}${p(d.getDate())}-${p(d.getHours())}${p(d.getMinutes())}${p(d.getSeconds())}`; };
 
   const GHB = {
-    async '/api/save'({ card, images }) {
-      const raw = await ghText('data/cards.json'); if (!raw) throw new Error('data/cards.json fehlt im Repository');
+    async '/api/gens'({ gens }) {
+      const data = cleanGens(gens);
+      await ghCommit('Editor: Gens', [{ path: 'data/gens.json', text: gensText(data) }]);
+      return { ok: true, gens: data.gens };
+    },
+    async '/api/save'({ card, images, gen }) {
+      const G = +gen > 1, file = G ? 'data/gens.json' : 'data/cards.json';
+      const raw = await ghText(file); if (!raw) throw new Error(`${file} fehlt im Repository`);
       const data = JSON.parse(raw), cid = +card.id, num = String(cid).padStart(3, '0');
-      const idx = data.cards.findIndex(c => +c.id === cid); if (idx < 0) throw new Error(`Karte ${num} gibt es nicht`);
-      const old = data.cards[idx], img = { ...(old.img || {}) }, files = [];
+      const list = G ? (data.gens.find(g => +g.id === +gen) || {}).cards : data.cards; if (!list) throw new Error(`Gen ${gen} gibt es nicht`);
+      const idx = list.findIndex(c => +c.id === cid); if (idx < 0) throw new Error(`Karte ${num} gibt es nicht`);
+      const old = list[idx], img = { ...(old.img || {}) }, files = [];
       let listing = null;
       for (const slot of ['art', 'cut', 'bg']) {
         const v = images[slot]; if (v === 'keep' || v === undefined) continue;
@@ -69,10 +87,11 @@
         if (add) files.push(add);
         img[slot] = target;
       }
-      ['id', 'rarity', 'variant'].forEach(k => { card[k] = old[k]; });
+      (G ? ['id', 'variant', 'gen', 'no', 'src'] : ['id', 'rarity', 'variant']).forEach(k => { card[k] = old[k]; });
+      if (G && !GEN_RAR.includes(card.rarity)) card.rarity = old.rarity;
       const merged = { ...old, ...card, img: { art: img.art ?? null, cut: img.cut ?? null, bg: img.bg ?? null } };
-      data.cards[idx] = merged;
-      files.push({ path: 'data/cards.json', text: cardsText(data) });
+      list[idx] = merged;
+      files.push(G ? { path: file, text: gensText(data) } : { path: 'data/cards.json', text: cardsText(data) });
       await ghCommit(`Editor: Karte ${num}${merged.name ? ' – ' + merged.name : ''}`, files);
       return { ok: true, card: merged };
     },

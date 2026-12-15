@@ -7,13 +7,14 @@ const SLOTS_FOR = { base: ['art'], holo: ['art'], reverse: ['art'], shiny1: ['ar
   ex: ['bg', 'cut'], fullex: ['bg', 'cut'], altex: ['bg', 'cut'], shiny3: ['bg', 'cut'], rainbow: ['cut'], gold: ['cut'], shiny2: ['cut'] };
 const FX0 = () => JSON.parse(JSON.stringify(T.FX0));
 let cards = [], cur = -1, draft = null, pend = {}, slot = 'art', dirty = false, filt = 'all', ver = Date.now();
+let GENS = [], gen1 = [], curGen = 1; // Gens (15.12.2026): Gen 1 = data/cards.json, ab Gen 2 = data/gens.json
 
 const toast = (m, err) => {
   const t = $('#toast'), dlg = document.querySelector('dialog[open]');
   (dlg || document.body).appendChild(t); // in offenen Fenstern sonst unsichtbar
   t.textContent = m; t.classList.toggle('err', !!err); t.classList.add('on'); clearTimeout(toast.h); toast.h = setTimeout(() => t.classList.remove('on'), err ? 4000 : 1800); };
 const clone = o => JSON.parse(JSON.stringify(o));
-const slotsOf = c => SLOTS_FOR[T.design(c)] || ['art'];
+const slotsOf = c => { const s = SLOTS_FOR[T.design(c)] || ['art']; return c.img && c.img.art && !s.includes('art') ? ['art', ...s] : s; };
 const formatHint = (c, s) => {
   const L = T.LAYOUT[T.design(c)];
   if (s === 'cut') return 'PNG mit transparentem Hintergrund';
@@ -33,7 +34,7 @@ function renderList() {
     const st = status(c);
     if (filt === 'empty' && st) return ''; if (filt === 'done' && st !== 'done') return '';
     if ('psx'.includes(filt) && c.rarity[0] !== filt) return '';
-    return `<button class="it" type="button" role="option" data-i="${i}" aria-selected="${i === cur}"><span class="no">${T.pad(c.id)}</span><span class="lnm ${c.name ? '' : 'e'}">${c.name ? T.esc(c.name) : T.DNAME[T.design(c)]}</span><span class="st">${sym(c.rarity)}<i class="dot ${st}"></i></span></button>`;
+    return `<button class="it" type="button" role="option" data-i="${i}" aria-selected="${i === cur}"><span class="no">${T.pad(c.gen ? c.no : c.id)}</span><span class="lnm ${c.name ? '' : 'e'}">${c.name ? T.esc(c.name) : T.DNAME[T.design(c)]}</span><span class="st">${sym(c.rarity)}<i class="dot ${st}"></i></span></button>`;
   }).join('');
   const done = cards.filter(c => status(c) === 'done').length;
   $('#sum').textContent = `${done} von ${cards.length} Karten fertig`;
@@ -192,8 +193,9 @@ async function tool(s, kind) {
 const typeKeys = () => Object.keys(T.TYPES);
 function fillForm() {
   const c = draft, d = T.design(c);
-  $('#fTitle').textContent = `Nr. ${T.pad(c.id)} · ${T.DNAME[d]}`;
-  $('#fSub').textContent = `${T.RAR[c.rarity].label} · Seltenheit und Design sind fest`;
+  $('#fTitle').textContent = `${c.gen ? `Gen ${c.gen} · ` : ''}Nr. ${T.pad(c.gen ? c.no : c.id)} · ${T.DNAME[d]}`;
+  $('#fSub').textContent = c.gen ? `${T.RAR[c.rarity].label} · Seltenheit frei wählbar${c.src ? ` · Artwork von Nr. ${T.pad(c.src)}` : ''}` : `${T.RAR[c.rarity].label} · Seltenheit und Design sind fest`;
+  $('#genCtl').hidden = !c.gen; if (c.gen) $('#fRar').value = c.rarity;
   $('#fName').value = c.name || ''; $('#fHp').value = c.hp || ''; $('#fStage').value = c.stage || 'basis';
   $('#fIll').value = c.illustrator || ''; $('#fFlav').value = c.flavor || '';
   $('#flavorFld').hidden = T.LAYOUT[d] !== 'win';
@@ -205,7 +207,7 @@ function fillTint() {
   const d = T.design(draft), rec = T.TINT_FOR[d], t = draft.fx.tint;
   $('#fTint').innerHTML = `<option value="">Kein Filter</option>` + Object.entries(T.TINTS).map(([k, v]) =>
     `<option value="${k}" ${t.f === k ? 'selected' : ''}>${v.n}${k === rec ? ' (passend)' : ''}</option>`).join('');
-  $('#tintMatch').textContent = `Passend: ${T.TINTS[rec].n}`;
+  $('#tintMatch').textContent = rec && T.TINTS[rec] ? `Passend: ${T.TINTS[rec].n}` : 'Passend: –'; $('#tintMatch').disabled = !(rec && T.TINTS[rec]);
   $('#fTintA').value = t.a; $('#fTintA').nextElementSibling.textContent = t.a;
   $('#fTintA').disabled = !t.f;
 }
@@ -297,7 +299,7 @@ async function save(goNext) {
   const images = {}; ['art', 'cut', 'bg'].forEach(s => { images[s] = pend[s] === undefined ? 'keep' : pend[s]; });
   $('#saveBtn').disabled = $('#saveNextBtn').disabled = true;
   try {
-    const j = await BE.post('/api/save', { card, images });
+    const j = await BE.post('/api/save', { card, images, gen: curGen });
     cards[cur] = j.card; ver = Date.now(); setDirty(false);
     toast(`Gespeichert · Nr. ${T.pad(j.card.id)}${BE.mode === 'github' ? ' · in 1–10 Min. im Spiel' : ''}`);
     if (goNext) load(Math.min(cards.length - 1, cur + 1)); else load(cur);
@@ -571,13 +573,97 @@ async function githubGate() {
   catch (e) { toast('data/cards.json konnte nicht gelesen werden' + (e.message ? ' – ' + e.message : ''), true); return; }
   if (location.protocol === 'file:') toast('Bitte über „Karten-Editor.command“ starten, sonst kann nicht gespeichert werden', true);
   else if (BE.mode === 'local') {
-    let ok = false; try { const r = await fetch('/api/version', { cache: 'no-store' }); ok = r.ok && (await r.json()).v >= 3; } catch { /* alter Server */ }
+    let ok = false; try { const r = await fetch('/api/version', { cache: 'no-store' }); ok = r.ok && (await r.json()).v >= 4; } catch { /* alter Server */ }
     if (!ok) { const b = document.createElement('div'); b.className = 'oldsrv'; b.textContent = '⚠ ' + OLD_SRV + '. Erst dann speichern Kartentypen, Rückseite und App-Icon.'; document.body.prepend(b); }
   }
+  gen1 = cards;
+  try { const g = await BE.json('data/gens.json'); GENS = (g && g.gens) || []; } catch { GENS = []; }
+  let g0 = 1; try { g0 = +sessionStorage.getItem('ed.gen') || 1; } catch { /* egal */ }
+  renderGenSel(); if (g0 > 1 && GENS.some(g => g.id === g0)) { switchGen(g0); return; }
   const first = cards.findIndex(c => !status(c));
   load(first >= 0 ? first : 0);
 })();
 $('#tokReset') && $('#tokReset').addEventListener('click', () => { if (confirm('GitHub-Schlüssel auf diesem Gerät löschen?')) { BE.setToken(''); location.reload(); } });
+/* ---------- Gens (15.12.2026): neue Gens aus vorhandenen Artworks, Seltenheit frei, mehrere Karten pro Artwork ---------- */
+const GEN_RAR = ['p1', 'p2', 'p3', 'p4', 's1', 's2', 's3', 's4', 's5', 'x1', 'x2', 'x3', 'x4', 'k1', 'k2'];
+$('#fRar').innerHTML = GEN_RAR.map(r => `<option value="${r}">${T.RAR[r].label} · ${T.DNAME[T.design({ rarity: r })]}</option>`).join('');
+function renderGenSel() {
+  $('#genSel').innerHTML = `<option value="1">Gen 1 · ${gen1.length} Karten</option>` + GENS.map(g => `<option value="${g.id}">${T.esc(g.name)} · ${g.cards.length} Karten${g.live ? '' : ' · nur Admin'}</option>`).join('');
+  $('#genSel').value = String(curGen); $('#genCfg').hidden = curGen === 1;
+}
+function switchGen(id) {
+  if (dirty && !confirm('Die aktuelle Karte ist nicht gespeichert. Änderungen verwerfen?')) { renderGenSel(); return; }
+  setDirty(false); curGen = id; try { sessionStorage.setItem('ed.gen', String(id)); } catch { /* egal */ }
+  cards = id === 1 ? gen1 : GENS.find(g => g.id === id).cards; cur = -1;
+  renderGenSel();
+  if (!cards.length) { draft = null; renderList(); $('#stage').innerHTML = '<p class="tip">Diese Gen hat noch keine Karten – über ⚙︎ Artworks hinzufügen.</p>'; return; }
+  load(0);
+}
+$('#genSel').addEventListener('change', e => switchGen(+e.target.value));
+async function saveGens(msg) {
+  try { const j = await BE.post('/api/gens', { gens: GENS }); const keep = curGen; GENS = j.gens; if (keep > 1) cards = GENS.find(g => g.id === keep).cards; renderGenSel(); toast(msg + (BE.mode === 'github' ? ' · in 1–10 Min. im Spiel' : '')); return true; }
+  catch (e) { toast(srvErr(e), true); return false; }
+}
+const newCard = (gid, no, src, rar) => ({ id: gid * 10000 + no, gen: gid, no, src: src.gen ? src.src : src.id, rarity: GEN_RAR.includes(rar) ? rar : 'p1', variant: null,
+  type: src.type || 'normal', stage: src.stage || 'basis', name: src.name || '', hp: src.hp || '', attacks: clone(src.attacks || []), illustrator: src.illustrator || '', flavor: src.flavor || '',
+  img: clone(src.img || {}), fx: clone(src.fx || {}) });
+const nextNo = g => g.cards.reduce((m, c) => Math.max(m, c.no), 0) + 1;
+/* Artwork-Auswahl: alle Bilder aus Gen 1 und den Gens, jedes Bild einmal */
+let gsMode = 'new', gsSel = new Set();
+function artworks() {
+  const seen = new Map();
+  for (const c of [...gen1, ...GENS.flatMap(g => g.cards)]) { const im = c.img || {}, k = im.art || im.cut || im.bg; if (k && !seen.has(k)) seen.set(k, c); }
+  return [...seen.entries()].map(([k, c]) => ({ k, c, th: (c.img.t && (c.img.t.art || c.img.t.cut)) || k }));
+}
+function renderGs() {
+  const q = $('#gsFind').value.trim().toLowerCase(), list = artworks().filter(a => !q || (a.c.name || '').toLowerCase().includes(q) || String(a.c.id).includes(q));
+  $('#gsGrid').innerHTML = list.map(a => `<button type="button" class="gsa" data-k="${T.esc(a.k)}" aria-pressed="${gsSel.has(a.k)}"><img src="${T.esc(BE.fresh[a.th] || a.th)}" alt="" loading="lazy"><span>${T.pad(a.c.gen ? a.c.no : a.c.id)} ${T.esc(a.c.name || '')}</span></button>`).join('') || '<p class="tip">Keine Artworks gefunden</p>';
+  $('#gsCount').textContent = `${gsSel.size} ausgewählt`;
+}
+function openGs(mode) {
+  gsMode = mode; gsSel = new Set(); const g = GENS.find(x => x.id === curGen);
+  $('#gsTitle').textContent = mode === 'new' ? 'Neue Gen' : `${g.name} bearbeiten`;
+  $('#gsGo').textContent = mode === 'new' ? 'Gen erstellen' : 'Speichern';
+  $('#gsName').value = mode === 'new' ? `Gen ${GENS.reduce((m, x) => Math.max(m, x.id), 1) + 1}` : g.name;
+  $('#gsSubIn').value = mode === 'new' ? '' : g.sub || ''; $('#gsLive').checked = mode !== 'new' && !!g.live; $('#gsLiveRow').hidden = mode === 'new';
+  $('#gsSub').textContent = mode === 'new' ? 'Name geben und die Artworks antippen, aus denen Karten werden sollen. Aus jedem Artwork entsteht erst eine Karte – weitere Karten vom selben Artwork legst du danach bei der Karte an.' : 'Ausgewählte Artworks werden als neue Karten angehängt. Bestehende Karten bleiben.';
+  $('#gsFind').value = ''; renderGs(); $('#gensDlg').showModal();
+}
+$('#genNew').addEventListener('click', () => openGs('new'));
+$('#genCfg').addEventListener('click', () => openGs('edit'));
+$('#gsGrid').addEventListener('click', e => { const b = e.target.closest('.gsa'); if (!b) return; const k = b.dataset.k; gsSel.has(k) ? gsSel.delete(k) : gsSel.add(k); b.setAttribute('aria-pressed', String(gsSel.has(k))); $('#gsCount').textContent = `${gsSel.size} ausgewählt`; });
+$('#gsFind').addEventListener('input', renderGs);
+$('#gsAll').addEventListener('click', () => { artworks().forEach(a => gsSel.add(a.k)); renderGs(); });
+$('#gsNone').addEventListener('click', () => { gsSel.clear(); renderGs(); });
+$('#gsGo').addEventListener('click', async () => {
+  const name = $('#gsName').value.trim(); if (!name) { toast('Bitte einen Namen eingeben', true); return; }
+  const arts = artworks().filter(a => gsSel.has(a.k));
+  if (gsMode === 'new' && !arts.length) { toast('Bitte mindestens ein Artwork auswählen', true); return; }
+  const old = clone(GENS); let g;
+  if (gsMode === 'new') { const id = GENS.reduce((m, x) => Math.max(m, x.id), 1) + 1; g = { id, name, sub: $('#gsSubIn').value.trim(), live: false, cards: [] }; GENS.push(g); }
+  else { g = GENS.find(x => x.id === curGen); g.name = name; g.sub = $('#gsSubIn').value.trim(); g.live = $('#gsLive').checked; }
+  arts.forEach(a => { const no = nextNo(g); g.cards.push(newCard(g.id, no, a.c, a.c.rarity)); });
+  $('#gsGo').disabled = true;
+  const ok = await saveGens(gsMode === 'new' ? `${name} erstellt · ${arts.length} Karten` : `${name} gespeichert${arts.length ? ` · +${arts.length} Karten` : ''}`);
+  $('#gsGo').disabled = false;
+  if (!ok) { GENS = old; renderGenSel(); return; }
+  $('#gensDlg').close(); switchGen(g.id);
+});
+$('#fRar').addEventListener('change', e => { if (!draft) return; draft.rarity = e.target.value; slot = slotsOf(draft)[0]; fillForm(); renderStage(); setDirty(true); });
+$('#dupBtn').addEventListener('click', async () => {
+  if (!draft || curGen === 1) return; if (dirty) { toast('Erst speichern', true); return; }
+  const g = GENS.find(x => x.id === curGen), src = cards[cur], no = nextNo(g); g.cards.push({ ...newCard(g.id, no, src, src.rarity), src: src.src });
+  if (await saveGens(`Neue Karte Nr. ${T.pad(no)} aus demselben Artwork`)) { cards = g.cards; renderList(); load(cards.length - 1); }
+});
+$('#delBtn').addEventListener('click', async () => {
+  if (!draft || curGen === 1) return; const g = GENS.find(x => x.id === curGen), c = cards[cur];
+  if (!confirm(`Karte Nr. ${T.pad(c.no)}${c.name ? ' (' + c.name + ')' : ''} aus ${g.name} entfernen?`)) return;
+  const old = clone(GENS); g.cards.splice(cur, 1); setDirty(false);
+  if (await saveGens('Karte entfernt')) { cards = GENS.find(x => x.id === curGen).cards; if (cards.length) load(Math.min(cur, cards.length - 1)); else switchGen(curGen); }
+  else { GENS = old; cards = GENS.find(x => x.id === curGen).cards; }
+});
+document.querySelectorAll('#gensDlg [data-close]').forEach(b => b.addEventListener('click', () => $('#gensDlg').close()));
+
 /* ---------- Handy (15.12.2026): Ansicht umschalten – Karten | Karte | Bearbeiten ---------- */
 (function () {
   const mq = matchMedia('(max-width:860px)'), tabs = $('#mtabs');

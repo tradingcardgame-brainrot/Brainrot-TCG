@@ -21,7 +21,55 @@ PORT = int(os.environ.get('PORT', '8777'))
 SLOTS = ('art', 'cut', 'bg')
 EXT = {'image/png': 'png', 'image/jpeg': 'jpg', 'image/webp': 'webp'}
 lock = threading.Lock()
-API_V = 3  # Version der Server-Schnittstelle; der Editor prüft sie beim Start
+API_V = 4  # Version der Server-Schnittstelle; der Editor prüft sie beim Start (4: Gens)
+GENS = os.path.join(ROOT, 'data', 'gens.json')
+GEN_RAR = ('p1', 'p2', 'p3', 'p4', 's1', 's2', 's3', 's4', 's5', 'x1', 'x2', 'x3', 'x4', 'k1', 'k2')
+
+
+def read_gens():
+    if not os.path.exists(GENS):
+        return {'gens': []}
+    with open(GENS, encoding='utf-8') as f:
+        return json.load(f)
+
+
+def gens_text(data):
+    """Wie cards.json: eine Karte pro Zeile."""
+    out = []
+    for g in data.get('gens', []):
+        head = {k: v for k, v in g.items() if k != 'cards'}
+        h = json.dumps(head, ensure_ascii=False)[:-1]
+        out.append(h + ', "cards": [\n' + ',\n'.join(json.dumps(c, ensure_ascii=False) for c in g.get('cards', [])) + '\n]}')
+    return '{\n"gens": [\n' + ',\n'.join(out) + '\n]\n}\n'
+
+
+def clean_gens(gens):
+    """Gens prüfen: Nummern, Seltenheiten, Karten-IDs = Gen × 10.000 + Nr."""
+    out = []
+    for g in gens or []:
+        gid = int(g['id'])
+        if gid < 2 or gid > 99:
+            raise ValueError('Ungültige Gen-Nummer')
+        cards = []
+        for c in g.get('cards', []):
+            no = int(c['no'])
+            if no < 1 or no > 9999 or int(c['id']) != gid * 10000 + no:
+                raise ValueError(f'Ungültige Karten-Nummer in Gen {gid}')
+            if c.get('rarity') not in GEN_RAR:
+                raise ValueError(f'Seltenheit {c.get("rarity")} gibt es nicht')
+            c['gen'] = gid
+            cards.append(c)
+        out.append({'id': gid, 'name': str(g.get('name') or f'Gen {gid}').strip()[:24], 'sub': str(g.get('sub') or '').strip()[:40],
+                    'live': bool(g.get('live')), 'cards': cards})
+    return {'gens': out}
+
+
+def write_gens(data):
+    tmp = GENS + '.tmp'
+    with open(tmp, 'w', encoding='utf-8') as f:
+        f.write(gens_text(data))
+    json.load(open(tmp, encoding='utf-8'))
+    os.replace(tmp, GENS)
 
 
 def read_cards():
@@ -200,7 +248,7 @@ class H(SimpleHTTPRequestHandler):
         self.wfile.write(body)
 
     def do_POST(self):
-        if self.path not in ('/api/save', '/api/types', '/api/gen'):
+        if self.path not in ('/api/save', '/api/types', '/api/gen', '/api/gens'):
             return self._json(404, {'error': 'unbekannt'})
         try:
             n = int(self.headers.get('Content-Length', '0'))
@@ -211,16 +259,25 @@ class H(SimpleHTTPRequestHandler):
             if self.path == '/api/gen':
                 with lock:
                     return self._json(200, {'ok': True, 'pack': save_gen(req)})
+            if self.path == '/api/gens':
+                with lock:
+                    data = clean_gens(req.get('gens'))
+                    write_gens(data)
+                    return self._json(200, {'ok': True, 'gens': data['gens']})
             card, images = req['card'], req.get('images', {})
             cid = int(card['id'])
             num = f'{cid:03d}'
+            gen = int(req.get('gen') or 1)
             with lock:
-                data = read_cards()
-                idx = next((i for i, c in enumerate(data['cards']) if int(c.get('id', -1)) == cid), None)
+                data = read_cards() if gen == 1 else read_gens()
+                lst = data['cards'] if gen == 1 else next((g['cards'] for g in data['gens'] if int(g['id']) == gen), None)
+                if lst is None:
+                    return self._json(400, {'error': f'Gen {gen} gibt es nicht'})
+                idx = next((i for i, c in enumerate(lst) if int(c.get('id', -1)) == cid), None)
                 if idx is None:
                     return self._json(400, {'error': f'Karte {num} gibt es nicht'})
                 backup_once()
-                old = data['cards'][idx]
+                old = lst[idx]
                 img = dict(old.get('img') or {})
                 os.makedirs(ART, exist_ok=True)
                 for slot in SLOTS:
@@ -239,11 +296,13 @@ class H(SimpleHTTPRequestHandler):
                         f.write(base64.b64decode(m.group(2)))
                     img[slot] = f'artworks/{name}'
                 # Feste Felder nie überschreiben
-                for k in ('id', 'rarity', 'variant'):
+                for k in (('id', 'rarity', 'variant') if gen == 1 else ('id', 'variant', 'gen', 'no', 'src')):
                     card[k] = old.get(k)
+                if gen > 1 and card.get('rarity') not in GEN_RAR:
+                    card['rarity'] = old.get('rarity')
                 merged = {**old, **card, 'img': {s: img.get(s) for s in SLOTS}}
-                data['cards'][idx] = merged
-                write_cards(data)
+                lst[idx] = merged
+                write_cards(data) if gen == 1 else write_gens(data)
             return self._json(200, {'ok': True, 'card': merged})
         except Exception as e:  # Fehler verständlich zurückgeben
             return self._json(500, {'error': str(e)})

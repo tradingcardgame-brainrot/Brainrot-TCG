@@ -17,6 +17,7 @@
 <div class="app">
   <!-- Kartenliste -->
   <aside class="list">
+    <div class="genbar"><select id="genSel" aria-label="Gen wählen"></select><button class="btn small" id="genCfg" type="button" title="Gen bearbeiten" hidden>⚙︎</button><button class="btn small" id="genNew" type="button">+ Neue Gen</button></div>
     <div class="chips" id="chips"></div>
     <div class="items" id="items" role="listbox" aria-label="Karten"></div>
   </aside>
@@ -42,6 +43,10 @@
   <!-- Formular -->
   <section class="form" id="form">
     <div class="fhead"><h2 id="fTitle"></h2><p id="fSub"></p></div>
+    <div class="grp genctl" id="genCtl" hidden>
+      <label class="fld"><span>Seltenheit</span><select id="fRar"></select></label>
+      <div class="two"><button class="btn small" id="dupBtn" type="button">＋ Noch eine Karte aus diesem Artwork</button><button class="btn small danger" id="delBtn" type="button">Karte entfernen</button></div>
+    </div>
 
     <div class="grp">
       <label class="fld"><span>Name</span><input id="fName" maxlength="30" autocomplete="off" placeholder="z. B. Toastino Turbino"></label>
@@ -87,6 +92,19 @@
     </div>
   </section>
 </div>
+
+<!-- Gens (15.12.2026): neue Gen anlegen / bearbeiten, Artworks auswählen -->
+<dialog class="dlg" id="gensDlg" aria-labelledby="gsTitle">
+  <div class="dhead"><h2 id="gsTitle">Neue Gen</h2><p id="gsSub">Name geben und die Artworks antippen, aus denen Karten werden sollen. Aus jedem Artwork entsteht erst eine Karte – weitere Karten vom selben Artwork legst du danach bei der Karte an.</p><button class="dx" type="button" data-close aria-label="Schließen">×</button></div>
+  <div class="gnform">
+    <label class="fld"><span>Name der Gen (auch Pack-Name)</span><input id="gsName" maxlength="24" autocomplete="off" placeholder="z. B. Gen 2 · Ohio Rising"></label>
+    <label class="fld"><span>Untertitel</span><input id="gsSubIn" maxlength="40" autocomplete="off"></label>
+  </div>
+  <label class="sw gslive" id="gsLiveRow"><input type="checkbox" id="gsLive"><span></span>Für alle Spieler freigeben (sonst nur Admin)</label>
+  <div class="gsbar"><b id="gsCount">0 ausgewählt</b><input id="gsFind" type="search" placeholder="Artwork suchen" autocomplete="off"><button class="btn small" id="gsAll" type="button">Alle</button><button class="btn small" id="gsNone" type="button">Keine</button></div>
+  <div class="gsgrid" id="gsGrid"></div>
+  <div class="dfoot"><button class="btn" type="button" data-close>Abbrechen</button><button class="btn prime" id="gsGo" type="button">Gen erstellen</button></div>
+</dialog>
 
 <!-- Kartentypen -->
 <dialog class="dlg" id="typesDlg" aria-labelledby="tyTitle">

@@ -44,7 +44,7 @@ const GOLD_ODDS = { promo: 1 / 300, xmas: 1 / 250, crown: 1 / 1500, one: 1 / 150
 /* Sonderkarten: eigene Nummer im Spielstand, zählen im Album als ihre Grundkarte (derzeit keine) */
 const SPECIAL = {};
 const BASE_SQL = col => Object.keys(SPECIAL).length ? `CASE ${Object.entries(SPECIAL).map(([id, v]) => `WHEN ${col} = ${id} THEN ${v.base}`).join(' ')} ELSE ${col} END` : col;
-const RAR_OF = id => SPECIAL[id] ? SPECIAL[id].rar : Object.keys(RANGE).find(k => id >= RANGE[k][0] && id <= RANGE[k][1]);
+const RAR_OF = id => GEN_ID.has(id) ? GEN_ID.get(id).rar : SPECIAL[id] ? SPECIAL[id].rar : Object.keys(RANGE).find(k => id >= RANGE[k][0] && id <= RANGE[k][1]);
 const SWAPS_PER_DAY = 5;                     // Tausche pro Tag mit derselben Person
 const TIERS = ['Pappe', 'Bronze', 'Silber', 'Titan', 'Gold', 'Roségold', 'Chrom', 'Rainbow', 'Shiny', 'Iced out'];
 const QUARTER = 91.3125 * 864e5;             // 3 Monate
@@ -132,6 +132,8 @@ const SCHEMA = [
   `CREATE TABLE IF NOT EXISTS cbday (cid INTEGER NOT NULL, day TEXT NOT NULL, dmg INTEGER NOT NULL DEFAULT 0, PRIMARY KEY (cid, day))`,
   `CREATE TABLE IF NOT EXISTS cbest (cid INTEGER NOT NULL, wk TEXT NOT NULL, best INTEGER NOT NULL, PRIMARY KEY (cid, wk))`,
   `CREATE TABLE IF NOT EXISTS ckill (cid INTEGER NOT NULL, wk TEXT NOT NULL, lvl INTEGER NOT NULL, rank INTEGER NOT NULL, t INTEGER NOT NULL, PRIMARY KEY (cid, wk, lvl))`,
+  /* Gens (15.12.2026, Test Admin, Schlüssel gens): eigene Packs je Gen */
+  `CREATE TABLE IF NOT EXISTS gpacks (uid INTEGER NOT NULL, gen INTEGER NOT NULL, n INTEGER NOT NULL, t INTEGER NOT NULL, bonus INTEGER NOT NULL DEFAULT 0, opened INTEGER NOT NULL DEFAULT 0, PRIMARY KEY (uid, gen))`,
   `CREATE TABLE IF NOT EXISTS gchat (id INTEGER PRIMARY KEY, uid INTEGER NOT NULL, body TEXT NOT NULL, t INTEGER NOT NULL)`,
   `CREATE INDEX IF NOT EXISTS gchat_ut ON gchat (uid, t)`,
   /* 12.12.2026: begrenzte Exemplare je Karte (Black Hole 401 = 1 von 5), k = laufende Nummer */
@@ -164,7 +166,7 @@ async function checkPw(pw, stored) {
   return d === 0;
 }
 const validName = n => typeof n === 'string' && /^[\p{L}\p{N} _.\-]{2,16}$/u.test(n) && n.trim() === n && !/\s{2}/.test(n);
-const cardOk = id => Number.isInteger(id) && !EXCLUDED.has(id) && ((id > 1000 && FE_SET.has(id - 1000)) || (id >= 1 && id <= TOTAL) || (id >= RANGE.x4[0] && id <= RANGE.x5[1]) || (id >= RANGE.k1[0] && id <= RANGE.k2[1]) || id === 401 || id === 402 || isCC(id) || !!SPECIAL[id]);
+const cardOk = id => Number.isInteger(id) && !EXCLUDED.has(id) && ((id > 1000 && FE_SET.has(id - 1000)) || (id >= 1 && id <= TOTAL) || (id >= RANGE.x4[0] && id <= RANGE.x5[1]) || (id >= RANGE.k1[0] && id <= RANGE.k2[1]) || id === 401 || id === 402 || isCC(id) || GEN_ID.has(id) || !!SPECIAL[id]);
 /* Kronen-Karten (301–320): nicht handelbar (Markt, Tausch, Clan-Spende), nicht im Glücksrad/Poker */
 /* First Edition (14.12.2026): für jede Karte ab ✦✦ (✦✦, ✦✦✦, Promo, Weihnachten, Kronen, 1 von 1) bekommt der erste Spieler (ohne Admin),
    der sie gezogen hat, eine First-Edition-Version (ID = 1000 + Karte). Der Admin bekommt jede einmal. Nicht handelbar. */
@@ -1593,6 +1595,82 @@ route('POST', '/api/clan/boss/test', async ({ db, u, body }) => {
   return clan3State(db, u);
 });
 
+/* ============ Gens (15.12.2026, Test Admin, Schlüssel gens) ============
+   Gen 1 = die bisherigen Karten. Ab Gen 2 legt der Admin im Karten-Editor neue Gens an (data/gens.json im Repository):
+   Karten-Nr. = Gen × 10.000 + Nr., Seltenheit frei wählbar. Der Server liest die Datei von GitHub Pages (2 Min. zwischengespeichert).
+   Jede Gen hat eigene Packs (4 Gratis-Plätze, alle 6 Std. eins – wie Gen 1) und dieselben Chancen wie Gen 1.
+   Fehlt in einer Gen eine Seltenheit, kommt die nächst-niedrigere (sonst nächst-höhere). Promo/Krone: je Karte wie in Gen 1.
+   Gens ohne „live“ sieht und öffnet nur der Admin. */
+const GENS_URL = 'https://tradingcardgame-brainrot.github.io/Brainrot-TCG/data/gens.json';
+const GEN_ID = new Map(), GEN_BY = new Map(); let GENS_T = 0;
+const GEN_ORDER = ['p1', 'p2', 'p3', 'p4', 's1', 'x1', 's2', 's3', 'x2', 's4', 's5', 'x3'];
+async function loadGens(env) {
+  if (Date.now() - GENS_T < 120000) return;
+  GENS_T = Date.now();
+  try {
+    const r = await fetch((env && env.GENS_URL) || GENS_URL, { cf: { cacheTtl: 60 } }); if (!r.ok) return;
+    const d = await r.json(); GEN_ID.clear(); GEN_BY.clear();
+    for (const g of d.gens || []) {
+      const gid = +g.id; if (!(gid >= 2 && gid <= 99)) continue;
+      const by = {}, cards = (g.cards || []).filter(c => +c.id === gid * 10000 + +c.no && RANK[c.rarity]);
+      cards.forEach(c => { GEN_ID.set(+c.id, { gen: gid, rar: c.rarity }); (by[c.rarity] ||= []).push(+c.id); });
+      GEN_BY.set(gid, { id: gid, name: String(g.name || `Gen ${gid}`), sub: String(g.sub || ''), live: !!g.live, by, count: cards.length });
+    }
+  } catch { /* GitHub nicht erreichbar: alte Liste behalten */ }
+}
+const genSee = (u, g) => !!g && g.count > 0 && (g.live || !!u.admin);
+function genCard(g, rar) {
+  if (g.by[rar]) { const l = g.by[rar]; return l[Math.floor(Math.random() * l.length)]; }
+  const i = GEN_ORDER.indexOf(rar), order = [...GEN_ORDER.slice(0, Math.max(0, i)).reverse(), ...GEN_ORDER.slice(i + 1)];
+  for (const r of order) if (g.by[r]) return genCard(g, r);
+  const any = Object.values(g.by).flat(); return any[Math.floor(Math.random() * any.length)];
+}
+function genRoll(g) {
+  const god = Math.random() < GOD_CHANCE;
+  const rars = god ? [...Array(5)].map(() => pick(RATES.g15)).concat([...Array(4)].map(() => pick(RATES.g69)), [pick(RATES.g10)])
+    : [pick(RATES.s13), pick(RATES.s13), pick(RATES.s13), pick(RATES.s4), pick(RATES.s5)];
+  const ids = rars.map(r => genCard(g, r));
+  const pro = g.by.x4 || [], kr = [...(g.by.k1 || []), ...(g.by.k2 || [])];
+  if (pro.length && Math.random() < pro.length / 20000) ids[ids.length - 1] = pro[Math.floor(Math.random() * pro.length)];
+  if (kr.length && Math.random() < kr.length / 200000) ids[ids.length - 1] = kr[Math.floor(Math.random() * kr.length)];
+  return { god, ids };
+}
+async function genPacks(db, u, gid) {
+  const now = Date.now();
+  let p = await one(db, 'SELECT * FROM gpacks WHERE uid = ? AND gen = ?', u.id, gid);
+  if (!p) { await run(db, 'INSERT OR IGNORE INTO gpacks (uid, gen, n, t, bonus) VALUES (?, ?, ?, ?, 0)', u.id, gid, MAXP, now); p = { uid: u.id, gen: gid, n: MAXP, t: now, bonus: 0, opened: 0 }; }
+  const q = { packs_n: p.n, packs_t: p.t }; tick(q, now);
+  return { n: q.packs_n, t: q.packs_t, bonus: p.bonus, opened: p.opened };
+}
+async function gensState(db, u) {
+  const out = [];
+  for (const g of GEN_BY.values()) if (genSee(u, g)) out.push({ id: g.id, name: g.name, sub: g.sub, live: g.live, count: g.count, ...(await genPacks(db, u, g.id)) });
+  return { gens: out.sort((a, b) => a.id - b.id), period: PERIOD, max: MAXP };
+}
+route('GET', '/api/gens', async ({ db, u }) => { beta(u, 'gens'); return gensState(db, u); });
+route('POST', '/api/gen/open', async ({ db, u, body }) => {
+  beta(u, 'gens');
+  const gid = +(body && body.gen), g = GEN_BY.get(gid); if (!genSee(u, g)) fail(404, 'Diese Gen gibt es nicht');
+  const st = await genPacks(db, u, gid), test = u.admin && u.test, want = +(body && body.n) === 10 ? 10 : 1;
+  let n = want, a = 0;
+  if (!test) {
+    n = Math.min(want, st.n + st.bonus); if (n < 1) fail(409, 'Gerade kein Pack dieser Gen verfügbar'); if (want === 10 && n < 2) fail(409, 'Dafür brauchst du mindestens 2 Packs');
+    a = Math.min(st.n, n); if (a > 0 && st.n >= MAXP) st.t = Date.now(); st.n -= a; st.bonus -= n - a;
+  }
+  const rolls = [...Array(n)].map(() => genRoll(g));
+  const upd = db.prepare('UPDATE gpacks SET n = ?, t = ?, bonus = ?, opened = opened + ? WHERE uid = ? AND gen = ?').bind(st.n, st.t, st.bonus, n, u.id, gid);
+  const r = await finishPacks(db, u, n, rolls, [upd], [], {});
+  const gs = await gensState(db, u);
+  if (want === 1) { const { god, pulls } = r.packs[0]; delete r.packs; return { god, pulls, ...r, gens: gs }; }
+  return { ...r, gens: gs };
+});
+/* Admin: Bonus-Packs einer Gen schenken (zum Testen) */
+route('POST', '/api/gen/bonus', async ({ db, u, body }) => {
+  if (!u.admin) fail(403, 'Nur Admin'); const gid = +body.gen; if (!GEN_BY.get(gid)) fail(404, 'Diese Gen gibt es nicht');
+  await genPacks(db, u, gid); await run(db, 'UPDATE gpacks SET bonus = bonus + ? WHERE uid = ? AND gen = ?', Math.min(500, Math.max(1, +body.n || 10)), u.id, gid);
+  return gensState(db, u);
+});
+
 /* Clan-Ranglisten */
 const CLB = {
   rating: `${CLAN_RATING}`,
@@ -1962,7 +2040,7 @@ export default {
     try {
       if (!env.DB) fail(500, 'Datenbank fehlt (D1-Binding "DB")');
       const db = env.DB;
-      await ensureSchema(db);
+      await ensureSchema(db); await loadGens(env);
       for (const r of routes) {
         if (r.method !== req.method) continue;
         const m = r.re.exec(url.pathname); if (!m) continue;
