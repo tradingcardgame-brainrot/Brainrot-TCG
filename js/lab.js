@@ -16,12 +16,17 @@ const miniOf = src => { const m = /([^/]+?)\.(?:webp|jpe?g|png)(?:\?.*)?$/i.exec
 const draw = (c, cls) => {
   const v = view(c); let img = v.img;
   if (cls === 'mini' && img) { img = { ...img }; ['art', 'bg', 'cut'].forEach(k => { if (img[k]) img[k] = miniOf(img[k]); }); img.o = { lazy: true }; }
+  /* 15.12.2026: Vorschau „Alle Designs“ mit den kleinen Bildern (640 px) statt der großen Artworks – die großen belegen je ~9 MB Speicher → iPhone-Absturz */
+  if (cls === 'show' && img && c.img && c.img.t && img === c.img) img = { ...img, ...c.img.t };
   return T.render(c, { img, fx: v.fx, cls });
 };
+/* Raster: Karten erst bauen, wenn sie in die Nähe kommen, und weit weg wieder abbauen (15.12.2026, Speicher auf dem iPhone) */
 const cellIO = 'IntersectionObserver' in window ? new IntersectionObserver(es => es.forEach(e => {
-  if (!e.isIntersecting) return; const b = e.target; cellIO.unobserve(b); const c = cards.find(x => x.id === +b.dataset.id);
-  if (c) { b.insertAdjacentHTML('afterbegin', draw(c, 'mini')); b.classList.remove('lazy'); }
-}), { rootMargin: '700px 0px' }) : null;
+  const b = e.target, has = b.querySelector('.card');
+  if (!e.isIntersecting) { if (has) { has.remove(); b.classList.add('lazy'); } return; }
+  const c = cards.find(x => x.id === +b.dataset.id);
+  if (c && !has) { b.insertAdjacentHTML('afterbegin', draw(c, 'mini')); b.classList.remove('lazy'); }
+}), { rootMargin: '900px 0px' }) : null;
 
 /* ---------- Bildprüfung ---------- */
 function loadImg(src) {
@@ -77,17 +82,21 @@ function renderRail() {
     const d = T.design(c);
     return `<figure class="slot lazy" data-id="${c.id}" style="margin:0"><div class="slot-ph"></div><figcaption><b>${T.DNAME[d]}</b><small>${T.RAR[c.rarity].label} · Nr. ${T.pad(c.id)}</small></figcaption></figure>`;
   }).join('');
+  /* 15.12.2026: Vorschau-Karten stehen still (kein Kippen, keine Animationen, siehe lab.css) und werden wieder abgebaut, sobald sie aus dem Bild sind */
   const mount = fig => {
     if (!fig.classList.contains('lazy')) return; fig.classList.remove('lazy');
     const c = cards.find(x => x.id === +fig.dataset.id); if (!c) return;
     fig.querySelector('.slot-ph').outerHTML = draw(c, 'show');
-    const el = fig.querySelector('.card'); T.tilt(el, { idle: el.classList.contains('d-trio') }); // Wackelbild schwingt von selbst hin und her
-    el.addEventListener('click', () => open(+el.dataset.id));
+    const el = fig.querySelector('.card'); el.addEventListener('click', () => open(+el.dataset.id));
+  };
+  const unmount = fig => {
+    if (fig.classList.contains('lazy')) return; const el = fig.querySelector('.card'); if (!el) return;
+    el.outerHTML = '<div class="slot-ph"></div>'; fig.classList.add('lazy');
   };
   if ('IntersectionObserver' in window) {
     railIO && railIO.disconnect();
-    railIO = new IntersectionObserver(es => es.forEach(e => { if (e.isIntersecting) mount(e.target); e.target.classList.toggle('off', !e.isIntersecting); }), { root: $('#rail'), rootMargin: '0px 60px' });
-    $('#rail').querySelectorAll('.slot').forEach(el => { el.classList.add('off'); railIO.observe(el); });
+    railIO = new IntersectionObserver(es => es.forEach(e => { if (e.isIntersecting) mount(e.target); else unmount(e.target); }), { root: $('#rail'), rootMargin: '0px 120px' });
+    $('#rail').querySelectorAll('.slot').forEach(el => railIO.observe(el));
   } else $('#rail').querySelectorAll('.slot').forEach(mount);
 }
 function renderGrid() {
