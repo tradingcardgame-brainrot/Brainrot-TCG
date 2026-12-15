@@ -1312,3 +1312,4 @@ html.q1 .d-trio:not(.tq-l) .tr-l,html.q1 .d-trio:not(.tq-r) .tr-r{display:none}
 html.q1 .c-glitter{animation-play-state:paused!important}
 html.q1 .card.dx::before,html.q1 .dx-rim::after,html.q1 .c-bands::after{animation:none!important}
 .d-trio.tq-fl:not(.tq-l) .tr-l,.d-trio.tq-fr:not(.tq-r) .tr-r{visibility:hidden}
+.c-shd{position:absolute;inset:0;border-radius:4.6cqw;pointer-events:none;will-change:transform;box-shadow:0 2.5cqw 5cqw rgba(0,0,0,.4),0 9cqw 16cqw -5cqw rgba(0,0,0,.6)}

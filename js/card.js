@@ -283,14 +283,57 @@
   }
   /* 15.12.2026 Leistung Trilogie: Kipp-Werte nicht an die ganze Karte (≈300 Elemente würden jedes Bild neu berechnet),
      sondern nur an die ~10 Elemente, die sie brauchen: Drehung + Schatten direkt, Holo/Glanz/Bild-Ebenen als eigene Werte */
+  /* 15.12.2026 Leistung (window.PERF2): Kipp-Werte nicht mehr an die ganze Karte (alle ~100–400 Elemente wurden bei jedem Bild neu
+     berechnet – vor allem First Edition), sondern nur an die Elemente, die sie wirklich benutzen. Welche das sind, wird einmal
+     automatisch aus den CSS-Regeln gelesen (jede Regel mit var(--mx) usw. bzw. mit einer Animation, die solche Werte nutzt).
+     Drehung + Schatten der Karte werden direkt gesetzt. Aussehen bleibt exakt gleich. */
+  const TVRE = /var\(--(?:mx|my|px|py|hyp|g|lift|rx|ry)\)/;
+  let VSEL = null, VSN = -1;
+  const splitSel = t => { const o = []; let d = 0, cur = ''; for (const ch of t) { if (ch === '(') d++; else if (ch === ')') d--; if (ch === ',' && !d) { o.push(cur); cur = ''; } else cur += ch; } o.push(cur); return o; };
+  function varSel() {
+    const n = document.styleSheets.length; if (VSEL !== null && n === VSN) return VSEL; VSN = n;
+    const sels = new Set(), kf = new Set(), an = [];
+    const walk = rules => { for (const r of rules) { try {
+      if (r.type === 7) { if (TVRE.test(r.cssText)) kf.add(r.name); }
+      else if (r.type === 1) { const t = r.style.cssText; if (TVRE.test(t)) sels.add(r.selectorText); if (t.includes('animation')) an.push([t, r.selectorText]); }
+      else if (r.cssRules) walk(r.cssRules);
+    } catch (_) {} } };
+    for (const sh of document.styleSheets) { try { walk(sh.cssRules); } catch (_) {} }
+    const kre = kf.size ? new RegExp(`animation(?:-name)?\\s*:[^;]*\\b(?:${[...kf].map(x => x.replace(/[^\w-]/g, '')).join('|')})\\b`) : null; // Animationen, deren Keyframes die Werte nutzen
+    if (kre) for (const [t, sel] of an) if (kre.test(t)) sels.add(sel);
+    const out = new Set();
+    for (const s0 of sels) for (let x of splitSel(s0)) { x = x.replace(/::?(?:before|after|-webkit-[\w-]+|placeholder|selection|marker)\b/g, '').trim(); if (!x) continue; try { document.querySelector(x); out.add(x); } catch (_) {} }
+    return (VSEL = [...out].join(','));
+  }
+  function carriers(el) {
+    const sel = varSel(), k = VSN + '|' + el.className.replace(/\btilting\b/, '');
+    if (el._cvk === k) return el._cv; el._cvk = k; el._tk = '';
+    if (!sel || !el.classList.contains('card') || el.matches(sel)) return (el._cv = null); // Karte selbst nutzt die Werte (z. B. Leuchten um die Karte) → wie bisher
+    const all = [...el.querySelectorAll(sel)].filter(e => !e.classList.contains('c-rot')), set = new Set(all);
+    const list = all.filter(e => { for (let p = e.parentElement; p && p !== el; p = p.parentElement) if (set.has(p)) return false; return true; });
+    return (el._cv = { rot: el.querySelector('.c-rot'), list });
+  }
+  /* Drehung + Schatten: der Schatten liegt (mit PERF2) auf einer eigenen Ebene, die nur verschoben wird – vorher wurde für den
+     wandernden Schatten bei jedem Bild die ganze Karte neu gemalt */
+  function rotShadow(el, rot, px, py, rx, ry, lift) {
+    const f = (v, n = 3) => v.toFixed(n), tr = `translate(${f(px * lift * 3)}cqw,${f(py * lift * 2)}cqw) rotateX(${f(rx, 2)}deg) rotateY(${f(ry, 2)}deg) scale(${f(1 + lift * .05)})`;
+    rot.style.transform = tr;
+    if (!window.PERF2) { rot.style.boxShadow = `${f(px * -3.5)}cqw ${f(2.5 - py * 3 + lift * 2)}cqw ${f(5 + lift * 3)}cqw rgba(0,0,0,.4),${f(px * -7)}cqw ${f(9 - py * 6 + lift * 5)}cqw ${f(16 + lift * 6)}cqw -5cqw rgba(0,0,0,.6)`; return; }
+    let sh = el._sh; if (!sh || !sh.isConnected) { sh = el._sh = document.createElement('i'); sh.className = 'c-shd'; rot.before(sh); rot.style.boxShadow = 'none'; }
+    sh.style.transform = `${tr} translate(${f(px * -4.5)}cqw,${f(py * -4 + lift * 3)}cqw) scale(${f(1 + lift * .03)})`;
+  }
+  function fastTilt(el, C, px, py, rx, ry, mx, my, hyp, g, lift) {
+    const f = (v, n = 3) => v.toFixed(n), key = `${f(px)}|${f(py)}|${f(g, 3)}|${f(lift, 3)}`;
+    if (el._tk === key) return; el._tk = key;
+    if (C.rot) rotShadow(el, C.rot, px, py, rx, ry, lift);
+    const v = [['--rx', f(rx, 2) + 'deg'], ['--ry', f(ry, 2) + 'deg'], ['--mx', f(mx, 1) + '%'], ['--my', f(my, 1) + '%'], ['--px', f(px)], ['--py', f(py)], ['--hyp', f(hyp)], ['--g', f(g)], ['--lift', f(lift)]];
+    for (const e of C.list) { const t = e.style; if (e._spk ?? (e._spk = e.classList.contains('c-spark') && e.classList.contains('fs'))) { t.opacity = f(.75 + hyp * .25); continue; } for (const [n, x] of v) t.setProperty(n, x); } // Funken: Deckkraft direkt (sonst jedes Funken-Element neu berechnet)
+  }
   function trioTilt(el, px, py, rx, ry, mx, my, hyp, g, lift) {
     const C = el._tc || (el._tc = { rot: el.querySelector('.c-rot'), fx: [...el.querySelectorAll('.c-glitter,.c-bands,.c-glare')], L: [...el.querySelectorAll('.tr-p .L-bg,.tr-p .L-cut,.tr-p .L-art')] });
     const f = (v, n = 3) => v.toFixed(n), key = `${f(px)}|${f(py)}|${f(g, 2)}|${f(lift, 2)}`;
     if (el._tk === key) return; el._tk = key;
-    if (C.rot) {
-      C.rot.style.transform = `translate(${f(px * lift * 3)}cqw,${f(py * lift * 2)}cqw) rotateX(${f(rx, 2)}deg) rotateY(${f(ry, 2)}deg) scale(${f(1 + lift * .05)})`;
-      C.rot.style.boxShadow = `${f(px * -3.5)}cqw ${f(2.5 - py * 3 + lift * 2)}cqw ${f(5 + lift * 3)}cqw rgba(0,0,0,.4),${f(px * -7)}cqw ${f(9 - py * 6 + lift * 5)}cqw ${f(16 + lift * 6)}cqw -5cqw rgba(0,0,0,.6)`;
-    }
+    if (C.rot) rotShadow(el, C.rot, px, py, rx, ry, lift);
     for (const e of C.fx) { const t = e.style; t.setProperty('--mx', f(mx, 1) + '%'); t.setProperty('--my', f(my, 1) + '%'); t.setProperty('--hyp', f(hyp)); t.setProperty('--g', f(g)); }
     for (const e of C.L) { e.style.setProperty('--px', f(px)); e.style.setProperty('--py', f(py)); }
     trioView(el, px);
@@ -586,8 +629,10 @@
       s.x += s.vx; s.y += s.vy;
       s.g += (s.tg - s.g) * .1; s.lift += (s.tl - s.lift) * .14;
       const px = (s.x - .5) * 2, py = (s.y - .5) * 2, st = el.style;
-      if (window.PERF2 && window.FXQ > 0 && window.FXQ < 3 && !el._tri && (fr & 1) && sleepy) { setv(el, st, '--rx', (-py * MAX_X * s.k).toFixed(2) + 'deg'); setv(el, st, '--ry', (px * MAX_Y * s.k).toFixed(2) + 'deg'); continue; } // Mittel/Spar: Glanz mit halber Bildrate neu malen
+      if (window.PERF2 && window.FXQ > 0 && window.FXQ < 3 && !el._tri && (fr & 1) && sleepy && !carriers(el)) { setv(el, st, '--rx', (-py * MAX_X * s.k).toFixed(2) + 'deg'); setv(el, st, '--ry', (px * MAX_Y * s.k).toFixed(2) + 'deg'); continue; } // Mittel/Spar: Glanz mit halber Bildrate neu malen
+      let C2;
       if (el._tri ?? (el._tri = el.classList.contains('d-trio'))) trioTilt(el, px, py, -py * MAX_X * s.k, px * MAX_Y * s.k, s.x * 100, s.y * 100, Math.min(1, Math.hypot(px, py)), s.g, s.lift);
+      else if (window.PERF2 && (C2 = carriers(el))) fastTilt(el, C2, px, py, -py * MAX_X * s.k, px * MAX_Y * s.k, s.x * 100, s.y * 100, Math.min(1, Math.hypot(px, py)), s.g, s.lift);
       else if (sleepy) {
         setv(el, st, '--rx', (-py * MAX_X * s.k).toFixed(2) + 'deg'); setv(el, st, '--ry', (px * MAX_Y * s.k).toFixed(2) + 'deg');
         setv(el, st, '--mx', (s.x * 100).toFixed(1) + '%'); setv(el, st, '--my', (s.y * 100).toFixed(1) + '%');
@@ -725,5 +770,5 @@
     try { if (await (await caches.open(GEMC)).match(`${location.origin}/__gem/${encodeURIComponent(key)}`)) return true; } catch { return false; }
     const u = await gemURL(src, !!small); GEM.delete(key); if (u && u.startsWith('blob:')) URL.revokeObjectURL(u); return !!u;
   };
-  window.TCG = { dxTex, trioView, gemWarm, SET, resume, TYPES, BUILTIN, GLYPHS, addTypes, loadTypes, fit, RAR, DESIGN, DNAME, LAYOUT, NEEDS, WANTS_CUT, FX0, design, fxOf, render, textures, fastTex, tilt, enableGyro, pad, esc, hasOwn, demoView, ti, TINTS, TINT_FOR };
+  window.TCG = { carriers, dxTex, trioView, gemWarm, SET, resume, TYPES, BUILTIN, GLYPHS, addTypes, loadTypes, fit, RAR, DESIGN, DNAME, LAYOUT, NEEDS, WANTS_CUT, FX0, design, fxOf, render, textures, fastTex, tilt, enableGyro, pad, esc, hasOwn, demoView, ti, TINTS, TINT_FOR };
 })();

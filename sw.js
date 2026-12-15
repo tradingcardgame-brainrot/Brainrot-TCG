@@ -13,7 +13,13 @@ const flag = (name) => { let p = null, t = 0, on = false; // „an“ 60 s merke
 const swrOn = flag('/__tcg_swr'), fastOn = flag('/__tcg_fast');
 const netFirst = r => fetch(r).then(res => { if (res.ok) { const cp = res.clone(); caches.open(C).then(c => c.put(r, cp)); } return res; }).catch(() => caches.match(r));
 const store = (k, res) => { if (res && res.ok && res.type === 'basic') { const cp = res.clone(); caches.open(C).then(c => c.put(k, cp)).catch(() => {}); } return res; };
+/* 15.12.2026: Bilder aus dem Speicher nur noch alle 6 Std. im Hintergrund prüfen (vorher bei JEDEM Anzeigen – beim Scrollen durchs
+   Album Hunderte Anfragen gleichzeitig, das bremste und kostete Akku/Daten) */
+const seen = new Map();
 const swr = (e, r) => caches.match(r).then(hit => {
+  const k = r.url, t = seen.get(k) || 0;
+  if (hit && Date.now() - t < 6 * 3600e3) return hit;
+  seen.set(k, Date.now());
   const upd = fetch(r).then(res => store(r, res));
   if (hit) { e.waitUntil(upd.catch(() => {})); return hit; }
   return upd.catch(() => caches.match(r));

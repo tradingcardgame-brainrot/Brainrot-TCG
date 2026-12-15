@@ -1560,3 +1560,4 @@ html.vw-open main,html.vw-open .sky,html.vw-open .appbar,html.vw-open .tabs{visi
 #viewer .scrim{background:rgba(3,3,12,.93);-webkit-backdrop-filter:none;backdrop-filter:none}
 .card.mini.ofs{visibility:hidden}
 .card.mini.ofs *,.card.mini.ofs *::before,.card.mini.ofs *::after,.card.mini.ofs::before,.card.mini.ofs::after{animation-play-state:paused!important}
+.L img.fi{transition:opacity .18s ease}.L img.fi.now{transition:none}

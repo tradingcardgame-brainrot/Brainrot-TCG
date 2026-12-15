@@ -116,7 +116,7 @@
    1. Offenes Fenster (Karte groß, Menüs): alles dahinter steht still. Bei der großen Karte wird der Bereich dahinter ganz ausgeblendet
       (verdeckt ihn sowieso) – vorher liefen dahinter z. B. alle Album-Karten weiter und mussten durch den Weichzeichner neu berechnet werden.
    2. Kleine Karten (Album, Listen), die gerade nicht auf dem Bildschirm sind: unsichtbar geschaltet + Animationen angehalten
-      (Platz bleibt gleich, beim Hinscrollen sind sie ab 500 px vorher wieder da). Spart sehr viel Grafikspeicher. */
+      (Platz bleibt gleich, beim Hinscrollen sind sie ab 1000 px vorher wieder da). Spart sehr viel Grafikspeicher. */
 (function () {
   window.PERF2 = true; // schaltet die neuen Spar-Tricks in card.js ein (Trilogie-Speicher, Glanz-Takt auf Mittel/Spar)
   const H = document.documentElement;
@@ -127,7 +127,7 @@
   new MutationObserver(sync).observe(document.body, { attributes: true, attributeFilter: ['hidden'], subtree: true });
   sync();
   if (!('IntersectionObserver' in window)) return;
-  const io = new IntersectionObserver(es => es.forEach(e => e.target.classList.toggle('ofs', !e.isIntersecting)), { rootMargin: '500px 0px' });
+  const io = new IntersectionObserver(es => es.forEach(e => e.target.classList.toggle('ofs', !e.isIntersecting)), { rootMargin: '1000px 0px' });
   const seen = new WeakSet(), add = root => { (root.matches && root.matches('.card.mini') ? [root] : root.querySelectorAll ? root.querySelectorAll('.card.mini') : []).forEach(c => { if (!seen.has(c)) { seen.add(c); io.observe(c); } }); };
   new MutationObserver(ms => { for (const m of ms) for (const n of m.addedNodes) if (n.nodeType === 1) add(n); }).observe(document.body, { childList: true, subtree: true });
   add(document.body);

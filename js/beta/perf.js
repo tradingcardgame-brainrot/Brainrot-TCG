@@ -1,0 +1,134 @@
+/* Effekt-Stufe je Gerät (15.12.2026, Test Admin + Tester) – für iPhone, Android und alles andere gleich:
+   3 = Maximal (wie bisher), 2 = Mittel, 1 = Spar. Einstellbar im Profil unter „Grafik“ (Automatisch / Maximal / Mittel / Spar).
+   Automatisch heißt:
+   1. Leistungstest: kurze Rechenaufgabe (bestes von 3 Läufen, nach dem Start in Ruhe), Bildwiederholrate (60/90/120 Hz),
+      bei Android/Chrome zusätzlich Arbeitsspeicher (deviceMemory). Es zählt immer der BESTE Wert, der je gemessen wurde –
+      ein Test im Stromsparmodus stuft also nicht dauerhaft herunter. 120-Hz-Geräte (aktuelle Pro-iPhones, Top-Androids) = Maximal.
+   2. Absturz-Erkennung: Während schwerer Szenen (Karte groß, Pack öffnen, Slot) merkt sich die App „ich bin gerade hier“.
+      Startet sie neu, obwohl die Szene nie verlassen wurde (Handy hat die App wegen Speicher beendet), → eine Stufe runter.
+   3. Ruckel-Wächter: läuft eine schwere Szene 3× hintereinander je 4 s unter 40 % der Bildrate → eine Stufe runter
+      (nicht bei 120-Hz-Geräten auf Maximal). */
+(function () {
+  const B = window.BETA, G = window.G || {};
+  const H = document.documentElement, K = 'tcg.fxq', HK = 'tcg.fxh', NAME = { 1: 'Spar', 2: 'Mittel', 3: 'Maximal' };
+  const st = (() => { try { return { mode: 'auto', best: 0, hz: 0, pen: 0, ...JSON.parse(localStorage.getItem(K) || '{}') }; } catch { return { mode: 'auto', best: 0, hz: 0, pen: 0 }; } })();
+  const save = () => { try { localStorage.setItem(K, JSON.stringify(st)); } catch { /* egal */ } };
+  const mem = navigator.deviceMemory, cores = navigator.hardwareConcurrency;
+  function base() {
+    if (!st.best && !st.hz) return 3; // noch nicht gemessen → wie bisher
+    let q = st.hz >= 100 || st.best >= 140 ? 3 : st.best >= 75 ? 2 : 1; // Grenzen geschätzt (Testrechner = 100), werden mit echten Werten nachgestellt
+    if (mem) { if (mem <= 2) q = 1; else if (mem <= 4) q = Math.min(q, 2); if (cores && cores <= 4) q = Math.min(q, 2); } // nur Chrome/Android liefern diese Werte
+    return q;
+  }
+  const autoQ = () => Math.max(1, base() - (st.pen || 0));
+  const level = () => (st.mode === 'auto' ? autoQ() : +st.mode || 3);
+  function apply() {
+    const q = level(); window.FXQ = q;
+    H.classList.toggle('q2', q === 2); H.classList.toggle('q1', q === 1);
+  }
+  apply();
+
+  /* ---------- Absturz-Erkennung ---------- */
+  try {
+    const h = +localStorage.getItem(HK) || 0; localStorage.removeItem(HK);
+    if (h && Date.now() - h < 15 * 60000 && st.mode === 'auto' && autoQ() > 1) {
+      st.pen = (st.pen || 0) + 1; st.crashT = Date.now(); st.ok = 0; save(); apply();
+      (B.ready ||= []).push(() => setTimeout(() => G.toast && G.toast(`Die App wurde vom Handy beendet – Effekte auf „${NAME[level()]}“ gestellt (Profil → Grafik)`), 4000));
+    }
+  } catch { /* egal */ }
+  const heavy = () => H.classList.contains('op-open') || (document.getElementById('viewer') && !document.getElementById('viewer').hidden)
+    || !!document.getElementById('feR') || !!(window.SLOT && SLOT.busy && SLOT.busy());
+  let inHeavy = false;
+  setInterval(() => {
+    const now = !document.hidden && heavy();
+    try { if (now) localStorage.setItem(HK, String(Date.now())); else if (inHeavy) localStorage.removeItem(HK); } catch { /* egal */ }
+    inHeavy = now;
+  }, 1500);
+  const clear = () => { try { localStorage.removeItem(HK); } catch { /* egal */ } inHeavy = false; };
+  addEventListener('pagehide', clear); document.addEventListener('visibilitychange', () => { if (document.hidden) clear(); });
+
+  /* ---------- Leistungstest (nach dem Start, wenn nichts los ist) ---------- */
+  function round() {
+    const t0 = performance.now(); let x = 0; const a = new Float64Array(4096);
+    for (let k = 0; k < 240; k++) for (let i = 0; i < 4096; i++) { a[i] = Math.sin(i * k + .5) * Math.sqrt(i + k); x += a[i]; }
+    let s = ''; for (let i = 0; i < 30000; i++) s += `<i style="left:${(i % 97).toFixed(1)}%;--d:${(i * .37 % 7).toFixed(2)}s"></i>`;
+    const o = []; for (let i = 0; i < 60000; i++) o.push({ i, v: (i * 7919) % 10007 }); o.sort((p, q) => q.v - p.v);
+    window.__pb = x + s.length + o[0].i; return performance.now() - t0;
+  }
+  const hz = () => new Promise(res => { let n = 0, t0 = 0; const f = t => { if (!t0) t0 = t; n++; if (t - t0 < 1000) requestAnimationFrame(f); else res(Math.round((n - 1) * 1000 / (t - t0))); }; requestAnimationFrame(f); });
+  async function measure() {
+    if (document.hidden || heavy()) { setTimeout(measure, 8000); return; }
+    const f = await hz(); if (f > (st.hz || 0)) st.hz = f;
+    round(); // Aufwärmen (JIT)
+    const ms = []; for (let i = 0; i < 3; i++) { await new Promise(r => setTimeout(r, 120)); if (document.hidden) return; ms.push(round()); }
+    const score = Math.round(100 * 55 / Math.min(...ms)); // 100 = Testrechner (Xeon 2,1 GHz); höher = schneller
+    st.last = score; if (score > (st.best || 0)) st.best = score; st.t = Date.now(); save();
+    const before = window.FXQ; apply(); if (before !== window.FXQ) row();
+  }
+  (B.ready ||= []).push(() => {
+    if (G.S && G.S.admin && !st.set) { st.mode = 3; st.set = 1; save(); apply(); } // Admin-Handy: Maximal fest (im Profil umstellbar)
+    setTimeout(measure, 6000);
+  });
+
+  /* ---------- Ruckel-Wächter + automatisches Hochstufen ----------
+     Runter: 3 Messfenster (je 4 s) hintereinander unter 40 % der Bildrate. Hoch: läuft es in schweren Szenen lange flüssig (≥ 85 %),
+     geht es eine Stufe hoch. Damit es nicht hin- und herspringt, wird die nötige flüssige Zeit nach jedem Runterstufen länger
+     (60 s, 2 min, 4 min …), und nach einem Absturz wird 2 Tage lang nicht hochgestuft. */
+  let fr = 0, w0 = 0, bad = 0;
+  const upNeed = () => 15 * Math.pow(2, Math.min(4, st.dn || 0)); // Messfenster à 4 s
+  function up() {
+    if (st.mode !== 'auto' || !(st.pen > 0) || (st.crashT && Date.now() - st.crashT < 2 * 864e5)) return;
+    st.pen--; st.ok = 0; save(); apply(); row(); G.toast && G.toast(`Läuft flüssig – Effekte wieder auf „${NAME[level()]}“ gestellt`);
+  }
+  let on = false; // misst nur, solange eine schwere Szene offen ist – sonst kein Dauer-Takt (spart Akku)
+  setInterval(() => { if (!on && !document.hidden && st.mode === 'auto' && heavy()) { on = true; w0 = 0; requestAnimationFrame(tick); } }, 1000);
+  function tick(t) {
+    if (document.hidden || !heavy() || st.mode !== 'auto') { on = false; w0 = 0; fr = 0; return; }
+    requestAnimationFrame(tick);
+    if (!w0) { w0 = t; fr = 0; return; }
+    fr++; if (t - w0 < 4000) return;
+    const fps = fr * 1000 / (t - w0), target = st.hz || 60; w0 = 0; fr = 0;
+    const canDown = autoQ() > 1 && !(st.hz >= 100 && autoQ() === 3);
+    if (fps < target * .4 && canDown) { st.ok = 0; if (++bad >= 3) { bad = 0; st.pen = (st.pen || 0) + 1; st.dn = (st.dn || 0) + 1; save(); apply(); row(); G.toast && G.toast(`Effekte auf „${NAME[level()]}“ gestellt, damit es flüssig läuft (Profil → Grafik)`); } }
+    else { bad = 0; if (fps >= target * .85 && st.pen > 0) { st.ok = (st.ok || 0) + 1; if (st.ok % 5 === 0) save(); if (st.ok >= upNeed()) up(); } }
+  }
+
+  /* ---------- Profil: Grafik-Einstellung ---------- */
+  function row() {
+    const body = document.getElementById('profBody'); if (!body || !body.firstElementChild) return;
+    let box = document.getElementById('fxqSet');
+    if (!box) {
+      body.insertAdjacentHTML('beforeend', '<div id="fxqSet" class="fxqset"></div>'); box = document.getElementById('fxqSet');
+      box.addEventListener('click', e => { const b = e.target.closest('[data-q]'); if (!b) return; try { SFX.play('tap'); } catch { /* egal */ }
+        st.mode = b.dataset.q === 'auto' ? 'auto' : +b.dataset.q; st.set = 1; if (st.mode === 'auto') st.pen = 0; save(); apply(); row();
+        G.toast && G.toast(`Grafik: ${st.mode === 'auto' ? 'Automatisch' : NAME[st.mode]} – gilt ab der nächsten Karte, die angezeigt wird`); });
+    }
+    const m = String(st.mode), info = st.best ? `Leistungswert ${st.best}${st.hz ? ` · ${st.hz} Hz` : ''}${mem ? ` · ${mem} GB` : ''}` : 'wird gerade gemessen …';
+    box.innerHTML = `<div class="sec-h"><h3>Grafik</h3><span>${NAME[level()]}</span></div>
+      <div class="fxq-opts">${[['auto', 'Automatisch'], ['3', 'Maximal'], ['2', 'Mittel'], ['1', 'Spar']].map(([k, n]) => `<button type="button" class="chip" data-q="${k}" aria-pressed="${m === k}">${n}</button>`).join('')}</div>
+      <p class="fxq-i">${st.mode === 'auto' ? `Automatisch erkannt: <b>${NAME[autoQ()]}</b> (${info})` : info}. Bei Abstürzen oder Ruckeln auf „Mittel“ oder „Spar“ stellen.</p>`;
+  }
+  new MutationObserver(() => { if (!document.getElementById('fxqSet')) row(); }).observe(document.getElementById('profBody'), { childList: true });
+  window.FXQS = { get: () => ({ ...st, level: level(), auto: autoQ() }), measure };
+})();
+
+/* ---------- Leistung überall (15.12.2026, Test Admin + Tester), ohne sichtbaren Unterschied ----------
+   1. Offenes Fenster (Karte groß, Menüs): alles dahinter steht still. Bei der großen Karte wird der Bereich dahinter ganz ausgeblendet
+      (verdeckt ihn sowieso) – vorher liefen dahinter z. B. alle Album-Karten weiter und mussten durch den Weichzeichner neu berechnet werden.
+   2. Kleine Karten (Album, Listen), die gerade nicht auf dem Bildschirm sind: unsichtbar geschaltet + Animationen angehalten
+      (Platz bleibt gleich, beim Hinscrollen sind sie ab 1000 px vorher wieder da). Spart sehr viel Grafikspeicher. */
+(function () {
+  window.PERF2 = true; // schaltet die neuen Spar-Tricks in card.js ein (Trilogie-Speicher, Glanz-Takt auf Mittel/Spar)
+  const H = document.documentElement;
+  const sync = () => {
+    const open = [...document.querySelectorAll('.sheet')].filter(s => !s.hidden), vw = document.getElementById('viewer');
+    H.classList.toggle('sh-open', open.length > 0); H.classList.toggle('vw-open', !!(vw && !vw.hidden));
+  };
+  new MutationObserver(sync).observe(document.body, { attributes: true, attributeFilter: ['hidden'], subtree: true });
+  sync();
+  if (!('IntersectionObserver' in window)) return;
+  const io = new IntersectionObserver(es => es.forEach(e => e.target.classList.toggle('ofs', !e.isIntersecting)), { rootMargin: '1000px 0px' });
+  const seen = new WeakSet(), add = root => { (root.matches && root.matches('.card.mini') ? [root] : root.querySelectorAll ? root.querySelectorAll('.card.mini') : []).forEach(c => { if (!seen.has(c)) { seen.add(c); io.observe(c); } }); };
+  new MutationObserver(ms => { for (const m of ms) for (const n of m.addedNodes) if (n.nodeType === 1) add(n); }).observe(document.body, { childList: true, subtree: true });
+  add(document.body);
+})();

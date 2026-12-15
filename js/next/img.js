@@ -17,11 +17,13 @@
       if (LQ[b]) q[k] = LQ[b];
       any = true;
     });
-    if (any) out.o = { q, lazy: mini, fi: true };
+    if (any) out.o = { q, lazy: false, fi: true }; // 15.12.2026: nicht mehr „lazy“ – beim schnellen Scrollen kamen die Bilder zu spät; die kleinen Bilder liegen eh im Speicher des Handys
     return out;
   };
   // freigestellte Figuren sanft einblenden, sobald geladen (Sicherung per CSS: spätestens nach 3 s sichtbar)
   const shown = e => { const t = e.target; if (t && t.tagName === 'IMG' && t.classList.contains('fi')) t.classList.add('in'); };
+  // schon geladene Bilder (aus dem Speicher) sofort zeigen, ohne Einblenden
+  new MutationObserver(ms => { for (const m of ms) for (const n of m.addedNodes) if (n.nodeType === 1 && n.querySelectorAll) n.querySelectorAll('img.fi:not(.in)').forEach(i => { if (i.complete && i.naturalWidth) i.classList.add('in', 'now'); }); }).observe(document.body, { childList: true, subtree: true });
   document.addEventListener('load', shown, true); document.addEventListener('error', shown, true);
   // Service Worker: Kartenbilder zuerst aus dem Speicher
   try { caches.open('gen1-flags').then(c => c.put(new Request(location.origin + '/__tcg_swr'), new Response('1'))).catch(() => {}); } catch { /* egal */ }
