@@ -106,7 +106,8 @@
       const merged = { ...old, ...card, img: { art: img.art ?? null, cut: img.cut ?? null, bg: img.bg ?? null } };
       if (img.cutL) merged.img.cutL = img.cutL; else delete merged.img.cutL;
       if (img.cutR) merged.img.cutR = img.cutR; else delete merged.img.cutR;
-      if (merged.rarity === 'u2') merged.lim = Math.max(1, Math.min(999, parseInt(merged.lim, 10) || 1)); else delete merged.lim;
+      const lim = parseInt(card.lim, 10); // Häkchen „Begrenzt“: lim gesetzt = begrenzt, fehlt = unbegrenzt
+      if ((des || G) && lim >= 1) merged.lim = Math.min(999, lim); else delete merged.lim;
       list[idx] = merged;
       files.push(G ? { path: file, text: gensText(data) } : { path: 'data/cards.json', text: cardsText(data) });
       await ghCommit(`Editor: Karte ${num}${merged.name ? ' – ' + merged.name : ''}`, files);

@@ -326,11 +326,12 @@ class H(SimpleHTTPRequestHandler):
                 if gen == 1 and 600 < cid < 700 and rar in DES_RAR:
                     card['rarity'] = rar
                 merged = {**old, **card, 'img': {s: img.get(s) for s in SLOTS if s in ('art', 'cut', 'bg') or img.get(s)}}
-                if merged.get('rarity') == 'u2':
-                    try:
-                        merged['lim'] = max(1, min(999, int(merged.get('lim') or 1)))
-                    except (TypeError, ValueError):
-                        merged['lim'] = 1
+                try:  # Häkchen „Begrenzt“: lim gesetzt = begrenzt, fehlt = unbegrenzt
+                    lim = int(card.get('lim') or 0)
+                except (TypeError, ValueError):
+                    lim = 0
+                if (gen > 1 or 600 < cid < 700) and lim >= 1:
+                    merged['lim'] = min(999, lim)
                 else:
                     merged.pop('lim', None)
                 lst[idx] = merged

@@ -201,13 +201,14 @@ const typeKeys = () => Object.keys(T.TYPES);
 function fillForm() {
   const c = draft, d = T.design(c);
   $('#fTitle').textContent = `${c.gen ? `Gen ${c.gen} · ` : ''}Nr. ${T.pad(c.gen ? c.no : c.id)} · ${T.DNAME[d]}`;
-  const des = isDesCard(c), rl = c.rarity === 'u2' ? `Einzigartig · 1 von ${c.lim || 1}` : T.RAR[c.rarity].label;
+  const des = isDesCard(c), rl = (c.rarity === 'u2' ? 'Mythisch' : T.RAR[c.rarity].label) + (c.lim ? ` · begrenzt: 1 von ${c.lim}` : '');
   $('#fSub').textContent = c.gen || des ? `${rl} · Seltenheit frei wählbar${c.src ? ` · Artwork von Nr. ${T.pad(c.src)}` : ''}` : `${rl} · Seltenheit und Design sind fest`;
   $('#genCtl').hidden = !(c.gen || des);
   if (c.gen || des) {
     $('#fRar').innerHTML = rarOpts(c); $('#fRar').value = c.rarity;
-    $('#fDes').value = c.design && (window.TCG_XD || []).includes(c.design) ? c.design : ''; $('#fDes').closest('.fld').hidden = des;
-    $('#limWrap').hidden = c.rarity !== 'u2'; $('#fLim').value = c.lim || 1;
+    $('#fDes').value = c.design && (window.TCG_XD || []).includes(c.design) ? c.design : ''; $('#fDes').closest('.fld').hidden = false;
+    $('#fLimOn').checked = !!c.lim; $('#fLim').value = c.lim || 10; $('#fLim').disabled = !c.lim; // Häkchen = begrenzt, sonst unbegrenzt
+    $('#genRow').hidden = !c.gen; // „Noch eine Karte“/„Entfernen“ gibt es nur in Gens
   }
   $('#fName').value = c.name || ''; $('#fHp').value = c.hp || ''; $('#fStage').value = c.stage || 'basis';
   $('#fIll').value = c.illustrator || ''; $('#fFlav').value = c.flavor || '';
@@ -622,13 +623,15 @@ async function githubGate() {
 $('#tokReset') && $('#tokReset').addEventListener('click', () => { if (confirm('GitHub-Schlüssel auf diesem Gerät löschen?')) { BE.setToken(''); location.reload(); } });
 /* ---------- Gens (15.12.2026): neue Gens aus vorhandenen Artworks, Seltenheit frei, mehrere Karten pro Artwork ---------- */
 const GEN_RAR = ['p1', 'p2', 'p3', 'p4', 's1', 's2', 's3', 's4', 's5', 'x1', 'x2', 'x3', 'x4', 'k1', 'k2', 'u2'];
-const DES_RAR = ['d1', 'x4', 'u2']; // Design-Karten 601–699: noch nicht ziehbar / Promo / einzigartig
+const DES_RAR = ['d1', 'x4', 'u2']; // Design-Karten 601–699: noch nicht ziehbar / Promo / mythisch (Begrenzung per Häkchen)
 const isDesCard = c => !c.gen && +c.id > 600 && +c.id < 700;
-const rarLabel = r => r === 'u2' ? 'Einzigartig · 1 von X (Anzahl wählen)' : r === 'd1' ? 'Sonder-Design · noch nicht ziehbar' : r === 'x4' ? 'Promo · 4 Shiny-Sterne' : `${T.RAR[r].label} · ${T.DNAME[T.design({ rarity: r })]}`;
+const rarLabel = r => r === 'u2' ? 'Mythisch · extrem selten (1:500.000 je Pack)' : r === 'd1' ? 'Sonder-Design · noch nicht ziehbar' : r === 'x4' ? 'Promo · 4 Shiny-Sterne' : `${T.RAR[r].label} · ${T.DNAME[T.design({ rarity: r })]}`;
 const rarOpts = c => (isDesCard(c) ? DES_RAR : GEN_RAR).map(r => `<option value="${r}">${rarLabel(r)}</option>`).join('');
 $('#fRar').innerHTML = GEN_RAR.map(r => `<option value="${r}">${rarLabel(r)}</option>`).join('');
-$('#fLim').addEventListener('input', e => { if (!draft) return; const n = Math.max(1, Math.min(999, parseInt(e.target.value, 10) || 1)); draft.lim = n; setDirty(true); renderStage();
-  $('#fSub').textContent = `Einzigartig · 1 von ${n} · Seltenheit frei wählbar`; });
+const limSet = () => { if (!draft) return; if ($('#fLimOn').checked) draft.lim = Math.max(1, Math.min(999, parseInt($('#fLim').value, 10) || 1)); else delete draft.lim;
+  $('#fLim').disabled = !draft.lim; setDirty(true); renderStage(); fillForm(); };
+$('#fLim').addEventListener('change', limSet); $('#fLim').addEventListener('input', () => { if ($('#fLimOn').checked) { draft.lim = Math.max(1, Math.min(999, parseInt($('#fLim').value, 10) || 1)); setDirty(true); renderStage(); } });
+$('#fLimOn').addEventListener('change', limSet);
 function renderGenSel() {
   $('#genSel').innerHTML = `<option value="1">Gen 1 · ${gen1.length} Karten</option>` + GENS.map(g => `<option value="${g.id}">${T.esc(g.name)} · ${g.cards.length} Karten${g.live ? '' : ' · nur Admin'}</option>`).join('');
   $('#genSel').value = String(curGen); $('#genCfg').hidden = curGen === 1;
@@ -700,7 +703,7 @@ $('#gsGo').addEventListener('click', async () => {
 });
 $('#fDes').innerHTML = '<option value="">Nach Seltenheit</option>' + (window.TCG_XD || []).map(k => `<option value="${k}">★ ${T.DNAME[k]}</option>`).join('');
 $('#fDes').addEventListener('change', e => { if (!draft) return; if (e.target.value) draft.design = e.target.value; else draft.design = null; slot = slotsOf(draft)[0]; fillForm(); renderStage(); setDirty(true); });
-$('#fRar').addEventListener('change', e => { if (!draft) return; draft.rarity = e.target.value; if (draft.rarity === 'u2') draft.lim = draft.lim || 1; else delete draft.lim; slot = slotsOf(draft)[0]; fillForm(); renderStage(); setDirty(true); });
+$('#fRar').addEventListener('change', e => { if (!draft) return; draft.rarity = e.target.value; slot = slotsOf(draft)[0]; fillForm(); renderStage(); setDirty(true); });
 $('#dupBtn').addEventListener('click', async () => {
   if (!draft || curGen === 1) return; if (dirty) { toast('Erst speichern', true); return; }
   const g = GENS.find(x => x.id === curGen), src = cards[cur], no = nextNo(g); g.cards.push({ ...newCard(g.id, no, src, src.rarity), src: src.src });

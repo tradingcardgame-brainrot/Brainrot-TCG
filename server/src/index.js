@@ -462,7 +462,7 @@ async function openPacks(db, u, n, extra = [], opt = {}) {
     r.ids[r.ids.length - 1] = id; break; // höchstens eine 1-von-1-Karte pro Pack
   }
   if (on(u, 'crown')) rolls.forEach(r => { if (Math.random() < (u.admin ? 20 : 10) / 100000) r.ids[r.ids.length - 1] = cardOf(Math.random() < .5 ? 'k1' : 'k2'); }); // seit 14.12.2026 Diamant (k2) für alle // Diamant (k2) noch nur Admin // je Kronen-Karte 1:100.000 pro Pack
-  if (on(u, 'uniq') && DES.size) await rollUniq(db, u, rolls, claimed, [...DES].filter(([, v]) => v.rar === 'u2').map(([id]) => id), [...DES].filter(([, v]) => v.rar === 'x4').map(([id]) => id));
+  if (on(u, 'uniq') && DES.size) { rollUniq(u, rolls, [...DES].filter(([, v]) => v.rar === 'u2').map(([id]) => id), [...DES].filter(([, v]) => v.rar === 'x4').map(([id]) => id)); await limitRolls(db, u, rolls, claimed, () => cardOf('x4')); }
   return finishPacks(db, u, n, rolls, extra, claimed, opt);
 }
 async function finishPacks(db, u, n, rolls, extra, claimed, opt) {
@@ -1615,24 +1615,32 @@ route('POST', '/api/clan/boss/test', async ({ db, u, body }) => {
    Gens ohne „live“ sieht und öffnet nur der Admin. */
 const GENS_URL = 'https://tradingcardgame-brainrot.github.io/Brainrot-TCG/data/gens.json';
 const GEN_ID = new Map(), GEN_BY = new Map(); let GENS_T = 0;
-/* 15.12.2026 (Test Admin, Schlüssel 'uniq'): Design-Karten 601–699 aus data/cards.json, wenn im Editor als Promo (x4) oder
-   „Einzigartig“ (u2, lim = wie viele Exemplare es gibt) eingestellt. Einzigartige Karten (auch aus Gens) laufen wie 1 von 1 / 1 von 5:
-   je Karte 1:500.000 pro Pack, Exemplar wird in „limited“ reserviert, nicht handelbar. */
+/* 15.12.2026 (Test Admin, Schlüssel 'uniq'): Design-Karten 601–699 aus data/cards.json als Promo (x4) oder Mythisch (u2, 1:500.000 je Pack).
+   Begrenzt (Häkchen im Editor → Feld lim = X): von der Karte gibt es nur X Exemplare („1 von X“), egal welche Seltenheit – gilt auch für Gen-Karten.
+   Jedes Exemplar wird in „limited“ reserviert; ist keins mehr frei, kommt stattdessen eine normale Karte. Begrenzte Karten sind nicht tauschbar. */
 const DES = new Map();
-const limOf = id => { const e = DES.get(id) || GEN_ID.get(id); return e && e.rar === 'u2' ? Math.max(1, Math.min(999, +e.lim || 1)) : 0; };
+const limOf = id => { const e = DES.get(id) || GEN_ID.get(id); return e && e.lim > 0 ? Math.min(999, e.lim) : 0; };
 const UNIQ_ODDS = u => u.admin && u.test ? 1 / 200 : 1 / 500000; // Admin im Testmodus: viel öfter, zum Ausprobieren
 async function claimLim(db, u, id) {
   if (u.admin) return true; // Admin verbraucht keine Exemplare
   const c = await db.prepare('INSERT INTO limited (card, k, uid, t) SELECT ?, COALESCE(MAX(k), 0) + 1, ?, ? FROM limited WHERE card = ? HAVING COALESCE(MAX(k), 0) < ?').bind(id, u.id, Date.now(), id, limOf(id)).run();
   return !!(c.meta && c.meta.changes);
 }
-/* Einzigartige + Promo-Design-Karten in fertige Würfe einsetzen (höchstens eine einzigartige pro Pack) */
-async function rollUniq(db, u, rolls, claimed, uq, pro) {
+/* Promo- und mythische Design-Karten in fertige Würfe einsetzen (o = ursprüngliche Karte, falls das Limit erreicht ist) */
+function rollUniq(u, rolls, uq, pro) {
   for (const r of rolls) {
-    const L = r.ids.length - 1;
-    if (pro.length && RAR_OF(r.ids[L]) === 'x4' && Math.random() < pro.length / (pro.length + 10)) r.ids[L] = pro[Math.floor(Math.random() * pro.length)];
-    if (r.ids[L] === 401 || r.ids[L] === 402 || limOf(r.ids[L]) > 0) continue; // schon ein 1-von-1-Treffer in diesem Pack
-    for (const id of uq) if (Math.random() < UNIQ_ODDS(u)) { if (!(await claimLim(db, u, id))) continue; if (!u.admin) claimed.push(-id); r.ids[L] = id; break; }
+    const L = r.ids.length - 1, was = r.ids[L];
+    if (pro.length && RAR_OF(r.ids[L]) === 'x4' && Math.random() < pro.length / (pro.length + 10)) { r.o ||= {}; r.o[L] = was; r.ids[L] = pro[Math.floor(Math.random() * pro.length)]; }
+    if (was === 401 || was === 402) continue; // schon ein 1-von-1-Treffer in diesem Pack
+    for (const id of uq) if (Math.random() < UNIQ_ODDS(u)) { r.o ||= {}; r.o[L] = was; r.ids[L] = id; break; }
+  }
+}
+/* Begrenzte Karten: Exemplar reservieren, sonst Ersatz (ursprüngliche Karte bzw. alt(id)) */
+async function limitRolls(db, u, rolls, claimed, alt) {
+  for (const r of rolls) for (let i = 0; i < r.ids.length; i++) {
+    const id = r.ids[i]; if (!limOf(id)) continue;
+    if (await claimLim(db, u, id)) { if (!u.admin) claimed.push(-id); continue; }
+    r.ids[i] = (r.o && r.o[i] !== undefined && !limOf(r.o[i])) ? r.o[i] : alt(id);
   }
 }
 const GEN_ORDER = ['p1', 'p2', 'p3', 'p4', 's1', 'x1', 's2', 's3', 'x2', 's4', 's5', 'x3'];
@@ -1645,14 +1653,14 @@ async function loadGens(env) {
     for (const g of d.gens || []) {
       const gid = +g.id; if (!(gid >= 2 && gid <= 99)) continue;
       const by = {}, cards = (g.cards || []).filter(c => +c.id === gid * 10000 + +c.no && RANK[c.rarity]);
-      cards.forEach(c => { GEN_ID.set(+c.id, { gen: gid, rar: c.rarity, lim: +c.lim || 1 }); (by[c.rarity] ||= []).push(+c.id); });
+      cards.forEach(c => { GEN_ID.set(+c.id, { gen: gid, rar: c.rarity, lim: Math.max(0, parseInt(c.lim, 10) || 0) }); (by[c.rarity] ||= []).push(+c.id); });
       GEN_BY.set(gid, { id: gid, name: String(g.name || `Gen ${gid}`), sub: String(g.sub || ''), live: !!g.live, by, count: cards.length });
     }
   } catch { /* GitHub nicht erreichbar: alte Liste behalten */ }
   try {
     const r = await fetch(((env && env.GENS_URL) || GENS_URL).replace(/gens\.json(\?.*)?$/, 'cards.json'), { cf: { cacheTtl: 60 } }); if (!r.ok) return;
     const d = await r.json(), m = new Map();
-    for (const c of d.cards || []) { const id = +c.id; if (id >= 601 && id <= 699 && (c.rarity === 'x4' || c.rarity === 'u2')) m.set(id, { rar: c.rarity, lim: +c.lim || 1 }); }
+    for (const c of d.cards || []) { const id = +c.id; if (id >= 601 && id <= 699 && (c.rarity === 'x4' || c.rarity === 'u2')) m.set(id, { rar: c.rarity, lim: Math.max(0, parseInt(c.lim, 10) || 0) }); }
     DES.clear(); m.forEach((v, k) => DES.set(k, v));
   } catch { /* alte Liste behalten */ }
 }
@@ -1696,7 +1704,8 @@ route('POST', '/api/gen/open', async ({ db, u, body }) => {
     a = Math.min(st.n, n); if (a > 0 && st.n >= MAXP) st.t = Date.now(); st.n -= a; st.bonus -= n - a;
   }
   const rolls = [...Array(n)].map(() => genRoll(g)), claimed = [];
-  if (on(u, 'uniq') && g.by.u2) await rollUniq(db, u, rolls, claimed, g.by.u2, []);
+  if (on(u, 'uniq') && g.by.u2) rollUniq(u, rolls, g.by.u2, []);
+  await limitRolls(db, u, rolls, claimed, id => { const rar = RAR_OF(id), l = Object.entries(g.by).flatMap(([k, v]) => k === rar ? v : []).filter(x => !limOf(x)); return l.length ? l[Math.floor(Math.random() * l.length)] : (() => { const f = Object.entries(g.by).filter(([k]) => k !== 'u2').flatMap(([, v]) => v).filter(x => !limOf(x)); return f.length ? f[Math.floor(Math.random() * f.length)] : id; })(); }); // begrenzte Gen-Karten gelten für alle
   const upd = db.prepare('UPDATE gpacks SET n = ?, t = ?, bonus = ?, opened = opened + ? WHERE uid = ? AND gen = ?').bind(st.n, st.t, st.bonus, n, u.id, gid);
   const r = await finishPacks(db, u, n, rolls, [upd], claimed, {});
   const gs = await gensState(db, u);

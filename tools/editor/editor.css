@@ -254,3 +254,7 @@ dialog .toast{position:fixed}
 .pastebox small{opacity:.7;line-height:1.4}
 .pastebox .pb-f{min-height:120px;border-radius:12px;border:2px dashed rgba(255,255,255,.25);display:grid;place-items:center;color:rgba(255,255,255,.5);font-size:16px;-webkit-user-select:text;user-select:text;caret-color:transparent}
 .pastebox .pb-f:empty::before{content:"Hier gedrückt halten → Einfügen"}
+
+/* 15.12.2026: Häkchen „Begrenzt“ */
+.limw{display:flex;flex-direction:column;gap:6px}.limchk{display:flex;align-items:center;gap:8px;font-weight:600;cursor:pointer}.limchk input{width:20px;height:20px;accent-color:#9b7bff}.limw input[type=number]:disabled{opacity:.4}.limw small{opacity:.6}
+#genRow[hidden],.limw[hidden]{display:none!important}

@@ -46,8 +46,8 @@
     <div class="grp genctl" id="genCtl" hidden>
       <label class="fld"><span>Seltenheit</span><select id="fRar"></select></label>
       <label class="fld"><span>Design</span><select id="fDes"></select></label>
-      <label class="fld" id="limWrap" hidden><span>Wie oft gibt es sie? (1 von …)</span><input id="fLim" type="number" min="1" max="999" inputmode="numeric" value="1"></label>
-      <div class="two"><button class="btn small" id="dupBtn" type="button">＋ Noch eine Karte aus diesem Artwork</button><button class="btn small danger" id="delBtn" type="button">Karte entfernen</button></div>
+      <div class="fld limw" id="limWrap"><label class="limchk"><input type="checkbox" id="fLimOn"> <span>Begrenzt – nur so viele gibt es („1 von X“)</span></label><input id="fLim" type="number" min="1" max="999" inputmode="numeric" value="10" aria-label="Anzahl Exemplare"><small>Ohne Häkchen: unbegrenzt</small></div>
+      <div class="two" id="genRow"><button class="btn small" id="dupBtn" type="button">＋ Noch eine Karte aus diesem Artwork</button><button class="btn small danger" id="delBtn" type="button">Karte entfernen</button></div>
     </div>
 
     <div class="grp">
