@@ -4,7 +4,7 @@
 (function () {
   const $ = s => document.querySelector(s);
   const T = window.TCG, esc = T.esc;
-  const VERSION = '1.26';
+  const VERSION = '1.27';
   const SELF = (document.currentScript && document.currentScript.src) || '';
   const busy = (b, on) => { if (b) { b.disabled = on; b.classList.toggle('busy', on); } };
   async function act(btn, fn) { busy(btn, true); try { return await fn(); } catch (e) { G.toast(e.message); return null; } finally { busy(btn, false); } }
@@ -291,7 +291,7 @@
 
   /* Module der Version 1.20 nacheinander laden */
   const base = SELF.replace(/beta\.js(\?.*)?$/, ''), v = (SELF.split('?')[1] || '');
-  const mods = ['ui', 'img', 'coins', 'market', 'clan', 'grading', 'casino', 'slot', 'xmas', 'gold', 'stats'];
+  const mods = ['ui', 'img', 'coins', 'market', 'clan', 'grading', 'casino', 'slot', 'xmas', 'gold', 'stats', 'gchat'];
   /* 14.12.2026: alle Module gleichzeitig laden (async=false hält die Reihenfolge beim Ausführen ein) – vorher nacheinander, je eine Netzwerk-Runde pro Modul */
   let left = mods.length;
   const done = () => { if (--left) return; API.get('/api/me').then(() => { refreshAll(); }).catch(() => {}); maybeInstallHint(); BETA.ready && BETA.ready.forEach(f => f()); };

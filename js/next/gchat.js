@@ -1,4 +1,4 @@
-/* Globaler Chat (Test Admin 14.12.2026): alle Spieler schreiben und lesen in einem Raum.
+/* Globaler Chat (für alle seit 15.12.2026): alle Spieler schreiben und lesen in einem Raum.
    Eintrag oben im Tab „Chats“ (Social). Server: GET /api/gchat(?after=, ?peek=1), POST /api/gchat, POST /api/gchat/del (Admin). */
 (function () {
   const B = window.BETA, $ = s => document.querySelector(s);
