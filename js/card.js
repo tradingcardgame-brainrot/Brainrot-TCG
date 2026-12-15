@@ -212,7 +212,8 @@
       if (r() < .25) { let bx = x, by = y, b = `M${bx.toFixed(1)} ${by.toFixed(1)}`; for (let j = 0; j < 4; j++) { bx += (r() - .3) * 12 * (r() < .5 ? -1 : 1); by += 3 + r() * 5; b += `L${bx.toFixed(1)} ${by.toFixed(1)}`; } br += `<path d="${b}" class="br"/>`; } }
     return `<svg class="dx-bolt" viewBox="0 0 100 140" preserveAspectRatio="none" style="--d:${(-r() * 7).toFixed(2)}s;--t:${(4.5 + k * 2.3 + r() * 2).toFixed(2)}s" aria-hidden="true"><path d="${d}"/>${br}</svg>`;
   }
-  const KIT = (id, nb = 2) => { const r = rng(id * 7 + 3); let h = ''; for (let k = 0; k < nb; k++) h += bolt(r, k); return h + `<i class="dx-flash" style="--d:${(-r() * 7).toFixed(2)}s"></i>`; };
+  let KCAP = 9; // Trilogie: höchstens 1 Blitz je Ansicht (jeder Blitz ist eine kartengroße Ebene)
+  const KIT = (id, nb = 2) => { const r = rng(id * 7 + 3); let h = ''; for (let k = 0; k < Math.min(nb, KCAP); k++) h += bolt(r, k); return h + `<i class="dx-flash" style="--d:${(-r() * 7).toFixed(2)}s"></i>`; };
   const CORN = '<svg viewBox="0 0 40 40" aria-hidden="true"><path d="M2 38V14Q2 2 14 2h24M8 38V16Q8 8 16 8h22M2 26q10 0 12-12"/><circle cx="14" cy="14" r="3.4"/></svg>';
   const RIM = `<div class="dx-rim"><i class="dx-rr"></i></div><div class="dx-rim2"></div><div class="dx-cn">${CORN}${CORN}${CORN}${CORN}</div>`;
   /* Scherben (zusammen ergeben sie die ganze Fläche) – jede mit anders gedrehter Schwerkraft */
@@ -295,6 +296,10 @@
     /* 15.12.2026: ein gemeinsamer Hintergrund, aber je Seite ein eigener Freisteller (img.cutL / img.cut / img.cutR, fehlt einer → Mitte) */
     const t = c.trio || {}, ds = [t.l, t.c, t.r].map((x, i) => XD[x] ? x : ['zeit', 'allmacht', 'riss'][i]), im = img || {}, f = fx;
     const cuts = [im.cutL ? [im.cutL, f.cutL || f.cut, 'L-cutL'] : [im.cut, f.cut, ''], [im.cut, f.cut, ''], im.cutR ? [im.cutR, f.cutR || f.cut, 'L-cutR'] : [im.cut, f.cut, '']];
+    KCAP = 1;
+    try { return trioP(c, ds, im, f, cuts); } finally { KCAP = 9; }
+  }
+  function trioP(c, ds, im, f, cuts) {
     return ['l', 'c', 'r'].map((k, i) => { const dd = ds[i], [cs, cf, cc] = cuts[i]; let a = '';
       if (im.bg) a += lay('bg', im.bg, f.bg); a += `<div class="L dx-back">${XD[dd].b(c.id + i * 11)}</div>`;
       if (cs) a += lay('cut', cs, cf, cc); else if (im.art) a += lay('art', im.art, f.art);
@@ -369,7 +374,7 @@
       ${d === 'shiny3' || d === 'gold' || d === 'rosegold' ? orbs(c.id) : ''}
       <div class="c-rot"><div class="c-face">
         <div class="c-base"></div><div class="c-foilframe"></div>${d === 'galaxy' ? '<div class="c-gal"><i></i><b></b></div><div class="c-lat"></div>' : d === 'diamond' ? '<div class="c-pave"></div><div class="c-lat"></div>' : d === 'xmas' ? '<div class="c-xm"><i></i><b></b></div><div class="c-cane"></div><span class="xmb"></span>' : ''}${d === 'hole' ? BH : d === 'icy' ? ICY : d === 'clanult' ? CULT : ''}${cc ? CREST : ''}${crown ? `<span class="crownb${d === 'icy' ? ' iced' : ''}"></span>` : ''}${one1 ? `<span class="oneb">1 OF ${d === 'hole' && window.BH5 ? 5 : 1}</span>` : ''}
-        ${L !== 'win' ? (d === 'trio' ? trioHTML(c, img, fx) : art) : ''}${d === 'altex' ? '<div class="ring"></div>' : ''}${c.fe ? heaven(c.id, FE_T[c.baseRar] || 1) : ''}${XD[d] ? `<div class="dx-front">${XD[d].f(c.id)}</div>${RIM}` : d === 'trio' ? RIM : ''}
+        ${L !== 'win' ? (d === 'trio' ? trioHTML(c, img, fx) : art) : ''}${d === 'altex' ? '<div class="ring"></div>' : ''}${c.fe ? heaven(c.id, d === 'trio' ? 1 : FE_T[c.baseRar] || 1) : ''}${XD[d] ? `<div class="dx-front">${XD[d].f(c.id)}</div>${RIM}` : d === 'trio' ? RIM : ''}
         <div class="c-ui">${ui}</div>
         <div class="c-glitter"></div><div class="c-bands"></div>${spark}<div class="c-glare"></div>
       </div></div></div>`;

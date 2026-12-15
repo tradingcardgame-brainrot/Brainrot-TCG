@@ -1300,3 +1300,6 @@ html.zz .dx *,html.swp .dx *,html.zz .dx::before{animation-play-state:paused !im
 .d-trio:not(.tq-on) .tr-l,.d-trio:not(.tq-on) .tr-r{display:none}
 .d-trio:not(.tq-l) .tr-l *,.d-trio:not(.tq-r) .tr-r *,.d-trio.tq-x .tr-c *{animation-play-state:paused!important}
 
+
+/* 15.12.2026: First-Edition-Trilogie – Großansicht stürzte ab (zu viele große Ebenen). Nur Glanz, Rand, Stempel und wenige Funken, keine LED-Kette/Prisma */
+.fe.d-trio .hv-prism,.fe.d-trio .c-led{display:none}
