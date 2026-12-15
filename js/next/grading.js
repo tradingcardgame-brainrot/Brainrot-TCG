@@ -334,6 +334,9 @@
     const cardEl = $('#vStage .card'); if (!cardEl) return;
     const id = +cardEl.dataset.id, c = B.cardOf(id);
     if (!(G.S.col[id] > 0) || !PR) return;
+    /* 15.12.2026: „Graden“ nur, wenn die Karte aus der eigenen Sammlung geöffnet wurde – nicht im Markt, Clan, bei Freunden usw. */
+    const alb = $('#v-album'), other = [...document.querySelectorAll('.sheet')].some(sh => sh !== viewer && !sh.hidden);
+    if (!alb || alb.hidden || other) return;
     const price = PR.prices[c.fe ? c.baseRar : c.rarity] || 10000; // First Edition: Preis der Grundkarte
     $('#vMeta').insertAdjacentHTML('afterend', `<div id="grBtnRow"><button class="btn wide gr-btn" type="button" id="grBtn">Graden · ${B.amount(price)}</button></div>`);
     $('#grBtn').onclick = () => confirmGrade(id, price);
