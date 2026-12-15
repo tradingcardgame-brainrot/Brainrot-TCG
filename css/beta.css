@@ -1473,3 +1473,7 @@ html.pp-ready .pp-b[data-pp="daily"]{animation:ppGlowB 1.2s ease-in-out infinite
 .pp-b.bonus{background:linear-gradient(110deg,#3a0a6a,#b23aff 45%,#e3c2ff 55%,#3a0a6a)!important;color:#fff!important}
 .pp-hint2{text-align:center;font-size:11.5px;color:var(--mut,#999)}
 .pp-win .pack{--pw:min(40vw,170px)}
+
+/* 15.12.2026: Exklusiv-Reihen im Album (Promo-Pack-Karten) */
+.excl-h h3{background:linear-gradient(90deg,#ff5fa2,#ffd1ec,#b23aff,#5fd2ff);-webkit-background-clip:text;background-clip:text;color:transparent}
+.excl-h-miss{background:linear-gradient(160deg,rgba(255,95,162,.16),rgba(120,60,255,.1))!important}

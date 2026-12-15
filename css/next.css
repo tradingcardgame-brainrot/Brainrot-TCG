@@ -1512,3 +1512,7 @@ html.pp-ready .pp-b[data-pp="daily"]{animation:ppGlowB 1.2s ease-in-out infinite
 .bg-o-meer i{background:linear-gradient(180deg,#1a6a90,#05182b)}
 .bg-o-trio i{background:linear-gradient(100deg,#5a2a9a 0 33%,#b8860b 33% 66%,#0a7a8a 66%)}
 @media (prefers-reduced-motion:reduce){[data-bg="wind"] .sky::before,[data-bg="meer"] .sky::before,[data-bg="meer"] .sky::after,[data-bg="trio"] .sky::after{animation:none}}
+
+/* 15.12.2026: Exklusiv-Reihen im Album (Promo-Pack-Karten) */
+.excl-h h3{background:linear-gradient(90deg,#ff5fa2,#ffd1ec,#b23aff,#5fd2ff);-webkit-background-clip:text;background-clip:text;color:transparent}
+.excl-h-miss{background:linear-gradient(160deg,rgba(255,95,162,.16),rgba(120,60,255,.1))!important}

@@ -304,12 +304,18 @@
     const grid = $('#albGrid'); if (!grid || !G.promos || !G.promos.length) return;
     let box = $('#albPromo'); if (!box) { grid.insertAdjacentHTML('afterend', '<div id="albPromo"></div>'); box = $('#albPromo'); box.addEventListener('click', e => { const b = e.target.closest('[data-id]'); if (b) G.openViewer(+b.dataset.id); }); }
     box.hidden = grid.hidden;
-    const P = G.promos.filter(c => c.rarity === 'x4'), X = G.promos.filter(c => c.rarity === 'x5'), K = G.promos.filter(c => c.rarity === 'k1' || c.rarity === 'k2'), U = G.promos.filter(c => c.rarity[0] === 'u');
+    /* 15.12.2026: Exklusiv-Karten (Promo-Pack) eigene Reihen; Reihenfolge nach Seltenheit – ultra seltene (1 von 1) immer ganz unten */
+    const EX = c => !!c.excl, P = G.promos.filter(c => c.rarity === 'x4' && !EX(c)), X = G.promos.filter(c => c.rarity === 'x5'), K = G.promos.filter(c => c.rarity === 'k1' || c.rarity === 'k2'),
+      U = G.promos.filter(c => c.rarity[0] === 'u').sort((a, b) => (a.id === 611) - (b.id === 611) || a.id - b.id),
+      DS = { wind: 'Sturm', meer: 'Tiefsee' }, num = (l, c) => String(l.indexOf(c) + 1).padStart(2, '0');
+    const exRows = Object.entries(DS).map(([d, n]) => { const L = G.promos.filter(c => EX(c) && c.design === d && c.id !== 611).sort((a, b) => a.id - b.id);
+      return L.length ? extraRow(`Exklusiv · ${n}`, 'excl-h', L, c => `${n.slice(0, 2).toUpperCase()}${num(L, c)}`, '✦✦✦✦') : ''; }).join('');
     box.innerHTML = extraRow('Promo 1', 'promo-h', P, c => `P${String(c.id - 200).padStart(2, '0')}`, '✦✦✦✦')
       + (X.length ? extraRow('Weihnachten', 'xmas-h', X, c => `X${String(c.id - 210).padStart(2, '0')}`, '❄') : '')
-      + (K.length ? extraRow('Kronen-Set', 'crown-h', K, c => `K${String(c.id - 300).padStart(2, '0')}`, '♛') : '')
-      + (U.length ? extraRow('1 von 1', 'one-h', U, c => c.id === 401 ? 'BH' : 'GRG', '1/1') : '')
+      + exRows
+      + ((G.clanCards || []).some(c => (G.S.col[c.id] || 0) > 0) ? extraRow('Clan-Karten', 'clan-h', G.clanCards, c => `CL${String(c.id - 500).padStart(2, '0')}`, '⛨') : '')
       + ((window.FE_CARDS || []).some(c => (G.S.col[c.id] || 0) > 0) ? extraRow('First Edition', 'fe-h', window.FE_CARDS.filter(c => (G.S.col[c.id] || 0) > 0), c => `1ST·${String(c.base).padStart(3, '0')}`, '1ST') : '')
-      + ((G.clanCards || []).some(c => (G.S.col[c.id] || 0) > 0) ? extraRow('Clan-Karten', 'clan-h', G.clanCards, c => `CL${String(c.id - 500).padStart(2, '0')}`, '⛨') : ''); // Clan-Karten (Test Admin 15.12.2026)
+      + (K.length ? extraRow('Kronen-Set', 'crown-h', K, c => `K${String(c.id - 300).padStart(2, '0')}`, '♛') : '')
+      + (U.length ? extraRow('1 von 1', 'one-h', U, c => c.id === 401 ? 'BH' : c.id === 611 ? 'TRI' : 'GRG', '1/1') : ''); // ganz unten
   };
 })();
