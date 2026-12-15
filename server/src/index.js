@@ -44,7 +44,7 @@ const GOLD_ODDS = { promo: 1 / 300, xmas: 1 / 250, crown: 1 / 1500, one: 1 / 150
 /* Sonderkarten: eigene Nummer im Spielstand, zählen im Album als ihre Grundkarte (derzeit keine) */
 const SPECIAL = {};
 const BASE_SQL = col => Object.keys(SPECIAL).length ? `CASE ${Object.entries(SPECIAL).map(([id, v]) => `WHEN ${col} = ${id} THEN ${v.base}`).join(' ')} ELSE ${col} END` : col;
-const RAR_OF = id => GEN_ID.has(id) ? GEN_ID.get(id).rar : SPECIAL[id] ? SPECIAL[id].rar : Object.keys(RANGE).find(k => id >= RANGE[k][0] && id <= RANGE[k][1]);
+const RAR_OF = id => GEN_ID.has(id) ? GEN_ID.get(id).rar : DES.has(id) ? DES.get(id).rar : SPECIAL[id] ? SPECIAL[id].rar : Object.keys(RANGE).find(k => id >= RANGE[k][0] && id <= RANGE[k][1]);
 const SWAPS_PER_DAY = 5;                     // Tausche pro Tag mit derselben Person
 const TIERS = ['Pappe', 'Bronze', 'Silber', 'Titan', 'Gold', 'Roségold', 'Chrom', 'Rainbow', 'Shiny', 'Iced out'];
 const QUARTER = 91.3125 * 864e5;             // 3 Monate
@@ -168,14 +168,14 @@ async function checkPw(pw, stored) {
   return d === 0;
 }
 const validName = n => typeof n === 'string' && /^[\p{L}\p{N} _.\-]{2,16}$/u.test(n) && n.trim() === n && !/\s{2}/.test(n);
-const cardOk = id => Number.isInteger(id) && !EXCLUDED.has(id) && ((id > 1000 && FE_SET.has(id - 1000)) || (id >= 1 && id <= TOTAL) || (id >= RANGE.x4[0] && id <= RANGE.x5[1]) || (id >= RANGE.k1[0] && id <= RANGE.k2[1]) || id === 401 || id === 402 || isCC(id) || GEN_ID.has(id) || !!SPECIAL[id]);
+const cardOk = id => Number.isInteger(id) && !EXCLUDED.has(id) && ((id > 1000 && FE_SET.has(id - 1000)) || (id >= 1 && id <= TOTAL) || (id >= RANGE.x4[0] && id <= RANGE.x5[1]) || (id >= RANGE.k1[0] && id <= RANGE.k2[1]) || id === 401 || id === 402 || isCC(id) || GEN_ID.has(id) || DES.has(id) || !!SPECIAL[id]);
 /* Kronen-Karten (301–320): nicht handelbar (Markt, Tausch, Clan-Spende), nicht im Glücksrad/Poker */
 /* First Edition (14.12.2026): für jede Karte ab ✦✦ (✦✦, ✦✦✦, Promo, Weihnachten, Kronen, 1 von 1) bekommt der erste Spieler (ohne Admin),
    der sie gezogen hat, eine First-Edition-Version (ID = 1000 + Karte). Der Admin bekommt jede einmal. Nicht handelbar. */
 const FE_OFF = 1000, FE_RAR = new Set(['x2', 'x3', 'x4', 'x5', 'k1', 'k2', 'u1', 'u2']);
 const FE_IDS = Object.entries(RANGE).filter(([k]) => FE_RAR.has(k)).flatMap(([, [a, b]]) => [...Array(b - a + 1)].map((_, i) => a + i));
 const FE_SET = new Set(FE_IDS);
-const isCrown = id => (id >= 301 && id <= 320) || id === 401 || id === 402 || id > FE_OFF || isCC(id); // Kronen-, 1-von-1-, First-Edition- und Clan-Karten
+const isCrown = id => (id >= 301 && id <= 320) || id === 401 || id === 402 || id > FE_OFF || isCC(id) || limOf(id) > 0; // Kronen-, 1-von-1-, First-Edition- und Clan-Karten
 const isFE = id => id > 1000;
 function isCC(id) { return id >= 501 && id <= 516; } // Clan-Karten (15.12.2026, Test Admin): nur über Clan-Boss und Clan-Aufgaben // First Edition: graden, Vitrine, Profilbild ja – handeln, verkaufen, spenden, Rad, Poker, Boss nein
 const noFE = id => { if (isFE(id)) fail(409, 'First-Edition-Karten kann man nicht handeln, verkaufen oder einsetzen'); if (isCC(id)) fail(409, 'Clan-Karten kann man nicht handeln, verkaufen oder einsetzen'); };
@@ -462,6 +462,7 @@ async function openPacks(db, u, n, extra = [], opt = {}) {
     r.ids[r.ids.length - 1] = id; break; // höchstens eine 1-von-1-Karte pro Pack
   }
   if (on(u, 'crown')) rolls.forEach(r => { if (Math.random() < (u.admin ? 20 : 10) / 100000) r.ids[r.ids.length - 1] = cardOf(Math.random() < .5 ? 'k1' : 'k2'); }); // seit 14.12.2026 Diamant (k2) für alle // Diamant (k2) noch nur Admin // je Kronen-Karte 1:100.000 pro Pack
+  if (on(u, 'uniq') && DES.size) await rollUniq(db, u, rolls, claimed, [...DES].filter(([, v]) => v.rar === 'u2').map(([id]) => id), [...DES].filter(([, v]) => v.rar === 'x4').map(([id]) => id));
   return finishPacks(db, u, n, rolls, extra, claimed, opt);
 }
 async function finishPacks(db, u, n, rolls, extra, claimed, opt) {
@@ -1614,6 +1615,26 @@ route('POST', '/api/clan/boss/test', async ({ db, u, body }) => {
    Gens ohne „live“ sieht und öffnet nur der Admin. */
 const GENS_URL = 'https://tradingcardgame-brainrot.github.io/Brainrot-TCG/data/gens.json';
 const GEN_ID = new Map(), GEN_BY = new Map(); let GENS_T = 0;
+/* 15.12.2026 (Test Admin, Schlüssel 'uniq'): Design-Karten 601–699 aus data/cards.json, wenn im Editor als Promo (x4) oder
+   „Einzigartig“ (u2, lim = wie viele Exemplare es gibt) eingestellt. Einzigartige Karten (auch aus Gens) laufen wie 1 von 1 / 1 von 5:
+   je Karte 1:500.000 pro Pack, Exemplar wird in „limited“ reserviert, nicht handelbar. */
+const DES = new Map();
+const limOf = id => { const e = DES.get(id) || GEN_ID.get(id); return e && e.rar === 'u2' ? Math.max(1, Math.min(999, +e.lim || 1)) : 0; };
+const UNIQ_ODDS = u => u.admin && u.test ? 1 / 200 : 1 / 500000; // Admin im Testmodus: viel öfter, zum Ausprobieren
+async function claimLim(db, u, id) {
+  if (u.admin) return true; // Admin verbraucht keine Exemplare
+  const c = await db.prepare('INSERT INTO limited (card, k, uid, t) SELECT ?, COALESCE(MAX(k), 0) + 1, ?, ? FROM limited WHERE card = ? HAVING COALESCE(MAX(k), 0) < ?').bind(id, u.id, Date.now(), id, limOf(id)).run();
+  return !!(c.meta && c.meta.changes);
+}
+/* Einzigartige + Promo-Design-Karten in fertige Würfe einsetzen (höchstens eine einzigartige pro Pack) */
+async function rollUniq(db, u, rolls, claimed, uq, pro) {
+  for (const r of rolls) {
+    const L = r.ids.length - 1;
+    if (pro.length && RAR_OF(r.ids[L]) === 'x4' && Math.random() < pro.length / (pro.length + 10)) r.ids[L] = pro[Math.floor(Math.random() * pro.length)];
+    if (r.ids[L] === 401 || r.ids[L] === 402 || limOf(r.ids[L]) > 0) continue; // schon ein 1-von-1-Treffer in diesem Pack
+    for (const id of uq) if (Math.random() < UNIQ_ODDS(u)) { if (!(await claimLim(db, u, id))) continue; if (!u.admin) claimed.push(-id); r.ids[L] = id; break; }
+  }
+}
 const GEN_ORDER = ['p1', 'p2', 'p3', 'p4', 's1', 'x1', 's2', 's3', 'x2', 's4', 's5', 'x3'];
 async function loadGens(env) {
   if (Date.now() - GENS_T < 120000) return;
@@ -1624,17 +1645,23 @@ async function loadGens(env) {
     for (const g of d.gens || []) {
       const gid = +g.id; if (!(gid >= 2 && gid <= 99)) continue;
       const by = {}, cards = (g.cards || []).filter(c => +c.id === gid * 10000 + +c.no && RANK[c.rarity]);
-      cards.forEach(c => { GEN_ID.set(+c.id, { gen: gid, rar: c.rarity }); (by[c.rarity] ||= []).push(+c.id); });
+      cards.forEach(c => { GEN_ID.set(+c.id, { gen: gid, rar: c.rarity, lim: +c.lim || 1 }); (by[c.rarity] ||= []).push(+c.id); });
       GEN_BY.set(gid, { id: gid, name: String(g.name || `Gen ${gid}`), sub: String(g.sub || ''), live: !!g.live, by, count: cards.length });
     }
   } catch { /* GitHub nicht erreichbar: alte Liste behalten */ }
+  try {
+    const r = await fetch(((env && env.GENS_URL) || GENS_URL).replace(/gens\.json(\?.*)?$/, 'cards.json'), { cf: { cacheTtl: 60 } }); if (!r.ok) return;
+    const d = await r.json(), m = new Map();
+    for (const c of d.cards || []) { const id = +c.id; if (id >= 601 && id <= 699 && (c.rarity === 'x4' || c.rarity === 'u2')) m.set(id, { rar: c.rarity, lim: +c.lim || 1 }); }
+    DES.clear(); m.forEach((v, k) => DES.set(k, v));
+  } catch { /* alte Liste behalten */ }
 }
 const genSee = (u, g) => !!g && g.count > 0 && (g.live || !!u.admin);
 function genCard(g, rar) {
   if (g.by[rar]) { const l = g.by[rar]; return l[Math.floor(Math.random() * l.length)]; }
   const i = GEN_ORDER.indexOf(rar), order = [...GEN_ORDER.slice(0, Math.max(0, i)).reverse(), ...GEN_ORDER.slice(i + 1)];
   for (const r of order) if (g.by[r]) return genCard(g, r);
-  const any = Object.values(g.by).flat(); return any[Math.floor(Math.random() * any.length)];
+  const any = Object.entries(g.by).filter(([r]) => r !== 'u2').flatMap(([, l]) => l); return any[Math.floor(Math.random() * any.length)]; // einzigartige nie als Ersatz
 }
 function genRoll(g) {
   const god = Math.random() < GOD_CHANCE;
@@ -1668,9 +1695,10 @@ route('POST', '/api/gen/open', async ({ db, u, body }) => {
     n = Math.min(want, st.n + st.bonus); if (n < 1) fail(409, 'Gerade kein Pack dieser Gen verfügbar'); if (want === 10 && n < 2) fail(409, 'Dafür brauchst du mindestens 2 Packs');
     a = Math.min(st.n, n); if (a > 0 && st.n >= MAXP) st.t = Date.now(); st.n -= a; st.bonus -= n - a;
   }
-  const rolls = [...Array(n)].map(() => genRoll(g));
+  const rolls = [...Array(n)].map(() => genRoll(g)), claimed = [];
+  if (on(u, 'uniq') && g.by.u2) await rollUniq(db, u, rolls, claimed, g.by.u2, []);
   const upd = db.prepare('UPDATE gpacks SET n = ?, t = ?, bonus = ?, opened = opened + ? WHERE uid = ? AND gen = ?').bind(st.n, st.t, st.bonus, n, u.id, gid);
-  const r = await finishPacks(db, u, n, rolls, [upd], [], {});
+  const r = await finishPacks(db, u, n, rolls, [upd], claimed, {});
   const gs = await gensState(db, u);
   if (want === 1) { const { god, pulls } = r.packs[0]; delete r.packs; return { god, pulls, ...r, gens: gs }; }
   return { ...r, gens: gs };

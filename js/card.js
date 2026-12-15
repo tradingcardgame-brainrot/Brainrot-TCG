@@ -74,7 +74,7 @@
     full: { art: 63 / 88, bg: 63 / 88 } // 1260 × 1760
   };
   const WANTS_CUT = new Set(['rainbow', 'gold', 'shiny2']);
-  const FX0 = { art: { z: 1, x: 0, y: 0 }, cut: { z: 1, x: 0, y: 0 }, bg: { z: 1, x: 0, y: 0 }, foil: 1, glitter: 1, depth: 1, tint: { f: null, a: 0 } };
+  const FX0 = { art: { z: 1, x: 0, y: 0 }, cut: { z: 1, x: 0, y: 0 }, cutL: { z: 1, x: 0, y: 0 }, cutR: { z: 1, x: 0, y: 0 }, bg: { z: 1, x: 0, y: 0 }, foil: 1, glitter: 1, depth: 1, tint: { f: null, a: 0 } };
   /* Farbfilter fürs Artwork: f = CSS-Filter je Stärke a (0–1), o = Farbschicht [Hintergrund, Mischmodus, max. Deckkraft] */
   const TINTS = {
     klar:        { n: 'Klarheit',        f: a => `saturate(${1 + .35 * a}) contrast(${1 + .12 * a}) brightness(${1 + .03 * a})`, o: ['radial-gradient(ellipse at 50% 40%,rgba(255,255,255,.4),transparent 70%)', 'soft-light', .8] },
@@ -103,7 +103,8 @@
   const design = c => c.design === 'trio' ? 'trio' : c.design && XD[c.design] ? c.design : c.rarity === 'fe' ? design({ ...c, rarity: c.baseRar || 'x2' }) : c.rarity === 'p3' ? (c.variant === 'reverse' ? 'reverse' : 'holo') : DESIGN[c.rarity];
   const fxOf = c => {
     const f = c.fx || {};
-    return { art: { ...FX0.art, ...f.art }, cut: { ...FX0.cut, ...f.cut }, bg: { ...FX0.bg, ...f.bg },
+    const tri = c.design === 'trio' || f.cutL || f.cutR ? { cutL: { ...FX0.cut, ...(f.cutL || f.cut) }, cutR: { ...FX0.cut, ...(f.cutR || f.cut) } } : {}; // Trilogie: eigener Freisteller links/rechts
+    return { ...tri, art: { ...FX0.art, ...f.art }, cut: { ...FX0.cut, ...f.cut }, bg: { ...FX0.bg, ...f.bg },
       foil: f.foil ?? 1, glitter: f.glitter ?? 1, depth: f.depth ?? 1, tint: { ...FX0.tint, ...f.tint } };
   };
   const ti = (type, cls = '') => {
@@ -265,10 +266,12 @@
   }
   function trioHTML(c, img, fx) {
     dxTex();
-    const t = c.trio || {}, ds = [t.l, t.c, t.r].map((x, i) => XD[x] ? x : ['zeit', 'allmacht', 'riss'][i]), ims = [c.imgL || img, img, c.imgR || img];
-    return ['l', 'c', 'r'].map((k, i) => { const dd = ds[i], im = ims[i] || {}, f = fx; let a = '';
+    /* 15.12.2026: ein gemeinsamer Hintergrund, aber je Seite ein eigener Freisteller (img.cutL / img.cut / img.cutR, fehlt einer → Mitte) */
+    const t = c.trio || {}, ds = [t.l, t.c, t.r].map((x, i) => XD[x] ? x : ['zeit', 'allmacht', 'riss'][i]), im = img || {}, f = fx;
+    const cuts = [im.cutL ? [im.cutL, f.cutL || f.cut, 'L-cutL'] : [im.cut, f.cut, ''], [im.cut, f.cut, ''], im.cutR ? [im.cutR, f.cutR || f.cut, 'L-cutR'] : [im.cut, f.cut, '']];
+    return ['l', 'c', 'r'].map((k, i) => { const dd = ds[i], [cs, cf, cc] = cuts[i]; let a = '';
       if (im.bg) a += lay('bg', im.bg, f.bg); a += `<div class="L dx-back">${XD[dd].b(c.id + i * 11)}</div>`;
-      if (im.cut) a += lay('cut', im.cut, f.cut); else if (im.art) a += lay('art', im.art, f.art);
+      if (cs) a += lay('cut', cs, cf, cc); else if (im.art) a += lay('art', im.art, f.art);
       if (!im.cut && !im.art && !im.bg) a += `<div class="ph">${ti(c.type)}<span>Artwork ${pad(c.base || c.id)}</span></div>`;
       return `<div class="tr-p tr-${k} d-${dd}"><div class="c-base"></div><div class="c-art">${a}</div><div class="dx-front">${XD[dd].f(c.id + i * 11)}</div></div>`; }).join('')
       + `<i class="tr-seam"></i><span class="tr-tag"><b>3 IN 1</b><i class="l"></i><i class="c"></i><i class="r"></i></span>`;
@@ -334,7 +337,7 @@
         <div class="sub fit">${STAGE[c.stage] || 'Basis'} · ${t.n}</div></div>
       ${L === 'win' ? art + strip : ''}
       <div class="bot">${L === 'ex' ? '<span class="chrome t"></span>' : ''}<div class="atks">${atks}</div>
-        <div class="ft">${rsym(c.fe ? c.baseRar : c.rarity)}<span class="il fit">Illustr. ${c.illustrator ? esc(c.illustrator) : '–'}</span><span class="no">${c.rarity === 'd1' ? `DESIGN · ${String(c.id - 600).padStart(2, '0')}` : cc ? `CLAN · ${String(c.id - 500).padStart(2, '0')}/16` : c.gen ? `G${c.gen} · ${pad(c.no)}${c.gtot ? '/' + c.gtot : ''}` : one1 ? `${d === 'hole' ? 'BH' : 'GRG'} · 1/${d === 'hole' && window.BH5 ? 5 : 1}` : crown ? `K · ${String((c.fe ? c.base : c.id) - 300).padStart(2, '0')}/20` : d === 'xmas' ? `XMAS · ${String((c.fe ? c.base : c.id) - 210).padStart(2, '0')}/05` : promo ? `P1 · ${String((c.fe ? c.base : c.id) - 200).padStart(2, '0')}/10` : c.gen ? `G${c.gen} · ${pad(c.no)}${c.gtot ? '/' + c.gtot : ''}` : `G1 · ${pad(c.base || c.id)}/${SET.total}`}</span></div></div>`;
+        <div class="ft">${rsym(c.fe ? c.baseRar : c.rarity)}<span class="il fit">Illustr. ${c.illustrator ? esc(c.illustrator) : '–'}</span><span class="no">${c.rarity === 'u2' && c.lim ? `${c.gen ? `G${c.gen} · ${pad(c.no)}` : c.id > 600 && c.id < 700 ? `DESIGN · ${String(c.id - 600).padStart(2, '0')}` : 'GRG'} · 1/${c.lim}` : c.id > 600 && c.id < 700 && !c.gen ? `DESIGN · ${String(c.id - 600).padStart(2, '0')}` : cc ? `CLAN · ${String(c.id - 500).padStart(2, '0')}/16` : c.gen ? `G${c.gen} · ${pad(c.no)}${c.gtot ? '/' + c.gtot : ''}` : one1 ? `${d === 'hole' ? 'BH' : 'GRG'} · 1/${d === 'hole' && window.BH5 ? 5 : 1}` : crown ? `K · ${String((c.fe ? c.base : c.id) - 300).padStart(2, '0')}/20` : d === 'xmas' ? `XMAS · ${String((c.fe ? c.base : c.id) - 210).padStart(2, '0')}/05` : promo ? `P1 · ${String((c.fe ? c.base : c.id) - 200).padStart(2, '0')}/10` : c.gen ? `G${c.gen} · ${pad(c.no)}${c.gtot ? '/' + c.gtot : ''}` : `G1 · ${pad(c.base || c.id)}/${SET.total}`}</span></div></div>`;
     const spark = XD[d] || d === 'trio' ? sparks(c.id, d === 'trio' ? 22 : 20) : d === 'clanult' ? embers(c.id) : c.fe ? sparks(c.id, 18 + 10 * (FE_T[c.baseRar] || 1)) : d === 'hole' ? fall(c.id, 22) : d === 'icy' ? sparks(c.id, 44) : crown ? sparks(c.id, d === 'diamond' ? 70 : 30) : d === 'rosegold' ? sparks(c.id, 34) : d === 'xmas' ? sparks(c.id, 26) : d === 'gold' ? sparks(c.id, 12) : d === 'fullex' ? sparks(c.id, 14) : d === 'shiny2' ? sparks(c.id, 20) : d === 'shiny3' ? sparks(c.id, 28) : '';
     return `<div class="card d-${d} L-${L} ${opt.cls || ''}${c.fe ? ` fe fe-t${FE_T[c.baseRar] || 1}` : ''}${cc ? ` clan cc-${c.rarity}` : ''}${XD[d] || d === 'trio' ? ` dx${(opt.img || c.img || {}).cut ? ' has-cut' : ''}` : ''}" data-id="${c.id}" style="--a:${t.a};--b:${t.b};--foil:${fx.foil};--gl:${fx.glitter};--par:${fx.depth}">
       ${d === 'shiny3' || d === 'gold' || d === 'rosegold' ? orbs(c.id) : ''}

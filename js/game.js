@@ -592,7 +592,7 @@ window.G = {
 (async () => {
   T.textures(); clipPaths();
   await T.loadTypes();
-  try { const d = await (await fetch('data/cards.json', { cache: 'no-store' })).json(); const extra = c => c.rarity === 'x4' || c.rarity === 'x5' || c.rarity[0] === 'k' || c.rarity[0] === 'u', clan = c => c.rarity[0] === 'c', hide = c => c.rarity === 'd1'; CLAN = d.cards.filter(clan); HIDDEN = d.cards.filter(hide); cards = d.cards.filter(c => !extra(c) && !clan(c) && !hide(c)); PROMOS = d.cards.filter(c => extra(c) && !clan(c) && !hide(c)); T.SET.total = d.total || cards.length; }
+  try { const d = await (await fetch('data/cards.json', { cache: 'no-store' })).json(); const extra = c => c.rarity === 'x4' || c.rarity === 'x5' || c.rarity[0] === 'k' || c.rarity[0] === 'u', clan = c => c.rarity[0] === 'c', hide = c => c.rarity === 'd1' || (!c.gen && +c.id > 600 && +c.id < 700); /* Design-Karten 601–699 bleiben verborgen, auch wenn sie im Editor Promo/Einzigartig werden */ CLAN = d.cards.filter(clan); HIDDEN = d.cards.filter(hide); cards = d.cards.filter(c => !extra(c) && !clan(c) && !hide(c)); PROMOS = d.cards.filter(c => extra(c) && !clan(c) && !hide(c)); T.SET.total = d.total || cards.length; }
   catch { toast('Kartendaten konnten nicht geladen werden'); return; }
   try { const r = await fetch('data/pack.json', { cache: 'no-store' }); if (r.ok) PACK = { ...PACK, ...(await r.json()) }; } catch { /* Standard-Pack */ }
   byRar = {}; byId = new Map(); cards.forEach(c => { (byRar[c.rarity] ||= []).push(c); byId.set(c.id, c); });

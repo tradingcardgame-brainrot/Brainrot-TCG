@@ -52,7 +52,9 @@
     return ['{', ...head, '"cards": [', (data.cards || []).map(py).join(',\n'), ']', '}'].join('\n') + '\n';
   }
   /* Gens (ab 15.12.2026): data/gens.json, eine Karte pro Zeile */
-  const GEN_RAR = ['p1', 'p2', 'p3', 'p4', 's1', 's2', 's3', 's4', 's5', 'x1', 'x2', 'x3', 'x4', 'k1', 'k2'];
+  const GEN_RAR = ['p1', 'p2', 'p3', 'p4', 's1', 's2', 's3', 's4', 's5', 'x1', 'x2', 'x3', 'x4', 'k1', 'k2', 'u2'];
+  const DES_RAR = ['d1', 'x4', 'u2']; // Design-Karten 601–699 (15.12.2026)
+  const SLOTS = ['art', 'cut', 'cutL', 'cutR', 'bg']; // cutL/cutR: Trilogie
   function gensText(d) {
     return '{\n"gens": [\n' + d.gens.map(g => { const { cards, ...h } = g; return JSON.stringify(h).slice(0, -1) + ', "cards": [\n' + (cards || []).map(c => JSON.stringify(c)).join(',\n') + '\n]}'; }).join(',\n') + '\n]\n}\n';
   }
@@ -88,7 +90,7 @@
       const idx = list.findIndex(c => +c.id === cid); if (idx < 0) throw new Error(`Karte ${num} gibt es nicht`);
       const old = list[idx], img = { ...(old.img || {}) }, files = [];
       let listing = null;
-      for (const slot of ['art', 'cut', 'bg']) {
+      for (const slot of SLOTS) {
         const v = images[slot]; if (v === 'keep' || v === undefined) continue;
         listing = listing || await ghList('artworks');
         let target = null, add = null;
@@ -97,9 +99,14 @@
         if (add) files.push(add);
         img[slot] = target;
       }
+      const des = !G && cid > 600 && cid < 700, rar = card.rarity;
       (G ? ['id', 'variant', 'gen', 'no', 'src'] : ['id', 'rarity', 'variant']).forEach(k => { card[k] = old[k]; });
       if (G && !GEN_RAR.includes(card.rarity)) card.rarity = old.rarity;
+      if (des && DES_RAR.includes(rar)) card.rarity = rar;
       const merged = { ...old, ...card, img: { art: img.art ?? null, cut: img.cut ?? null, bg: img.bg ?? null } };
+      if (img.cutL) merged.img.cutL = img.cutL; else delete merged.img.cutL;
+      if (img.cutR) merged.img.cutR = img.cutR; else delete merged.img.cutR;
+      if (merged.rarity === 'u2') merged.lim = Math.max(1, Math.min(999, parseInt(merged.lim, 10) || 1)); else delete merged.lim;
       list[idx] = merged;
       files.push(G ? { path: file, text: gensText(data) } : { path: 'data/cards.json', text: cardsText(data) });
       await ghCommit(`Editor: Karte ${num}${merged.name ? ' – ' + merged.name : ''}`, files);

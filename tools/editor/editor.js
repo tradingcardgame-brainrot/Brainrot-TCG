@@ -2,9 +2,11 @@
 {
 const $ = s => document.querySelector(s);
 const T = window.TCG;
-const SLOT_NAME = { art: 'Bild', cut: 'Freisteller', bg: 'Hintergrund' };
+const SLOT_NAME = { art: 'Bild', cut: 'Freisteller', cutL: 'Freisteller links', cutR: 'Freisteller rechts', bg: 'Hintergrund' };
+const isCut = s => s === 'cut' || s === 'cutL' || s === 'cutR'; // 15.12.2026: Trilogie hat 3 Freisteller
+const SLOTS = ['art', 'cut', 'cutL', 'cutR', 'bg'];
 const SLOTS_FOR = { base: ['art'], holo: ['art'], reverse: ['art'], shiny1: ['art', 'cut'], alt: ['art'],
-  ex: ['bg', 'cut'], fullex: ['bg', 'cut'], altex: ['bg', 'cut'], allmacht: ['bg', 'cut'], trio: ['bg', 'cut'], ring: ['bg', 'cut'], riss: ['bg', 'cut'], zeit: ['bg', 'cut'], hoelle: ['bg', 'cut'], meer: ['bg', 'cut'], erde: ['bg', 'cut'], wind: ['bg', 'cut'], elemente: ['bg', 'cut'], usa: ['bg', 'cut'], turbo: ['bg', 'cut'], shiny3: ['bg', 'cut'], rainbow: ['cut'], gold: ['cut'], shiny2: ['cut'] };
+  ex: ['bg', 'cut'], fullex: ['bg', 'cut'], altex: ['bg', 'cut'], allmacht: ['bg', 'cut'], trio: ['bg', 'cut', 'cutL', 'cutR'], ring: ['bg', 'cut'], riss: ['bg', 'cut'], zeit: ['bg', 'cut'], hoelle: ['bg', 'cut'], meer: ['bg', 'cut'], erde: ['bg', 'cut'], wind: ['bg', 'cut'], elemente: ['bg', 'cut'], usa: ['bg', 'cut'], turbo: ['bg', 'cut'], shiny3: ['bg', 'cut'], rainbow: ['cut'], gold: ['cut'], shiny2: ['cut'] };
 const FX0 = () => JSON.parse(JSON.stringify(T.FX0));
 let cards = [], cur = -1, draft = null, pend = {}, slot = 'art', dirty = false, filt = 'all', ver = Date.now();
 let GENS = [], gen1 = [], curGen = 1; // Gens (15.12.2026): Gen 1 = data/cards.json, ab Gen 2 = data/gens.json
@@ -17,7 +19,7 @@ const clone = o => JSON.parse(JSON.stringify(o));
 const slotsOf = c => { const s = SLOTS_FOR[T.design(c)] || ['art']; return c.img && c.img.art && !s.includes('art') ? ['art', ...s] : s; };
 const formatHint = (c, s) => {
   const L = T.LAYOUT[T.design(c)];
-  if (s === 'cut') return 'PNG mit transparentem Hintergrund';
+  if (isCut(s)) return s === 'cut' && T.design(c) === 'trio' ? 'Mitte · PNG mit transparentem Hintergrund' : s === 'cut' ? 'PNG mit transparentem Hintergrund' : `${s === 'cutL' ? 'Ansicht nach links gekippt' : 'Ansicht nach rechts gekippt'} · PNG mit Transparenz (leer = Mitte)`;
   if (s === 'bg') return 'Hochformat 1260 × 1760';
   return L === 'win' ? 'Querformat 1500 × 1000' : 'Hochformat 1260 × 1760';
 };
@@ -52,7 +54,7 @@ function load(i) {
 }
 
 /* ---------- Vorschau ---------- */
-function imgSet() { const o = {}; ['art', 'cut', 'bg'].forEach(s => o[s] = srcOf(draft, s)); return o; }
+function imgSet() { const o = {}; SLOTS.forEach(s => o[s] = srcOf(draft, s)); return o; }
 function previewCard() {
   const c = clone(draft);
   c.attacks = c.attacks.filter(a => a.name || a.dmg);
@@ -63,16 +65,20 @@ function renderStage() {
   st.innerHTML = T.render(previewCard(), { img: imgSet(), fx: draft.fx, cls: 'ed' });
   const card = st.querySelector('.card');
   if ($('#fxPrev').checked) T.tilt(card, { idle: true });
+  else if (card && card.classList.contains('d-trio') && (slot === 'cutL' || slot === 'cutR')) { // Trilogie: beim Bearbeiten die passende Seite zeigen
+    card.classList.add(slot === 'cutL' ? 'tq-l' : 'tq-r', 'tq-x'); card.style.setProperty('--px', slot === 'cutL' ? -1 : 1);
+  }
   const slots = slotsOf(draft);
   $('#layerbar').innerHTML = slots.length > 1 ? slots.map(s => `<button class="lb" type="button" data-s="${s}" aria-pressed="${s === slot}" ${srcOf(draft, s) ? '' : 'disabled'}>${SLOT_NAME[s]} bewegen</button>`).join('') : '';
 }
 function layerEls() {
   const st = $('#stage');
   if (T.design(draft) === 'gold') return [...st.querySelectorAll('.rel-m')];
+  if (slot === 'cut') return [...st.querySelectorAll('.L-cut:not(.L-cutL):not(.L-cutR)')];
   return [...st.querySelectorAll(`.L-${slot}`)];
 }
 function applyFx() {
-  const f = draft.fx[slot];
+  const f = draft.fx[slot] || (draft.fx[slot] = FX0()[slot] || { z: 1, x: 0, y: 0 });
   layerEls().forEach(el => { el.style.setProperty('--z', f.z); el.style.setProperty('--ox', f.x); el.style.setProperty('--oy', f.y); });
 }
 
@@ -163,15 +169,15 @@ function removeBg(c, tol = 34) {
   }
   ctx.putImageData(im, 0, 0); return c;
 }
-const encode = (c, s) => s === 'cut' ? c.toDataURL('image/png') : c.toDataURL('image/jpeg', .9);
+const encode = (c, s) => isCut(s) ? c.toDataURL('image/png') : c.toDataURL('image/jpeg', .9);
 
 async function importFile(file, s) {
   if (!file || !/^image\/(png|jpe?g|webp)$/.test(file.type)) { toast('Bitte PNG, JPG oder WebP verwenden', true); return; }
   const allowed = slotsOf(draft); if (!allowed.includes(s)) s = allowed.includes(slot) ? slot : allowed[0];
   const url = URL.createObjectURL(file);
   try {
-    let c = toCanvas(await loadImg(url), s === 'cut' ? 1400 : 1800);
-    if (s === 'cut') {
+    let c = toCanvas(await loadImg(url), isCut(s) ? 1400 : 1800);
+    if (isCut(s)) {
       if (hasAlpha(c)) c = trimAlpha(c);
       else toast('Kein transparenter Hintergrund – unten „Hintergrund entfernen“ nutzen', true);
     }
@@ -183,7 +189,7 @@ async function tool(s, kind) {
   const src = srcOf(draft, s); if (!src) return;
   try {
     let c = toCanvas(await loadImg(src), 4000);
-    if (kind === 'trim') { const t = s === 'cut' && hasAlpha(c) ? trimAlpha(c) : trimUniform(c); if (!t) { toast('Keine einfarbigen Ränder gefunden'); return; } c = t; }
+    if (kind === 'trim') { const t = isCut(s) && hasAlpha(c) ? trimAlpha(c) : trimUniform(c); if (!t) { toast('Keine einfarbigen Ränder gefunden'); return; } c = t; }
     if (kind === 'bg') { c = trimAlpha(removeBg(c, +($(`#tol-${s}`)?.value || 34))); }
     pend[s] = encode(c, s); setDirty(true); renderSlots(); renderStage(); toast(kind === 'bg' ? 'Hintergrund entfernt' : 'Ränder abgeschnitten');
   } catch (e) { toast(e.message, true); }
@@ -194,8 +200,14 @@ const typeKeys = () => Object.keys(T.TYPES);
 function fillForm() {
   const c = draft, d = T.design(c);
   $('#fTitle').textContent = `${c.gen ? `Gen ${c.gen} · ` : ''}Nr. ${T.pad(c.gen ? c.no : c.id)} · ${T.DNAME[d]}`;
-  $('#fSub').textContent = c.gen ? `${T.RAR[c.rarity].label} · Seltenheit frei wählbar${c.src ? ` · Artwork von Nr. ${T.pad(c.src)}` : ''}` : `${T.RAR[c.rarity].label} · Seltenheit und Design sind fest`;
-  $('#genCtl').hidden = !c.gen; if (c.gen) { $('#fRar').value = c.rarity; $('#fDes').value = c.design && (window.TCG_XD || []).includes(c.design) ? c.design : ''; }
+  const des = isDesCard(c), rl = c.rarity === 'u2' ? `Einzigartig · 1 von ${c.lim || 1}` : T.RAR[c.rarity].label;
+  $('#fSub').textContent = c.gen || des ? `${rl} · Seltenheit frei wählbar${c.src ? ` · Artwork von Nr. ${T.pad(c.src)}` : ''}` : `${rl} · Seltenheit und Design sind fest`;
+  $('#genCtl').hidden = !(c.gen || des);
+  if (c.gen || des) {
+    $('#fRar').innerHTML = rarOpts(c); $('#fRar').value = c.rarity;
+    $('#fDes').value = c.design && (window.TCG_XD || []).includes(c.design) ? c.design : ''; $('#fDes').closest('.fld').hidden = des;
+    $('#limWrap').hidden = c.rarity !== 'u2'; $('#fLim').value = c.lim || 1;
+  }
   $('#fName').value = c.name || ''; $('#fHp').value = c.hp || ''; $('#fStage').value = c.stage || 'basis';
   $('#fIll').value = c.illustrator || ''; $('#fFlav').value = c.flavor || '';
   $('#flavorFld').hidden = T.LAYOUT[d] !== 'win';
@@ -231,9 +243,9 @@ function renderSlots() {
       <div><b>${SLOT_NAME[s]}</b><small>${formatHint(c, s)}</small>
         <div class="sacts"><button class="btn small" type="button" data-pick="${s}">${src ? 'Ersetzen' : 'Datei wählen'}</button>
         ${src ? `<button class="btn small" type="button" data-tool="trim" data-ts="${s}">Ränder abschneiden</button>` : ''}
-        ${src && s === 'cut' ? `<button class="btn small" type="button" data-tool="bg" data-ts="${s}">Hintergrund entfernen</button>` : ''}
+        ${src && isCut(s) ? `<button class="btn small" type="button" data-tool="bg" data-ts="${s}">Hintergrund entfernen</button>` : ''}
         ${src ? `<button class="btn small" type="button" data-reset="${s}">Position zurück</button><button class="btn small" type="button" data-del="${s}">Entfernen</button>` : ''}</div>
-        ${src && s === 'cut' ? `<label class="bgtool">Toleranz <input type="range" id="tol-${s}" min="5" max="90" value="34"></label>` : ''}
+        ${src && isCut(s) ? `<label class="bgtool">Toleranz <input type="range" id="tol-${s}" min="5" max="90" value="34"></label>` : ''}
       </div></div>`;
   }).join('');
 }
@@ -296,7 +308,7 @@ async function save(goNext) {
   const card = clone(draft);
   card.attacks = card.attacks.filter(a => a.name.trim()).map(a => ({ name: a.name.trim(), cost: a.cost.length ? a.cost : [card.type], dmg: a.dmg.trim() }));
   card.name = (card.name || '').trim(); delete card.img;
-  const images = {}; ['art', 'cut', 'bg'].forEach(s => { images[s] = pend[s] === undefined ? 'keep' : pend[s]; });
+  const images = {}; SLOTS.forEach(s => { images[s] = pend[s] === undefined ? 'keep' : pend[s]; });
   $('#saveBtn').disabled = $('#saveNextBtn').disabled = true;
   try {
     const j = await BE.post('/api/save', { card, images, gen: curGen });
@@ -586,8 +598,14 @@ async function githubGate() {
 })();
 $('#tokReset') && $('#tokReset').addEventListener('click', () => { if (confirm('GitHub-Schlüssel auf diesem Gerät löschen?')) { BE.setToken(''); location.reload(); } });
 /* ---------- Gens (15.12.2026): neue Gens aus vorhandenen Artworks, Seltenheit frei, mehrere Karten pro Artwork ---------- */
-const GEN_RAR = ['p1', 'p2', 'p3', 'p4', 's1', 's2', 's3', 's4', 's5', 'x1', 'x2', 'x3', 'x4', 'k1', 'k2'];
-$('#fRar').innerHTML = GEN_RAR.map(r => `<option value="${r}">${T.RAR[r].label} · ${T.DNAME[T.design({ rarity: r })]}</option>`).join('');
+const GEN_RAR = ['p1', 'p2', 'p3', 'p4', 's1', 's2', 's3', 's4', 's5', 'x1', 'x2', 'x3', 'x4', 'k1', 'k2', 'u2'];
+const DES_RAR = ['d1', 'x4', 'u2']; // Design-Karten 601–699: noch nicht ziehbar / Promo / einzigartig
+const isDesCard = c => !c.gen && +c.id > 600 && +c.id < 700;
+const rarLabel = r => r === 'u2' ? 'Einzigartig · 1 von X (Anzahl wählen)' : r === 'd1' ? 'Sonder-Design · noch nicht ziehbar' : r === 'x4' ? 'Promo · 4 Shiny-Sterne' : `${T.RAR[r].label} · ${T.DNAME[T.design({ rarity: r })]}`;
+const rarOpts = c => (isDesCard(c) ? DES_RAR : GEN_RAR).map(r => `<option value="${r}">${rarLabel(r)}</option>`).join('');
+$('#fRar').innerHTML = GEN_RAR.map(r => `<option value="${r}">${rarLabel(r)}</option>`).join('');
+$('#fLim').addEventListener('input', e => { if (!draft) return; const n = Math.max(1, Math.min(999, parseInt(e.target.value, 10) || 1)); draft.lim = n; setDirty(true); renderStage();
+  $('#fSub').textContent = `Einzigartig · 1 von ${n} · Seltenheit frei wählbar`; });
 function renderGenSel() {
   $('#genSel').innerHTML = `<option value="1">Gen 1 · ${gen1.length} Karten</option>` + GENS.map(g => `<option value="${g.id}">${T.esc(g.name)} · ${g.cards.length} Karten${g.live ? '' : ' · nur Admin'}</option>`).join('');
   $('#genSel').value = String(curGen); $('#genCfg').hidden = curGen === 1;
@@ -659,7 +677,7 @@ $('#gsGo').addEventListener('click', async () => {
 });
 $('#fDes').innerHTML = '<option value="">Nach Seltenheit</option>' + (window.TCG_XD || []).map(k => `<option value="${k}">★ ${T.DNAME[k]}</option>`).join('');
 $('#fDes').addEventListener('change', e => { if (!draft) return; if (e.target.value) draft.design = e.target.value; else draft.design = null; slot = slotsOf(draft)[0]; fillForm(); renderStage(); setDirty(true); });
-$('#fRar').addEventListener('change', e => { if (!draft) return; draft.rarity = e.target.value; slot = slotsOf(draft)[0]; fillForm(); renderStage(); setDirty(true); });
+$('#fRar').addEventListener('change', e => { if (!draft) return; draft.rarity = e.target.value; if (draft.rarity === 'u2') draft.lim = draft.lim || 1; else delete draft.lim; slot = slotsOf(draft)[0]; fillForm(); renderStage(); setDirty(true); });
 $('#dupBtn').addEventListener('click', async () => {
   if (!draft || curGen === 1) return; if (dirty) { toast('Erst speichern', true); return; }
   const g = GENS.find(x => x.id === curGen), src = cards[cur], no = nextNo(g); g.cards.push({ ...newCard(g.id, no, src, src.rarity), src: src.src });

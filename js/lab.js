@@ -134,7 +134,7 @@ function open(id) {
     : d === 'rainbow' ? 'cut: Kreatur als PNG mit transparentem Hintergrund (ca. 1200 × 1200)'
     : 'bg: Szene 1260 × 1760 (63:88) + cut: Kreatur als PNG mit Transparenz';
   $('#vMeta').innerHTML = `<dt>Seltenheit</dt><dd>${T.RAR[c.rarity].label}</dd><dt>Typ</dt><dd>${T.esc((T.TYPES[c.type] || { n: c.type || '–' }).n)}</dd>
-    <dt>Bilder</dt><dd>${['art', 'cut', 'bg'].map(k => c.img[k] ? `<code>${T.esc(c.img[k])}</code>` : '').filter(Boolean).join(' ') || '–'}</dd>
+    <dt>Bilder</dt><dd>${['art', 'cut', 'cutL', 'cutR', 'bg'].map(k => c.img[k] ? `<code>${T.esc(c.img[k])}</code>` : '').filter(Boolean).join(' ') || '–'}</dd>
     <dt>Format</dt><dd>${need}</dd>`;
   $('#vIssues').innerHTML = s.msgs.map(([l, m]) => `<div class="issue"><i class="dot ${l}"></i><span>${T.esc(m)}</span></div>`).join('');
   const v = view(c).img || {}, use = { Bild: !!v.art, Freisteller: !!v.cut, Hintergrund: !!v.bg, Effekte: true };

@@ -18,12 +18,13 @@ ICONS = os.path.join(ROOT, 'icons')
 ART = os.path.join(ROOT, 'artworks')
 BACKUP = os.path.join(os.path.dirname(os.path.abspath(__file__)), 'backups')
 PORT = int(os.environ.get('PORT', '8777'))
-SLOTS = ('art', 'cut', 'bg')
+SLOTS = ('art', 'cut', 'cutL', 'cutR', 'bg')  # cutL/cutR: Trilogie (15.12.2026)
 EXT = {'image/png': 'png', 'image/jpeg': 'jpg', 'image/webp': 'webp'}
 lock = threading.Lock()
 API_V = 4  # Version der Server-Schnittstelle; der Editor prüft sie beim Start (4: Gens)
 GENS = os.path.join(ROOT, 'data', 'gens.json')
-GEN_RAR = ('p1', 'p2', 'p3', 'p4', 's1', 's2', 's3', 's4', 's5', 'x1', 'x2', 'x3', 'x4', 'k1', 'k2')
+GEN_RAR = ('p1', 'p2', 'p3', 'p4', 's1', 's2', 's3', 's4', 's5', 'x1', 'x2', 'x3', 'x4', 'k1', 'k2', 'u2')
+DES_RAR = ('d1', 'x4', 'u2')  # Design-Karten 601–699
 
 
 def read_gens():
@@ -316,12 +317,22 @@ class H(SimpleHTTPRequestHandler):
                     with open(os.path.join(ART, name), 'wb') as f:
                         f.write(base64.b64decode(m.group(2)))
                     img[slot] = f'artworks/{name}'
+                rar = card.get('rarity')
                 # Feste Felder nie überschreiben
                 for k in (('id', 'rarity', 'variant') if gen == 1 else ('id', 'variant', 'gen', 'no', 'src')):
                     card[k] = old.get(k)
                 if gen > 1 and card.get('rarity') not in GEN_RAR:
                     card['rarity'] = old.get('rarity')
-                merged = {**old, **card, 'img': {s: img.get(s) for s in SLOTS}}
+                if gen == 1 and 600 < cid < 700 and rar in DES_RAR:
+                    card['rarity'] = rar
+                merged = {**old, **card, 'img': {s: img.get(s) for s in SLOTS if s in ('art', 'cut', 'bg') or img.get(s)}}
+                if merged.get('rarity') == 'u2':
+                    try:
+                        merged['lim'] = max(1, min(999, int(merged.get('lim') or 1)))
+                    except (TypeError, ValueError):
+                        merged['lim'] = 1
+                else:
+                    merged.pop('lim', None)
                 lst[idx] = merged
                 write_cards(data) if gen == 1 else write_gens(data)
             return self._json(200, {'ok': True, 'card': merged})
