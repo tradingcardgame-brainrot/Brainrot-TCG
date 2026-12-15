@@ -94,3 +94,6 @@ code{font-size:.92em;overflow-wrap:anywhere;color:#ffd98a}
 .slot.off .card{content-visibility:hidden}
 /* 15.12.2026: Platzhalter, bis die Design-Karte gebaut ist */
 .slot-ph{width:min(68vw,290px);aspect-ratio:63/88;border-radius:4.6%;background:linear-gradient(160deg,rgba(255,255,255,.06),rgba(255,255,255,.02));box-shadow:inset 0 0 0 1px rgba(255,255,255,.08)}
+/* 15.12.2026: Karte groß offen → Leiste und Raster dahinter anhalten und nicht zeichnen */
+body.vopen #rail .card,body.vopen #rail .card *{animation-play-state:paused!important}
+body.vopen main{content-visibility:hidden}

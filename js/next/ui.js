@@ -25,6 +25,7 @@ window.MYTHIC_FX = (c, op) => {
   document.documentElement.classList.add('pk2'); // Test 12.12.2026: Packs wie echte Packs + neue Öffnungsanimation
   window.BH5 = true; try { TCG.RAR.u1.label = '1 von 5'; } catch { /* egal */ } // Test 12.12.2026: Black Hole = 1 von 5
   window.FAST_SWIPE = true; // Test 12.12.2026: schneller wischen beim Öffnen
+  try { localStorage.setItem('tcg.texc', '1'); localStorage.setItem('tcg.splash', '1'); } catch { /* egal */ } // 15.12.2026: Texturen merken + Startbildschirm (Admin/Tester)
   window.FAST_FX = true; document.documentElement.classList.add('fx2'); try { TCG.fastTex(); } catch { /* egal */ }
   /* ECO (13.12.2026, Test Admin + Tester): Akku sparen ohne sichtbaren Unterschied beim Benutzen.
      15 s ohne Berührung (und nichts läuft gerade) → html.zz: Dauer-Animationen pausieren, Karten-Wackeln schläft,

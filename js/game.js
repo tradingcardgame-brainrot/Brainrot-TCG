@@ -525,9 +525,9 @@ function startGame() {
 let betaLoaded = false;
 function loadBeta() {
   if (betaLoaded) return; betaLoaded = true;
-  const v = Date.now();
   const TESTERS = ['chrisslock']; // testen die nächste Version mit (z. B. Android-Fixes)
   const dir = S.admin || TESTERS.includes(String(S.name).toLowerCase()) ? 'next' : 'beta'; // Admin + Tester bekommen js/next, alle anderen die freigegebene (js/beta)
+  const v = dir === 'next' ? Math.floor(Date.now() / 3e5) : Date.now(); // 15.12.2026: Admin/Tester – Module 5 Min. aus dem Zwischenspeicher statt bei jedem Start komplett neu laden
   const l = document.createElement('link'); l.rel = 'stylesheet'; l.href = `css/${dir}.css?v=${v}`; document.head.appendChild(l);
   const sc = document.createElement('script'); sc.src = `js/${dir}/beta.js?v=${v}`; document.body.appendChild(sc);
 }

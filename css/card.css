@@ -1046,7 +1046,7 @@ html.zz .cu-sky,html.zz .cu-ring,html.zz .cu-fl,html.zz .cu-bolt,html.zz .cu-rim
   background:linear-gradient(135deg,var(--r1),var(--r2) 30%,#111 50%,var(--r3) 70%,var(--r1));
   -webkit-mask:linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0); -webkit-mask-composite:xor;
   mask:linear-gradient(#000 0 0) content-box exclude, linear-gradient(#000 0 0)}
-.dx-rr{position:absolute; left:50%; top:50%; width:160%; aspect-ratio:1; margin:-80% 0 0 -80%;
+.dx-rr{position:absolute; left:50%; top:50%; width:150%; aspect-ratio:1; margin:-75% 0 0 -75%;
   background:conic-gradient(#ff3b6e,#ffd36b,#6dffb0,#5fd2ff,#9b7bff,#ff6fd8,#ff3b6e); mix-blend-mode:color-dodge; opacity:1; animation:dxSpin 3.2s linear infinite}
 .dx-rim::after{content:''; position:absolute; inset:-50%; background:linear-gradient(105deg,transparent 42%,#fff 50%,transparent 58%); animation:dxSheen 2.4s ease-in-out infinite}
 .dx-rim2{position:absolute; inset:var(--bw); border-radius:2.4cqw; z-index:6; pointer-events:none; box-shadow:0 0 0 .35cqw rgba(255,255,255,.85),0 0 2.2cqw .4cqw var(--glow),inset 0 0 3cqw rgba(0,0,0,.55)}
@@ -1079,9 +1079,9 @@ html.zz .dx *,html.swp .dx *,html.zz .dx::before{animation-play-state:paused !im
 /* 1 · Goldener Runenring: Strahlenkranz, drei Goldringe mit Runen drehen sich hinter der Figur */
 .d-ring{--r1:#fff2b0; --r2:#e3a83a; --r3:#ffd76a; --bolt:#ffcf5a; --glow:rgba(255,190,60,.9)}
 .d-ring .c-base{background:radial-gradient(120% 90% at 50% 45%,#6a4408,#1c1003 70%)}
-.rg-rays{left:50%; top:42%; width:200cqw; height:200cqw; margin:-100cqw 0 0 -100cqw; border-radius:50%;
+.rg-rays{left:50%; top:42%; width:140cqw; height:140cqw; margin:-70cqw 0 0 -70cqw; border-radius:50%;
   background:repeating-conic-gradient(rgba(255,220,120,.55) 0 4deg,transparent 4deg 12deg); -webkit-mask:radial-gradient(circle,#000 10%,transparent 62%); mask:radial-gradient(circle,#000 10%,transparent 62%); animation:dxSpin 30s linear infinite}
-.rg-wrap{position:absolute; left:50%; top:42%; width:126cqw; height:126cqw; translate:-50% -50%}
+.rg-wrap{position:absolute; left:50%; top:42%; width:110cqw; height:110cqw; translate:-50% -50%}
 .rg-wrap svg{inset:0; width:100%; height:100%}
 .rg-a{animation:dxSpin 16s linear infinite; filter:drop-shadow(0 0 1.6cqw rgba(255,200,80,.9))}
 .rg-b{animation:dxSpin 10s linear infinite reverse}
@@ -1097,12 +1097,10 @@ html.zz .dx *,html.swp .dx *,html.zz .dx::before{animation-play-state:paused !im
 .rs-void{inset:0; background:radial-gradient(50% 40% at 50% 50%,#ff2bd6 0%,#5a0aa0 22%,#0a0218 60%),repeating-radial-gradient(circle at 50% 50%,rgba(255,255,255,.2) 0 .25cqw,transparent .3cqw 4cqw)}
 .rs-spin{position:absolute; inset:-8%; animation:rsWob 7s ease-in-out infinite}
 @keyframes rsWob{0%,100%{transform:rotate(-3deg) scale(1.04)}50%{transform:rotate(3deg) scale(1.12)}}
-.rs-sh{position:absolute; inset:0; overflow:hidden; animation:rsDrift 5.5s ease-in-out infinite alternate}
+.rs-sh{position:absolute; inset:0; overflow:hidden; background-size:52cqw 52cqw; animation:rsDrift 5.5s ease-in-out infinite alternate}
 .rs-sh.s1{animation-delay:-1s}.rs-sh.s2{animation-delay:-2.2s; animation-direction:alternate-reverse}.rs-sh.s3{animation-delay:-3.1s}.rs-sh.s4{animation-delay:-4s; animation-direction:alternate-reverse}
 @keyframes rsDrift{0%{transform:translate(0,0) rotate(0)}100%{transform:translate(4cqw,-3cqw) rotate(4deg)}}
-.rs-st{left:50%; top:50%; width:340cqw; height:340cqw; margin:-170cqw 0 0 -170cqw; background:var(--dxStairs) 0 0/64cqw 64cqw; transform:rotate(var(--a)); animation:rsWalk 7s linear infinite}
-@keyframes rsWalk{from{transform:rotate(var(--a)) translate(0,0)}to{transform:rotate(var(--a)) translate(64cqw,-64cqw)}}
-.rs-pen{width:34cqw; height:30cqw; fill:none; stroke:#fff; stroke-width:3; stroke-linejoin:round; filter:drop-shadow(0 0 1.5cqw #c56bff); animation:rsPen 9s linear infinite}
+.rs-pen{width:30cqw; height:30cqw; fill:none; stroke:#fff; stroke-width:3; stroke-linejoin:round; filter:drop-shadow(0 0 1.5cqw #c56bff); animation:rsPen 9s linear infinite}
 .rs-pen.a{left:4%; top:8%}.rs-pen.b{right:2%; bottom:18%; width:24cqw; height:22cqw; animation-direction:reverse; animation-duration:6s}
 @keyframes rsPen{0%{transform:rotate(0) scale(1)}50%{transform:rotate(180deg) scale(1.25)}100%{transform:rotate(360deg) scale(1)}}
 .rs-crack{inset:0; width:100%; height:100%}
@@ -1120,18 +1118,18 @@ html.zz .dx *,html.swp .dx *,html.zz .dx::before{animation-play-state:paused !im
 .d-zeit{--r1:#ffe9a8; --r2:#6d8bff; --r3:#ffd76a; --bolt:#8fb4ff; --glow:rgba(120,150,255,.95)}
 .d-zeit .c-base{background:#0b1030}
 .zt-sky{inset:0; background:radial-gradient(70% 55% at 50% 42%,#3a2a8a,#0b1030 70%)}
-.zt-vx{left:50%; top:42%; width:220cqw; height:220cqw; margin:-110cqw 0 0 -110cqw; border-radius:50%;
+.zt-vx{left:50%; top:42%; width:150cqw; height:150cqw; margin:-75cqw 0 0 -75cqw; border-radius:50%;
   background:conic-gradient(from 0deg,transparent,rgba(120,160,255,.55),transparent 25%,rgba(255,200,120,.45),transparent 50%,rgba(120,160,255,.55),transparent 75%,rgba(255,200,120,.45),transparent); animation:dxSpin 2.4s linear infinite}
 .zt-tun{position:absolute; left:50%; top:42%; width:0; height:0}
-.zt-dial{left:-60cqw; top:-60cqw; width:120cqw; height:120cqw; background:var(--dxDial) center/contain no-repeat; opacity:0; animation:ztZoom 7.2s linear infinite var(--d)}
+.zt-dial{left:-45cqw; top:-45cqw; width:90cqw; height:90cqw; background:var(--dxDial) center/contain no-repeat; opacity:0; animation:ztZoom 7.2s linear infinite var(--d)}
 .zt-dial:nth-child(even){animation-name:ztZoom2}
-@keyframes ztZoom{0%{transform:scale(.06) rotate(0); opacity:0}15%{opacity:.9}85%{opacity:.6}100%{transform:scale(2.6) rotate(120deg); opacity:0}}
-@keyframes ztZoom2{0%{transform:scale(.06) rotate(0); opacity:0}15%{opacity:.9}85%{opacity:.6}100%{transform:scale(2.6) rotate(-120deg); opacity:0}}
+@keyframes ztZoom{0%{transform:scale(.08) rotate(0); opacity:0}15%{opacity:.9}85%{opacity:.6}100%{transform:scale(1.9) rotate(120deg); opacity:0}}
+@keyframes ztZoom2{0%{transform:scale(.08) rotate(0); opacity:0}15%{opacity:.9}85%{opacity:.6}100%{transform:scale(1.9) rotate(-120deg); opacity:0}}
 .zt-gear{fill:rgba(255,210,120,.18); stroke:#ffd98a; stroke-width:2; filter:drop-shadow(0 0 1cqw rgba(255,200,100,.7))}
 .zt-gear.g1{left:-14%; bottom:-12%; width:62cqw; height:62cqw; animation:dxSpin 6s linear infinite}
 .zt-gear.g2{left:30%; bottom:-16%; width:42cqw; height:42cqw; animation:dxSpin 4.3s linear infinite reverse}
 .zt-gear.g3{right:-18%; top:-10%; width:70cqw; height:70cqw; animation:dxSpin 9s linear infinite reverse; opacity:.7}
-.zt-trail{left:50%; top:42%; width:170cqw; height:170cqw; margin:-85cqw 0 0 -85cqw; animation:dxSpin 1.6s linear infinite}
+.zt-trail{left:50%; top:42%; width:130cqw; height:130cqw; margin:-65cqw 0 0 -65cqw; animation:dxSpin 1.6s linear infinite}
 .zt-trail circle{fill:none; stroke:rgba(255,255,255,.6); stroke-width:.7}
 .zt-clock{position:absolute; left:50%; top:24%; width:44cqw; height:44cqw; margin:-22cqw 0 0 -22cqw; border-radius:50%; border:.6cqw solid rgba(255,233,168,.85); box-shadow:0 0 3cqw rgba(140,170,255,.8),inset 0 0 3cqw rgba(140,170,255,.5)}
 .zt-clock i{left:50%; bottom:50%; transform-origin:50% 100%; border-radius:1cqw; background:#fff}
@@ -1148,7 +1146,7 @@ html.zz .dx *,html.swp .dx *,html.zz .dx::before{animation-play-state:paused !im
 .d-hoelle{--r1:#ffd27a; --r2:#ff2a1a; --r3:#ff7a2e; --bolt:#ff3a1a; --glow:rgba(255,60,20,.95)}
 .d-hoelle .c-base{background:radial-gradient(120% 80% at 50% 100%,#ff5a1f,#7a0a10 40%,#140203 80%)}
 .hl-sky{inset:0; background:radial-gradient(90% 60% at 50% 100%,#ff7a2e,#9a0f14 45%,#1a0204 85%)}
-.hl-swirl{left:50%; top:45%; width:190cqw; height:190cqw; margin:-95cqw 0 0 -95cqw; border-radius:50%;
+.hl-swirl{left:50%; top:45%; width:140cqw; height:140cqw; margin:-70cqw 0 0 -70cqw; border-radius:50%;
   background:conic-gradient(rgba(255,120,30,.75),transparent 15%,rgba(255,40,20,.65) 30%,transparent 45%,rgba(255,200,80,.6) 60%,transparent 75%,rgba(255,80,20,.7) 90%,rgba(255,120,30,.75)); -webkit-mask:radial-gradient(circle,transparent 8%,#000 30%,transparent 70%); mask:radial-gradient(circle,transparent 8%,#000 30%,transparent 70%); animation:dxSpin 3.5s linear infinite}
 .hl-cr{inset:0; width:100%; height:100%}
 .hl-cr path{fill:none; stroke:#ffd27a; stroke-width:1.6; filter:drop-shadow(0 0 2px #ff5a1f) drop-shadow(0 0 4px #ff2a1a); animation:dxPulse 1.1s ease-in-out infinite}
@@ -1164,12 +1162,12 @@ html.zz .dx *,html.swp .dx *,html.zz .dx::before{animation-play-state:paused !im
 .d-meer{--r1:#bff6ff; --r2:#2fb6e8; --r3:#7ff0ff; --bolt:#7ff0ff; --glow:rgba(40,200,255,.9)}
 .d-meer .c-base{background:linear-gradient(180deg,#0a6a9a,#032a4a 60%,#010d1a)}
 .mr-deep{inset:0; background:linear-gradient(180deg,#1aa6d6,#0a4a7a 50%,#021a30)}
-.mr-pool{left:50%; top:60%; width:200cqw; height:200cqw; margin:-100cqw 0 0 -100cqw; border-radius:50%;
+.mr-pool{left:50%; top:60%; width:140cqw; height:140cqw; margin:-70cqw 0 0 -70cqw; border-radius:50%;
   background:repeating-conic-gradient(rgba(200,250,255,.35) 0 6deg,transparent 6deg 22deg); -webkit-mask:radial-gradient(circle,transparent 4%,#000 18%,transparent 60%); mask:radial-gradient(circle,transparent 4%,#000 18%,transparent 60%); animation:dxSpin 4s linear infinite}
 .mr-ray{top:-10%; width:14%; height:120%; background:linear-gradient(180deg,rgba(220,250,255,.65),transparent 80%); transform-origin:50% 0; animation:mrRay 5s ease-in-out infinite}
 .mr-ray.a{left:18%}.mr-ray.b{left:46%; animation-delay:-2s; width:10%}.mr-ray.c{left:72%; animation-delay:-4s}
 @keyframes mrRay{0%,100%{transform:rotate(-9deg); opacity:.45}50%{transform:rotate(7deg); opacity:.95}}
-.mr-caus{inset:-30%; background:repeating-radial-gradient(ellipse at 30% 40%,rgba(255,255,255,.25) 0 .5cqw,transparent .6cqw 6cqw),repeating-radial-gradient(ellipse at 70% 60%,rgba(160,240,255,.22) 0 .4cqw,transparent .5cqw 7cqw); animation:mrC 6s linear infinite}
+.mr-caus{inset:-12%; background:repeating-radial-gradient(ellipse at 30% 40%,rgba(255,255,255,.25) 0 .5cqw,transparent .6cqw 6cqw),repeating-radial-gradient(ellipse at 70% 60%,rgba(160,240,255,.22) 0 .4cqw,transparent .5cqw 7cqw); animation:mrC 6s linear infinite}
 @keyframes mrC{0%{transform:translate(0,0) rotate(0)}50%{transform:translate(4cqw,3cqw) rotate(4deg)}100%{transform:translate(0,0) rotate(0)}}
 .mr-wave{left:-5%; top:-1cqw; width:210%; height:10cqw; animation:mrW 3s linear infinite}
 .mr-wave path{fill:rgba(200,250,255,.6)}
@@ -1195,7 +1193,7 @@ html.zz .dx *,html.swp .dx *,html.zz .dx::before{animation-play-state:paused !im
 .d-wind{--r1:#ffffff; --r2:#9fd0ff; --r3:#bfe6ff; --bolt:#cfe8ff; --glow:rgba(170,220,255,.9)}
 .d-wind .c-base{background:linear-gradient(180deg,#bfe6ff,#6aa8d8 60%,#2a5a8a)}
 .wd-sky{inset:0; background:linear-gradient(180deg,#5a7aa0,#8ab8dc 45%,#3a6a9c)}
-.wd-vx{left:50%; top:45%; width:160cqw; height:160cqw; margin:-80cqw 0 0 -80cqw; animation:dxSpin 4s linear infinite}
+.wd-vx{left:50%; top:45%; width:130cqw; height:130cqw; margin:-65cqw 0 0 -65cqw; animation:dxSpin 4s linear infinite}
 .wd-vx circle{fill:none; stroke:rgba(255,255,255,.75); stroke-width:1.6; stroke-linecap:round}
 .wd-tor{position:absolute; left:50%; bottom:0; width:0; height:100%}
 .wd-tor i{left:calc(-12cqw - var(--k) * 3cqw); bottom:calc(var(--k) * 9cqw); width:calc(24cqw + var(--k) * 6cqw); height:7cqw; border-radius:50%; border:.5cqw solid rgba(255,255,255,.55); border-top-color:transparent; animation:dxSpin calc(.5s + var(--k) * .08s) linear infinite}
@@ -1210,7 +1208,7 @@ html.zz .dx *,html.swp .dx *,html.zz .dx::before{animation-play-state:paused !im
 /* 8 · Vier Elemente: Element-Wirbel, kreisende Kugeln, Schockwellen, Blitze in allen Farben */
 .d-elemente{--r1:#fff; --r2:#ff4a1a; --r3:#2fb6e8; --bolt:#fff; --glow:rgba(255,255,255,.9)}
 .d-elemente .c-base{background:#07050f}
-.el-vx{left:50%; top:45%; width:180cqw; height:180cqw; margin:-90cqw 0 0 -90cqw; border-radius:50%;
+.el-vx{left:50%; top:45%; width:140cqw; height:140cqw; margin:-70cqw 0 0 -70cqw; border-radius:50%;
   background:conic-gradient(rgba(255,74,26,.9),rgba(255,180,70,.2) 12%,rgba(47,182,232,.9) 25%,rgba(190,246,255,.2) 37%,rgba(168,129,78,.9) 50%,rgba(106,208,122,.2) 62%,rgba(255,255,255,.9) 75%,rgba(255,74,26,.2) 87%,rgba(255,74,26,.9)); animation:dxSpin 3.5s linear infinite}
 .el-vx.b{width:120cqw; height:120cqw; margin:-60cqw 0 0 -60cqw; animation:dxSpin 2.2s linear infinite reverse; opacity:.65}
 .el-core{left:50%; top:45%; width:56cqw; height:56cqw; margin:-28cqw 0 0 -28cqw; border-radius:50%; background:radial-gradient(circle,#fff,rgba(255,255,255,.35) 40%,transparent 70%); animation:dxPulse 1.2s ease-in-out infinite}
@@ -1230,7 +1228,7 @@ html.zz .dx *,html.swp .dx *,html.zz .dx::before{animation-play-state:paused !im
 /* 9 · America: Strahlenkranz, wehende Flagge, goldener Stern, Feuerwerk, funkelnde Sterne */
 .d-usa{--r1:#ffffff; --r2:#b22234; --r3:#3c7bff; --bolt:#ffd76a; --glow:rgba(255,60,80,.85)}
 .d-usa .c-base{background:#0a1640}
-.us-rays{left:50%; top:40%; width:200cqw; height:200cqw; margin:-100cqw 0 0 -100cqw; border-radius:50%; background:repeating-conic-gradient(rgba(178,34,52,.85) 0 7.5deg,rgba(255,255,255,.85) 7.5deg 15deg); animation:dxSpin 14s linear infinite}
+.us-rays{left:50%; top:40%; width:150cqw; height:150cqw; margin:-75cqw 0 0 -75cqw; border-radius:50%; background:repeating-conic-gradient(rgba(178,34,52,.85) 0 7.5deg,rgba(255,255,255,.85) 7.5deg 15deg); animation:dxSpin 14s linear infinite}
 .us-flag{position:absolute; inset:-6% -10%; animation:usW 2.4s ease-in-out infinite; transform-origin:0 50%; opacity:.75; -webkit-mask:linear-gradient(180deg,transparent 30%,#000 60%); mask:linear-gradient(180deg,transparent 30%,#000 60%)}
 .us-stripes{inset:0; background:repeating-linear-gradient(180deg,#b22234 0 7.7%,#fff 7.7% 15.4%)}
 .us-canton{left:0; top:0; width:48%; height:54%; background:#3c3b6e radial-gradient(circle,#fff 0 .9cqw,transparent 1cqw) 0 0/6cqw 6cqw}
@@ -1247,15 +1245,15 @@ html.zz .dx *,html.swp .dx *,html.zz .dx::before{animation-play-state:paused !im
 .d-turbo{--r1:#00f0ff; --r2:#ff2bd6; --r3:#7a5cff; --bolt:#00f0ff; --glow:rgba(0,220,255,.9)}
 .d-turbo .c-base{background:#02060f}
 .tb-grid{inset:0; background:linear-gradient(180deg,#1a0438,#04122a 55%,#020814)}
-.tb-floor{position:absolute; left:-50%; right:-50%; bottom:-10%; height:70%; perspective:30cqw; overflow:hidden}
-.tb-floor i{left:0; right:0; top:0; height:300%; transform-origin:50% 0; transform:rotateX(68deg);
+.tb-floor{position:absolute; left:-20%; right:-20%; bottom:-6%; height:60%; perspective:30cqw; overflow:hidden}
+.tb-floor i{left:0; right:0; top:0; height:180%; transform-origin:50% 0; transform:rotateX(68deg);
   background:repeating-linear-gradient(0deg,rgba(255,43,214,.9) 0 .4cqw,transparent .4cqw 8cqw),repeating-linear-gradient(90deg,rgba(0,240,255,.8) 0 .4cqw,transparent .4cqw 8cqw); animation:tbF .6s linear infinite}
 @keyframes tbF{from{transform:rotateX(68deg) translateY(0)}to{transform:rotateX(68deg) translateY(8cqw)}}
 .tb-circ{inset:0; width:100%; height:100%}
 .tb-circ path{fill:none; stroke:#00f0ff; stroke-width:1; filter:drop-shadow(0 0 1.5px #00f0ff) drop-shadow(0 0 3px #00f0ff); animation:dxPulse 1.2s ease-in-out infinite}
 .tb-scan{left:0; right:0; top:-10%; height:12%; background:linear-gradient(180deg,transparent,rgba(0,240,255,.65),transparent); animation:tbS 2s linear infinite}
 @keyframes tbS{to{transform:translateY(1000%)}}
-.tb-hud{left:50%; top:38%; width:116cqw; height:116cqw; margin:-58cqw 0 0 -58cqw; animation:dxSpin 5s linear infinite; opacity:.8}
+.tb-hud{left:50%; top:38%; width:96cqw; height:96cqw; margin:-48cqw 0 0 -48cqw; animation:dxSpin 5s linear infinite; opacity:.8}
 .tb-hud circle{fill:none; stroke:#ff2bd6; stroke-width:1.3}
 .tb-hud circle:nth-child(2){stroke:#00f0ff}
 .tb-sp{right:-30cqw; top:var(--y); width:32cqw; height:.4cqw; background:linear-gradient(90deg,transparent,#e8fbff); animation:tbL var(--t) linear infinite var(--d)}
@@ -1306,3 +1304,8 @@ html.zz .dx *,html.swp .dx *,html.zz .dx::before{animation-play-state:paused !im
 .tr-l{opacity:clamp(0, calc(var(--ql) * 4), 1)}
 .tr-r{opacity:clamp(0, calc(var(--qr) * 4), 1)}
 .tr-c{opacity:clamp(0, calc((1 - max(var(--ql), var(--qr))) * 4), 1)}
+
+/* 15.12.2026 Leistung: von der Trilogie nur die sichtbaren Ansichten einschalten (trioView in card.js setzt tq-l / tq-r / tq-x) */
+.d-trio .tr-l,.d-trio .tr-r{display:none}
+.d-trio.tq-l .tr-l,.d-trio.tq-r .tr-r{display:block}
+.d-trio.tq-x .tr-c{display:none}

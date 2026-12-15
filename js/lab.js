@@ -124,7 +124,7 @@ function open(id) {
     : d === 'gold' ? 'cut: Kreatur als PNG mit transparentem Hintergrund (ca. 1200 × 1200)'
     : d === 'rainbow' ? 'cut: Kreatur als PNG mit transparentem Hintergrund (ca. 1200 × 1200)'
     : 'bg: Szene 1260 × 1760 (63:88) + cut: Kreatur als PNG mit Transparenz';
-  $('#vMeta').innerHTML = `<dt>Seltenheit</dt><dd>${T.RAR[c.rarity].label}</dd><dt>Typ</dt><dd>${T.TYPES[c.type].n}</dd>
+  $('#vMeta').innerHTML = `<dt>Seltenheit</dt><dd>${T.RAR[c.rarity].label}</dd><dt>Typ</dt><dd>${T.esc((T.TYPES[c.type] || { n: c.type || '–' }).n)}</dd>
     <dt>Bilder</dt><dd>${['art', 'cut', 'bg'].map(k => c.img[k] ? `<code>${T.esc(c.img[k])}</code>` : '').filter(Boolean).join(' ') || '–'}</dd>
     <dt>Format</dt><dd>${need}</dd>`;
   $('#vIssues').innerHTML = s.msgs.map(([l, m]) => `<div class="issue"><i class="dot ${l}"></i><span>${T.esc(m)}</span></div>`).join('');
@@ -134,9 +134,9 @@ function open(id) {
     return `<label class="rowr"><span>${l}</span><input type="range" min="${mn}" max="${mx}" step="${st}" value="${v}" data-p="${p}"><output>${v}</output></label>`;
   }).join('')).join('');
   stageDraw();
-  $('#sheet').hidden = false; document.body.style.overflow = 'hidden';
+  $('#sheet').hidden = false; document.body.style.overflow = 'hidden'; document.body.classList.add('vopen'); // Leiste dahinter anhalten
 }
-function close() { $('#sheet').hidden = true; document.body.style.overflow = ''; current = null; }
+function close() { $('#sheet').hidden = true; document.body.style.overflow = ''; document.body.classList.remove('vopen'); current = null; }
 
 /* ---------- Ereignisse ---------- */
 $('#chips').addEventListener('click', e => { const b = e.target.closest('.chip'); if (!b) return; filter = b.dataset.f; renderChips(); renderGrid(); });

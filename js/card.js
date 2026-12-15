@@ -198,6 +198,7 @@
     const D = `<svg xmlns="http://www.w3.org/2000/svg" width="400" height="400" viewBox="0 0 400 400"><g fill="none" stroke="#ffd98a"><circle cx="200" cy="200" r="194" stroke-width="4"/><circle cx="200" cy="200" r="160" stroke-width="1.5"/><circle cx="200" cy="200" r="112" stroke-width="2" stroke-dasharray="3 7"/>${tk}</g><g fill="#ffe9b0" font-family="Georgia,serif" font-size="28" font-weight="700" text-anchor="middle">${rn}</g></svg>`;
     const root = document.documentElement.style, u = s => `url("data:image/svg+xml,${encodeURIComponent(s.replace(/\s+/g, ' '))}")`;
     root.setProperty('--dxStairs', u(T)); root.setProperty('--dxDial', u(D));
+    [0, 90, 180, 270].forEach((a, i) => root.setProperty(`--dxSt${i}`, u(T.replace('<rect width="240" height="240" fill="#1c1240"/>', `<rect width="240" height="240" fill="#1c1240"/><g transform="rotate(${a} 120 120)">`).replace('</g></svg>', '</g></g></svg>'))));
   }
   const gear = (cx, cy, r, n) => { let d = ''; for (let i = 0; i < n * 2; i++) { const a0 = i * Math.PI / n, rr = i % 2 ? r * .82 : r, a1 = a0 + Math.PI / n * .55;
     d += `${i ? 'L' : 'M'}${(cx + Math.cos(a0) * rr).toFixed(1)} ${(cy + Math.sin(a0) * rr).toFixed(1)}L${(cx + Math.cos(a1) * rr).toFixed(1)} ${(cy + Math.sin(a1) * rr).toFixed(1)}`; }
@@ -218,45 +219,50 @@
   const SHL = 'M0 30L40 38L55 0M40 38L62 50L100 42M62 50L48 78L0 70M48 78L70 100';
   const XD = {
     ring: { b: () => `<i class="rg-rays"></i><div class="rg-wrap">${ringSvg(78, 14, (RUNE2 + ' ').repeat(2), 'rg-a')}${ringSvg(56, 8, RUNE2, 'rg-b')}${ringSvg(34, 5, RUNE2.slice(0, 14), 'rg-c')}</div><i class="rg-glow"></i>`,
-      f: id => KIT(id, 2) + P(id, 22, (r, i) => `<i class="dx-tw" style="${st(r, i)}"></i>`) + P(id + 1, 14, (r, i) => `<i class="dx-up" style="${st(r, i)}"></i>`) },
-    riss: { b: id => `<i class="rs-void"></i><div class="rs-spin">${SH.map((p, i) => `<div class="rs-sh s${i}" style="clip-path:polygon(${p})"><i class="rs-st" style="--a:${[0, 90, 200, 270, 45][i]}deg"></i></div>`).join('')}</div>`
+      f: id => KIT(id, 2) + P(id, 14, (r, i) => `<i class="dx-tw" style="${st(r, i)}"></i>`) + P(id + 1, 8, (r, i) => `<i class="dx-up" style="${st(r, i)}"></i>`) },
+    riss: { b: id => `<i class="rs-void"></i><div class="rs-spin">${SH.map((p, i) => `<div class="rs-sh s${i}" style="clip-path:polygon(${p});background-image:var(--dxSt${[0, 1, 2, 3, 1][i]})"></div>`).join('')}</div>`
         + `<svg class="rs-pen a" viewBox="0 0 100 90" aria-hidden="true"><path d="M50 4L96 84H4Z M50 22L80 74H20Z M50 4L35 30 M96 84H66 M4 84L20 56"/></svg><svg class="rs-pen b" viewBox="0 0 100 90" aria-hidden="true"><path d="M50 4L96 84H4Z M50 22L80 74H20Z M50 4L35 30 M96 84H66 M4 84L20 56"/></svg>`,
       f: id => `<svg class="rs-crack" viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true"><path d="${SHL}"/></svg><svg class="rs-glass" viewBox="0 0 100 140" preserveAspectRatio="none" aria-hidden="true"><path d="${P(id, 11, (r, i) => { const a = i / 11 * Math.PI * 2 + r() * .3, l = 30 + r() * 60; return `M62 44L${(62 + Math.cos(a) * l * .5).toFixed(1)} ${(44 + Math.sin(a) * l * .6).toFixed(1)}L${(62 + Math.cos(a + .1) * l).toFixed(1)} ${(44 + Math.sin(a + .1) * l * 1.2).toFixed(1)}`; })}"/><circle cx="62" cy="44" r="4"/><circle cx="62" cy="44" r="9"/></svg>`
-        + P(id, 7, (r, i) => `<i class="rs-gl" style="${st(r, i, .6)};top:${(r() * 92).toFixed(1)}%"></i>`) + P(id + 2, 12, (r, i) => `<i class="rs-chip" style="${st(r, i)};--dx:${((r() - .5) * 60).toFixed(1)}cqw;--dy:${((r() - .5) * 80).toFixed(1)}cqw;--rot:${(r() * 720 - 360).toFixed(0)}deg"></i>`) + KIT(id, 3) },
-    zeit: { b: () => `<i class="zt-sky"></i><i class="zt-vx"></i><div class="zt-tun">${[0, 1, 2, 3, 4, 5].map(k => `<i class="zt-dial" style="--d:${(-k * 1.2).toFixed(1)}s"></i>`).join('')}</div>`
+        + P(id, 7, (r, i) => `<i class="rs-gl" style="${st(r, i, .6)};top:${(r() * 92).toFixed(1)}%"></i>`) + P(id + 2, 8, (r, i) => `<i class="rs-chip" style="${st(r, i)};--dx:${((r() - .5) * 60).toFixed(1)}cqw;--dy:${((r() - .5) * 80).toFixed(1)}cqw;--rot:${(r() * 720 - 360).toFixed(0)}deg"></i>`) + KIT(id, 3) },
+    zeit: { b: () => `<i class="zt-sky"></i><i class="zt-vx"></i><div class="zt-tun">${[0, 1, 2, 3].map(k => `<i class="zt-dial" style="--d:${(-k * 1.8).toFixed(1)}s"></i>`).join('')}</div>`
         + `<svg class="zt-gear g1" viewBox="0 0 100 100" aria-hidden="true">${gear(50, 50, 46, 14)}</svg><svg class="zt-gear g2" viewBox="0 0 100 100" aria-hidden="true">${gear(50, 50, 46, 10)}</svg><svg class="zt-gear g3" viewBox="0 0 100 100" aria-hidden="true">${gear(50, 50, 46, 18)}</svg>`
         + `<svg class="zt-trail" viewBox="0 0 200 200" aria-hidden="true">${[24, 38, 52, 66, 80, 94].map((r, i) => `<circle cx="100" cy="100" r="${r}" stroke-dasharray="${6 + i * 5} ${10 + i * 4}"/>`).join('')}</svg>`,
-      f: id => `<div class="zt-clock"><i class="zt-h"></i><i class="zt-m"></i><i class="zt-s"></i><b></b></div>` + P(id, 10, (r, i) => `<i class="zt-st" style="${st(r, i, .5)}"></i>`) + P(id + 4, 16, (r, i) => `<i class="zt-sand" style="${st(r, i, .4)};left:${(44 + r() * 12).toFixed(1)}%"></i>`) + KIT(id, 2) },
+      f: id => `<div class="zt-clock"><i class="zt-h"></i><i class="zt-m"></i><i class="zt-s"></i><b></b></div>` + P(id, 6, (r, i) => `<i class="zt-st" style="${st(r, i, .5)}"></i>`) + P(id + 4, 8, (r, i) => `<i class="zt-sand" style="${st(r, i, .4)};left:${(44 + r() * 12).toFixed(1)}%"></i>`) + KIT(id, 2) },
     hoelle: { b: () => `<i class="hl-sky"></i><i class="hl-swirl"></i><svg class="hl-cr" viewBox="0 0 100 140" preserveAspectRatio="none" aria-hidden="true"><path d="M0 118 L18 112 L26 124 L44 114 L58 126 L74 112 L100 120 M26 124 L30 140 M58 126 L52 140 M74 112 L84 98 M18 112 L10 96"/></svg>`,
-      f: id => `<i class="hl-fl a"></i><i class="hl-fl b"></i><i class="hl-fl c"></i><i class="hl-heat"></i>` + P(id, 26, (r, i) => `<i class="hl-em" style="${st(r, i)}"></i>`) + KIT(id, 2) },
+      f: id => `<i class="hl-fl a"></i><i class="hl-fl b"></i><i class="hl-fl c"></i><i class="hl-heat"></i>` + P(id, 16, (r, i) => `<i class="hl-em" style="${st(r, i)}"></i>`) + KIT(id, 2) },
     meer: { b: () => `<i class="mr-deep"></i><i class="mr-pool"></i><i class="mr-ray a"></i><i class="mr-ray b"></i><i class="mr-ray c"></i><i class="mr-caus"></i>`,
-      f: id => `<svg class="mr-wave" viewBox="0 0 400 40" preserveAspectRatio="none" aria-hidden="true"><path d="M0 20 Q25 4 50 20 T100 20 T150 20 T200 20 T250 20 T300 20 T350 20 T400 20 V0 H0Z"/></svg>` + P(id, 22, (r, i) => `<i class="mr-bb" style="${st(r, i)}"></i>`) + KIT(id, 2) },
+      f: id => `<svg class="mr-wave" viewBox="0 0 400 40" preserveAspectRatio="none" aria-hidden="true"><path d="M0 20 Q25 4 50 20 T100 20 T150 20 T200 20 T250 20 T300 20 T350 20 T400 20 V0 H0Z"/></svg>` + P(id, 12, (r, i) => `<i class="mr-bb" style="${st(r, i)}"></i>`) + KIT(id, 2) },
     erde: { b: id => `<i class="er-sky"></i><i class="er-strata"></i>` + P(id, 6, (r, i) => `<i class="er-rock" style="${st(r, i)};--w:${(10 + r() * 18).toFixed(1)}cqw;clip-path:polygon(${[0, 1, 2, 3, 4, 5].map(k => `${(50 + Math.cos(k * 1.05) * (35 + r() * 15)).toFixed(0)}% ${(50 + Math.sin(k * 1.05) * (35 + r() * 15)).toFixed(0)}%`).join(',')})"></i>`)
         + P(id + 9, 5, (r, i) => `<i class="er-cry" style="${st(r, i)};--h:${(6 + r() * 10).toFixed(1)}cqw;--rot:${(r() * 40 - 20).toFixed(0)}deg"></i>`),
-      f: id => `<svg class="er-vein" viewBox="0 0 100 140" preserveAspectRatio="none" aria-hidden="true"><path d="M0 100 L20 96 L32 108 L50 98 L66 112 L84 100 L100 106 M32 108 L36 126 M66 112 L70 140 M50 98 L54 84"/></svg>` + P(id, 22, (r, i) => `<i class="er-dust" style="${st(r, i)}"></i>`) + KIT(id, 1) },
+      f: id => `<svg class="er-vein" viewBox="0 0 100 140" preserveAspectRatio="none" aria-hidden="true"><path d="M0 100 L20 96 L32 108 L50 98 L66 112 L84 100 L100 106 M32 108 L36 126 M66 112 L70 140 M50 98 L54 84"/></svg>` + P(id, 12, (r, i) => `<i class="er-dust" style="${st(r, i)}"></i>`) + KIT(id, 1) },
     wind: { b: () => `<i class="wd-sky"></i><svg class="wd-vx" viewBox="0 0 200 200" aria-hidden="true">${[30, 48, 66, 84].map((r, i) => `<circle cx="100" cy="100" r="${r}" stroke-dasharray="${40 + i * 20} ${30 + i * 10}"/>`).join('')}</svg><div class="wd-tor">${[0, 1, 2, 3, 4, 5, 6, 7].map(k => `<i style="--k:${k}"></i>`).join('')}</div><i class="wd-cl a"></i><i class="wd-cl b"></i>`,
-      f: id => P(id, 12, (r, i) => `<i class="wd-ln" style="${st(r, i, .6)}"></i>`) + P(id + 7, 8, (r, i) => `<i class="wd-lf" style="${st(r, i)}"></i>`) + KIT(id, 2) },
+      f: id => P(id, 8, (r, i) => `<i class="wd-ln" style="${st(r, i, .6)}"></i>`) + P(id + 7, 5, (r, i) => `<i class="wd-lf" style="${st(r, i)}"></i>`) + KIT(id, 2) },
     elemente: { b: () => `<i class="el-vx"></i><i class="el-vx b"></i><i class="el-core"></i>`,
-      f: id => `<div class="el-orbit"><i class="el-o f"></i><i class="el-o w"></i><i class="el-o e"></i><i class="el-o a"></i></div><i class="el-shock"></i><i class="el-shock b"></i>` + P(id, 22, (r, i) => `<i class="el-p k${i % 4}" style="${st(r, i)}"></i>`) + KIT(id, 3) },
+      f: id => `<div class="el-orbit"><i class="el-o f"></i><i class="el-o w"></i><i class="el-o e"></i><i class="el-o a"></i></div><i class="el-shock"></i><i class="el-shock b"></i>` + P(id, 12, (r, i) => `<i class="el-p k${i % 4}" style="${st(r, i)}"></i>`) + KIT(id, 3) },
     usa: { b: () => `<i class="us-rays"></i><div class="us-flag"><i class="us-stripes"></i><i class="us-canton"></i></div>`,
-      f: id => `<i class="us-big"></i>` + P(id, 5, (r, i) => `<i class="us-fw" style="${st(r, i)};--h:${['#ff3b4f', '#ffffff', '#3b7bff', '#ffd76a'][i % 4]}"></i>`) + P(id + 3, 18, (r, i) => `<i class="us-star" style="${st(r, i)}"></i>`) + KIT(id, 1) },
+      f: id => `<i class="us-big"></i>` + P(id, 5, (r, i) => `<i class="us-fw" style="${st(r, i)};--h:${['#ff3b4f', '#ffffff', '#3b7bff', '#ffd76a'][i % 4]}"></i>`) + P(id + 3, 10, (r, i) => `<i class="us-star" style="${st(r, i)}"></i>`) + KIT(id, 1) },
     turbo: { b: () => `<i class="tb-grid"></i><div class="tb-floor"><i></i></div><svg class="tb-circ" viewBox="0 0 100 140" preserveAspectRatio="none" aria-hidden="true"><path d="M0 20 H30 L40 30 H70 M100 50 H72 L62 40 M0 90 H24 L34 80 H60 L70 90 H100 M50 140 V110 L40 100 M80 140 V118 L90 108"/></svg>`,
-      f: id => `<i class="tb-scan"></i><svg class="tb-hud" viewBox="0 0 200 200" aria-hidden="true"><circle cx="100" cy="100" r="80" stroke-dasharray="30 12 6 12"/><circle cx="100" cy="100" r="64" stroke-dasharray="4 8"/><circle cx="100" cy="100" r="92" stroke-dasharray="60 30"/></svg>` + P(id, 14, (r, i) => `<i class="tb-sp" style="${st(r, i, .4)}"></i>`) + P(id + 5, 10, (r, i) => `<i class="tb-pulse" style="${st(r, i)}"></i>`) + KIT(id, 3) }
+      f: id => `<i class="tb-scan"></i><svg class="tb-hud" viewBox="0 0 200 200" aria-hidden="true"><circle cx="100" cy="100" r="80" stroke-dasharray="30 12 6 12"/><circle cx="100" cy="100" r="64" stroke-dasharray="4 8"/><circle cx="100" cy="100" r="92" stroke-dasharray="60 30"/></svg>` + P(id, 8, (r, i) => `<i class="tb-sp" style="${st(r, i, .4)}"></i>`) + P(id + 5, 6, (r, i) => `<i class="tb-pulse" style="${st(r, i)}"></i>`) + KIT(id, 3) }
   };
   /* Allmacht: Zeit und Realität verschmelzen – Zifferblatt-Tunnel + Escher-Scherben, goldene Strahlen, Singularität mit Runenring, Zahnräder */
   XD.allmacht = {
-    b: id => `<i class="am-sky"></i><i class="rg-rays"></i><i class="zt-vx"></i><div class="zt-tun">${[0, 1, 2, 3, 4, 5].map(k => `<i class="zt-dial" style="--d:${(-k * 1.2).toFixed(1)}s"></i>`).join('')}</div>`
-      + `<div class="rs-spin am-sh">${SH.map((p, i) => `<div class="rs-sh s${i}" style="clip-path:polygon(${p})"><i class="rs-st" style="--a:${[0, 90, 200, 270, 45][i]}deg"></i></div>`).join('')}</div>`
+    b: id => `<i class="am-sky"></i><i class="rg-rays"></i><i class="zt-vx"></i><div class="zt-tun">${[0, 1, 2, 3].map(k => `<i class="zt-dial" style="--d:${(-k * 1.8).toFixed(1)}s"></i>`).join('')}</div>`
+      + `<div class="rs-spin am-sh">${SH.map((p, i) => `<div class="rs-sh s${i}" style="clip-path:polygon(${p});background-image:var(--dxSt${[2, 3, 0, 1, 3][i]})"></div>`).join('')}</div>`
       + `<svg class="zt-gear g1" viewBox="0 0 100 100" aria-hidden="true">${gear(50, 50, 46, 14)}</svg><svg class="zt-gear g3" viewBox="0 0 100 100" aria-hidden="true">${gear(50, 50, 46, 18)}</svg>`
       + `<svg class="rs-pen a" viewBox="0 0 100 90" aria-hidden="true"><path d="M50 4L96 84H4Z M50 22L80 74H20Z M50 4L35 30 M96 84H66 M4 84L20 56"/></svg>`
       + `<div class="am-core"><i></i><div class="rg-wrap am-ring">${ringSvg(78, 12, (RUNE2 + ' ').repeat(2), 'am-a')}</div></div>`,
     f: id => `<svg class="rs-crack" viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true"><path d="${SHL}"/></svg><div class="zt-clock am-clock"><i class="zt-h"></i><i class="zt-m"></i><i class="zt-s"></i><b></b></div>`
-      + P(id, 10, (r, i) => `<i class="rs-chip" style="${st(r, i)};--dx:${((r() - .5) * 60).toFixed(1)}cqw;--dy:${((r() - .5) * 80).toFixed(1)}cqw;--rot:${(r() * 720 - 360).toFixed(0)}deg"></i>`)
-      + P(id + 2, 18, (r, i) => `<i class="dx-tw" style="${st(r, i)}"></i>`) + P(id + 4, 12, (r, i) => `<i class="zt-sand" style="${st(r, i, .4)};left:${(44 + r() * 12).toFixed(1)}%"></i>`) + KIT(id, 3)
+      + P(id, 6, (r, i) => `<i class="rs-chip" style="${st(r, i)};--dx:${((r() - .5) * 60).toFixed(1)}cqw;--dy:${((r() - .5) * 80).toFixed(1)}cqw;--rot:${(r() * 720 - 360).toFixed(0)}deg"></i>`)
+      + P(id + 2, 10, (r, i) => `<i class="dx-tw" style="${st(r, i)}"></i>`) + P(id + 4, 6, (r, i) => `<i class="zt-sand" style="${st(r, i, .4)};left:${(44 + r() * 12).toFixed(1)}%"></i>`) + KIT(id, 3)
   };
   window.TCG_XD = [...Object.keys(XD), 'trio'];
   /* 3-in-1 Wackelbild (15.12.2026, Test Admin): je nach Neigung links / Mitte / rechts ein anderes Design (Feld trio: { l, c, r }, Bilder imgL / imgR optional).
      Übergang wie ein echtes Wackelbild: das nächste Design schiebt sich in feinen Streifen herein (CSS-Masken aus --px), dazu Regenbogen-Streifen. */
+  /* Nur die gerade sichtbaren Ansichten bleiben eingeschaltet – die anderen werden ganz ausgeblendet (spart viel Grafikspeicher, iPhone stürzte sonst ab) */
+  function trioView(el, px) {
+    const l = px < -.12, r = px > .12, x = px <= -.46 || px >= .46, k = `${+l}${+r}${+x}`;
+    if (el._tv === k) return; el._tv = k; el.classList.toggle('tq-l', l); el.classList.toggle('tq-r', r); el.classList.toggle('tq-x', x);
+  }
   function trioHTML(c, img, fx) {
     dxTex();
     const t = c.trio || {}, ds = [t.l, t.c, t.r].map((x, i) => XD[x] ? x : ['zeit', 'allmacht', 'riss'][i]), ims = [c.imgL || img, img, c.imgR || img];
@@ -329,7 +335,7 @@
       ${L === 'win' ? art + strip : ''}
       <div class="bot">${L === 'ex' ? '<span class="chrome t"></span>' : ''}<div class="atks">${atks}</div>
         <div class="ft">${rsym(c.fe ? c.baseRar : c.rarity)}<span class="il fit">Illustr. ${c.illustrator ? esc(c.illustrator) : '–'}</span><span class="no">${c.rarity === 'd1' ? `DESIGN · ${String(c.id - 600).padStart(2, '0')}` : cc ? `CLAN · ${String(c.id - 500).padStart(2, '0')}/16` : c.gen ? `G${c.gen} · ${pad(c.no)}${c.gtot ? '/' + c.gtot : ''}` : one1 ? `${d === 'hole' ? 'BH' : 'GRG'} · 1/${d === 'hole' && window.BH5 ? 5 : 1}` : crown ? `K · ${String((c.fe ? c.base : c.id) - 300).padStart(2, '0')}/20` : d === 'xmas' ? `XMAS · ${String((c.fe ? c.base : c.id) - 210).padStart(2, '0')}/05` : promo ? `P1 · ${String((c.fe ? c.base : c.id) - 200).padStart(2, '0')}/10` : c.gen ? `G${c.gen} · ${pad(c.no)}${c.gtot ? '/' + c.gtot : ''}` : `G1 · ${pad(c.base || c.id)}/${SET.total}`}</span></div></div>`;
-    const spark = XD[d] || d === 'trio' ? sparks(c.id, 40) : d === 'clanult' ? embers(c.id) : c.fe ? sparks(c.id, 18 + 10 * (FE_T[c.baseRar] || 1)) : d === 'hole' ? fall(c.id, 22) : d === 'icy' ? sparks(c.id, 44) : crown ? sparks(c.id, d === 'diamond' ? 70 : 30) : d === 'rosegold' ? sparks(c.id, 34) : d === 'xmas' ? sparks(c.id, 26) : d === 'gold' ? sparks(c.id, 12) : d === 'fullex' ? sparks(c.id, 14) : d === 'shiny2' ? sparks(c.id, 20) : d === 'shiny3' ? sparks(c.id, 28) : '';
+    const spark = XD[d] || d === 'trio' ? sparks(c.id, d === 'trio' ? 22 : 20) : d === 'clanult' ? embers(c.id) : c.fe ? sparks(c.id, 18 + 10 * (FE_T[c.baseRar] || 1)) : d === 'hole' ? fall(c.id, 22) : d === 'icy' ? sparks(c.id, 44) : crown ? sparks(c.id, d === 'diamond' ? 70 : 30) : d === 'rosegold' ? sparks(c.id, 34) : d === 'xmas' ? sparks(c.id, 26) : d === 'gold' ? sparks(c.id, 12) : d === 'fullex' ? sparks(c.id, 14) : d === 'shiny2' ? sparks(c.id, 20) : d === 'shiny3' ? sparks(c.id, 28) : '';
     return `<div class="card d-${d} L-${L} ${opt.cls || ''}${c.fe ? ` fe fe-t${FE_T[c.baseRar] || 1}` : ''}${cc ? ` clan cc-${c.rarity}` : ''}${XD[d] || d === 'trio' ? ` dx${(opt.img || c.img || {}).cut ? ' has-cut' : ''}` : ''}" data-id="${c.id}" style="--a:${t.a};--b:${t.b};--foil:${fx.foil};--gl:${fx.glitter};--par:${fx.depth}">
       ${d === 'shiny3' || d === 'gold' || d === 'rosegold' ? orbs(c.id) : ''}
       <div class="c-rot"><div class="c-face">
@@ -356,7 +362,8 @@
   const TEX_KEYS = ['--glitter', '--noise', '--galaxy', '--xmas', '--guil', '--gframe', '--swirlP', '--swirlV'], TEX_V = 'tcg.tex.1';
   function textures() {
     const root = document.documentElement.style;
-    const cache = window.TEX_CACHE || /lab\.html|tools\/editor/.test(location.pathname); // vorerst nur Labor + Editor (Admin)
+    let cache = window.TEX_CACHE || /lab\.html|tools\/editor/.test(location.pathname); // Labor + Editor; im Spiel vorerst nur Admin/Tester (Merker tcg.texc aus js/next)
+    try { cache = cache || localStorage.getItem('tcg.texc') === '1'; } catch { /* egal */ }
     if (!cache) { buildTextures(); return; }
     try { const j = JSON.parse(localStorage.getItem(TEX_V) || 'null'); if (j && TEX_KEYS.every(k => j[k])) { TEX_KEYS.forEach(k => root.setProperty(k, j[k])); return; } } catch { /* neu erzeugen */ }
     buildTextures();
@@ -544,14 +551,14 @@
       if (sleepy) {
         setv(el, st, '--rx', (-py * MAX_X * s.k).toFixed(2) + 'deg'); setv(el, st, '--ry', (px * MAX_Y * s.k).toFixed(2) + 'deg');
         setv(el, st, '--mx', (s.x * 100).toFixed(1) + '%'); setv(el, st, '--my', (s.y * 100).toFixed(1) + '%');
-        setv(el, st, '--px', px.toFixed(3)); setv(el, st, '--py', py.toFixed(3));
+        setv(el, st, '--px', px.toFixed(3)); setv(el, st, '--py', py.toFixed(3)); if (el._tri ?? (el._tri = el.classList.contains('d-trio'))) trioView(el, px);
         setv(el, st, '--hyp', Math.min(1, Math.hypot(px, py)).toFixed(3)); setv(el, st, '--g', s.g.toFixed(3)); setv(el, st, '--lift', s.lift.toFixed(3));
       } else {
       st.setProperty('--rx', (-py * MAX_X * s.k).toFixed(2) + 'deg');
       st.setProperty('--ry', (px * MAX_Y * s.k).toFixed(2) + 'deg');
       st.setProperty('--mx', (s.x * 100).toFixed(1) + '%');
       st.setProperty('--my', (s.y * 100).toFixed(1) + '%');
-      st.setProperty('--px', px.toFixed(3)); st.setProperty('--py', py.toFixed(3));
+      st.setProperty('--px', px.toFixed(3)); st.setProperty('--py', py.toFixed(3)); if (el._tri ?? (el._tri = el.classList.contains('d-trio'))) trioView(el, px);
       st.setProperty('--hyp', Math.min(1, Math.hypot(px, py)).toFixed(3));
       st.setProperty('--g', s.g.toFixed(3));
       st.setProperty('--lift', s.lift.toFixed(3));
@@ -598,42 +605,55 @@
     });
   }
   /* ---------- Diamant-Filter (Kronen-Set k2, ab 1.23): Bild aus bunten, gefassten Diamanten ---------- */
-  const GEM = new Map();
-  function gemURL(src) {
-    if (GEM.has(src)) return GEM.get(src);
-    const pr = new Promise(res => {
-      const im = new Image(); im.decoding = 'async';
-      im.onload = () => {
-        try {
-          const W = 840, H = Math.max(40, Math.round(W * im.naturalHeight / im.naturalWidth)), cell = W / 80, rr = cell * .52; // 14.12.2026: sehr kleine Steine (80 pro Reihe) – Motiv gut erkennbar
-          const cols = Math.ceil(W / cell) + 1, rows = Math.ceil(H / (cell * .866)) + 1;
-          const sm = document.createElement('canvas'); sm.width = cols; sm.height = rows; const sx = sm.getContext('2d'); sx.drawImage(im, 0, 0, cols, rows);
-          const px = sx.getImageData(0, 0, cols, rows).data;
-          const cv = document.createElement('canvas'); cv.width = W; cv.height = H; const x = cv.getContext('2d');
-          const bg = x.createLinearGradient(0, 0, W, H); bg.addColorStop(0, '#8a919e'); bg.addColorStop(.5, '#3a3f4a'); bg.addColorStop(1, '#a4abb8'); x.fillStyle = bg; x.fillRect(0, 0, W, H);
-          for (let j = 0; j < rows; j++) for (let i = 0; i < cols; i++) {
+  const GEM = new Map(), GEMC = 'gen1-gem-1';
+  /* 15.12.2026 Leistung: Mosaik nur einmal pro Gerät berechnen (Cache Storage), für kleine Karten kleiner, in Häppchen (kein Ruckeln),
+     als Blob statt Daten-URL (toDataURL kostete am meisten), und erst wenn die Karte zu sehen ist. */
+  const gemFast = () => { try { return localStorage.getItem('tcg.texc') === '1'; } catch { return false; } }; // neuer Weg vorerst nur Admin/Tester
+  function gemURL(src, small) {
+    const fast = gemFast(), key = src + (small ? '#s' : '');
+    if (GEM.has(key)) return GEM.get(key);
+    const pr = (async () => {
+      const ck = `${location.origin}/__gem/${encodeURIComponent(key)}`;
+      if (fast) try { const c = await caches.open(GEMC), hit = await c.match(ck); if (hit) return URL.createObjectURL(await hit.blob()); } catch { /* kein Cache */ }
+      const im = new Image(); im.decoding = 'async'; im.src = src;
+      try { await im.decode(); } catch { return null; }
+      try {
+        const per = small ? 36 : 80, W = small ? 320 : 840, H = Math.max(40, Math.round(W * im.naturalHeight / im.naturalWidth)), cell = W / per, rr = cell * .52;
+        const cols = Math.ceil(W / cell) + 1, rows = Math.ceil(H / (cell * .866)) + 1;
+        const sm = document.createElement('canvas'); sm.width = cols; sm.height = rows; const sx = sm.getContext('2d'); sx.drawImage(im, 0, 0, cols, rows);
+        const px = sx.getImageData(0, 0, cols, rows).data;
+        const cv = document.createElement('canvas'); cv.width = W; cv.height = H; const x = cv.getContext('2d');
+        const bg = x.createLinearGradient(0, 0, W, H); bg.addColorStop(0, '#8a919e'); bg.addColorStop(.5, '#3a3f4a'); bg.addColorStop(1, '#a4abb8'); x.fillStyle = bg; x.fillRect(0, 0, W, H);
+        let t0 = performance.now();
+        for (let j = 0; j < rows; j++) {
+          if (fast && performance.now() - t0 > 8) { await new Promise(r => setTimeout(r, 0)); t0 = performance.now(); } // Häppchen: nie länger als ~8 ms am Stück
+          for (let i = 0; i < cols; i++) {
             const k = (j * cols + i) * 4; let r = px[k], g = px[k + 1], b = px[k + 2];
-            const m = (r + g + b) / 3, sat = 1.65, con = v => Math.max(0, Math.min(255, (v - 128) * 1.18 + 128)); r = con(m + (r - m) * sat); g = con(m + (g - m) * sat); b = con(m + (b - m) * sat); // kräftige Farben + mehr Kontrast
+            const m = (r + g + b) / 3, sat = 1.65, con = v => Math.max(0, Math.min(255, (v - 128) * 1.18 + 128)); r = con(m + (r - m) * sat); g = con(m + (g - m) * sat); b = con(m + (b - m) * sat);
             const cx = i * cell + (j % 2 ? cell / 2 : 0), cy = j * cell * .866;
-            x.fillStyle = 'rgba(30,32,38,.4)'; x.beginPath(); x.arc(cx, cy + rr * .06, rr * 1.02, 0, 7); x.fill(); // Fassung (heller, damit das Bild nicht dunkel wirkt)
+            x.fillStyle = 'rgba(30,32,38,.4)'; x.beginPath(); x.arc(cx, cy + rr * .06, rr * 1.02, 0, 7); x.fill();
             const gg = x.createRadialGradient(cx - rr * .3, cy - rr * .35, rr * .1, cx, cy, rr);
             gg.addColorStop(0, `rgb(${Math.min(255, r + 22) | 0},${Math.min(255, g + 22) | 0},${Math.min(255, b + 22) | 0})`); gg.addColorStop(.6, `rgb(${r | 0},${g | 0},${b | 0})`); gg.addColorStop(1, `rgb(${r * .62 | 0},${g * .62 | 0},${b * .62 | 0})`);
             x.fillStyle = gg; x.beginPath(); x.arc(cx, cy, rr * .9, 0, 7); x.fill();
-            x.strokeStyle = 'rgba(255,255,255,.22)'; x.lineWidth = .5; x.beginPath(); // Facetten (fein)
-            for (let a = 0; a < 4; a++) { const t = a * Math.PI / 4 + Math.PI / 8; x.moveTo(cx - Math.cos(t) * rr * .8, cy - Math.sin(t) * rr * .8); x.lineTo(cx + Math.cos(t) * rr * .8, cy + Math.sin(t) * rr * .8); } x.stroke();
+            if (!small) { x.strokeStyle = 'rgba(255,255,255,.22)'; x.lineWidth = .5; x.beginPath();
+              for (let a = 0; a < 4; a++) { const t = a * Math.PI / 4 + Math.PI / 8; x.moveTo(cx - Math.cos(t) * rr * .8, cy - Math.sin(t) * rr * .8); x.lineTo(cx + Math.cos(t) * rr * .8, cy + Math.sin(t) * rr * .8); } x.stroke(); }
             x.fillStyle = 'rgba(255,255,255,.7)'; x.beginPath(); x.arc(cx - rr * .3, cy - rr * .34, rr * .12, 0, 7); x.fill();
           }
-          res(cv.toDataURL('image/jpeg', .88));
-        } catch (e) { res(null); }
-      };
-      im.onerror = () => res(null); im.src = src;
-    });
-    GEM.set(src, pr); return pr;
+        }
+        if (!fast) return cv.toDataURL('image/jpeg', .88); // bisheriger Weg (alle Spieler)
+        const blob = await new Promise(r => cv.toBlob(r, 'image/jpeg', .88)); if (!blob) return null;
+        try { const c = await caches.open(GEMC); await c.put(ck, new Response(blob, { headers: { 'Content-Type': 'image/jpeg' } })); } catch { /* egal */ }
+        return URL.createObjectURL(blob);
+      } catch (e) { return null; }
+    })();
+    GEM.set(key, pr); return pr;
   }
+  const gemDo = img => { const src = img.getAttribute('src'); if (!src || src.startsWith('data:') || src.startsWith('blob:')) return;
+    img.style.opacity = '0'; let sm = false; try { sm = localStorage.getItem('tcg.texc') === '1' && !!img.closest('.mini'); } catch { /* egal */ } gemURL(src, sm).then(u => { if (u) img.src = u; img.style.opacity = ''; }); };
+  const gemIO = 'IntersectionObserver' in window ? new IntersectionObserver(es => es.forEach(e => { if (e.isIntersecting) { gemIO.unobserve(e.target); gemDo(e.target); } }), { rootMargin: '300px' }) : null;
   function gemify(root) {
     const imgs = root.matches && root.matches('.d-diamond') ? root.querySelectorAll('.L-art img,.L-bg img') : root.querySelectorAll ? root.querySelectorAll('.d-diamond .L-art img,.d-diamond .L-bg img') : [];
-    imgs.forEach(img => { if (img.dataset.gem) return; img.dataset.gem = '1'; const src = img.getAttribute('src'); if (!src || src.startsWith('data:')) return;
-      img.style.opacity = '0'; gemURL(src).then(u => { if (u) img.src = u; img.style.opacity = ''; }); });
+    imgs.forEach(img => { if (img.dataset.gem) return; img.dataset.gem = '1'; if (gemIO && gemFast()) gemIO.observe(img); else gemDo(img); }); // erst rechnen, wenn die Karte zu sehen ist
   }
   if ('MutationObserver' in window) {
     new MutationObserver(ms => {
