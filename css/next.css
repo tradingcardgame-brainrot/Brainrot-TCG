@@ -1428,3 +1428,6 @@ html.zz .c3-body,html.zz .c3-body .pu{animation-play-state:paused}
 .sn-dot{flex:none;align-self:flex-end;width:12px;height:12px;margin:0 0 2px -16px;border-radius:50%;background:#3ddc84;box-shadow:0 0 0 2px #12121c,0 0 8px #3ddc84;z-index:1;font-style:normal}
 .sn-sum{display:flex;align-items:center;gap:7px;margin:4px 2px 8px;font:700 13px/1.2 'Saira',sans-serif;color:#b8ffd6}
 .sn-sum i{width:9px;height:9px;border-radius:50%;background:#3ddc84;box-shadow:0 0 8px #3ddc84}
+
+/* ---------- Clan umbenennen (15.12.2026) ---------- */
+.cl-ren{vertical-align:middle;margin-left:6px;width:30px;height:30px;border-radius:50%;border:0;background:rgba(255,255,255,.1);color:inherit;font-size:15px;line-height:1;cursor:pointer}

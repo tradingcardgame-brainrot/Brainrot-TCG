@@ -3,7 +3,7 @@ window.MYTHIC_FX = (c, op) => {
   const hole = c.rarity === 'u1', el = document.createElement('div');
   el.className = 'myth ' + (hole ? 'myth-hole' : 'myth-icy');
   el.innerHTML = hole ? '<i class="mh-v"></i><i class="mh-v2"></i><i class="mh-hz"></i><b class="myth-t">1 VON ' + (window.BH5 ? 5 : 1) + '</b>'
-    : '<i class="mi-rays"></i><i class="mi-ring"></i>' + [...Array(10)].map((_, i) => `<i class="mi-fl" style="--a:${i * 36}deg;--d:${(i % 5) * 90}ms"></i>`).join('') + '<b class="myth-t">1 VON 1</b>';
+    : '<i class="mi-rays"></i><i class="mi-ring"></i>' + [...Array(10)].map((_, i) => `<i class="mi-fl" style="--a:${i * 36}deg;--d:${(i % 5) * 90}ms"></i>`).join('') + '<b class="myth-t">1 VON ' + (c.lim || 1) + '</b>';
   (op || document.body).appendChild(el);
   const r = (document.querySelector('#stage') || document.body).getBoundingClientRect(), x = r.left + r.width / 2, y = r.top + r.height / 2;
   try {
@@ -25,6 +25,7 @@ window.MYTHIC_FX = (c, op) => {
   document.documentElement.classList.add('pk2'); // Test 12.12.2026: Packs wie echte Packs + neue Öffnungsanimation
   window.BH5 = true; try { TCG.RAR.u1.label = '1 von 5'; } catch { /* egal */ } // Test 12.12.2026: Black Hole = 1 von 5
   window.FAST_SWIPE = true; // Test 12.12.2026: schneller wischen beim Öffnen
+  try { localStorage.setItem('tcg.texc', '1'); localStorage.setItem('tcg.splash', '1'); } catch { /* egal */ } // 15.12.2026: Texturen merken + Startbildschirm (Admin/Tester)
   window.FAST_FX = true; document.documentElement.classList.add('fx2'); try { TCG.fastTex(); } catch { /* egal */ }
   /* ECO (13.12.2026, Test Admin + Tester): Akku sparen ohne sichtbaren Unterschied beim Benutzen.
      15 s ohne Berührung (und nichts läuft gerade) → html.zz: Dauer-Animationen pausieren, Karten-Wackeln schläft,

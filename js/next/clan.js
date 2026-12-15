@@ -325,7 +325,7 @@
     const c = D.clan, lead = D.role === 'leader', me = G.S.name, mine = c.members.find(m => m.name === me) || { donatedToday: 0 };
     const pk = c.packs, dots = [...Array(pk.total)].map((_, i) => `<i class="${i < pk.used ? 'used' : i < pk.slots ? 'ready' : ''}"></i>`).join('');
     return `<div class="cl-card">
-        <div class="cl-head">${B.crest(c.name, 'lg')}<div><h2>${esc(c.name)}</h2><p>${esc(c.descr || 'Keine Beschreibung')}</p>
+        <div class="cl-head">${B.crest(c.name, 'lg')}<div><h2>${esc(c.name)}${lead ? ' <button class="cl-ren" type="button" id="clRename" aria-label="Clan umbenennen">✎</button>' : ''}</h2><p>${esc(c.descr || 'Keine Beschreibung')}</p>
           <span class="pill">${c.open ? 'Offen für alle' : 'Nur mit Einladung'}</span> <span class="pill">${c.members.length}/${c.max} Mitglieder</span></div></div>
         <div class="ph-stats cl-stats"><div><b>${fmtN(c.rating)}</b><span>Rating</span></div><div><b>${fmtN(c.cards)}</b><span>Karten</span></div><div><b>${c.dex}</b><span>verschieden</span></div></div>
       </div>
@@ -383,6 +383,7 @@
     if (t.id === 'clInv') return invSheet(D.clan.id, D.clan.name);
     if (t.id === 'clTasks') return B.openTasks && B.openTasks('clan');
     if (t.id === 'clEdit') return createSheet(true);
+    if (t.id === 'clRename') { createSheet(true, true); return; } // 15.12.2026: Clan umbenennen (Leiter)
     if (t.id === 'clLeave') {
       const lead = D.role === 'leader', alone = D.clan.members.length === 1;
       if (!confirm(alone ? 'Du bist das letzte Mitglied – der Clan wird dabei aufgelöst und das Inventar gelöscht. Wirklich verlassen?' : lead ? 'Clan verlassen? Das älteste Mitglied wird neuer Leiter.' : 'Clan wirklich verlassen? Deine Spenden bleiben im Clan.')) return;
@@ -417,10 +418,10 @@
   }
 
   /* Gründen / Bearbeiten */
-  function createSheet(edit) {
+  function createSheet(edit, ren) {
     const sh = B.sheet('clCreateSheet', '');
     const c = edit ? D.clan : { name: '', descr: '', open: true };
-    sh.body.innerHTML = `<h3>${edit ? 'Clan bearbeiten' : 'Clan gründen'}</h3>
+    sh.body.innerHTML = `<h3>${ren ? 'Clan umbenennen' : edit ? 'Clan bearbeiten' : 'Clan gründen'}</h3>
       <div class="cl-prev" id="ccPrev">${B.crest(c.name || 'Clan', 'lg')}</div>
       <label class="fldl" for="ccName">Clan-Name</label><input class="inp" id="ccName" maxlength="20" value="${esc(c.name)}" placeholder="3–20 Zeichen" autocomplete="off">
       <label class="fldl" for="ccDesc">Beschreibung</label><textarea class="inp" id="ccDesc" maxlength="200" rows="3" placeholder="Worum geht es in eurem Clan?">${esc(c.descr || '')}</textarea>
@@ -429,7 +430,7 @@
       ${edit ? '' : `<p class="hint-s">Gründen kostet ${B.amount(CLAN_PRICE)}. Bis zu 20 Spieler können beitreten.</p>`}
       <p class="err" id="ccErr"></p>
       <button class="btn wide prime" type="button" id="ccGo">${edit ? 'Speichern' : `Für ${fmtN(CLAN_PRICE)} gründen`}</button>`;
-    sh.hidden = false;
+    sh.hidden = false; if (ren) setTimeout(() => { const i = $('#ccName'); i.focus(); i.select(); }, 60);
     let open = !!c.open;
     $('#ccName').oninput = e => { $('#ccPrev').innerHTML = B.crest(e.target.value.trim() || 'Clan', 'lg'); };
     $('#ccOpen').onclick = e => { const b = e.target.closest('[data-o]'); if (!b) return; open = b.dataset.o === '1'; $('#ccOpen').querySelectorAll('button').forEach(x => x.setAttribute('aria-selected', x === b)); };
@@ -438,7 +439,7 @@
       if ([...name].length < 3) { $('#ccErr').textContent = 'Der Name braucht mindestens 3 Zeichen'; return; }
       if (!edit && !B.canPay(CLAN_PRICE)) { $('#ccErr').textContent = `Du brauchst ${fmtN(CLAN_PRICE)} Freakcoins`; return; }
       const r = await B.act($('#ccGo'), () => API.post(edit ? '/api/clan/edit' : '/api/clan/create', { name, descr: $('#ccDesc').value, open }));
-      if (r) { sh.hidden = true; if (r.coins) B.setCoins(r.coins); G.toast(edit ? 'Gespeichert' : `Clan „${name}“ gegründet!`); if (!edit) { SFX.play('reveal3'); try { FX.rain('gold', 80); } catch { /* egal */ } } refresh(); }
+      if (r) { sh.hidden = true; if (r.coins) B.setCoins(r.coins); G.toast(edit ? (name !== c.name ? `Clan heißt jetzt „${name}“` : 'Gespeichert') : `Clan „${name}“ gegründet!`); if (!edit) { SFX.play('reveal3'); try { FX.rain('gold', 80); } catch { /* egal */ } } refresh(); }
     };
   }
 

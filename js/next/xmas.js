@@ -51,14 +51,16 @@
   setInterval(() => { if (!document.hidden && !$('#v-home').hidden) load(); }, 120000);
 
   /* ---------- Neuigkeiten nach dem Update (einmal pro Gerät) ---------- */
-  const NEWS = '2026-12-15';
+  const NEWS = '2026-12-15b';
   function news() {
     try { if (localStorage.getItem('tcg.news') === NEWS) return; } catch { return; }
     const sh = B.sheet('newsSheet');
-    sh.body.innerHTML = `<div class="nw-head"><h3>Neu im Spiel 🎉</h3><p>Version 1.27 – das ist neu:</p></div><ul class="nw-list">
-      <li><b>💬 Global-Chat</b> – ein Chat für alle Spieler: unter Social → Chats ganz oben. Name antippen öffnet das Profil</li>
-      <li><b>📊 Karten-Statistik</b> – ganz unten im Profil, wird jetzt jede Minute aktualisiert</li>
-      <li><b>🥇 First Edition</b> – wer eine Karte ab ✦✦ als Erster zieht, bekommt zusätzlich ihre First-Edition-Version</li></ul>
+    sh.body.innerHTML = `<div class="nw-head"><h3>Neu im Spiel 🎉</h3><p>Version 1.28 – das ist neu:</p></div><ul class="nw-list">
+      <li><b>⚔️ Clan-Ränge & Wochen-Boss</b> – 10 Ränge, jede Woche ein neuer gezeichneter Boss, bessere Belohnungen je Rang und eigene Clan-Karten</li>
+      <li><b>✎ Clan umbenennen</b> – der Clan-Leiter tippt auf den Stift neben dem Namen</li>
+      <li><b>🟢 Online-Status</b> – in der Freundesliste siehst du, wer gerade online ist oder wann zuletzt</li>
+      <li><b>🗂️ Gens</b> – neue Karten-Generationen mit eigenen Packs (kommen bald), im Album nach Gen filtern</li>
+      <li><b>⚡ Schneller & flüssiger</b> – beim ersten Start werden alle Karten aufs Handy geladen (einmalig, am besten im WLAN), danach startet die App viel schneller</li></ul>
       <button class="btn wide prime" type="button" id="nwOk">Los geht's</button>`;
     sh.hidden = false;
     sh.body.querySelector('#nwOk').onclick = () => { sh.hidden = true; try { localStorage.setItem('tcg.news', NEWS); } catch { /* egal */ } };
