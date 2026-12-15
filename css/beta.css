@@ -1426,10 +1426,18 @@ html.zz .c3-body,html.zz .c3-body .pu{animation-play-state:paused}
 .cl-ren{vertical-align:middle;margin-left:6px;width:30px;height:30px;border-radius:50%;border:0;background:rgba(255,255,255,.1);color:inherit;font-size:15px;line-height:1;cursor:pointer}
 
 /* ---------- 15.12.2026: Gen-Name mittig auf allen Packs (Comic-Schrift wie bei Pokémon) ---------- */
-.p-gt{position:absolute;left:4%;right:4%;top:50%;z-index:5;translate:0 -50%;display:flex;flex-direction:column;align-items:center;gap:1.2cqw;pointer-events:none;text-align:center;transform:rotate(-4deg)}
-.p-gt b{font:400 13.5cqw/.9 'Luckiest Guy','Bangers','Impact',sans-serif;letter-spacing:.3cqw;color:#ffcb05;-webkit-text-stroke:1.1cqw #2a5aa8;paint-order:stroke fill;
-  text-shadow:0 .9cqw 0 #1d3f7a,0 1.6cqw 2.2cqw rgba(0,0,0,.55);text-transform:uppercase}
-.p-gt i{font:400 6.6cqw/1 'Luckiest Guy','Bangers','Impact',sans-serif;font-style:normal;letter-spacing:.4cqw;color:#fff;-webkit-text-stroke:.7cqw #c81e3c;paint-order:stroke fill;text-shadow:0 .6cqw 0 #7a0f22}
+.p-gt{position:absolute;left:5%;right:5%;top:50%;z-index:5;translate:0 -50%;display:flex;flex-direction:column;align-items:center;gap:1.6cqw;pointer-events:none;text-align:center;transform:rotate(-2deg)}
+/* 15.12.2026 v3: wie auf echten Pokémon-Packs – 1. Wort im Bogen (gelb, blaue Doppelkontur wie das Logo), Rest als Set-Name (Gold-Verlauf, dunkle Kontur), rotes Banner */
+.p-gt{transform:none;gap:.6cqw}
+.p-gt b{display:flex;flex-direction:column;align-items:center;gap:.4cqw;font:inherit;-webkit-text-stroke:0;text-shadow:none;letter-spacing:0;color:inherit}
+.p-gt .w1{display:flex;font:400 14cqw/1 'Lilita One','Luckiest Guy','Arial Black',sans-serif;color:#ffcb05;-webkit-text-stroke:1.5cqw #2a5bb0;paint-order:stroke fill;letter-spacing:-.1cqw;
+  text-shadow:0 .7cqw 0 #1b3a78,.55cqw .45cqw 0 #1b3a78,-.55cqw .45cqw 0 #1b3a78}
+.p-gt .w1 span{display:inline-block;transform:translateY(calc(var(--y) * 3.2cqw)) rotate(calc(var(--r) * 1deg))}
+.p-gt .w2{font:900 italic 13cqw/.95 'Saira Condensed','Arial Narrow',sans-serif;text-transform:uppercase;letter-spacing:.2cqw;
+  background:linear-gradient(180deg,#fffbe6 0%,#ffe36a 40%,#f0a20c 58%,#fff0a0 100%);-webkit-background-clip:text;background-clip:text;color:transparent;
+  filter:drop-shadow(.35cqw 0 0 #2a1400) drop-shadow(-.35cqw 0 0 #2a1400) drop-shadow(0 .35cqw 0 #2a1400) drop-shadow(0 -.3cqw 0 #2a1400) drop-shadow(0 .8cqw .6cqw rgba(0,0,0,.45))}
+.p-gt i{font:800 4.2cqw/1 'Saira Condensed',sans-serif;font-style:normal;letter-spacing:.5cqw;text-transform:uppercase;color:#fff;background:linear-gradient(180deg,#e8323a,#b3151d);
+  padding:.8cqw 3cqw;border-radius:.6cqw;box-shadow:0 0 0 .5cqw #fff,0 .6cqw 0 .5cqw rgba(0,0,0,.35)}
 .mpk .p-gt,.cl-mini .p-gt{display:none}
 .pack.torn .p-gt{opacity:.25;transition:opacity .3s}
 
@@ -1473,6 +1481,20 @@ html.pp-ready .pp-b[data-pp="daily"]{animation:ppGlowB 1.2s ease-in-out infinite
 .pp-b.bonus{background:linear-gradient(110deg,#3a0a6a,#b23aff 45%,#e3c2ff 55%,#3a0a6a)!important;color:#fff!important}
 .pp-hint2{text-align:center;font-size:11.5px;color:var(--mut,#999)}
 .pp-win .pack{--pw:min(40vw,170px)}
+
+/* ---------- 15.12.2026: Slot – 3×3 nur noch als Kacheln in den Feldern (Rahmen ohne eigenes Bild), Rad-Beschriftung entlang der Speichen ---------- */
+.sl3-mega.tiles{background:none!important;padding:0;pointer-events:none;overflow:visible}
+.sl3-mega.tiles i,.sl3-mega.tiles b,.sl3-mega.tiles small,.sl3-mega.tiles img{display:none}
+.sl3-whd span{left:50%;top:50%;width:47%;margin-top:-.5em;padding-right:5%;box-sizing:border-box;text-align:right;translate:none;transform-origin:0 50%;
+  transform:rotate(calc(var(--a) - 90deg));font:900 11px/1 'Saira Condensed',sans-serif;letter-spacing:.02em;overflow:hidden;text-overflow:clip}
+
+/* ---------- 15.12.2026 v3: Spielhintergründe Sturm/Tiefsee/Trilogie werden live gezeichnet (js/next/bgfx.js, Zeichenfläche in .sky) ---------- */
+[data-bg="wind"] .sky,[data-bg="meer"] .sky,[data-bg="trio"] .sky{background:#05070c}
+[data-bg="wind"] .sky::before,[data-bg="wind"] .sky::after,[data-bg="meer"] .sky::before,[data-bg="meer"] .sky::after,[data-bg="trio"] .sky::before,[data-bg="trio"] .sky::after{display:none!important}
+.sky .bgfx{position:absolute;inset:0;width:100%;height:100%;display:block}
+.bg-o-wind i{background:radial-gradient(45% 30% at 30% 30%,#7a8a9c,transparent 70%),radial-gradient(40% 28% at 75% 25%,#5c6c80,transparent 70%),linear-gradient(115deg,transparent 46%,#fff 48%,transparent 50%),linear-gradient(180deg,#2a3440,#05080c)}
+.bg-o-meer i{background:radial-gradient(10% 6% at 35% 55%,#ffb347 60%,transparent 70%),radial-gradient(8% 5% at 68% 40%,#6fd6ff 60%,transparent 70%),linear-gradient(100deg,transparent 30%,rgba(190,240,255,.35) 36%,transparent 42%),linear-gradient(180deg,#1a7aa0,#01060c)}
+.bg-o-trio i{background:linear-gradient(90deg,transparent 32%,#fff 33%,transparent 34%,transparent 66%,#fff 67%,transparent 68%),linear-gradient(90deg,#2a1a6a 0 33%,#c8901c 33% 67%,#5a0aa0 67%)}
 
 /* 15.12.2026: Exklusiv-Reihen im Album (Promo-Pack-Karten) */
 .excl-h h3{background:linear-gradient(90deg,#ff5fa2,#ffd1ec,#b23aff,#5fd2ff);-webkit-background-clip:text;background-clip:text;color:transparent}

@@ -11,7 +11,8 @@
     if (want) { if (orig === null) orig = P.cover || ''; if (P.cover !== want) { P.cover = want; document.querySelectorAll('#homePack img.p-cov').forEach(i => { i.src = want; }); } }
     else if (orig !== null) { P.cover = orig || null; document.querySelectorAll('#homePack img.p-cov').forEach(i => { if (orig) i.src = orig; }); orig = null; }
     /* 15.12.2026: Gen-Name mittig auf dem Pack (Gen 1: „Brainwashed Konflicts“ aus data/pack.json) */
-    const t = document.querySelector('#homePack .p-gt'); if (t) { t.querySelector('b').textContent = d ? d.name : (P.title || 'Brainwashed Konflicts'); t.querySelector('i').textContent = d ? `Gen. ${d.id}` : (P.genLabel || 'Gen. 1'); }
+    const t = document.querySelector('#homePack .p-gt'), tt = d ? d.name : (P.title || 'Brainwashed Konflicts'), tl = d ? `Gen. ${d.id}` : (P.genLabel || 'Gen. 1');
+    if (t && t.dataset.k !== tt + tl) { t.dataset.k = tt + tl; if (G.gtHTML) t.innerHTML = G.gtHTML(tt, tl); else { t.querySelector('b').textContent = tt; t.querySelector('i').textContent = tl; } }
   }
   try { cur = +localStorage.getItem(KEY) || 1; } catch (e) { /* egal */ }
   const genOf = id => (GS && GS.gens.find(g => g.id === id)) || null;

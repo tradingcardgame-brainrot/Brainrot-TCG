@@ -35,13 +35,14 @@
       <small class="pp-cnt">${ST.guar ? '🎁 Nächstes Tages-Pack: <b>garantiert Promo!</b>' : `${bar} / 10 · noch ${left} Tages-Pack${left > 1 ? 's' : ''} bis zur garantierten Promo`}</small>
       <div class="gp-odds pp-odds"><span>Promo ${odds(O.promo)}</span><span>Weihnachten ${odds(O.xmas)}</span><span>Exklusiv ${odds(O.des)}</span><span>Krone ${odds(O.crown)}</span><span>1 von 5 ${odds(O.bh)}</span><span>1 von 1 ${odds(O.one)}</span><span>Trilogie ${odds(O.trio)}</span></div>
       ${rd ? '<button type="button" class="cta pp-b" data-pp="daily">✨ Tages-Pack öffnen</button>' : `<button type="button" class="cta pp-b wait" disabled>Nächstes Gratis-Pack in ${fmtW(waitLeft())}</button>`}
-      ${ST.bonus ? `<button type="button" class="cta pp-b bonus" data-pp="bonus">🎰 Slot-Promo-Pack öffnen · ${fmtN(ST.bonus)} übrig</button>` : '<small class="pp-hint2">Promo-Packs gibt es auch im Slot (Freispiel-Rad) – sie zählen nicht zum Balken.</small>'}`;
+      ${ST.bonus ? `<button type="button" class="cta pp-b bonus" data-pp="bonus">🎰 Slot-Promo-Pack öffnen · ${fmtN(ST.bonus)} übrig</button>${ST.bonus >= 2 ? `<button type="button" class="cta pp-b bonus ten" data-pp="bonus10">🎰 ${Math.min(10, ST.bonus)} Slot-Promo-Packs auf einmal</button>` : ''}` : '<small class="pp-hint2">Promo-Packs gibt es auch im Slot (Freispiel-Rad) – sie zählen nicht zum Balken.</small>'}`;
   }
   function open(kind) {
     if (!kind) { SFX.play('tap'); G.toast(`Nächstes Promo-Pack in ${fmtW(waitLeft())}`); return; }
     if (G.opening || !ST) return;
-    G.startOpen({ fetch: () => API.post('/api/promo/open', { kind }), pack: packOpt(), promo: true,
-      sumText: k => `${kind === 'bonus' ? 'Slot-Promo-Pack' : 'Promo-Pack'} · ${k ? 'neue Karte!' : 'keine neue Karte'}` });
+    const ten = kind === 'bonus10', n = ten ? Math.min(10, ST.bonus) : 1;
+    G.startOpen({ fetch: () => API.post('/api/promo/open', ten ? { kind: 'bonus', n: 10 } : { kind }), pack: packOpt(), promo: true,
+      sumText: k => `${ten ? `${n} Slot-Promo-Packs` : kind === 'bonus' ? 'Slot-Promo-Pack' : 'Promo-Pack'} · ${k ? `${k} neue Karte${k > 1 ? 'n' : ''}!` : 'keine neue Karte'}` });
   }
   const op = G.onPack; G.onPack = (res, src) => { op && op(res, src); if (src && src.promo && res.promo) { ST = res.promo; at = Date.now(); setTimeout(draw, 300); } };
   const oh = G.onHome; G.onHome = () => { oh && oh(); if (ST) draw(); };
