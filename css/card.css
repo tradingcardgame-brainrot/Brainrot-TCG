@@ -1261,3 +1261,31 @@ html.zz .dx *,html.swp .dx *,html.zz .dx::before{animation-play-state:paused !im
 .tb-sp{right:-30cqw; top:var(--y); width:32cqw; height:.4cqw; background:linear-gradient(90deg,transparent,#e8fbff); animation:tbL var(--t) linear infinite var(--d)}
 @keyframes tbL{to{transform:translateX(-230cqw)}}
 .tb-pulse{left:var(--x); top:var(--y); width:1.5cqw; height:1.5cqw; border-radius:50%; background:#00f0ff; box-shadow:0 0 1.8cqw #00f0ff; animation:dxPulse var(--t) ease-in-out infinite var(--d)}
+
+/* ---------- 3-in-1 Wackelbild (15.12.2026, erst Admin): links / Mitte / rechts je ein Design, Streifen-Übergang beim Neigen ---------- */
+.d-trio{--r1:#fff; --r2:#ff2bd6; --r3:#00f0ff; --glow:rgba(255,255,255,.9); --bolt:#fff;
+  --ql:clamp(0, calc((var(--px) * -1 - .12) * 3), 1); --qr:clamp(0, calc((var(--px) - .12) * 3), 1); --sw:3.2cqw}
+.d-trio .c-base{background:#000}
+.tr-p{position:absolute; inset:0; border-radius:inherit; overflow:hidden; z-index:2}
+.tr-p > .c-base{position:absolute; inset:0}
+.tr-p > .c-art{position:absolute; inset:var(--bw); border-radius:2.4cqw; overflow:hidden; z-index:2}
+.tr-l{-webkit-mask:repeating-linear-gradient(90deg,#000 0 calc(var(--ql) * var(--sw)),transparent calc(var(--ql) * var(--sw)) var(--sw));
+  mask:repeating-linear-gradient(90deg,#000 0 calc(var(--ql) * var(--sw)),transparent calc(var(--ql) * var(--sw)) var(--sw));
+  transform:translateX(calc((1 - var(--ql)) * -4cqw)) scale(calc(1.06 - var(--ql) * .06))}
+.tr-r{-webkit-mask:repeating-linear-gradient(90deg,transparent 0 calc((1 - var(--qr)) * var(--sw)),#000 calc((1 - var(--qr)) * var(--sw)) var(--sw));
+  mask:repeating-linear-gradient(90deg,transparent 0 calc((1 - var(--qr)) * var(--sw)),#000 calc((1 - var(--qr)) * var(--sw)) var(--sw));
+  transform:translateX(calc((1 - var(--qr)) * 4cqw)) scale(calc(1.06 - var(--qr) * .06))}
+.tr-c{-webkit-mask:repeating-linear-gradient(90deg,transparent 0 calc(var(--ql) * var(--sw)),#000 calc(var(--ql) * var(--sw)) calc((1 - var(--qr)) * var(--sw)),transparent calc((1 - var(--qr)) * var(--sw)) var(--sw));
+  mask:repeating-linear-gradient(90deg,transparent 0 calc(var(--ql) * var(--sw)),#000 calc(var(--ql) * var(--sw)) calc((1 - var(--qr)) * var(--sw)),transparent calc((1 - var(--qr)) * var(--sw)) var(--sw));
+  transform:scale(calc(1 + (var(--ql) + var(--qr)) * .05))}
+/* Übergang: Regenbogen-Streifen leuchten genau in der Mitte des Wechsels auf */
+.tr-seam{position:absolute; inset:0; z-index:3; pointer-events:none; mix-blend-mode:screen;
+  background:repeating-linear-gradient(90deg,rgba(255,60,160,.9) 0 .5cqw,rgba(80,240,255,.9) .5cqw 1cqw,transparent 1cqw var(--sw)),linear-gradient(90deg,transparent,rgba(255,255,255,.35) 50%,transparent);
+  opacity:calc((var(--ql) * (1 - var(--ql)) + var(--qr) * (1 - var(--qr))) * 2.2)}
+.d-trio .c-glitter{opacity:calc((.3 + var(--hyp) * .5 + (var(--ql) * (1 - var(--ql)) + var(--qr) * (1 - var(--qr))) * 2) * var(--gl))}
+.tr-tag{position:absolute; left:50%; top:.3cqw; z-index:8; translate:-50% 0; display:flex; align-items:center; gap:1cqw; padding:.6cqw 1.8cqw; border-radius:3cqw;
+  background:rgba(0,0,0,.7); box-shadow:0 0 0 .3cqw rgba(255,255,255,.7),0 0 2cqw rgba(255,255,255,.5); pointer-events:none}
+.tr-tag b{font:900 2.6cqw/1 'Saira',sans-serif; letter-spacing:.3cqw; background:linear-gradient(90deg,#ff2bd6,#ffd36b,#00f0ff); -webkit-background-clip:text; background-clip:text; color:transparent}
+.tr-tag i{width:1.6cqw; height:1.6cqw; border-radius:50%; background:#fff}
+.tr-tag .l{opacity:calc(.25 + var(--ql) * .75)}.tr-tag .r{opacity:calc(.25 + var(--qr) * .75)}.tr-tag .c{opacity:calc(1 - max(var(--ql), var(--qr)) * .75)}
+.mini.d-trio .tr-seam,.mini.d-trio .tr-tag{display:none}

@@ -63,8 +63,8 @@
     d1: { lad: 'x', n: 3, label: 'Sonder-Design' } // 15.12.2026: Design-Karten 601–610 (nur Labor/Editor, nicht ziehbar)
   };
   const DESIGN = { p1: 'base', p2: 'base', p4: 'ex', s1: 'alt', s2: 'fullex', s3: 'rainbow', s4: 'altex', s5: 'gold', x1: 'shiny1', x2: 'shiny2', x3: 'shiny3', x4: 'rosegold', x5: 'xmas', k1: 'galaxy', k2: 'diamond', u1: 'hole', u2: 'icy', fe: 'first', c1: 'base', c2: 'rainbow', c3: 'fullex', c4: 'clanult' };
-  const DNAME = { ring: 'Goldener Runenring', riss: 'Realitätsriss', zeit: 'Zeitraffer', hoelle: 'Höllenfeuer', meer: 'Tiefsee', erde: 'Fels & Erde', wind: 'Sturmwind', elemente: 'Vier Elemente', usa: 'America', turbo: 'Turbo-Tech', clanult: 'Clan · Ultra Rare · Kriegsschmiede', first: 'First Edition · Himmel', first2: 'First Edition · Himmelsthron', base: 'Standard', holo: 'Holo', reverse: 'Reverse Holo', ex: 'EX', alt: 'Alt Art', fullex: 'Full Art EX', rainbow: 'Rainbow EX', altex: 'Alt Art EX', gold: 'Gold', shiny1: 'Shiny', shiny2: 'Shiny EX', shiny3: 'Ultra Rare Shiny EX', rosegold: 'Promo Roségold', xmas: 'Weihnachten', galaxy: 'Galaxy', diamond: 'Diamant', hole: 'Black Hole', icy: 'Gold Rainbow Galaxy Iced Out' };
-  const LAYOUT = { ring: 'full', riss: 'full', zeit: 'full', hoelle: 'full', meer: 'full', erde: 'full', wind: 'full', elemente: 'full', usa: 'full', turbo: 'full', clanult: 'full', base: 'win', holo: 'win', reverse: 'win', shiny1: 'win', ex: 'ex', alt: 'full', fullex: 'full', rainbow: 'full', altex: 'full', gold: 'full', shiny2: 'full', shiny3: 'full', rosegold: 'full', xmas: 'full', galaxy: 'full', diamond: 'full', hole: 'full', icy: 'full', first: 'full', first2: 'full' };
+  const DNAME = { trio: '3-in-1 Wackelbild', ring: 'Goldener Runenring', riss: 'Realitätsriss', zeit: 'Zeitraffer', hoelle: 'Höllenfeuer', meer: 'Tiefsee', erde: 'Fels & Erde', wind: 'Sturmwind', elemente: 'Vier Elemente', usa: 'America', turbo: 'Turbo-Tech', clanult: 'Clan · Ultra Rare · Kriegsschmiede', first: 'First Edition · Himmel', first2: 'First Edition · Himmelsthron', base: 'Standard', holo: 'Holo', reverse: 'Reverse Holo', ex: 'EX', alt: 'Alt Art', fullex: 'Full Art EX', rainbow: 'Rainbow EX', altex: 'Alt Art EX', gold: 'Gold', shiny1: 'Shiny', shiny2: 'Shiny EX', shiny3: 'Ultra Rare Shiny EX', rosegold: 'Promo Roségold', xmas: 'Weihnachten', galaxy: 'Galaxy', diamond: 'Diamant', hole: 'Black Hole', icy: 'Gold Rainbow Galaxy Iced Out' };
+  const LAYOUT = { trio: 'full', ring: 'full', riss: 'full', zeit: 'full', hoelle: 'full', meer: 'full', erde: 'full', wind: 'full', elemente: 'full', usa: 'full', turbo: 'full', clanult: 'full', base: 'win', holo: 'win', reverse: 'win', shiny1: 'win', ex: 'ex', alt: 'full', fullex: 'full', rainbow: 'full', altex: 'full', gold: 'full', shiny2: 'full', shiny3: 'full', rosegold: 'full', xmas: 'full', galaxy: 'full', diamond: 'full', hole: 'full', icy: 'full', first: 'full', first2: 'full' };
   const EXD = new Set(['ex', 'fullex', 'rainbow', 'altex', 'shiny2', 'shiny3']);
   const STAGE = { basis: 'Basis', entw1: '1. Entwicklung', entw2: '2. Entwicklung' };
   /* Welche Bilddateien ein Design nutzt + erwartetes Seitenverhältnis (Breite/Höhe) */
@@ -100,7 +100,7 @@
   const attr = s => esc(s).replace(/\(/g, '%28').replace(/\)/g, '%29');
   const pad = n => String(n).padStart(3, '0');
   const SET = { total: 162 }; // Anzahl Karten im Set (aus data/cards.json, ohne entfernte Nummern)
-  const design = c => c.design && XD[c.design] ? c.design : c.rarity === 'fe' ? design({ ...c, rarity: c.baseRar || 'x2' }) : c.rarity === 'p3' ? (c.variant === 'reverse' ? 'reverse' : 'holo') : DESIGN[c.rarity];
+  const design = c => c.design === 'trio' ? 'trio' : c.design && XD[c.design] ? c.design : c.rarity === 'fe' ? design({ ...c, rarity: c.baseRar || 'x2' }) : c.rarity === 'p3' ? (c.variant === 'reverse' ? 'reverse' : 'holo') : DESIGN[c.rarity];
   const fxOf = c => {
     const f = c.fx || {};
     return { art: { ...FX0.art, ...f.art }, cut: { ...FX0.cut, ...f.cut }, bg: { ...FX0.bg, ...f.bg },
@@ -243,7 +243,20 @@
     turbo: { b: () => `<i class="tb-grid"></i><div class="tb-floor"><i></i></div><svg class="tb-circ" viewBox="0 0 100 140" preserveAspectRatio="none" aria-hidden="true"><path d="M0 20 H30 L40 30 H70 M100 50 H72 L62 40 M0 90 H24 L34 80 H60 L70 90 H100 M50 140 V110 L40 100 M80 140 V118 L90 108"/></svg>`,
       f: id => `<i class="tb-scan"></i><svg class="tb-hud" viewBox="0 0 200 200" aria-hidden="true"><circle cx="100" cy="100" r="80" stroke-dasharray="30 12 6 12"/><circle cx="100" cy="100" r="64" stroke-dasharray="4 8"/><circle cx="100" cy="100" r="92" stroke-dasharray="60 30"/></svg>` + P(id, 14, (r, i) => `<i class="tb-sp" style="${st(r, i, .4)}"></i>`) + P(id + 5, 10, (r, i) => `<i class="tb-pulse" style="${st(r, i)}"></i>`) + KIT(id, 3) }
   };
-  window.TCG_XD = Object.keys(XD);
+  window.TCG_XD = [...Object.keys(XD), 'trio'];
+  /* 3-in-1 Wackelbild (15.12.2026, Test Admin): je nach Neigung links / Mitte / rechts ein anderes Design (Feld trio: { l, c, r }, Bilder imgL / imgR optional).
+     Übergang wie ein echtes Wackelbild: das nächste Design schiebt sich in feinen Streifen herein (CSS-Masken aus --px), dazu Regenbogen-Streifen. */
+  function trioHTML(c, img, fx) {
+    dxTex();
+    const t = c.trio || {}, ds = [t.l, t.c, t.r].map((x, i) => XD[x] ? x : ['hoelle', 'zeit', 'riss'][i]), ims = [c.imgL || img, img, c.imgR || img];
+    return ['l', 'c', 'r'].map((k, i) => { const dd = ds[i], im = ims[i] || {}, f = fx; let a = '';
+      if (im.bg) a += lay('bg', im.bg, f.bg); a += `<div class="L dx-back">${XD[dd].b(c.id + i * 11)}</div>`;
+      if (im.cut) a += lay('cut', im.cut, f.cut); else if (im.art) a += lay('art', im.art, f.art);
+      if (!im.cut && !im.art && !im.bg) a += `<div class="ph">${ti(c.type)}<span>Artwork ${pad(c.base || c.id)}</span></div>`;
+      return `<div class="tr-p tr-${k} d-${dd}"><div class="c-base"></div><div class="c-art">${a}</div><div class="dx-front">${XD[dd].f(c.id + i * 11)}</div></div>`; }).join('')
+      + `<i class="tr-seam"></i><span class="tr-tag"><b>3 IN 1</b><i class="l"></i><i class="c"></i><i class="r"></i></span>`;
+  }
+
   /* Clan-Karten: Wappen-Abzeichen + Ultra-Rare-Ebenen „Kriegsschmiede“ (Runenkreise, Glut, Flammen, Blitz) – nur transform/opacity animiert */
   const CREST = '<span class="clanb"><svg viewBox="0 0 40 46" aria-hidden="true"><path d="M20 1 39 7v14c0 12-8 20-19 24C9 41 1 33 1 21V7Z"/><path class="i" d="M20 9 29 13v8c0 7-4 11-9 14-5-3-9-7-9-14v-8Z"/><path class="s" d="m20 14 2.4 5 5.4.6-4 3.7 1.1 5.3-4.9-2.7-4.9 2.7 1.1-5.3-4-3.7 5.4-.6Z"/></svg></span><span class="clanr"></span>';
   const RUNES = 'ᚠᚢᚦᚨᚱᚲᚷᚹᚺᚾᛁᛃᛇᛈᛉᛊᛏᛒᛖᛗᛚᛜᛞᛟ';
@@ -304,13 +317,13 @@
         <div class="sub fit">${STAGE[c.stage] || 'Basis'} · ${t.n}</div></div>
       ${L === 'win' ? art + strip : ''}
       <div class="bot">${L === 'ex' ? '<span class="chrome t"></span>' : ''}<div class="atks">${atks}</div>
-        <div class="ft">${rsym(c.fe ? c.baseRar : c.rarity)}<span class="il fit">Illustr. ${c.illustrator ? esc(c.illustrator) : '–'}</span><span class="no">${c.rarity === 'd1' ? `DESIGN · ${String(c.id - 600).padStart(2, '0')}/10` : cc ? `CLAN · ${String(c.id - 500).padStart(2, '0')}/16` : c.gen ? `G${c.gen} · ${pad(c.no)}${c.gtot ? '/' + c.gtot : ''}` : one1 ? `${d === 'hole' ? 'BH' : 'GRG'} · 1/${d === 'hole' && window.BH5 ? 5 : 1}` : crown ? `K · ${String((c.fe ? c.base : c.id) - 300).padStart(2, '0')}/20` : d === 'xmas' ? `XMAS · ${String((c.fe ? c.base : c.id) - 210).padStart(2, '0')}/05` : promo ? `P1 · ${String((c.fe ? c.base : c.id) - 200).padStart(2, '0')}/10` : c.gen ? `G${c.gen} · ${pad(c.no)}${c.gtot ? '/' + c.gtot : ''}` : `G1 · ${pad(c.base || c.id)}/${SET.total}`}</span></div></div>`;
-    const spark = XD[d] ? sparks(c.id, 34) : d === 'clanult' ? embers(c.id) : c.fe ? sparks(c.id, 18 + 10 * (FE_T[c.baseRar] || 1)) : d === 'hole' ? fall(c.id, 22) : d === 'icy' ? sparks(c.id, 44) : crown ? sparks(c.id, d === 'diamond' ? 70 : 30) : d === 'rosegold' ? sparks(c.id, 34) : d === 'xmas' ? sparks(c.id, 26) : d === 'gold' ? sparks(c.id, 12) : d === 'fullex' ? sparks(c.id, 14) : d === 'shiny2' ? sparks(c.id, 20) : d === 'shiny3' ? sparks(c.id, 28) : '';
-    return `<div class="card d-${d} L-${L} ${opt.cls || ''}${c.fe ? ` fe fe-t${FE_T[c.baseRar] || 1}` : ''}${cc ? ` clan cc-${c.rarity}` : ''}${XD[d] ? ` dx${(opt.img || c.img || {}).cut ? ' has-cut' : ''}` : ''}" data-id="${c.id}" style="--a:${t.a};--b:${t.b};--foil:${fx.foil};--gl:${fx.glitter};--par:${fx.depth}">
+        <div class="ft">${rsym(c.fe ? c.baseRar : c.rarity)}<span class="il fit">Illustr. ${c.illustrator ? esc(c.illustrator) : '–'}</span><span class="no">${c.rarity === 'd1' ? `DESIGN · ${String(c.id - 600).padStart(2, '0')}` : cc ? `CLAN · ${String(c.id - 500).padStart(2, '0')}/16` : c.gen ? `G${c.gen} · ${pad(c.no)}${c.gtot ? '/' + c.gtot : ''}` : one1 ? `${d === 'hole' ? 'BH' : 'GRG'} · 1/${d === 'hole' && window.BH5 ? 5 : 1}` : crown ? `K · ${String((c.fe ? c.base : c.id) - 300).padStart(2, '0')}/20` : d === 'xmas' ? `XMAS · ${String((c.fe ? c.base : c.id) - 210).padStart(2, '0')}/05` : promo ? `P1 · ${String((c.fe ? c.base : c.id) - 200).padStart(2, '0')}/10` : c.gen ? `G${c.gen} · ${pad(c.no)}${c.gtot ? '/' + c.gtot : ''}` : `G1 · ${pad(c.base || c.id)}/${SET.total}`}</span></div></div>`;
+    const spark = XD[d] || d === 'trio' ? sparks(c.id, 40) : d === 'clanult' ? embers(c.id) : c.fe ? sparks(c.id, 18 + 10 * (FE_T[c.baseRar] || 1)) : d === 'hole' ? fall(c.id, 22) : d === 'icy' ? sparks(c.id, 44) : crown ? sparks(c.id, d === 'diamond' ? 70 : 30) : d === 'rosegold' ? sparks(c.id, 34) : d === 'xmas' ? sparks(c.id, 26) : d === 'gold' ? sparks(c.id, 12) : d === 'fullex' ? sparks(c.id, 14) : d === 'shiny2' ? sparks(c.id, 20) : d === 'shiny3' ? sparks(c.id, 28) : '';
+    return `<div class="card d-${d} L-${L} ${opt.cls || ''}${c.fe ? ` fe fe-t${FE_T[c.baseRar] || 1}` : ''}${cc ? ` clan cc-${c.rarity}` : ''}${XD[d] || d === 'trio' ? ` dx${(opt.img || c.img || {}).cut ? ' has-cut' : ''}` : ''}" data-id="${c.id}" style="--a:${t.a};--b:${t.b};--foil:${fx.foil};--gl:${fx.glitter};--par:${fx.depth}">
       ${d === 'shiny3' || d === 'gold' || d === 'rosegold' ? orbs(c.id) : ''}
       <div class="c-rot"><div class="c-face">
         <div class="c-base"></div><div class="c-foilframe"></div>${d === 'galaxy' ? '<div class="c-gal"><i></i><b></b></div><div class="c-lat"></div>' : d === 'diamond' ? '<div class="c-pave"></div><div class="c-lat"></div>' : d === 'xmas' ? '<div class="c-xm"><i></i><b></b></div><div class="c-cane"></div><span class="xmb"></span>' : ''}${d === 'hole' ? BH : d === 'icy' ? ICY : d === 'clanult' ? CULT : ''}${cc ? CREST : ''}${crown ? `<span class="crownb${d === 'icy' ? ' iced' : ''}"></span>` : ''}${one1 ? `<span class="oneb">1 OF ${d === 'hole' && window.BH5 ? 5 : 1}</span>` : ''}
-        ${L !== 'win' ? art : ''}${d === 'altex' ? '<div class="ring"></div>' : ''}${c.fe ? heaven(c.id, FE_T[c.baseRar] || 1) : ''}${XD[d] ? `<div class="dx-front">${XD[d].f(c.id)}</div>${RIM}` : ''}
+        ${L !== 'win' ? (d === 'trio' ? trioHTML(c, img, fx) : art) : ''}${d === 'altex' ? '<div class="ring"></div>' : ''}${c.fe ? heaven(c.id, FE_T[c.baseRar] || 1) : ''}${XD[d] ? `<div class="dx-front">${XD[d].f(c.id)}</div>${RIM}` : d === 'trio' ? RIM : ''}
         <div class="c-ui">${ui}</div>
         <div class="c-glitter"></div><div class="c-bands"></div>${spark}<div class="c-glare"></div>
       </div></div></div>`;
