@@ -1496,9 +1496,28 @@ html.pp-ready .pp-b[data-pp="daily"]{animation:ppGlowB 1.2s ease-in-out infinite
   transform:rotate(calc(var(--a) - 90deg));font:900 11px/1 'Saira Condensed',sans-serif;letter-spacing:.02em;overflow:hidden;text-overflow:clip}
 
 /* ---------- 15.12.2026 v3: Spielhintergründe Sturm/Tiefsee/Trilogie werden live gezeichnet (js/next/bgfx.js, Zeichenfläche in .sky) ---------- */
-[data-bg="wind"] .sky,[data-bg="meer"] .sky,[data-bg="trio"] .sky{background:#05070c}
+[data-bg="wind"] .sky{background:linear-gradient(180deg,#2a3440,#161d26 35%,#05080c)}
+[data-bg="meer"] .sky{background:linear-gradient(180deg,#1a7aa0,#0d4d70 18%,#062a45 50%,#020f1d 82%,#01060c)}
+[data-bg="trio"] .sky{background:#05010d}
 [data-bg="wind"] .sky::before,[data-bg="wind"] .sky::after,[data-bg="meer"] .sky::before,[data-bg="meer"] .sky::after,[data-bg="trio"] .sky::before,[data-bg="trio"] .sky::after{display:none!important}
-.sky .bgfx{position:absolute;inset:0;width:100%;height:100%;display:block}
+/* v4 (bgfx.js): nur fertige Bild-Ebenen, bewegt per Verschieben/Drehen/Deckkraft → läuft auf dem Grafikchip */
+.bgx{position:absolute;inset:0;overflow:hidden;contain:strict;pointer-events:none}
+.bgx canvas,.bgx div{position:absolute;display:block}
+.bgx .bx-sw{left:0;top:0}
+.bgx .bx-fish{position:relative}
+.bgx .bx-flash{inset:0;background:#bcd6ff}
+.bgx .bx-vig{inset:0;background:radial-gradient(120% 75% at 50% 40%,transparent 55%,rgba(0,5,12,.6))}
+.bgx .bx-vig.t{background:linear-gradient(180deg,rgba(0,0,0,.15),transparent 40%,transparent 60%,rgba(0,0,0,.55))}
+.bgx .bx-p{top:0;bottom:0;overflow:hidden}
+.bgx .bx-p0{background:radial-gradient(circle at 50% 42%,#3a2a8a,#070a22 75%)}
+.bgx .bx-p1{background:radial-gradient(circle at 50% 42%,#b860f0 0,#6a1cb0 20%,#2a0a5a 48%,#05010d 85%)}
+.bgx .bx-p2{background:radial-gradient(circle at 50% 50%,#ff2bd6 0,#5a0aa0 22%,#0a0218 62%,#030006)}
+.bgx .bx-dial{background:center/contain no-repeat;opacity:0}
+.bgx .bx-hand{transform-origin:50% 100%;border-radius:2px}
+.bgx .bx-core{border-radius:50%;background:radial-gradient(closest-side,#fff,#ffe08a 35%,rgba(190,90,255,.55) 70%,rgba(190,90,255,0))}
+.bgx .bx-glitch{left:0;right:0;opacity:0}
+.bgx .bx-seam{top:0;bottom:0;width:20px;background:linear-gradient(90deg,transparent,rgba(255,255,255,.75) 45%,#fff 50%,rgba(255,255,255,.75) 55%,transparent)}
+html.op-open .bgx *,html.bgx-p .bgx *{animation-play-state:paused!important}
 .bg-o-wind i{background:radial-gradient(45% 30% at 30% 30%,#7a8a9c,transparent 70%),radial-gradient(40% 28% at 75% 25%,#5c6c80,transparent 70%),linear-gradient(115deg,transparent 46%,#fff 48%,transparent 50%),linear-gradient(180deg,#2a3440,#05080c)}
 .bg-o-meer i{background:radial-gradient(10% 6% at 35% 55%,#ffb347 60%,transparent 70%),radial-gradient(8% 5% at 68% 40%,#6fd6ff 60%,transparent 70%),linear-gradient(100deg,transparent 30%,rgba(190,240,255,.35) 36%,transparent 42%),linear-gradient(180deg,#1a7aa0,#01060c)}
 .bg-o-trio i{background:linear-gradient(90deg,transparent 32%,#fff 33%,transparent 34%,transparent 66%,#fff 67%,transparent 68%),linear-gradient(90deg,#2a1a6a 0 33%,#c8901c 33% 67%,#5a0aa0 67%)}
@@ -1511,3 +1530,26 @@ html.pp-ready .pp-b[data-pp="daily"]{animation:ppGlowB 1.2s ease-in-out infinite
 .fxqset{margin-top:18px}.fxq-opts{display:flex;gap:8px;flex-wrap:wrap}.fxq-opts .chip[aria-pressed="true"]{background:var(--acc);color:#fff;box-shadow:none}
 .fxq-i{margin:8px 2px 0;font-size:12.5px;color:var(--mut);line-height:1.4}
 html.q1 .sky::before,html.q1 .sky::after{animation-play-state:paused!important}
+
+/* ---------- 15.12.2026 Leistung (Test Admin) ---------- */
+/* Sterne: per Verschieben statt Hintergrund-Position (vorher wurde der ganze Bildschirm 60× pro Sekunde neu gemalt) */
+.sky::after{inset:0 0 -340px 0;animation:starDrift 60s linear infinite}
+@keyframes starDrift{to{transform:translate3d(0,-340px,0)}}
+/* Glitzer-/Galaxy-Ebenen: nur so groß wie nötig (vorher rundum 256–800 px größer → viel Grafikspeicher) */
+[data-bg="s3"] .sky::before,[data-bg="s4"] .sky::before,[data-bg="s5"] .sky::before,[data-bg="x4"] .sky::before,[data-bg="u2"] .sky::after,.bg-diamond .sky::after{inset:-256px 0 0 -256px}
+[data-bg="x5"] .sky::before{inset:-400px 0 0 -400px}
+.bg-galaxy .sky::before{inset:-520px 0 0 -520px}
+.bg-galaxy .sky::after{inset:-800px -800px 0 0}
+[data-bg="x3"] .sky::before,[data-bg="u2"] .sky::before{width:150vmax;margin:-75vmax 0 0 -75vmax}
+[data-bg="u1"] .sky::before{width:140vmax;margin:-70vmax 0 0 -70vmax}
+/* Startbildschirm: Packs der gerade nicht sichtbaren Seite stehen still */
+html:not(.ppage) #promoPack,html:not(.ppage) #promoPack *,html:not(.gpage) #goldPack,html:not(.gpage) #goldPack *,html.ppage #homePack,html.ppage #homePack *,html.gpage #homePack,html.gpage #homePack *{animation-play-state:paused!important}
+/* Promo-Leuchten: feste Schatten, nur die Deckkraft pulsiert (vorher Filter/Schatten jedes Bild neu berechnet) */
+html.pp-ready .pk2 #promoPack .pack.promo,html.pp-ready.pk2 #promoPack .pack.promo{animation:none;filter:drop-shadow(0 0 4cqw rgba(255,90,190,.8)) drop-shadow(0 0 11cqw rgba(190,70,255,.6))}
+#promoPack .pp-wrap{position:relative;isolation:isolate}
+html.pp-ready #promoPack .pp-wrap::after{content:'';position:absolute;left:50%;top:50%;width:120%;aspect-ratio:.7;translate:-50% -50%;border-radius:40%;pointer-events:none;z-index:-1;
+  background:radial-gradient(closest-side,rgba(255,110,200,.55),rgba(190,70,255,.25) 60%,transparent);animation:ppPulse 1.6s ease-in-out infinite alternate}
+@keyframes ppPulse{from{opacity:.35;transform:scale(.94)}to{opacity:1;transform:scale(1.04)}}
+html.pp-ready .pp-edge{animation:ppEdgeO 1.1s ease-in-out infinite alternate;box-shadow:0 0 34px #ff7ac8,0 0 80px #d070ff,0 0 120px #ff3d9a}
+@keyframes ppEdgeO{from{opacity:.5}to{opacity:1}}
+html.ppage .pp-edge,html.gpage .pp-edge{opacity:0;animation:none}
