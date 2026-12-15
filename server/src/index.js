@@ -49,7 +49,7 @@ const SWAPS_PER_DAY = 5;                     // Tausche pro Tag mit derselben Pe
 const TIERS = ['Pappe', 'Bronze', 'Silber', 'Titan', 'Gold', 'Roségold', 'Chrom', 'Rainbow', 'Shiny', 'Iced out'];
 const QUARTER = 91.3125 * 864e5;             // 3 Monate
 /* Versionen: 1.20 ist live (inkl. 1.10). Neue Funktionen gelten nur für den Admin, bis sie hier freigegeben werden. */
-const RELEASED = new Set(['flags', 'avatar', 'leaderboard', 'coins', 'market', 'clans', 'grading', 'mgrade', 'casino', 'open10', 'promo', 'xmas', 'crown', 'one', 'upset', 'pfee', 'wheel3', 'mkall', 'rgum', 'bh5', 'slot', 'xev', 'clan2', 'slot2', 'sbuy', 'gold', 'cstats', 'fe', 'gchat', 'clan3', 'gens', 'online', 'uniq', 'slot3', 'wheel4']); /* 15.12.2026 22:05 für alle: Glücksrad seltener leer */ /* 15.12.2026 18:45 für alle (1.30): Design-Karten 601–699 in normalen Packs, Slot-Fixes (Ring-Scatter, Mega-Wilds), neue Hintergründe */ /* 14.12.2026 für alle: Gold-Pack + Gold-Aufgaben, Diamant-Kronen; 22:40 Live-Statistik + First Edition */ /* 12.12.2026 für alle: neues Glücksrad, Markt ohne Grenze, seltene Kugeln, Black Hole 1 von 5, Slot, Weihnachts-Event, Clan 2.0 */ /* 11.12.2026: neue Karten für alle außer Diamant (k2) */ // 1.10 + 1.20 am 10.12.2026, 1.23 (Casino, 10 Packs öffnen) am 11.12.2026 – Promo/Krone/Weihnachten noch nur Admin
+const RELEASED = new Set(['flags', 'avatar', 'leaderboard', 'coins', 'market', 'clans', 'grading', 'mgrade', 'casino', 'open10', 'promo', 'xmas', 'crown', 'one', 'upset', 'pfee', 'wheel3', 'mkall', 'rgum', 'bh5', 'slot', 'xev', 'clan2', 'slot2', 'sbuy', 'gold', 'cstats', 'fe', 'gchat', 'clan3', 'gens', 'online', 'uniq', 'slot3', 'wheel4', 'wheel5']); /* 15.12.2026 22:05 für alle: Glücksrad seltener leer */ /* 15.12.2026 18:45 für alle (1.30): Design-Karten 601–699 in normalen Packs, Slot-Fixes (Ring-Scatter, Mega-Wilds), neue Hintergründe */ /* 14.12.2026 für alle: Gold-Pack + Gold-Aufgaben, Diamant-Kronen; 22:40 Live-Statistik + First Edition */ /* 12.12.2026 für alle: neues Glücksrad, Markt ohne Grenze, seltene Kugeln, Black Hole 1 von 5, Slot, Weihnachts-Event, Clan 2.0 */ /* 11.12.2026: neue Karten für alle außer Diamant (k2) */ // 1.10 + 1.20 am 10.12.2026, 1.23 (Casino, 10 Packs öffnen) am 11.12.2026 – Promo/Krone/Weihnachten noch nur Admin
 const on = (u, f) => RELEASED.has(f) || !!u.admin;
 const beta = (u, f) => { if (!on(u, f)) fail(403, 'Diese Funktion ist noch nicht freigegeben'); };
 /* Gewichtung für die Seltenheits-Rangliste (grob: wie selten pro Pack) */
@@ -1953,6 +1953,9 @@ const WHEEL3 = [[1000000, 1], [30000, 99], [2000, 300], [200, 2000], [25, 8000],
 /* 15.12.2026 (Test Admin, Schlüssel 'wheel4'): viel seltener leer (61,6 % → 15,6 %), meist ×5 oder ×25 – im Schnitt gleich viel wie vorher
    (~55 statt ~53 Coins pro Wertpunkt). Nicht höher, sonst lohnt sich: Packs für Coins kaufen → Karten ins Rad (≈11 Wertpunkte pro Pack). */
 const WHEEL4 = [[1000000, 1], [30000, 50], [2000, 350], [200, 5000], [25, 44000], [5, 35000], [0, 15599]];
+/* 15.12.2026 22:10 (für alle, Schlüssel 'wheel5'): ~32 % mindestens ×200, über ×5.000 nur sehr selten (0,08 %), leer 12 %.
+   Schnitt ~170 Coins pro Wertpunkt (vorher ~55) – Achtung: Packs kaufen (500) → Karten ins Rad bringt jetzt im Schnitt ~1.900 */
+const WHEEL5 = [[1000000, 1], [25000, 80], [5000, 400], [1000, 1500], [500, 5000], [200, 25000], [75, 31000], [25, 25000], [0, 12019]];
 /* Test 12.12.2026: alle Karten, die man je besessen hat (für dauerhaft freigeschaltete Hintergründe) */
 route('GET', '/api/pulled', async ({ db, u }) => ({ cards: (await all(db, 'SELECT card FROM firstpull WHERE uid = ? UNION SELECT card FROM col WHERE uid = ? AND n > 0 UNION SELECT card FROM graded WHERE uid = ?', u.id, u.id, u.id)).map(r => r.card) }));
 route('POST', '/api/casino/wheel', async ({ db, u, body }) => {
@@ -1962,7 +1965,7 @@ route('POST', '/api/casino/wheel', async ({ db, u, body }) => {
   if (ids.length < 1 || ids.length > maxN || !ids.every(cardOk)) fail(400, `Wähle 1 bis ${maxN} Karten`);
   ids.forEach(noCrown);
   const cnt = new Map(); ids.forEach(id => cnt.set(id, (cnt.get(id) || 0) + 1));
-  const WL = on(u, 'wheel4') ? WHEEL4 : w3 ? WHEEL3 : WHEEL, sum = ids.reduce((a, id) => a + rankOf(id), 0), mult = weighted(WL), win = sum * mult;
+  const WL = on(u, 'wheel5') ? WHEEL5 : on(u, 'wheel4') ? WHEEL4 : w3 ? WHEEL3 : WHEEL, sum = ids.reduce((a, id) => a + rankOf(id), 0), mult = weighted(WL), win = sum * mult;
   await ensureWallet(db, u.id);
   const stmts = [...cnt].flatMap(([id, k]) => takeN(db, u.id, id, k));
   if (win > 0) stmts.push(credit(db, u.id, win));

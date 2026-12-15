@@ -82,8 +82,8 @@
 
   /* ---------- Glücksrad ---------- */
   /* Test Admin (12.12.2026): 3 Karten, neue Felder – im Schnitt ~50 Coins pro Wertpunkt, 1 Mio nur mit sehr seltenen Karten und Glück */
-  const WHEEL_SEG = [25, 5, 25, 0, 200, 25, 5, 2000, 25, 5, 0, 30000, 25, 5, 25, 1000000]; // Anzeige (15.12.2026: passend zu den neuen Chancen); das Ergebnis würfelt der Server
-  const SEG_COL = { 0: '#2a2a2e', 5: '#3b5bdb', 25: '#2f9e44', 200: '#0c8599', 2000: '#f08c00', 30000: '#c2255c', 1000000: '#e03131' };
+  const WHEEL_SEG = [75, 25, 200, 0, 75, 25, 500, 75, 200, 25, 1000, 75, 25, 200, 0, 75, 5000, 25, 75, 25000, 1000000]; // Anzeige (15.12.2026 22:10: passend zu den neuen Chancen); das Ergebnis würfelt der Server
+  const SEG_COL = { 0: '#2a2a2e', 5: '#3b5bdb', 25: '#2f9e44', 75: '#1c7ed6', 200: '#0c8599', 500: '#7048e8', 1000: '#f08c00', 2000: '#f08c00', 5000: '#e8590c', 25000: '#c2255c', 30000: '#c2255c', 1000000: '#e03131' };
   const WMAX = 3;
   /* Autofill-Filter (bleiben gespeichert) */
   const WF_KEY = 'tcg.whf'; let WF = { dup: true, low: true, off: [] };
@@ -119,12 +119,12 @@
     const conic = WHEEL_SEG.map((m, i) => `${SEG_COL[m]} ${i * 360 / n}deg ${(i + 1) * 360 / n}deg`).join(',');
     $('#csView').innerHTML = `<div class="cs-head"><h2>Glücksrad</h2><p>Gib bis zu 3 Karten ab. Ihr Seltenheitswert (◆ = 1 … ✦✦✦ = 12${NEWC() ? ', Promo = 13' : ''}) wird zusammengezählt und mit dem Feld multipliziert, auf dem das Rad stehen bleibt.</p></div>
       <div class="wh-wrap"><div class="wh-ptr"></div><div class="wh" id="whWheel" style="background:conic-gradient(${conic});transform:rotate(${wRot}deg)">
-        ${WHEEL_SEG.map((m, i) => `<span class="wh-l" style="--a:${(i + .5) * 360 / n}deg">×${fmtN(m)}</span>`).join('')}<i class="wh-hub"></i></div></div>
+        ${WHEEL_SEG.map((m, i) => `<span class="wh-l" style="--a:${(i + .5) * 360 / n}deg">×${m >= 1e6 ? '1 Mio' : m >= 1000 ? (m / 1000) + 'k' : m}</span>`).join('')}<i class="wh-hub"></i></div></div>
       <div class="wh-slots">${[...Array(WMAX).keys()].map(i => WSEL[i] ? `<button type="button" class="wh-slot full" data-rm="${i}"><span class="cs-v">${rk(WSEL[i].card)}</span><span class="cs-n">×${G.S.col[WSEL[i].card] || 0}</span>${G.draw(B.cardOf(WSEL[i].card), 'mini')}</button>` : `<button type="button" class="wh-slot" data-add="1">+</button>`).join('')}</div>
-      <div class="wh-sum">Wert <b>${sum}</b>${sum ? ` · möglich: ${fmtN(sum * 5)} bis ${fmtN(sum * 1000000)} Coins` : ''}</div>
+      <div class="wh-sum">Wert <b>${sum}</b>${sum ? ` · möglich: ${fmtN(sum * 25)} bis ${fmtN(sum * 1000000)} Coins` : ''}</div>
       <div class="wh-auto"><button class="btn" type="button" id="whAuto">Autofill …</button>${WSEL.length ? '<button class="btn" type="button" id="whClr">Leeren</button>' : ''}</div>
       <button class="btn wide prime" type="button" id="whGo"${WSEL.length && !spinning ? '' : ' disabled'}>${WSEL.length ? `${WSEL.length} Karte${WSEL.length > 1 ? 'n' : ''} einsetzen und drehen` : 'Erst Karten wählen'}</button>
-      <ul class="cs-odds"><li><b>×1 Mio</b> 0,001 %</li><li><b>×30.000</b> 0,05 %</li><li><b>×2.000</b> 0,35 %</li><li><b>×200</b> 5 %</li><li><b>×25</b> 44 %</li><li><b>×5</b> 35 %</li><li><b>×0</b> 15,6 %</li></ul>
+      <ul class="cs-odds"><li><b>×1 Mio</b> 0,001 %</li><li><b>×25.000</b> 0,08 %</li><li><b>×5.000</b> 0,4 %</li><li><b>×1.000</b> 1,5 %</li><li><b>×500</b> 5 %</li><li><b>×200</b> 25 %</li><li><b>×75</b> 31 %</li><li><b>×25</b> 25 %</li><li><b>×0</b> 12 %</li></ul>
       <p class="cs-note">Die Karten sind danach weg – egal, wo das Rad stehen bleibt.</p>`;
   }
   let whArm = 0;
@@ -142,7 +142,7 @@
     let tk = 0; const iv = setInterval(() => { if (++tk < 40) SFX.play('tick', Math.max(.1, 1 - tk / 40)); }, 110);
     await wait(4700); clearInterval(iv);
     spinning = false; B.setCoins(r.coins);
-    const big = r.mult >= 2000;
+    const big = r.mult >= 1000;
     if (r.win) { SFX.play(big ? 'god' : r.mult >= 200 ? 'reveal3' : 'reveal2'); burst(wh, big ? 'rainbow' : 'gold', big ? 160 : 80); if (big) FX.rain('gold', 120); }
     else SFX.play('tap');
     renderWheel();

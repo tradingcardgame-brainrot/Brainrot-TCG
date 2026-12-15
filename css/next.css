@@ -1565,3 +1565,5 @@ html.vw-open main,html.vw-open .sky,html.vw-open .appbar,html.vw-open .tabs{visi
 .fxd-t{width:100%;border-collapse:collapse;font:600 13px/1.3 ui-monospace,Menlo,monospace}.fxd-t td{padding:5px 4px;border-bottom:1px solid rgba(255,255,255,.08)}
 .fxd-t td:nth-child(2),.fxd-t td:nth-child(3){text-align:right;white-space:nowrap}.fxd-t .bad{color:#ff6b6b}.fxd-t .mid{color:#ffd43b}.fxd-t .ok{color:#7dff9b}
 #fxDiagRun{position:fixed;left:50%;top:calc(env(safe-area-inset-top) + 40px);translate:-50% 0;z-index:998;padding:6px 12px;border-radius:10px;background:rgba(0,0,0,.8);color:#fff;font:700 12px -apple-system,system-ui,sans-serif;pointer-events:none}
+/* 15.12.2026 22:15: Glücksrad mit 21 Feldern – Beschriftung entlang des Radius, damit sich nichts überlappt */
+.wh .wh-l{font-size:13px;transform:translate(-50%,-50%) rotate(var(--a)) translateY(calc(min(78vw,320px) * -.33)) rotate(-90deg)}
