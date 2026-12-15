@@ -99,25 +99,76 @@
     let box = document.getElementById('fxqSet');
     if (!box) {
       body.insertAdjacentHTML('beforeend', '<div id="fxqSet" class="fxqset"></div>'); box = document.getElementById('fxqSet');
-      box.addEventListener('click', e => { const b = e.target.closest('[data-q]'); if (!b) return; try { SFX.play('tap'); } catch { /* egal */ }
+      box.addEventListener('click', e => { if (e.target.closest('[data-hud]')) { hudSet(!hud); row(); return; } if (e.target.closest('[data-diag]')) { diag(); return; } const b = e.target.closest('[data-q]'); if (!b) return; try { SFX.play('tap'); } catch { /* egal */ }
         st.mode = b.dataset.q === 'auto' ? 'auto' : +b.dataset.q; st.set = 1; if (st.mode === 'auto') st.pen = 0; save(); apply(); row();
         G.toast && G.toast(`Grafik: ${st.mode === 'auto' ? 'Automatisch' : NAME[st.mode]} – gilt ab der nächsten Karte, die angezeigt wird`); });
     }
     const m = String(st.mode), info = st.best ? `Leistungswert ${st.best}${st.hz ? ` · ${st.hz} Hz` : ''}${mem ? ` · ${mem} GB` : ''}` : 'wird gerade gemessen …';
     box.innerHTML = `<div class="sec-h"><h3>Grafik</h3><span>${NAME[level()]}</span></div>
       <div class="fxq-opts">${[['auto', 'Automatisch'], ['3', 'Maximal'], ['2', 'Mittel'], ['1', 'Spar']].map(([k, n]) => `<button type="button" class="chip" data-q="${k}" aria-pressed="${m === k}">${n}</button>`).join('')}</div>
+      ${G.S && G.S.admin ? `<button type="button" class="chip fxq-hud" data-hud aria-pressed="${!!hud}">Leistungsanzeige</button> <button type="button" class="chip fxq-hud" data-diag>Leistungstest (ca. 1 Min.)</button>` : ''}
       <p class="fxq-i">${st.mode === 'auto' ? `Automatisch erkannt: <b>${NAME[autoQ()]}</b> (${info})` : info}. Bei Abstürzen oder Ruckeln auf „Mittel“ oder „Spar“ stellen.</p>`;
   }
   new MutationObserver(() => { if (!document.getElementById('fxqSet')) row(); }).observe(document.getElementById('profBody'), { childList: true });
   window.FXQS = { get: () => ({ ...st, level: level(), auto: autoQ() }), measure };
+  /* Leistungsanzeige (nur Admin, im Profil unter Grafik einschaltbar): Bilder pro Sekunde + längstes Bild der letzten Sekunde,
+     damit man auf dem Handy sieht, WO es ruckelt (z. B. Album scrollen, Trilogie kippen) */
+  let hud = null;
+  function hudSet(on) {
+    try { localStorage.setItem('tcg.hud', on ? '1' : '0'); } catch { /* egal */ }
+    if (!on) { if (hud) { hud.el.remove(); cancelAnimationFrame(hud.r); hud = null; } return; }
+    if (hud) return; const el = document.createElement('div'); el.id = 'fxHud'; document.body.appendChild(el);
+    hud = { el, n: 0, t0: 0, last: 0, mx: 0, r: 0 };
+    const f = t => { hud.r = requestAnimationFrame(f); if (hud.last) hud.mx = Math.max(hud.mx, t - hud.last); hud.last = t; hud.n++;
+      if (!hud.t0) hud.t0 = t; if (t - hud.t0 >= 1000) { const fps = Math.round(hud.n * 1000 / (t - hud.t0));
+        el.textContent = `${fps} fps · max ${Math.round(hud.mx)} ms · ${NAME[level()]}`; el.className = fps < 40 || hud.mx > 50 ? 'bad' : fps < 55 ? 'mid' : ''; hud.n = 0; hud.t0 = t; hud.mx = 0; } };
+    hud.r = requestAnimationFrame(f);
+  }
+  (B.ready ||= []).push(() => { if (G.S && G.S.admin) { try { if (localStorage.getItem('tcg.hud') === '1') hudSet(true); } catch { /* egal */ } } });
+  window.FXQS.hud = hudSet;
+  /* Leistungstest (nur Admin): spielt typische Situationen automatisch durch und misst jeweils 2,5 s die Bilder pro Sekunde.
+     Ergebnis als Tabelle – Screenshot davon zeigt genau, WAS auf dem Handy bremst. */
+  async function diag() {
+    const sl = ms => new Promise(r => setTimeout(r, ms)), res = [], bg0 = H.dataset.bg || '', cls0 = [...H.classList].filter(c => /^bg-/.test(c));
+    const lab = document.createElement('div'); lab.id = 'fxDiagRun'; document.body.appendChild(lab);
+    const keep = setInterval(() => dispatchEvent(new Event('wheel')), 1000); // ECO-Schlaf verhindern
+    const fps = (ms = 2500, act) => new Promise(r => { let n = 0, t0 = 0, l = 0, mx = 0; const f = t => { if (!t0) t0 = l = t; mx = Math.max(mx, t - l); l = t; n++; if (act) act(t - t0);
+      if (t - t0 < ms) requestAnimationFrame(f); else r([Math.round((n - 1) * 1000 / (t - t0)), Math.round(mx)]); }; requestAnimationFrame(f); });
+    const setBg = k => { H.classList.remove('bg-galaxy', 'bg-diamond'); if (k) H.dataset.bg = k; else H.removeAttribute('data-bg'); };
+    const tab = v => { const b = document.querySelector(`.tabs button[data-v="${v}"]`); b && b.click(); };
+    const step = async (name, fn, act) => { lab.textContent = `Leistungstest: ${name} …`; try { await fn(); } catch { /* egal */ } await sl(900); res.push([name, ...(await fps(2500, act))]); };
+    const vw = document.getElementById('viewer'), sc = document.scrollingElement || document.documentElement;
+    const view = async (id, idle) => { const c = G.byId.get(id); if (!c) throw 0; vw.hidden = true; await sl(150); G.openViewer(id);
+      const el = document.querySelector('#vStage .card'); if (el && !idle && el._t) el._t.idle = false; };
+    try {
+      tab('home'); setBg('');
+      await step('Start · schwarz', () => {});
+      for (const [k, n] of [['meer', 'Tiefsee'], ['wind', 'Sturm'], ['trio', 'Trilogie'], ['u2', 'Iced Out']]) await step(`Start · ${n}`, () => setBg(k));
+      setBg(''); tab('album'); await sl(1200);
+      await step('Sammlung · still', () => sc.scrollTo(0, 0));
+      await step('Sammlung · scrollen', () => sc.scrollTo(0, 0), t => sc.scrollTo(0, (t / 2500) * Math.max(0, sc.scrollHeight - innerHeight)));
+      setBg('meer'); await step('Sammlung · scrollen · Tiefsee', () => sc.scrollTo(0, 0), t => sc.scrollTo(0, (t / 2500) * Math.max(0, sc.scrollHeight - innerHeight))); setBg('');
+      for (const [id, n] of [[1, 'Karte normal'], [305, 'Kronen-Karte'], [402, 'Iced Out'], [1402, 'First Ed. Iced Out'], [1156, 'First Ed. ✦✦'], [611, 'Trilogie'], [1611, 'First Ed. Trilogie']]) {
+        await step(`Groß · ${n} · still`, () => view(id, false));
+        await step(`Groß · ${n} · kippt`, () => view(id, true));
+      }
+    } finally {
+      vw.hidden = true; clearInterval(keep); lab.remove(); setBg(bg0); cls0.forEach(c => H.classList.add(c));
+    }
+    const sh = B.sheet('fxDiag'), cl = f => (f >= 55 ? 'ok' : f >= 35 ? 'mid' : 'bad');
+    sh.body.innerHTML = `<h3>Leistungstest · ${NAME[level()]}</h3><p class="fxq-i">${navigator.userAgent.match(/iPhone OS [\d_]+|Android [\d.]+|Mac OS X [\d_]+/)?.[0] || ''} · Wert ${st.best || '–'} · ${screen.width}×${screen.height}@${devicePixelRatio}</p>
+      <table class="fxd-t">${res.map(([n, f, m]) => `<tr><td>${n}</td><td class="${cl(f)}">${f} fps</td><td>${m} ms</td></tr>`).join('')}</table><p class="fxq-i">Screenshot davon an Claude schicken.</p>`;
+    sh.hidden = false;
+  }
+  window.FXQS.diag = diag;
 })();
 
 /* ---------- Leistung überall (15.12.2026, Test Admin + Tester), ohne sichtbaren Unterschied ----------
    1. Offenes Fenster (Karte groß, Menüs): alles dahinter steht still. Bei der großen Karte wird der Bereich dahinter ganz ausgeblendet
       (verdeckt ihn sowieso) – vorher liefen dahinter z. B. alle Album-Karten weiter und mussten durch den Weichzeichner neu berechnet werden.
-   2. Kleine Karten (Album, Listen), die gerade nicht auf dem Bildschirm sind: unsichtbar geschaltet + Animationen angehalten
-      (Platz bleibt gleich, beim Hinscrollen sind sie ab 1000 px vorher wieder da). Spart sehr viel Grafikspeicher. */
+   (2. „Kleine Karten außerhalb schlafen“ am 15.12. 21:40 wieder entfernt – das ständige Umschalten beim Scrollen bremste auf dem iPhone.) */
 (function () {
+  window.PF3 = true; document.documentElement.classList.add('pf3'); // 15.12.2026 abends (Test Admin): Trilogie-Seiten bauen/entfernen, kein Weichzeichner in Karten
   window.PERF2 = true; // schaltet die neuen Spar-Tricks in card.js ein (Trilogie-Speicher, Glanz-Takt auf Mittel/Spar)
   const H = document.documentElement;
   const sync = () => {
@@ -126,9 +177,4 @@
   };
   new MutationObserver(sync).observe(document.body, { attributes: true, attributeFilter: ['hidden'], subtree: true });
   sync();
-  if (!('IntersectionObserver' in window)) return;
-  const io = new IntersectionObserver(es => es.forEach(e => e.target.classList.toggle('ofs', !e.isIntersecting)), { rootMargin: '1000px 0px' });
-  const seen = new WeakSet(), add = root => { (root.matches && root.matches('.card.mini') ? [root] : root.querySelectorAll ? root.querySelectorAll('.card.mini') : []).forEach(c => { if (!seen.has(c)) { seen.add(c); io.observe(c); } }); };
-  new MutationObserver(ms => { for (const m of ms) for (const n of m.addedNodes) if (n.nodeType === 1) add(n); }).observe(document.body, { childList: true, subtree: true });
-  add(document.body);
 })();
