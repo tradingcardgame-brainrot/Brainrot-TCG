@@ -1016,170 +1016,248 @@ html.fx2 .mini.d-shiny3::before{animation:none}
 html.zz .cu-sky,html.zz .cu-ring,html.zz .cu-fl,html.zz .cu-bolt,html.zz .cu-rim::after,html.zz .cu-emb i{animation-play-state:paused}
 
 /* =========================================================
-   10 SONDER-DESIGNS (15.12.2026, erst Admin, im Editor wählbar): .dx + .d-<name>
-   Ebenen: .dx-back (hinter dem Freisteller) · .dx-front (über dem Bild) · .dx-rim (Rand). Nur transform/opacity.
+   10 SONDER-DESIGNS v2 (15.12.2026, erst Admin, im Editor wählbar): .dx + .d-<name>
+   Gemeinsam: Holo + Glitzer (Kippen), Funkeln, Blitze + Aufleuchten, drehender Regenbogen-Rand, Zierecken, Leuchtschein.
+   Ebenen: .dx-back (bewegter Hintergrund hinter dem Freisteller) · .dx-front (über dem Bild) · .dx-rim/.dx-rim2/.dx-cn (Rand). Nur transform/opacity.
    ========================================================= */
-.dx{--bw:2.4cqw; --ink:#fff; --scrim:rgba(0,0,0,.42)}
+.dx{--bw:3.2cqw; --ink:#fff; --scrim:rgba(0,0,0,.42); --r1:#fff; --r2:#ff6fae; --r3:#5fd2ff; --bolt:#fff; --glow:#9b7bff}
 .dx .c-ui{z-index:4}
-.dx .top,.dx .bot{text-shadow:0 .3cqw .9cqw rgba(0,0,0,.85)}
+.dx .top,.dx .bot{text-shadow:0 .3cqw .9cqw rgba(0,0,0,.9),0 0 2cqw rgba(0,0,0,.5)}
 .dx .exb{display:none}
+.dx .nm{color:#fff;text-shadow:0 0 1.6cqw var(--glow),0 .3cqw .8cqw rgba(0,0,0,.95)}
 .dx-back{pointer-events:none; overflow:hidden}
-.dx:not(.has-cut) .dx-back{mix-blend-mode:screen; opacity:.75}
+.dx:not(.has-cut) .dx-back{mix-blend-mode:screen; opacity:.8}
 .dx-front{position:absolute; inset:var(--bw); border-radius:2.4cqw; overflow:hidden; z-index:3; pointer-events:none}
 .dx-back i,.dx-front i{position:absolute; display:block}
 .dx-back svg,.dx-front svg{position:absolute; overflow:visible}
+/* Holo + Glitzer: wandert beim Kippen mit */
+.dx .c-glitter{display:block; z-index:5; mix-blend-mode:color-dodge; background:var(--glitter) 0 0/13cqw 13cqw, var(--glitter) 0 0/29cqw 29cqw;
+  background-position:calc(var(--px) * 8cqw) calc(var(--py) * 8cqw), calc(var(--px) * -5cqw) calc(var(--py) * -5cqw); opacity:calc((.28 + var(--hyp) * .6) * var(--gl))}
+.dx .c-bands{display:block; z-index:5; mix-blend-mode:soft-light; opacity:calc(.18 + var(--hyp) * .7);
+  background:var(--holo); background-size:260% 260%; background-position:var(--mx) var(--my)}
+.dx .c-bands::after{content:''; position:absolute; inset:-30%; background:linear-gradient(115deg,transparent 40%,rgba(255,255,255,.95) 50%,transparent 60%); mix-blend-mode:overlay; animation:sweep 3.2s cubic-bezier(.6,0,.3,1) infinite}
+.dx .c-glare{mix-blend-mode:overlay; opacity:calc(.35 + var(--g) * .65); background:radial-gradient(circle at var(--mx) var(--my),#fff 0%,rgba(255,255,255,.4) 18%,transparent 60%)}
+.dx .c-spark i{mix-blend-mode:screen}
+/* Leuchtschein um die Karte */
+.dx::before{content:''; position:absolute; inset:-5%; z-index:-1; border-radius:10cqw; background:radial-gradient(closest-side,var(--glow),transparent); opacity:.75; animation:dxAura 2.6s ease-in-out infinite}
+@keyframes dxAura{0%,100%{transform:scale(.97); opacity:.55}50%{transform:scale(1.03); opacity:.95}}
+/* Rand: Metall + drehender Regenbogen + Lichtkante + Zierecken */
 .dx-rim{position:absolute; inset:0; border-radius:inherit; z-index:6; pointer-events:none; padding:var(--bw); overflow:hidden;
+  background:linear-gradient(135deg,var(--r1),var(--r2) 30%,#111 50%,var(--r3) 70%,var(--r1));
   -webkit-mask:linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0); -webkit-mask-composite:xor;
   mask:linear-gradient(#000 0 0) content-box exclude, linear-gradient(#000 0 0)}
-.dx-rim::after{content:''; position:absolute; inset:-50%; background:linear-gradient(105deg,transparent 42%,rgba(255,255,255,.85) 50%,transparent 58%); animation:dxSheen 3.6s ease-in-out infinite}
-@keyframes dxSheen{0%,50%{transform:translateX(-60%)}100%{transform:translateX(60%)}}
+.dx-rr{position:absolute; left:50%; top:50%; width:160%; aspect-ratio:1; margin:-80% 0 0 -80%;
+  background:conic-gradient(#ff3b6e,#ffd36b,#6dffb0,#5fd2ff,#9b7bff,#ff6fd8,#ff3b6e); mix-blend-mode:color-dodge; opacity:1; animation:dxSpin 3.2s linear infinite}
+.dx-rim::after{content:''; position:absolute; inset:-50%; background:linear-gradient(105deg,transparent 42%,#fff 50%,transparent 58%); animation:dxSheen 2.4s ease-in-out infinite}
+.dx-rim2{position:absolute; inset:var(--bw); border-radius:2.4cqw; z-index:6; pointer-events:none; box-shadow:0 0 0 .35cqw rgba(255,255,255,.85),0 0 2.2cqw .4cqw var(--glow),inset 0 0 3cqw rgba(0,0,0,.55)}
+.dx-cn{position:absolute; inset:.6cqw; z-index:7; pointer-events:none}
+.dx-cn svg{position:absolute; width:11cqw; height:11cqw; fill:none; stroke:var(--r1); stroke-width:2.2; filter:drop-shadow(0 0 .8cqw var(--glow))}
+.dx-cn svg circle{fill:var(--r1)}
+.dx-cn svg:nth-child(1){left:0; top:0}
+.dx-cn svg:nth-child(2){right:0; top:0; transform:scaleX(-1)}
+.dx-cn svg:nth-child(3){left:0; bottom:0; transform:scaleY(-1)}
+.dx-cn svg:nth-child(4){right:0; bottom:0; transform:scale(-1)}
+/* Blitze + Aufleuchten */
+.dx-bolt{inset:0; width:100%; height:100%; opacity:0; animation:dxBolt var(--t) linear infinite var(--d)}
+.dx-bolt path{fill:none; stroke:#fff; stroke-width:1.1; stroke-linejoin:round; filter:drop-shadow(0 0 1px var(--bolt)) drop-shadow(0 0 3px var(--bolt))}
+.dx-bolt .br{stroke-width:.6}
+@keyframes dxBolt{0%,88%,100%{opacity:0}89%,91%{opacity:1}90%{opacity:.25}92%{opacity:.8}94%{opacity:0}}
+.dx-flash{inset:0; background:radial-gradient(circle at 50% 30%,#fff,var(--bolt) 40%,transparent 75%); mix-blend-mode:screen; opacity:0; animation:dxFlash 5.3s linear infinite var(--d)}
+@keyframes dxFlash{0%,88%,100%{opacity:0}89%{opacity:.7}91%{opacity:.15}92%{opacity:.5}95%{opacity:0}}
+@keyframes dxSheen{0%,45%{transform:translateX(-60%)}100%{transform:translateX(60%)}}
 @keyframes dxSpin{to{transform:rotate(360deg)}}
 @keyframes dxRise{0%{transform:translateY(0) scale(var(--s)); opacity:0}12%{opacity:1}85%{opacity:.8}100%{transform:translateY(-130cqw) scale(calc(var(--s) * .4)); opacity:0}}
 @keyframes dxTw{0%,100%{opacity:0; transform:scale(.3) rotate(0)}50%{opacity:1; transform:scale(var(--s)) rotate(90deg)}}
-@keyframes dxPulse{0%,100%{opacity:.55}50%{opacity:1}}
-.mini.dx .dx-front i,.mini.dx .dx-back i,.mini.dx svg,.mini.dx .dx-rim::after,.mini.dx div{animation:none !important}
-.mini.dx .dx-front > i{display:none}
-html.zz .dx *,html.swp .dx *{animation-play-state:paused !important}
+@keyframes dxPulse{0%,100%{opacity:.5}50%{opacity:1}}
+.dx-tw{left:var(--x); top:var(--y); width:3.4cqw; height:3.4cqw; background:#fff6c8; clip-path:polygon(50% 0,60% 40%,100% 50%,60% 60%,50% 100%,40% 60%,0 50%,40% 40%); animation:dxTw var(--t) ease-in-out infinite var(--d)}
+.dx-up{left:var(--x); bottom:-3cqw; width:1cqw; height:1cqw; border-radius:50%; background:#ffe9a8; box-shadow:0 0 1.4cqw .4cqw rgba(255,200,80,.9); opacity:0; animation:dxRise var(--t) linear infinite var(--d)}
+/* kleine Karten (Album) ruhig, Akku-Sparmodus pausiert */
+.mini.dx *,.mini.dx::before{animation:none !important}
+.mini.dx .dx-front > i,.mini.dx .dx-bolt,.mini.dx .dx-flash,.mini.dx .dx-cn{display:none}
+html.zz .dx *,html.swp .dx *,html.zz .dx::before{animation-play-state:paused !important}
 
-/* 1 · Goldener Runenring: goldener Ring mit Runen dreht sich hinter der Figur */
-.d-ring .c-base{background:radial-gradient(120% 90% at 50% 45%,#5a3a08,#1c1003 70%)}
-.d-ring .dx-rim{background:linear-gradient(135deg,#fff6c8,#e3a83a 30%,#7a4a0a 55%,#ffd76a 75%,#a86c12)}
-.rg-wrap{position:absolute; left:50%; top:42%; width:120cqw; height:120cqw; translate:-50% -50%}
+/* 1 · Goldener Runenring: Strahlenkranz, drei Goldringe mit Runen drehen sich hinter der Figur */
+.d-ring{--r1:#fff2b0; --r2:#e3a83a; --r3:#ffd76a; --bolt:#ffcf5a; --glow:rgba(255,190,60,.9)}
+.d-ring .c-base{background:radial-gradient(120% 90% at 50% 45%,#6a4408,#1c1003 70%)}
+.rg-rays{left:50%; top:42%; width:200cqw; height:200cqw; margin:-100cqw 0 0 -100cqw; border-radius:50%;
+  background:repeating-conic-gradient(rgba(255,220,120,.55) 0 4deg,transparent 4deg 12deg); -webkit-mask:radial-gradient(circle,#000 10%,transparent 62%); mask:radial-gradient(circle,#000 10%,transparent 62%); animation:dxSpin 30s linear infinite}
+.rg-wrap{position:absolute; left:50%; top:42%; width:126cqw; height:126cqw; translate:-50% -50%}
 .rg-wrap svg{inset:0; width:100%; height:100%}
-.rg-a{animation:dxSpin 22s linear infinite; filter:drop-shadow(0 0 1.6cqw rgba(255,200,80,.7))}
-.rg-b{animation:dxSpin 14s linear infinite reverse; opacity:.85}
-.rg-wrap text{fill:#3a2004; font:700 10px/1 serif; letter-spacing:3.4px}
-.rg-b text{font-size:7px; fill:#ffe9a8; letter-spacing:2px}
-.rg-glow{left:50%; top:42%; width:90cqw; height:90cqw; translate:-50% -50%; border-radius:50%; background:radial-gradient(circle,rgba(255,215,110,.55),transparent 65%); animation:dxPulse 3s ease-in-out infinite}
-.dx-tw{left:var(--x); top:var(--y); width:3cqw; height:3cqw; background:#fff6c8; clip-path:polygon(50% 0,60% 40%,100% 50%,60% 60%,50% 100%,40% 60%,0 50%,40% 40%); animation:dxTw var(--t) ease-in-out infinite var(--d)}
+.rg-a{animation:dxSpin 16s linear infinite; filter:drop-shadow(0 0 1.6cqw rgba(255,200,80,.9))}
+.rg-b{animation:dxSpin 10s linear infinite reverse}
+.rg-c{animation:dxSpin 6s linear infinite}
+.rg-wrap text{fill:#3a2004; font:700 10px/1 serif; letter-spacing:3.6px}
+.rg-b text{font-size:7px; fill:#fff0c0; letter-spacing:2px}
+.rg-c text{font-size:5px; fill:#fff0c0; letter-spacing:1.6px}
+.rg-glow{left:50%; top:42%; width:96cqw; height:96cqw; translate:-50% -50%; border-radius:50%; background:radial-gradient(circle,rgba(255,230,140,.75),transparent 62%); animation:dxPulse 2.4s ease-in-out infinite}
 
-/* 2 · Realitätsriss: Bruchstücke treiben, Risse glühen, Bildstörungen zucken */
+/* 2 · Realitätsriss: Escher-Treppen in alle Richtungen, Realität zersplittert, Scherben treiben, Glas bricht, Bild zuckt */
+.d-riss{--r1:#e8d8ff; --r2:#ff2bd6; --r3:#00f0ff; --bolt:#c56bff; --glow:rgba(170,80,255,.95)}
 .d-riss .c-base{background:#05010a}
-.d-riss .dx-rim{background:conic-gradient(from 0deg,#ff2bd6,#00f0ff,#000,#ff2bd6,#fff,#00f0ff)}
-.rs-void{inset:0; background:radial-gradient(60% 50% at 50% 50%,#2a0a5a,#05010a 70%),repeating-radial-gradient(circle at 30% 60%,rgba(255,255,255,.18) 0 .2cqw,transparent .2cqw 5cqw)}
-.rs-sh{inset:0; background:linear-gradient(135deg,rgba(0,240,255,.55),rgba(255,43,214,.5)); box-shadow:inset 0 0 0 .3cqw #fff; animation:rsDrift var(--t) ease-in-out infinite alternate var(--d)}
-@keyframes rsDrift{0%{transform:translate(0,0) rotate(0)}100%{transform:translate(4cqw,-6cqw) rotate(8deg)}}
+.rs-void{inset:0; background:radial-gradient(50% 40% at 50% 50%,#ff2bd6 0%,#5a0aa0 22%,#0a0218 60%),repeating-radial-gradient(circle at 50% 50%,rgba(255,255,255,.2) 0 .25cqw,transparent .3cqw 4cqw)}
+.rs-spin{position:absolute; inset:-8%; animation:rsWob 7s ease-in-out infinite}
+@keyframes rsWob{0%,100%{transform:rotate(-3deg) scale(1.04)}50%{transform:rotate(3deg) scale(1.12)}}
+.rs-sh{position:absolute; inset:0; overflow:hidden; animation:rsDrift 5.5s ease-in-out infinite alternate}
+.rs-sh.s1{animation-delay:-1s}.rs-sh.s2{animation-delay:-2.2s; animation-direction:alternate-reverse}.rs-sh.s3{animation-delay:-3.1s}.rs-sh.s4{animation-delay:-4s; animation-direction:alternate-reverse}
+@keyframes rsDrift{0%{transform:translate(0,0) rotate(0)}100%{transform:translate(4cqw,-3cqw) rotate(4deg)}}
+.rs-st{left:50%; top:50%; width:340cqw; height:340cqw; margin:-170cqw 0 0 -170cqw; background:var(--dxStairs) 0 0/64cqw 64cqw; transform:rotate(var(--a)); animation:rsWalk 7s linear infinite}
+@keyframes rsWalk{from{transform:rotate(var(--a)) translate(0,0)}to{transform:rotate(var(--a)) translate(64cqw,-64cqw)}}
+.rs-pen{width:34cqw; height:30cqw; fill:none; stroke:#fff; stroke-width:3; stroke-linejoin:round; filter:drop-shadow(0 0 1.5cqw #c56bff); animation:rsPen 9s linear infinite}
+.rs-pen.a{left:4%; top:8%}.rs-pen.b{right:2%; bottom:18%; width:24cqw; height:22cqw; animation-direction:reverse; animation-duration:6s}
+@keyframes rsPen{0%{transform:rotate(0) scale(1)}50%{transform:rotate(180deg) scale(1.25)}100%{transform:rotate(360deg) scale(1)}}
 .rs-crack{inset:0; width:100%; height:100%}
-.rs-crack path{fill:none; stroke:#fff; stroke-width:.9; filter:drop-shadow(0 0 .8px #0ff) drop-shadow(0 0 1.5px #f0f); animation:dxPulse 1.6s steps(2,end) infinite}
-.rs-gl{left:0; right:0; height:5cqw; background:linear-gradient(90deg,rgba(255,0,180,.55),rgba(0,240,255,.55)); mix-blend-mode:screen; opacity:0; animation:rsGl var(--t) steps(1,end) infinite var(--d)}
-@keyframes rsGl{0%,82%,100%{opacity:0; transform:translateX(0)}84%{opacity:1; transform:translateX(-8cqw)}88%{opacity:.8; transform:translateX(6cqw)}92%{opacity:0}}
+.rs-crack path{fill:none; stroke:#fff; stroke-width:1.4; filter:drop-shadow(0 0 1px #00f0ff) drop-shadow(0 0 2.5px #ff2bd6); animation:dxPulse 1.3s steps(2,end) infinite}
+.rs-glass{inset:0; width:100%; height:100%; opacity:.75}
+.rs-glass path,.rs-glass circle{fill:none; stroke:rgba(255,255,255,.85); stroke-width:.4}
+.rs-gl{left:0; right:0; height:6cqw; background:linear-gradient(90deg,rgba(255,0,180,.7),rgba(0,240,255,.7)); mix-blend-mode:screen; opacity:0; animation:rsGl var(--t) steps(1,end) infinite var(--d)}
+@keyframes rsGl{0%,80%,100%{opacity:0; transform:translateX(0)}82%{opacity:1; transform:translateX(-10cqw)}85%{opacity:.8; transform:translateX(8cqw) scaleY(2)}88%{opacity:.6; transform:translateX(-4cqw)}91%{opacity:0}}
+.rs-chip{left:62%; top:31%; width:2.6cqw; height:2.2cqw; background:linear-gradient(135deg,#fff,#c56bff); clip-path:polygon(0 0,100% 30%,60% 100%); opacity:0; animation:rsChip var(--t) ease-out infinite var(--d)}
+@keyframes rsChip{0%{transform:translate(0,0) rotate(0); opacity:0}10%{opacity:1}100%{transform:translate(var(--dx),var(--dy)) rotate(var(--rot)); opacity:0}}
+.d-riss .dx-back{animation:rsJit 4s steps(1,end) infinite}
+@keyframes rsJit{0%,92%,100%{transform:none}93%{transform:translate(1.2cqw,-.6cqw) skewX(4deg)}95%{transform:translate(-1cqw,.4cqw)}97%{transform:none}}
 
-/* 3 · Zeitraffer: Tag und Nacht rasen vorbei, Sternspuren, Uhr dreht durch */
+/* 3 · Zeitraffer: endloser Zifferblatt-Tunnel, Zahnräder, Zeitstrudel, rasende Zeiger, Sand */
+.d-zeit{--r1:#ffe9a8; --r2:#6d8bff; --r3:#ffd76a; --bolt:#8fb4ff; --glow:rgba(120,150,255,.95)}
 .d-zeit .c-base{background:#0b1030}
-.d-zeit .dx-rim{background:linear-gradient(135deg,#ffe9a8,#6d8bff 40%,#1a1f4a 60%,#ffd76a)}
-.zt-sky{inset:0; background:linear-gradient(180deg,#0b1030,#3a2a6a 55%,#ff9a5a)}
-.zt-trail{left:50%; top:30%; width:150cqw; height:150cqw; translate:-50% -50%; animation:dxSpin 6s linear infinite}
-.zt-trail circle{fill:none; stroke:rgba(255,255,255,.55); stroke-width:.6}
-.zt-disc{position:absolute; left:50%; top:105%; width:170cqw; height:170cqw; translate:-50% -50%; animation:dxSpin 5s linear infinite}
-.zt-sun,.zt-moon{width:16cqw; height:16cqw; border-radius:50%; left:50%; translate:-50% 0}
-.zt-sun{top:0; background:radial-gradient(circle,#fff6c8,#ffb340 60%,transparent 72%); box-shadow:0 0 6cqw 2cqw rgba(255,170,60,.6)}
-.zt-moon{bottom:0; background:radial-gradient(circle at 40% 40%,#fff,#c8d2ff 60%,transparent 72%)}
-.zt-clock{position:absolute; left:50%; top:22%; width:34cqw; height:34cqw; translate:-50% -50%; border-radius:50%; border:.5cqw solid rgba(255,255,255,.55); opacity:.75}
+.zt-sky{inset:0; background:radial-gradient(70% 55% at 50% 42%,#3a2a8a,#0b1030 70%)}
+.zt-vx{left:50%; top:42%; width:220cqw; height:220cqw; margin:-110cqw 0 0 -110cqw; border-radius:50%;
+  background:conic-gradient(from 0deg,transparent,rgba(120,160,255,.55),transparent 25%,rgba(255,200,120,.45),transparent 50%,rgba(120,160,255,.55),transparent 75%,rgba(255,200,120,.45),transparent); animation:dxSpin 2.4s linear infinite}
+.zt-tun{position:absolute; left:50%; top:42%; width:0; height:0}
+.zt-dial{left:-60cqw; top:-60cqw; width:120cqw; height:120cqw; background:var(--dxDial) center/contain no-repeat; opacity:0; animation:ztZoom 7.2s linear infinite var(--d)}
+.zt-dial:nth-child(even){animation-name:ztZoom2}
+@keyframes ztZoom{0%{transform:scale(.06) rotate(0); opacity:0}15%{opacity:.9}85%{opacity:.6}100%{transform:scale(2.6) rotate(120deg); opacity:0}}
+@keyframes ztZoom2{0%{transform:scale(.06) rotate(0); opacity:0}15%{opacity:.9}85%{opacity:.6}100%{transform:scale(2.6) rotate(-120deg); opacity:0}}
+.zt-gear{fill:rgba(255,210,120,.18); stroke:#ffd98a; stroke-width:2; filter:drop-shadow(0 0 1cqw rgba(255,200,100,.7))}
+.zt-gear.g1{left:-14%; bottom:-12%; width:62cqw; height:62cqw; animation:dxSpin 6s linear infinite}
+.zt-gear.g2{left:30%; bottom:-16%; width:42cqw; height:42cqw; animation:dxSpin 4.3s linear infinite reverse}
+.zt-gear.g3{right:-18%; top:-10%; width:70cqw; height:70cqw; animation:dxSpin 9s linear infinite reverse; opacity:.7}
+.zt-trail{left:50%; top:42%; width:170cqw; height:170cqw; margin:-85cqw 0 0 -85cqw; animation:dxSpin 1.6s linear infinite}
+.zt-trail circle{fill:none; stroke:rgba(255,255,255,.6); stroke-width:.7}
+.zt-clock{position:absolute; left:50%; top:24%; width:44cqw; height:44cqw; margin:-22cqw 0 0 -22cqw; border-radius:50%; border:.6cqw solid rgba(255,233,168,.85); box-shadow:0 0 3cqw rgba(140,170,255,.8),inset 0 0 3cqw rgba(140,170,255,.5)}
 .zt-clock i{left:50%; bottom:50%; transform-origin:50% 100%; border-radius:1cqw; background:#fff}
-.zt-h{width:1.2cqw; height:9cqw; margin-left:-.6cqw; animation:dxSpin 3s linear infinite}
-.zt-m{width:.8cqw; height:13cqw; margin-left:-.4cqw; animation:dxSpin .6s linear infinite}
-.zt-s{width:.4cqw; height:15cqw; margin-left:-.2cqw; background:#ffcf6a !important; animation:dxSpin .15s linear infinite}
-.zt-st{left:var(--x); top:var(--y); width:18cqw; height:.4cqw; background:linear-gradient(90deg,transparent,#fff); opacity:0; animation:ztSt var(--t) linear infinite var(--d)}
-@keyframes ztSt{0%{transform:translateX(-30cqw); opacity:0}20%{opacity:.9}100%{transform:translateX(60cqw); opacity:0}}
+.zt-clock b{position:absolute; left:50%; top:50%; width:3cqw; height:3cqw; margin:-1.5cqw; border-radius:50%; background:#ffd76a}
+.zt-h{width:1.4cqw; height:12cqw; margin-left:-.7cqw; animation:dxSpin 2s linear infinite}
+.zt-m{width:.9cqw; height:17cqw; margin-left:-.45cqw; animation:dxSpin .5s linear infinite}
+.zt-s{width:.45cqw; height:20cqw; margin-left:-.22cqw; background:#ff6a6a !important; animation:dxSpin .12s linear infinite}
+.zt-st{left:var(--x); top:var(--y); width:22cqw; height:.45cqw; background:linear-gradient(90deg,transparent,#fff); opacity:0; animation:ztSt var(--t) linear infinite var(--d)}
+@keyframes ztSt{0%{transform:translateX(-30cqw); opacity:0}20%{opacity:1}100%{transform:translateX(70cqw); opacity:0}}
+.zt-sand{top:44%; width:.8cqw; height:.8cqw; border-radius:50%; background:#ffd98a; box-shadow:0 0 .8cqw #ffb347; opacity:0; animation:ztSand var(--t) linear infinite var(--d)}
+@keyframes ztSand{0%{transform:translateY(0); opacity:0}10%{opacity:1}100%{transform:translateY(70cqw); opacity:0}}
 
-/* 4 · Höllenfeuer: Lavahimmel, glühende Risse, Flammen und Glut */
+/* 4 · Höllenfeuer: Feuerstrudel, Lava-Risse, Flammenwand, Glut, rote Blitze */
+.d-hoelle{--r1:#ffd27a; --r2:#ff2a1a; --r3:#ff7a2e; --bolt:#ff3a1a; --glow:rgba(255,60,20,.95)}
 .d-hoelle .c-base{background:radial-gradient(120% 80% at 50% 100%,#ff5a1f,#7a0a10 40%,#140203 80%)}
-.d-hoelle .dx-rim{background:linear-gradient(135deg,#2a0404,#ff2a1a 30%,#ffb340 50%,#ff2a1a 70%,#2a0404)}
 .hl-sky{inset:0; background:radial-gradient(90% 60% at 50% 100%,#ff7a2e,#9a0f14 45%,#1a0204 85%)}
+.hl-swirl{left:50%; top:45%; width:190cqw; height:190cqw; margin:-95cqw 0 0 -95cqw; border-radius:50%;
+  background:conic-gradient(rgba(255,120,30,.75),transparent 15%,rgba(255,40,20,.65) 30%,transparent 45%,rgba(255,200,80,.6) 60%,transparent 75%,rgba(255,80,20,.7) 90%,rgba(255,120,30,.75)); -webkit-mask:radial-gradient(circle,transparent 8%,#000 30%,transparent 70%); mask:radial-gradient(circle,transparent 8%,#000 30%,transparent 70%); animation:dxSpin 3.5s linear infinite}
 .hl-cr{inset:0; width:100%; height:100%}
-.hl-cr path{fill:none; stroke:#ffd27a; stroke-width:1.4; filter:drop-shadow(0 0 2px #ff5a1f); animation:dxPulse 1.4s ease-in-out infinite}
-.hl-fl{bottom:-14%; width:75%; height:62%; border-radius:50% 50% 40% 40%; background:radial-gradient(50% 60% at 50% 70%,rgba(255,240,170,.95),rgba(255,120,30,.8) 40%,rgba(220,20,40,.4) 66%,transparent 76%); mix-blend-mode:screen; transform-origin:50% 100%; filter:blur(1.4cqw)}
-.hl-fl.a{left:-20%; animation:hlF 1.6s ease-in-out infinite}
-.hl-fl.b{left:14%; width:72%; height:72%; animation:hlF 1.9s ease-in-out infinite -.6s}
-.hl-fl.c{right:-22%; animation:hlF 1.7s ease-in-out infinite -1.1s}
-@keyframes hlF{0%,100%{transform:scale(1,1); opacity:.85}35%{transform:scale(.9,1.25); opacity:1}70%{transform:scale(1.08,.9); opacity:.75}}
-.hl-heat{inset:0; background:linear-gradient(0deg,rgba(255,90,30,.25),transparent 50%); mix-blend-mode:screen; animation:dxPulse 2.2s ease-in-out infinite}
-.hl-em{left:var(--x); bottom:-3cqw; width:1.2cqw; height:1.2cqw; border-radius:50%; background:#ffd27a; box-shadow:0 0 1.2cqw .4cqw rgba(255,100,30,.9); opacity:0; animation:dxRise var(--t) linear infinite var(--d)}
+.hl-cr path{fill:none; stroke:#ffd27a; stroke-width:1.6; filter:drop-shadow(0 0 2px #ff5a1f) drop-shadow(0 0 4px #ff2a1a); animation:dxPulse 1.1s ease-in-out infinite}
+.hl-fl{bottom:-14%; width:78%; height:66%; border-radius:50% 50% 40% 40%; background:radial-gradient(50% 60% at 50% 70%,rgba(255,240,170,.95),rgba(255,120,30,.85) 40%,rgba(220,20,40,.45) 66%,transparent 76%); mix-blend-mode:screen; transform-origin:50% 100%; filter:blur(1.2cqw)}
+.hl-fl.a{left:-20%; animation:hlF 1.3s ease-in-out infinite}
+.hl-fl.b{left:12%; width:76%; height:78%; animation:hlF 1.6s ease-in-out infinite -.6s}
+.hl-fl.c{right:-22%; animation:hlF 1.4s ease-in-out infinite -1.1s}
+@keyframes hlF{0%,100%{transform:scale(1,1); opacity:.85}35%{transform:scale(.88,1.32); opacity:1}70%{transform:scale(1.1,.88); opacity:.75}}
+.hl-heat{inset:0; background:linear-gradient(0deg,rgba(255,90,30,.35),transparent 55%); mix-blend-mode:screen; animation:dxPulse 1.6s ease-in-out infinite}
+.hl-em{left:var(--x); bottom:-3cqw; width:1.3cqw; height:1.3cqw; border-radius:50%; background:#ffd27a; box-shadow:0 0 1.4cqw .5cqw rgba(255,100,30,.95); opacity:0; animation:dxRise var(--t) linear infinite var(--d)}
 
-/* 5 · Tiefsee: Lichtstrahlen, Wasser-Lichtmuster, Wellen und Blasen */
+/* 5 · Tiefsee: Mahlstrom, Lichtstrahlen, Wasserlicht, Wellen, Blasen, Sturm-Blitze */
+.d-meer{--r1:#bff6ff; --r2:#2fb6e8; --r3:#7ff0ff; --bolt:#7ff0ff; --glow:rgba(40,200,255,.9)}
 .d-meer .c-base{background:linear-gradient(180deg,#0a6a9a,#032a4a 60%,#010d1a)}
-.d-meer .dx-rim{background:linear-gradient(135deg,#bff6ff,#2fb6e8 30%,#0a3a6a 55%,#7ff0ff 80%,#0a5a8a)}
 .mr-deep{inset:0; background:linear-gradient(180deg,#1aa6d6,#0a4a7a 50%,#021a30)}
-.mr-ray{top:-10%; width:14%; height:120%; background:linear-gradient(180deg,rgba(220,250,255,.6),transparent 80%); transform-origin:50% 0; animation:mrRay 6s ease-in-out infinite}
+.mr-pool{left:50%; top:60%; width:200cqw; height:200cqw; margin:-100cqw 0 0 -100cqw; border-radius:50%;
+  background:repeating-conic-gradient(rgba(200,250,255,.35) 0 6deg,transparent 6deg 22deg); -webkit-mask:radial-gradient(circle,transparent 4%,#000 18%,transparent 60%); mask:radial-gradient(circle,transparent 4%,#000 18%,transparent 60%); animation:dxSpin 4s linear infinite}
+.mr-ray{top:-10%; width:14%; height:120%; background:linear-gradient(180deg,rgba(220,250,255,.65),transparent 80%); transform-origin:50% 0; animation:mrRay 5s ease-in-out infinite}
 .mr-ray.a{left:18%}.mr-ray.b{left:46%; animation-delay:-2s; width:10%}.mr-ray.c{left:72%; animation-delay:-4s}
-@keyframes mrRay{0%,100%{transform:rotate(-8deg); opacity:.45}50%{transform:rotate(6deg); opacity:.9}}
-.mr-caus{inset:-30%; background:repeating-radial-gradient(ellipse at 30% 40%,rgba(255,255,255,.22) 0 .5cqw,transparent .6cqw 6cqw),repeating-radial-gradient(ellipse at 70% 60%,rgba(160,240,255,.2) 0 .4cqw,transparent .5cqw 7cqw); animation:mrC 7s linear infinite}
-@keyframes mrC{0%{transform:translate(0,0) rotate(0)}50%{transform:translate(4cqw,3cqw) rotate(3deg)}100%{transform:translate(0,0) rotate(0)}}
-.mr-wave{left:-5%; top:-1cqw; width:210%; height:9cqw; animation:mrW 4s linear infinite}
-.mr-wave path{fill:rgba(200,250,255,.55)}
+@keyframes mrRay{0%,100%{transform:rotate(-9deg); opacity:.45}50%{transform:rotate(7deg); opacity:.95}}
+.mr-caus{inset:-30%; background:repeating-radial-gradient(ellipse at 30% 40%,rgba(255,255,255,.25) 0 .5cqw,transparent .6cqw 6cqw),repeating-radial-gradient(ellipse at 70% 60%,rgba(160,240,255,.22) 0 .4cqw,transparent .5cqw 7cqw); animation:mrC 6s linear infinite}
+@keyframes mrC{0%{transform:translate(0,0) rotate(0)}50%{transform:translate(4cqw,3cqw) rotate(4deg)}100%{transform:translate(0,0) rotate(0)}}
+.mr-wave{left:-5%; top:-1cqw; width:210%; height:10cqw; animation:mrW 3s linear infinite}
+.mr-wave path{fill:rgba(200,250,255,.6)}
 @keyframes mrW{to{transform:translateX(-47.6%)}}
-.mr-bb{left:var(--x); bottom:-3cqw; width:calc(2.2cqw * var(--s)); height:calc(2.2cqw * var(--s)); border-radius:50%; border:.3cqw solid rgba(220,250,255,.85); background:radial-gradient(circle at 35% 35%,rgba(255,255,255,.8),transparent 45%); opacity:0; animation:dxRise var(--t) ease-in infinite var(--d)}
+.mr-bb{left:var(--x); bottom:-3cqw; width:calc(2.4cqw * var(--s)); height:calc(2.4cqw * var(--s)); border-radius:50%; border:.3cqw solid rgba(220,250,255,.9); background:radial-gradient(circle at 35% 35%,rgba(255,255,255,.85),transparent 45%); opacity:0; animation:dxRise var(--t) ease-in infinite var(--d)}
 
-/* 6 · Fels & Erde: schwebende Felsbrocken, glühende Bernstein-Adern, Staub */
+/* 6 · Fels & Erde: Beben, schwebende Felsen, leuchtende Kristalle, Bernstein-Adern, Staub */
+.d-erde{--r1:#ffd9a0; --r2:#8a5a2a; --r3:#ffb347; --bolt:#ffb347; --glow:rgba(255,160,60,.85)}
 .d-erde .c-base{background:linear-gradient(160deg,#6b5236,#2e2216 60%,#120c06)}
-.d-erde .dx-rim{background:linear-gradient(135deg,#d9b27a,#6b5236 30%,#2e2216 55%,#ffb347 70%,#6b5236)}
-.er-sky{inset:0; background:linear-gradient(180deg,#d8b07a,#8a5a2a 55%,#2e1a0a)}
-.er-strata{inset:auto 0 0; height:40%; background:repeating-linear-gradient(172deg,#5a3e22 0 3cqw,#3e2a16 3cqw 6cqw,#6e4c2a 6cqw 8cqw)}
-.er-rock{left:var(--x); top:calc(var(--y) * .6); width:var(--w); height:var(--w); background:linear-gradient(150deg,#a88a62,#5a4228 60%,#2a1e10); box-shadow:inset 0 0 0 .3cqw rgba(0,0,0,.4); animation:erBob var(--t) ease-in-out infinite alternate var(--d)}
-@keyframes erBob{0%{transform:translateY(0) rotate(-4deg)}100%{transform:translateY(-5cqw) rotate(6deg)}}
+.d-erde .dx-back{animation:erQ 3.4s ease-in-out infinite}
+@keyframes erQ{0%,84%,100%{transform:none}86%{transform:translate(.8cqw,.3cqw)}88%{transform:translate(-.8cqw,-.2cqw)}90%{transform:translate(.5cqw,.2cqw)}92%{transform:none}}
+.er-sky{inset:0; background:linear-gradient(180deg,#e0b47a,#8a5a2a 55%,#2e1a0a)}
+.er-strata{inset:auto 0 0; height:42%; background:repeating-linear-gradient(172deg,#5a3e22 0 3cqw,#3e2a16 3cqw 6cqw,#6e4c2a 6cqw 8cqw)}
+.er-rock{left:var(--x); top:calc(var(--y) * .6); width:var(--w); height:var(--w); background:linear-gradient(150deg,#b89a72,#5a4228 60%,#2a1e10); box-shadow:inset 0 0 0 .3cqw rgba(0,0,0,.4); animation:erBob var(--t) ease-in-out infinite alternate var(--d)}
+@keyframes erBob{0%{transform:translateY(0) rotate(-5deg)}100%{transform:translateY(-6cqw) rotate(7deg)}}
+.er-cry{left:var(--x); bottom:2%; width:calc(var(--h) * .45); height:var(--h); background:linear-gradient(90deg,#fff3c0,#ffb347 45%,#a8601a); clip-path:polygon(50% 0,100% 30%,80% 100%,20% 100%,0 30%); transform:rotate(var(--rot)); box-shadow:0 0 3cqw #ffb347; animation:dxPulse var(--t) ease-in-out infinite var(--d)}
 .er-vein{inset:0; width:100%; height:100%}
-.er-vein path{fill:none; stroke:#ffb347; stroke-width:1.6; filter:drop-shadow(0 0 2px #ff8a1a); animation:dxPulse 2.4s ease-in-out infinite}
-.er-dust{left:var(--x); top:var(--y); width:.9cqw; height:.9cqw; border-radius:50%; background:#e8cfa0; opacity:0; animation:erD var(--t) ease-in-out infinite var(--d)}
-@keyframes erD{0%{transform:translate(0,0); opacity:0}30%{opacity:.8}100%{transform:translate(8cqw,-10cqw); opacity:0}}
+.er-vein path{fill:none; stroke:#ffc04d; stroke-width:1.8; filter:drop-shadow(0 0 2px #ff8a1a) drop-shadow(0 0 4px #ff8a1a); animation:dxPulse 1.8s ease-in-out infinite}
+.er-dust{left:var(--x); top:var(--y); width:1cqw; height:1cqw; border-radius:50%; background:#f0d6a8; opacity:0; animation:erD var(--t) ease-in-out infinite var(--d)}
+@keyframes erD{0%{transform:translate(0,0); opacity:0}30%{opacity:.9}100%{transform:translate(9cqw,-12cqw); opacity:0}}
 
-/* 7 · Sturmwind: Wirbelringe, ziehende Wolken, Windlinien, fliegende Blätter */
+/* 7 · Sturmwind: Tornado, Wirbelringe, Wolken, Windlinien, Blätter, Gewitter */
+.d-wind{--r1:#ffffff; --r2:#9fd0ff; --r3:#bfe6ff; --bolt:#cfe8ff; --glow:rgba(170,220,255,.9)}
 .d-wind .c-base{background:linear-gradient(180deg,#bfe6ff,#6aa8d8 60%,#2a5a8a)}
-.d-wind .dx-rim{background:linear-gradient(135deg,#fff,#bfe6ff 30%,#6aa8d8 55%,#fff 75%,#9fd0ff)}
-.wd-sky{inset:0; background:linear-gradient(180deg,#d8f0ff,#8ac4ec 55%,#4a86bc)}
-.wd-vx{left:50%; top:45%; width:150cqw; height:150cqw; translate:-50% -50%; animation:dxSpin 7s linear infinite}
-.wd-vx circle{fill:none; stroke:rgba(255,255,255,.7); stroke-width:1.4; stroke-linecap:round}
-.wd-cl{width:70cqw; height:22cqw; border-radius:50%; background:radial-gradient(ellipse,rgba(255,255,255,.9),transparent 70%); animation:wdC 9s linear infinite}
-.wd-cl.a{top:6%; left:-70cqw}.wd-cl.b{top:58%; left:-70cqw; animation-delay:-4.5s; opacity:.7}
-@keyframes wdC{to{transform:translateX(220cqw)}}
-.wd-ln{left:-40cqw; top:var(--y); width:40cqw; height:.5cqw; border-radius:1cqw; background:linear-gradient(90deg,transparent,rgba(255,255,255,.95),transparent); animation:wdL var(--t) linear infinite var(--d)}
-@keyframes wdL{to{transform:translateX(200cqw)}}
-.wd-lf{left:-6cqw; top:var(--y); width:3.2cqw; height:1.8cqw; border-radius:0 100% 0 100%; background:#6ad07a; animation:wdF var(--t) linear infinite var(--d)}
-@keyframes wdF{0%{transform:translate(0,0) rotate(0)}50%{transform:translate(50cqw,-8cqw) rotate(360deg)}100%{transform:translate(110cqw,4cqw) rotate(720deg)}}
+.wd-sky{inset:0; background:linear-gradient(180deg,#5a7aa0,#8ab8dc 45%,#3a6a9c)}
+.wd-vx{left:50%; top:45%; width:160cqw; height:160cqw; margin:-80cqw 0 0 -80cqw; animation:dxSpin 4s linear infinite}
+.wd-vx circle{fill:none; stroke:rgba(255,255,255,.75); stroke-width:1.6; stroke-linecap:round}
+.wd-tor{position:absolute; left:50%; bottom:0; width:0; height:100%}
+.wd-tor i{left:calc(-12cqw - var(--k) * 3cqw); bottom:calc(var(--k) * 9cqw); width:calc(24cqw + var(--k) * 6cqw); height:7cqw; border-radius:50%; border:.5cqw solid rgba(255,255,255,.55); border-top-color:transparent; animation:dxSpin calc(.5s + var(--k) * .08s) linear infinite}
+.wd-cl{width:80cqw; height:24cqw; border-radius:50%; background:radial-gradient(ellipse,rgba(255,255,255,.9),transparent 70%); animation:wdC 6s linear infinite}
+.wd-cl.a{top:4%; left:-80cqw}.wd-cl.b{top:56%; left:-80cqw; animation-delay:-3s; opacity:.7}
+@keyframes wdC{to{transform:translateX(240cqw)}}
+.wd-ln{left:-40cqw; top:var(--y); width:40cqw; height:.55cqw; border-radius:1cqw; background:linear-gradient(90deg,transparent,#fff,transparent); animation:wdL var(--t) linear infinite var(--d)}
+@keyframes wdL{to{transform:translateX(220cqw)}}
+.wd-lf{left:-6cqw; top:var(--y); width:3.4cqw; height:1.9cqw; border-radius:0 100% 0 100%; background:#6ad07a; animation:wdF var(--t) linear infinite var(--d)}
+@keyframes wdF{0%{transform:translate(0,0) rotate(0)}50%{transform:translate(50cqw,-10cqw) rotate(360deg)}100%{transform:translate(110cqw,6cqw) rotate(720deg)}}
 
-/* 8 · Vier Elemente: Feuer, Wasser, Erde, Luft – Elementwirbel, kreisende Kugeln, Schockwellen */
+/* 8 · Vier Elemente: Element-Wirbel, kreisende Kugeln, Schockwellen, Blitze in allen Farben */
+.d-elemente{--r1:#fff; --r2:#ff4a1a; --r3:#2fb6e8; --bolt:#fff; --glow:rgba(255,255,255,.9)}
 .d-elemente .c-base{background:#07050f}
-.d-elemente .dx-rim{background:conic-gradient(#ff4a1a,#ffb347,#2fb6e8,#bff6ff,#a8814e,#6ad07a,#fff,#ff4a1a)}
-.d-elemente .dx-rim::before{content:''; position:absolute; inset:-40%; background:conic-gradient(#ff4a1a,#2fb6e8,#a8814e,#fff,#ff4a1a); animation:dxSpin 4s linear infinite; opacity:.85}
-.el-vx{left:50%; top:45%; width:170cqw; height:170cqw; translate:-50% -50%; border-radius:50%;
-  background:conic-gradient(rgba(255,74,26,.85),rgba(255,180,70,.2) 12%,rgba(47,182,232,.85) 25%,rgba(190,246,255,.2) 37%,rgba(168,129,78,.85) 50%,rgba(106,208,122,.2) 62%,rgba(255,255,255,.85) 75%,rgba(255,74,26,.2) 87%,rgba(255,74,26,.85)); animation:dxSpin 6s linear infinite}
-.el-vx.b{width:110cqw; height:110cqw; animation:dxSpin 4s linear infinite reverse; opacity:.6}
-.el-core{left:50%; top:45%; width:50cqw; height:50cqw; translate:-50% -50%; border-radius:50%; background:radial-gradient(circle,#fff,rgba(255,255,255,.3) 40%,transparent 70%); animation:dxPulse 1.6s ease-in-out infinite}
-.el-orbit{position:absolute; left:50%; top:45%; width:76cqw; height:76cqw; translate:-50% -50%; animation:dxSpin 5s linear infinite}
-.el-o{width:9cqw; height:9cqw; border-radius:50%}
-.el-o.f{top:-4.5cqw; left:calc(50% - 4.5cqw); background:radial-gradient(circle,#fff6c8,#ff4a1a 60%,transparent 72%); box-shadow:0 0 4cqw #ff4a1a}
-.el-o.w{right:-4.5cqw; top:calc(50% - 4.5cqw); background:radial-gradient(circle,#fff,#2fb6e8 60%,transparent 72%); box-shadow:0 0 4cqw #2fb6e8}
-.el-o.e{bottom:-4.5cqw; left:calc(50% - 4.5cqw); background:radial-gradient(circle,#ffe0a8,#a8814e 60%,transparent 72%); box-shadow:0 0 4cqw #ffb347}
-.el-o.a{left:-4.5cqw; top:calc(50% - 4.5cqw); background:radial-gradient(circle,#fff,#bff6ff 60%,transparent 72%); box-shadow:0 0 4cqw #fff}
-.el-shock{left:50%; top:45%; width:40cqw; height:40cqw; margin:-20cqw 0 0 -20cqw; border-radius:50%; border:.6cqw solid rgba(255,255,255,.8); opacity:0; animation:elS 2.4s ease-out infinite}
-.el-shock.b{animation-delay:-1.2s; border-color:rgba(255,180,70,.8)}
-@keyframes elS{0%{transform:scale(.3); opacity:.9}100%{transform:scale(2.6); opacity:0}}
-.el-p{left:var(--x); bottom:-3cqw; width:1.3cqw; height:1.3cqw; border-radius:50%; opacity:0; animation:dxRise var(--t) linear infinite var(--d)}
+.el-vx{left:50%; top:45%; width:180cqw; height:180cqw; margin:-90cqw 0 0 -90cqw; border-radius:50%;
+  background:conic-gradient(rgba(255,74,26,.9),rgba(255,180,70,.2) 12%,rgba(47,182,232,.9) 25%,rgba(190,246,255,.2) 37%,rgba(168,129,78,.9) 50%,rgba(106,208,122,.2) 62%,rgba(255,255,255,.9) 75%,rgba(255,74,26,.2) 87%,rgba(255,74,26,.9)); animation:dxSpin 3.5s linear infinite}
+.el-vx.b{width:120cqw; height:120cqw; margin:-60cqw 0 0 -60cqw; animation:dxSpin 2.2s linear infinite reverse; opacity:.65}
+.el-core{left:50%; top:45%; width:56cqw; height:56cqw; margin:-28cqw 0 0 -28cqw; border-radius:50%; background:radial-gradient(circle,#fff,rgba(255,255,255,.35) 40%,transparent 70%); animation:dxPulse 1.2s ease-in-out infinite}
+.el-orbit{position:absolute; left:50%; top:45%; width:80cqw; height:80cqw; margin:-40cqw 0 0 -40cqw; animation:dxSpin 3.5s linear infinite}
+.el-o{width:10cqw; height:10cqw; border-radius:50%}
+.el-o.f{top:-5cqw; left:calc(50% - 5cqw); background:radial-gradient(circle,#fff6c8,#ff4a1a 60%,transparent 72%); box-shadow:0 0 5cqw #ff4a1a}
+.el-o.w{right:-5cqw; top:calc(50% - 5cqw); background:radial-gradient(circle,#fff,#2fb6e8 60%,transparent 72%); box-shadow:0 0 5cqw #2fb6e8}
+.el-o.e{bottom:-5cqw; left:calc(50% - 5cqw); background:radial-gradient(circle,#ffe0a8,#a8814e 60%,transparent 72%); box-shadow:0 0 5cqw #ffb347}
+.el-o.a{left:-5cqw; top:calc(50% - 5cqw); background:radial-gradient(circle,#fff,#bff6ff 60%,transparent 72%); box-shadow:0 0 5cqw #fff}
+.el-shock{left:50%; top:45%; width:40cqw; height:40cqw; margin:-20cqw 0 0 -20cqw; border-radius:50%; border:.7cqw solid rgba(255,255,255,.85); opacity:0; animation:elS 1.8s ease-out infinite}
+.el-shock.b{animation-delay:-.9s; border-color:rgba(255,180,70,.85)}
+@keyframes elS{0%{transform:scale(.3); opacity:.95}100%{transform:scale(2.8); opacity:0}}
+.el-p{left:var(--x); bottom:-3cqw; width:1.4cqw; height:1.4cqw; border-radius:50%; opacity:0; animation:dxRise var(--t) linear infinite var(--d)}
 .el-p.k0{background:#ffb347; box-shadow:0 0 1.2cqw #ff4a1a}.el-p.k1{background:none; border:.3cqw solid #bff6ff}.el-p.k2{background:#a8814e; border-radius:.2cqw}.el-p.k3{background:#fff; height:.4cqw; width:4cqw}
+.d-elemente .dx-bolt:nth-of-type(1){--bolt:#ff4a1a}.d-elemente .dx-bolt:nth-of-type(2){--bolt:#2fb6e8}.d-elemente .dx-bolt:nth-of-type(3){--bolt:#6dffb0}
 
-/* 9 · America: wehende Flagge, Feuerwerk, funkelnde Sterne */
+/* 9 · America: Strahlenkranz, wehende Flagge, goldener Stern, Feuerwerk, funkelnde Sterne */
+.d-usa{--r1:#ffffff; --r2:#b22234; --r3:#3c7bff; --bolt:#ffd76a; --glow:rgba(255,60,80,.85)}
 .d-usa .c-base{background:#0a1640}
-.d-usa .dx-rim{background:repeating-linear-gradient(45deg,#b22234 0 2.4cqw,#fff 2.4cqw 4.8cqw,#3c3b6e 4.8cqw 7.2cqw)}
-.us-flag{position:absolute; inset:-6% -10%; animation:usW 3s ease-in-out infinite; transform-origin:0 50%}
+.us-rays{left:50%; top:40%; width:200cqw; height:200cqw; margin:-100cqw 0 0 -100cqw; border-radius:50%; background:repeating-conic-gradient(rgba(178,34,52,.85) 0 7.5deg,rgba(255,255,255,.85) 7.5deg 15deg); animation:dxSpin 14s linear infinite}
+.us-flag{position:absolute; inset:-6% -10%; animation:usW 2.4s ease-in-out infinite; transform-origin:0 50%; opacity:.75; -webkit-mask:linear-gradient(180deg,transparent 30%,#000 60%); mask:linear-gradient(180deg,transparent 30%,#000 60%)}
 .us-stripes{inset:0; background:repeating-linear-gradient(180deg,#b22234 0 7.7%,#fff 7.7% 15.4%)}
 .us-canton{left:0; top:0; width:48%; height:54%; background:#3c3b6e radial-gradient(circle,#fff 0 .9cqw,transparent 1cqw) 0 0/6cqw 6cqw}
-@keyframes usW{0%,100%{transform:skewY(0) scaleX(1)}25%{transform:skewY(2.5deg) scaleX(.98)}75%{transform:skewY(-2.5deg) scaleX(1.01)}}
-.us-fw{left:var(--x); top:calc(var(--y) * .55); width:28cqw; height:28cqw; margin:-14cqw 0 0 -14cqw; border-radius:50%; opacity:0;
-  background:repeating-conic-gradient(var(--h) 0 4deg,transparent 4deg 18deg); -webkit-mask:radial-gradient(circle,transparent 30%,#000 32% 48%,transparent 50%); mask:radial-gradient(circle,transparent 30%,#000 32% 48%,transparent 50%);
+@keyframes usW{0%,100%{transform:skewY(0) scaleX(1)}25%{transform:skewY(3deg) scaleX(.98)}75%{transform:skewY(-3deg) scaleX(1.01)}}
+.us-big{left:50%; top:22%; width:40cqw; height:40cqw; margin:-20cqw 0 0 -20cqw; background:linear-gradient(160deg,#fff6c8,#ffd76a 40%,#a86c12); clip-path:polygon(50% 0%,61% 35%,98% 35%,68% 57%,79% 91%,50% 70%,21% 91%,32% 57%,2% 35%,39% 35%); opacity:.35; animation:usBig 6s linear infinite}
+@keyframes usBig{0%{transform:rotate(0) scale(1)}50%{transform:rotate(180deg) scale(1.15)}100%{transform:rotate(360deg) scale(1)}}
+.us-fw{left:var(--x); top:calc(var(--y) * .55); width:34cqw; height:34cqw; margin:-17cqw 0 0 -17cqw; border-radius:50%; opacity:0;
+  background:repeating-conic-gradient(var(--h) 0 4deg,transparent 4deg 16deg); -webkit-mask:radial-gradient(circle,transparent 26%,#000 30% 48%,transparent 50%); mask:radial-gradient(circle,transparent 26%,#000 30% 48%,transparent 50%);
   animation:usF var(--t) ease-out infinite var(--d)}
-@keyframes usF{0%{transform:scale(.1); opacity:0}10%{opacity:1}70%{transform:scale(1.15); opacity:.9}100%{transform:scale(1.3); opacity:0}}
-.us-star{left:var(--x); top:var(--y); width:3.4cqw; height:3.4cqw; background:#fff; clip-path:polygon(50% 0%,61% 35%,98% 35%,68% 57%,79% 91%,50% 70%,21% 91%,32% 57%,2% 35%,39% 35%); animation:dxTw var(--t) ease-in-out infinite var(--d)}
+@keyframes usF{0%{transform:scale(.1); opacity:0}10%{opacity:1}70%{transform:scale(1.2); opacity:.9}100%{transform:scale(1.35); opacity:0}}
+.us-star{left:var(--x); top:var(--y); width:3.6cqw; height:3.6cqw; background:#fff; clip-path:polygon(50% 0%,61% 35%,98% 35%,68% 57%,79% 91%,50% 70%,21% 91%,32% 57%,2% 35%,39% 35%); animation:dxTw var(--t) ease-in-out infinite var(--d)}
 
-/* 10 · Turbo-Tech: Platinen-Leiterbahnen, HUD-Ringe, Scanner, Geschwindigkeitslinien */
+/* 10 · Turbo-Tech: Neon-Gitter-Tunnel, Leiterbahnen, HUD, Scanner, Geschwindigkeit, Stromschläge */
+.d-turbo{--r1:#00f0ff; --r2:#ff2bd6; --r3:#7a5cff; --bolt:#00f0ff; --glow:rgba(0,220,255,.9)}
 .d-turbo .c-base{background:#02060f}
-.d-turbo .dx-rim{background:linear-gradient(135deg,#00f0ff,#0a1a3a 30%,#ff2bd6 55%,#0a1a3a 75%,#00f0ff)}
-.tb-grid{inset:0; background:linear-gradient(180deg,#04122a,#020814),repeating-linear-gradient(0deg,rgba(0,240,255,.14) 0 .2cqw,transparent .2cqw 5cqw),repeating-linear-gradient(90deg,rgba(0,240,255,.14) 0 .2cqw,transparent .2cqw 5cqw); background-blend-mode:normal}
+.tb-grid{inset:0; background:linear-gradient(180deg,#1a0438,#04122a 55%,#020814)}
+.tb-floor{position:absolute; left:-50%; right:-50%; bottom:-10%; height:70%; perspective:30cqw; overflow:hidden}
+.tb-floor i{left:0; right:0; top:0; height:300%; transform-origin:50% 0; transform:rotateX(68deg);
+  background:repeating-linear-gradient(0deg,rgba(255,43,214,.9) 0 .4cqw,transparent .4cqw 8cqw),repeating-linear-gradient(90deg,rgba(0,240,255,.8) 0 .4cqw,transparent .4cqw 8cqw); animation:tbF .6s linear infinite}
+@keyframes tbF{from{transform:rotateX(68deg) translateY(0)}to{transform:rotateX(68deg) translateY(8cqw)}}
 .tb-circ{inset:0; width:100%; height:100%}
-.tb-circ path{fill:none; stroke:#00f0ff; stroke-width:.9; filter:drop-shadow(0 0 1.5px #00f0ff); animation:dxPulse 1.8s ease-in-out infinite}
-.tb-scan{left:0; right:0; top:-10%; height:10%; background:linear-gradient(180deg,transparent,rgba(0,240,255,.55),transparent); animation:tbS 2.6s linear infinite}
-@keyframes tbS{to{transform:translateY(1200%)}}
-.tb-hud{left:50%; top:40%; width:110cqw; height:110cqw; translate:-50% -50%; animation:dxSpin 8s linear infinite; opacity:.7}
-.tb-hud circle{fill:none; stroke:#ff2bd6; stroke-width:1.2}
-.tb-hud circle + circle{stroke:#00f0ff}
-.tb-sp{right:-30cqw; top:var(--y); width:30cqw; height:.35cqw; background:linear-gradient(90deg,transparent,#e8fbff); animation:tbL var(--t) linear infinite var(--d)}
-@keyframes tbL{to{transform:translateX(-220cqw)}}
-.tb-pulse{left:var(--x); top:var(--y); width:1.4cqw; height:1.4cqw; border-radius:50%; background:#00f0ff; box-shadow:0 0 1.6cqw #00f0ff; animation:dxPulse var(--t) ease-in-out infinite var(--d)}
+.tb-circ path{fill:none; stroke:#00f0ff; stroke-width:1; filter:drop-shadow(0 0 1.5px #00f0ff) drop-shadow(0 0 3px #00f0ff); animation:dxPulse 1.2s ease-in-out infinite}
+.tb-scan{left:0; right:0; top:-10%; height:12%; background:linear-gradient(180deg,transparent,rgba(0,240,255,.65),transparent); animation:tbS 2s linear infinite}
+@keyframes tbS{to{transform:translateY(1000%)}}
+.tb-hud{left:50%; top:38%; width:116cqw; height:116cqw; margin:-58cqw 0 0 -58cqw; animation:dxSpin 5s linear infinite; opacity:.8}
+.tb-hud circle{fill:none; stroke:#ff2bd6; stroke-width:1.3}
+.tb-hud circle:nth-child(2){stroke:#00f0ff}
+.tb-sp{right:-30cqw; top:var(--y); width:32cqw; height:.4cqw; background:linear-gradient(90deg,transparent,#e8fbff); animation:tbL var(--t) linear infinite var(--d)}
+@keyframes tbL{to{transform:translateX(-230cqw)}}
+.tb-pulse{left:var(--x); top:var(--y); width:1.5cqw; height:1.5cqw; border-radius:50%; background:#00f0ff; box-shadow:0 0 1.8cqw #00f0ff; animation:dxPulse var(--t) ease-in-out infinite var(--d)}

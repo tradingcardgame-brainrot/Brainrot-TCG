@@ -171,33 +171,77 @@
     return h;
   }
 
-  /* ---------- 10 Sonder-Designs (15.12.2026, Test Admin): im Editor für Gen-Karten wählbar (Feld design), noch auf keiner Karte ----------
-     b = Ebene hinter dem Freisteller (ohne Freisteller: über dem Bild, aufgehellt), f = Ebene über dem Bild. Nur transform/opacity animiert. */
+  /* ---------- 10 Sonder-Designs v2 (15.12.2026, Test Admin): im Editor für Gen-Karten wählbar (Feld design) ----------
+     Jede Karte: Holo + Glitzer (folgt dem Kippen), Funkeln, Blitze mit Aufleuchten, drehender Regenbogen-Rand mit Zierecken, Leuchtschein.
+     b = Ebene zwischen Hintergrund und Freisteller (bewegter Hintergrund), f = Ebene über dem Bild. Nur transform/opacity animiert. */
   const P = (id, n, f) => { const r = rng(id * 97 + n * 13 + 5); let h = ''; for (let i = 0; i < n; i++) h += f(r, i); return h; };
   const st = (r, i, k = 1) => `--x:${(r() * 100).toFixed(1)}%;--y:${(r() * 100).toFixed(1)}%;--d:${(-r() * 6 * k).toFixed(2)}s;--t:${(2 + r() * 3 * k).toFixed(2)}s;--s:${(.5 + r()).toFixed(2)}`;
   const RUNE2 = 'ᚠᚢᚦᚨᚱᚲᚷᚹᚺᚾᛁᛃᛇᛈᛉᛊᛏᛒᛖᛗᛚᛜᛞᛟ';
+  /* Texturen einmal erzeugen (SVG als Bild): Escher-Treppen und Zifferblatt */
+  let dxT = false;
+  function dxTex() {
+    if (dxT) return; dxT = true;
+    const pt = (o, x, y, z) => `${(o[0] + (x - y) * .866).toFixed(1)},${(o[1] + (x + y) * .5 - z).toFixed(1)}`;
+    const poly = (ps, f) => `<polygon points="${ps.join(' ')}" fill="${f}"/>`;
+    const stairs = (o, n, d, w, h) => { let s = ''; for (let k = 0; k < n; k++) { const a = k * d, b = a + d, z = (k + 1) * h;
+      s += poly([pt(o, a, w, 0), pt(o, b, w, 0), pt(o, b, w, z), pt(o, a, w, z)], '#8f7ad8') + poly([pt(o, b, 0, 0), pt(o, b, w, 0), pt(o, b, w, z), pt(o, b, 0, z)], '#4b3a96')
+        + poly([pt(o, a, 0, z), pt(o, b, 0, z), pt(o, b, w, z), pt(o, a, w, z)], '#f4efff');
+      if (k % 3 === 2) s += poly([pt(o, a + 3, w, 0), pt(o, b - 3, w, 0), pt(o, b - 3, w, z * .5), pt(o, a + 3, w, z * .5)], '#0a0618'); } return s; };
+    const block = (o, d, w, z) => poly([pt(o, 0, w, 0), pt(o, d, w, 0), pt(o, d, w, z), pt(o, 0, w, z)], '#8f7ad8') + poly([pt(o, d, 0, 0), pt(o, d, w, 0), pt(o, d, w, z), pt(o, d, 0, z)], '#4b3a96') + poly([pt(o, 0, 0, z), pt(o, d, 0, z), pt(o, d, w, z), pt(o, 0, w, z)], '#f4efff');
+    const T = `<svg xmlns="http://www.w3.org/2000/svg" width="240" height="240" viewBox="0 0 240 240"><rect width="240" height="240" fill="#1c1240"/><g stroke="#07040f" stroke-width="1" stroke-linejoin="round">
+      ${stairs([30, 130], 7, 11, 22, 9)}${block([150, 150], 30, 30, 12)}
+      <g transform="rotate(180 120 120)">${stairs([30, 130], 7, 11, 22, 9)}</g><g transform="rotate(90 120 120)">${stairs([40, 120], 6, 11, 20, 9)}${block([160, 150], 26, 26, 30)}</g>
+      <g transform="rotate(270 120 120)">${stairs([60, 110], 5, 11, 20, 9)}</g></g></svg>`;
+    let tk = '', rn = ''; const RM = ['XII', 'I', 'II', 'III', 'IV', 'V', 'VI', 'VII', 'VIII', 'IX', 'X', 'XI'];
+    for (let i = 0; i < 60; i++) { const a = i * Math.PI / 30, r1 = i % 5 ? 178 : 166; tk += `<line x1="${(200 + Math.sin(a) * r1).toFixed(1)}" y1="${(200 - Math.cos(a) * r1).toFixed(1)}" x2="${(200 + Math.sin(a) * 190).toFixed(1)}" y2="${(200 - Math.cos(a) * 190).toFixed(1)}" stroke-width="${i % 5 ? 2 : 5}"/>`; }
+    RM.forEach((t, i) => { const a = i * Math.PI / 6; rn += `<text x="${(200 + Math.sin(a) * 140).toFixed(1)}" y="${(210 - Math.cos(a) * 140).toFixed(1)}">${t}</text>`; });
+    const D = `<svg xmlns="http://www.w3.org/2000/svg" width="400" height="400" viewBox="0 0 400 400"><g fill="none" stroke="#ffd98a"><circle cx="200" cy="200" r="194" stroke-width="4"/><circle cx="200" cy="200" r="160" stroke-width="1.5"/><circle cx="200" cy="200" r="112" stroke-width="2" stroke-dasharray="3 7"/>${tk}</g><g fill="#ffe9b0" font-family="Georgia,serif" font-size="28" font-weight="700" text-anchor="middle">${rn}</g></svg>`;
+    const root = document.documentElement.style, u = s => `url("data:image/svg+xml,${encodeURIComponent(s.replace(/\s+/g, ' '))}")`;
+    root.setProperty('--dxStairs', u(T)); root.setProperty('--dxDial', u(D));
+  }
+  const gear = (cx, cy, r, n) => { let d = ''; for (let i = 0; i < n * 2; i++) { const a0 = i * Math.PI / n, rr = i % 2 ? r * .82 : r, a1 = a0 + Math.PI / n * .55;
+    d += `${i ? 'L' : 'M'}${(cx + Math.cos(a0) * rr).toFixed(1)} ${(cy + Math.sin(a0) * rr).toFixed(1)}L${(cx + Math.cos(a1) * rr).toFixed(1)} ${(cy + Math.sin(a1) * rr).toFixed(1)}`; }
+    return `<path d="${d}Z"/><circle cx="${cx}" cy="${cy}" r="${(r * .32).toFixed(1)}"/>`; };
   const ringSvg = (r, w, txt, cls) => `<svg class="${cls}" viewBox="0 0 200 200" aria-hidden="true"><defs><linearGradient id="${cls}g" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#fff6c8"/><stop offset=".35" stop-color="#e3a83a"/><stop offset=".6" stop-color="#7a4a0a"/><stop offset=".8" stop-color="#ffd76a"/><stop offset="1" stop-color="#a86c12"/></linearGradient><path id="${cls}p" d="M100 ${100 - r}a${r} ${r} 0 1 1 0 ${2 * r}a${r} ${r} 0 1 1 0 -${2 * r}"/></defs><circle cx="100" cy="100" r="${r}" fill="none" stroke="url(#${cls}g)" stroke-width="${w}"/><circle cx="100" cy="100" r="${r + w / 2}" fill="none" stroke="#3a2004" stroke-width=".8"/><circle cx="100" cy="100" r="${r - w / 2}" fill="none" stroke="#3a2004" stroke-width=".8"/><text dy="3.2"><textPath href="#${cls}p">${txt}</textPath></text></svg>`;
+  /* Blitz: gezackte Linie mit Ästen, zufällig je Karte */
+  function bolt(r, k) {
+    let x = 15 + r() * 70, y = -2, d = `M${x.toFixed(1)} ${y}`, br = '';
+    while (y < 60 + r() * 40) { x += (r() - .5) * 16; y += 4 + r() * 7; d += `L${x.toFixed(1)} ${y.toFixed(1)}`;
+      if (r() < .25) { let bx = x, by = y, b = `M${bx.toFixed(1)} ${by.toFixed(1)}`; for (let j = 0; j < 4; j++) { bx += (r() - .3) * 12 * (r() < .5 ? -1 : 1); by += 3 + r() * 5; b += `L${bx.toFixed(1)} ${by.toFixed(1)}`; } br += `<path d="${b}" class="br"/>`; } }
+    return `<svg class="dx-bolt" viewBox="0 0 100 140" preserveAspectRatio="none" style="--d:${(-r() * 7).toFixed(2)}s;--t:${(4.5 + k * 2.3 + r() * 2).toFixed(2)}s" aria-hidden="true"><path d="${d}"/>${br}</svg>`;
+  }
+  const KIT = (id, nb = 2) => { const r = rng(id * 7 + 3); let h = ''; for (let k = 0; k < nb; k++) h += bolt(r, k); return h + `<i class="dx-flash" style="--d:${(-r() * 7).toFixed(2)}s"></i>`; };
+  const CORN = '<svg viewBox="0 0 40 40" aria-hidden="true"><path d="M2 38V14Q2 2 14 2h24M8 38V16Q8 8 16 8h22M2 26q10 0 12-12"/><circle cx="14" cy="14" r="3.4"/></svg>';
+  const RIM = `<div class="dx-rim"><i class="dx-rr"></i></div><div class="dx-rim2"></div><div class="dx-cn">${CORN}${CORN}${CORN}${CORN}</div>`;
+  /* Scherben (zusammen ergeben sie die ganze Fläche) – jede mit anders gedrehter Schwerkraft */
+  const SH = ['0 0,55% 0,40% 38%,0 30%', '55% 0,100% 0,100% 42%,62% 50%,40% 38%', '0 30%,40% 38%,62% 50%,48% 78%,0 70%', '62% 50%,100% 42%,100% 100%,70% 100%,48% 78%', '0 70%,48% 78%,70% 100%,0 100%'];
+  const SHL = 'M0 30L40 38L55 0M40 38L62 50L100 42M62 50L48 78L0 70M48 78L70 100';
   const XD = {
-    ring: { b: () => `<div class="rg-wrap">${ringSvg(70, 16, (RUNE2 + ' ').repeat(2), 'rg-a')}${ringSvg(46, 7, RUNE2, 'rg-b')}</div><i class="rg-glow"></i>`,
-      f: id => P(id, 16, (r, i) => `<i class="dx-tw" style="${st(r, i)}"></i>`) },
-    riss: { b: id => `<i class="rs-void"></i>` + P(id, 7, (r, i) => { const x = r() * 80, y = r() * 80, w = 20 + r() * 30; return `<i class="rs-sh" style="${st(r, i)};clip-path:polygon(${x}% ${y}%,${x + w}% ${y + r() * 20}%,${x + w * .7}% ${y + w}%,${x - r() * 10}% ${y + w * .8}%)"></i>`; }),
-      f: id => `<svg class="rs-crack" viewBox="0 0 100 140" preserveAspectRatio="none" aria-hidden="true"><path d="M8 0 L22 30 L14 52 L34 70 L28 98 L46 140 M22 30 L40 36 L56 22 M34 70 L58 78 L72 64 L92 72 M58 78 L64 104 L88 118"/></svg>` + P(id, 6, (r, i) => `<i class="rs-gl" style="${st(r, i, .6)};top:${(r() * 90).toFixed(1)}%"></i>`) },
-    zeit: { b: () => `<i class="zt-sky"></i><svg class="zt-trail" viewBox="0 0 200 200" aria-hidden="true">${[20, 32, 44, 56, 68, 80, 92].map((r, i) => `<circle cx="100" cy="100" r="${r}" stroke-dasharray="${8 + i * 4} ${14 + i * 3}"/>`).join('')}</svg><div class="zt-disc"><i class="zt-sun"></i><i class="zt-moon"></i></div>`,
-      f: id => `<div class="zt-clock"><i class="zt-h"></i><i class="zt-m"></i><i class="zt-s"></i></div>` + P(id, 8, (r, i) => `<i class="zt-st" style="${st(r, i, .5)}"></i>`) },
-    hoelle: { b: () => `<i class="hl-sky"></i><svg class="hl-cr" viewBox="0 0 100 140" preserveAspectRatio="none" aria-hidden="true"><path d="M0 118 L18 112 L26 124 L44 114 L58 126 L74 112 L100 120 M26 124 L30 140 M58 126 L52 140 M74 112 L84 98"/></svg>`,
-      f: id => `<i class="hl-fl a"></i><i class="hl-fl b"></i><i class="hl-fl c"></i><i class="hl-heat"></i>` + P(id, 22, (r, i) => `<i class="hl-em" style="${st(r, i)}"></i>`) },
-    meer: { b: () => `<i class="mr-deep"></i><i class="mr-ray a"></i><i class="mr-ray b"></i><i class="mr-ray c"></i><i class="mr-caus"></i>`,
-      f: id => `<svg class="mr-wave" viewBox="0 0 400 40" preserveAspectRatio="none" aria-hidden="true"><path d="M0 20 Q25 4 50 20 T100 20 T150 20 T200 20 T250 20 T300 20 T350 20 T400 20 V0 H0Z"/></svg>` + P(id, 18, (r, i) => `<i class="mr-bb" style="${st(r, i)}"></i>`) },
-    erde: { b: id => `<i class="er-sky"></i><i class="er-strata"></i>` + P(id, 6, (r, i) => `<i class="er-rock" style="${st(r, i)};--w:${(10 + r() * 18).toFixed(1)}cqw;clip-path:polygon(${[0, 1, 2, 3, 4, 5].map(k => `${(50 + Math.cos(k * 1.05) * (35 + r() * 15)).toFixed(0)}% ${(50 + Math.sin(k * 1.05) * (35 + r() * 15)).toFixed(0)}%`).join(',')})"></i>`),
-      f: id => `<svg class="er-vein" viewBox="0 0 100 140" preserveAspectRatio="none" aria-hidden="true"><path d="M0 100 L20 96 L32 108 L50 98 L66 112 L84 100 L100 106 M32 108 L36 126 M66 112 L70 140"/></svg>` + P(id, 20, (r, i) => `<i class="er-dust" style="${st(r, i)}"></i>`) },
-    wind: { b: () => `<i class="wd-sky"></i><svg class="wd-vx" viewBox="0 0 200 200" aria-hidden="true">${[30, 48, 66, 84].map((r, i) => `<circle cx="100" cy="100" r="${r}" stroke-dasharray="${40 + i * 20} ${30 + i * 10}"/>`).join('')}</svg><i class="wd-cl a"></i><i class="wd-cl b"></i>`,
-      f: id => P(id, 10, (r, i) => `<i class="wd-ln" style="${st(r, i, .6)}"></i>`) + P(id + 7, 7, (r, i) => `<i class="wd-lf" style="${st(r, i)}"></i>`) },
+    ring: { b: () => `<i class="rg-rays"></i><div class="rg-wrap">${ringSvg(78, 14, (RUNE2 + ' ').repeat(2), 'rg-a')}${ringSvg(56, 8, RUNE2, 'rg-b')}${ringSvg(34, 5, RUNE2.slice(0, 14), 'rg-c')}</div><i class="rg-glow"></i>`,
+      f: id => KIT(id, 2) + P(id, 22, (r, i) => `<i class="dx-tw" style="${st(r, i)}"></i>`) + P(id + 1, 14, (r, i) => `<i class="dx-up" style="${st(r, i)}"></i>`) },
+    riss: { b: id => `<i class="rs-void"></i><div class="rs-spin">${SH.map((p, i) => `<div class="rs-sh s${i}" style="clip-path:polygon(${p})"><i class="rs-st" style="--a:${[0, 90, 200, 270, 45][i]}deg"></i></div>`).join('')}</div>`
+        + `<svg class="rs-pen a" viewBox="0 0 100 90" aria-hidden="true"><path d="M50 4L96 84H4Z M50 22L80 74H20Z M50 4L35 30 M96 84H66 M4 84L20 56"/></svg><svg class="rs-pen b" viewBox="0 0 100 90" aria-hidden="true"><path d="M50 4L96 84H4Z M50 22L80 74H20Z M50 4L35 30 M96 84H66 M4 84L20 56"/></svg>`,
+      f: id => `<svg class="rs-crack" viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true"><path d="${SHL}"/></svg><svg class="rs-glass" viewBox="0 0 100 140" preserveAspectRatio="none" aria-hidden="true"><path d="${P(id, 11, (r, i) => { const a = i / 11 * Math.PI * 2 + r() * .3, l = 30 + r() * 60; return `M62 44L${(62 + Math.cos(a) * l * .5).toFixed(1)} ${(44 + Math.sin(a) * l * .6).toFixed(1)}L${(62 + Math.cos(a + .1) * l).toFixed(1)} ${(44 + Math.sin(a + .1) * l * 1.2).toFixed(1)}`; })}"/><circle cx="62" cy="44" r="4"/><circle cx="62" cy="44" r="9"/></svg>`
+        + P(id, 7, (r, i) => `<i class="rs-gl" style="${st(r, i, .6)};top:${(r() * 92).toFixed(1)}%"></i>`) + P(id + 2, 12, (r, i) => `<i class="rs-chip" style="${st(r, i)};--dx:${((r() - .5) * 60).toFixed(1)}cqw;--dy:${((r() - .5) * 80).toFixed(1)}cqw;--rot:${(r() * 720 - 360).toFixed(0)}deg"></i>`) + KIT(id, 3) },
+    zeit: { b: () => `<i class="zt-sky"></i><i class="zt-vx"></i><div class="zt-tun">${[0, 1, 2, 3, 4, 5].map(k => `<i class="zt-dial" style="--d:${(-k * 1.2).toFixed(1)}s"></i>`).join('')}</div>`
+        + `<svg class="zt-gear g1" viewBox="0 0 100 100" aria-hidden="true">${gear(50, 50, 46, 14)}</svg><svg class="zt-gear g2" viewBox="0 0 100 100" aria-hidden="true">${gear(50, 50, 46, 10)}</svg><svg class="zt-gear g3" viewBox="0 0 100 100" aria-hidden="true">${gear(50, 50, 46, 18)}</svg>`
+        + `<svg class="zt-trail" viewBox="0 0 200 200" aria-hidden="true">${[24, 38, 52, 66, 80, 94].map((r, i) => `<circle cx="100" cy="100" r="${r}" stroke-dasharray="${6 + i * 5} ${10 + i * 4}"/>`).join('')}</svg>`,
+      f: id => `<div class="zt-clock"><i class="zt-h"></i><i class="zt-m"></i><i class="zt-s"></i><b></b></div>` + P(id, 10, (r, i) => `<i class="zt-st" style="${st(r, i, .5)}"></i>`) + P(id + 4, 16, (r, i) => `<i class="zt-sand" style="${st(r, i, .4)};left:${(44 + r() * 12).toFixed(1)}%"></i>`) + KIT(id, 2) },
+    hoelle: { b: () => `<i class="hl-sky"></i><i class="hl-swirl"></i><svg class="hl-cr" viewBox="0 0 100 140" preserveAspectRatio="none" aria-hidden="true"><path d="M0 118 L18 112 L26 124 L44 114 L58 126 L74 112 L100 120 M26 124 L30 140 M58 126 L52 140 M74 112 L84 98 M18 112 L10 96"/></svg>`,
+      f: id => `<i class="hl-fl a"></i><i class="hl-fl b"></i><i class="hl-fl c"></i><i class="hl-heat"></i>` + P(id, 26, (r, i) => `<i class="hl-em" style="${st(r, i)}"></i>`) + KIT(id, 2) },
+    meer: { b: () => `<i class="mr-deep"></i><i class="mr-pool"></i><i class="mr-ray a"></i><i class="mr-ray b"></i><i class="mr-ray c"></i><i class="mr-caus"></i>`,
+      f: id => `<svg class="mr-wave" viewBox="0 0 400 40" preserveAspectRatio="none" aria-hidden="true"><path d="M0 20 Q25 4 50 20 T100 20 T150 20 T200 20 T250 20 T300 20 T350 20 T400 20 V0 H0Z"/></svg>` + P(id, 22, (r, i) => `<i class="mr-bb" style="${st(r, i)}"></i>`) + KIT(id, 2) },
+    erde: { b: id => `<i class="er-sky"></i><i class="er-strata"></i>` + P(id, 6, (r, i) => `<i class="er-rock" style="${st(r, i)};--w:${(10 + r() * 18).toFixed(1)}cqw;clip-path:polygon(${[0, 1, 2, 3, 4, 5].map(k => `${(50 + Math.cos(k * 1.05) * (35 + r() * 15)).toFixed(0)}% ${(50 + Math.sin(k * 1.05) * (35 + r() * 15)).toFixed(0)}%`).join(',')})"></i>`)
+        + P(id + 9, 5, (r, i) => `<i class="er-cry" style="${st(r, i)};--h:${(6 + r() * 10).toFixed(1)}cqw;--rot:${(r() * 40 - 20).toFixed(0)}deg"></i>`),
+      f: id => `<svg class="er-vein" viewBox="0 0 100 140" preserveAspectRatio="none" aria-hidden="true"><path d="M0 100 L20 96 L32 108 L50 98 L66 112 L84 100 L100 106 M32 108 L36 126 M66 112 L70 140 M50 98 L54 84"/></svg>` + P(id, 22, (r, i) => `<i class="er-dust" style="${st(r, i)}"></i>`) + KIT(id, 1) },
+    wind: { b: () => `<i class="wd-sky"></i><svg class="wd-vx" viewBox="0 0 200 200" aria-hidden="true">${[30, 48, 66, 84].map((r, i) => `<circle cx="100" cy="100" r="${r}" stroke-dasharray="${40 + i * 20} ${30 + i * 10}"/>`).join('')}</svg><div class="wd-tor">${[0, 1, 2, 3, 4, 5, 6, 7].map(k => `<i style="--k:${k}"></i>`).join('')}</div><i class="wd-cl a"></i><i class="wd-cl b"></i>`,
+      f: id => P(id, 12, (r, i) => `<i class="wd-ln" style="${st(r, i, .6)}"></i>`) + P(id + 7, 8, (r, i) => `<i class="wd-lf" style="${st(r, i)}"></i>`) + KIT(id, 2) },
     elemente: { b: () => `<i class="el-vx"></i><i class="el-vx b"></i><i class="el-core"></i>`,
-      f: id => `<div class="el-orbit"><i class="el-o f"></i><i class="el-o w"></i><i class="el-o e"></i><i class="el-o a"></i></div><i class="el-shock"></i><i class="el-shock b"></i>` + P(id, 18, (r, i) => `<i class="el-p k${i % 4}" style="${st(r, i)}"></i>`) },
-    usa: { b: () => `<div class="us-flag"><i class="us-stripes"></i><i class="us-canton"></i></div>`,
-      f: id => P(id, 4, (r, i) => `<i class="us-fw" style="${st(r, i)};--h:${['#ff3b4f', '#ffffff', '#3b7bff', '#ffd76a'][i % 4]}"></i>`) + P(id + 3, 14, (r, i) => `<i class="us-star" style="${st(r, i)}"></i>`) },
-    turbo: { b: () => `<i class="tb-grid"></i><svg class="tb-circ" viewBox="0 0 100 140" preserveAspectRatio="none" aria-hidden="true"><path d="M0 20 H30 L40 30 H70 M100 50 H72 L62 40 M0 90 H24 L34 80 H60 L70 90 H100 M50 140 V110 L40 100 M80 140 V118 L90 108"/></svg>`,
-      f: id => `<i class="tb-scan"></i><svg class="tb-hud" viewBox="0 0 200 200" aria-hidden="true"><circle cx="100" cy="100" r="80" stroke-dasharray="30 12 6 12"/><circle cx="100" cy="100" r="64" stroke-dasharray="4 8"/></svg>` + P(id, 12, (r, i) => `<i class="tb-sp" style="${st(r, i, .4)}"></i>`) + P(id + 5, 8, (r, i) => `<i class="tb-pulse" style="${st(r, i)}"></i>`) }
+      f: id => `<div class="el-orbit"><i class="el-o f"></i><i class="el-o w"></i><i class="el-o e"></i><i class="el-o a"></i></div><i class="el-shock"></i><i class="el-shock b"></i>` + P(id, 22, (r, i) => `<i class="el-p k${i % 4}" style="${st(r, i)}"></i>`) + KIT(id, 3) },
+    usa: { b: () => `<i class="us-rays"></i><div class="us-flag"><i class="us-stripes"></i><i class="us-canton"></i></div>`,
+      f: id => `<i class="us-big"></i>` + P(id, 5, (r, i) => `<i class="us-fw" style="${st(r, i)};--h:${['#ff3b4f', '#ffffff', '#3b7bff', '#ffd76a'][i % 4]}"></i>`) + P(id + 3, 18, (r, i) => `<i class="us-star" style="${st(r, i)}"></i>`) + KIT(id, 1) },
+    turbo: { b: () => `<i class="tb-grid"></i><div class="tb-floor"><i></i></div><svg class="tb-circ" viewBox="0 0 100 140" preserveAspectRatio="none" aria-hidden="true"><path d="M0 20 H30 L40 30 H70 M100 50 H72 L62 40 M0 90 H24 L34 80 H60 L70 90 H100 M50 140 V110 L40 100 M80 140 V118 L90 108"/></svg>`,
+      f: id => `<i class="tb-scan"></i><svg class="tb-hud" viewBox="0 0 200 200" aria-hidden="true"><circle cx="100" cy="100" r="80" stroke-dasharray="30 12 6 12"/><circle cx="100" cy="100" r="64" stroke-dasharray="4 8"/><circle cx="100" cy="100" r="92" stroke-dasharray="60 30"/></svg>` + P(id, 14, (r, i) => `<i class="tb-sp" style="${st(r, i, .4)}"></i>`) + P(id + 5, 10, (r, i) => `<i class="tb-pulse" style="${st(r, i)}"></i>`) + KIT(id, 3) }
   };
   window.TCG_XD = Object.keys(XD);
   /* Clan-Karten: Wappen-Abzeichen + Ultra-Rare-Ebenen „Kriegsschmiede“ (Runenkreise, Glut, Flammen, Blitz) – nur transform/opacity animiert */
@@ -229,7 +273,7 @@
     if (d === 'shiny1' || d === 'shiny2') h += '<div class="field"></div>';
     if (img.bg && d !== 'rainbow' && d !== 'shiny2') h += lay('bg', img.bg, fx.bg, '', flt, lo(img, 'bg'));
     if (img.art && !(img.cut && (d === 'rainbow' || d === 'shiny2'))) h += lay('art', img.art, fx.art, '', flt, lo(img, 'art'));
-    if (XD[d]) h += `<div class="L dx-back">${XD[d].b(c.id)}</div>`; // Sonder-Design: Ebene zwischen Hintergrund und Freisteller
+    if (XD[d]) { dxTex(); h += `<div class="L dx-back">${XD[d].b(c.id)}</div>`; } // Sonder-Design: Ebene zwischen Hintergrund und Freisteller
     if (img.cut) {
       if (d === 'shiny2') h += lay('cut', img.cut, fx.cut, 'contour', '', lo(img, 'cut'));
       h += lay('cut', img.cut, fx.cut, '', flt, lo(img, 'cut'));
@@ -261,12 +305,12 @@
       ${L === 'win' ? art + strip : ''}
       <div class="bot">${L === 'ex' ? '<span class="chrome t"></span>' : ''}<div class="atks">${atks}</div>
         <div class="ft">${rsym(c.fe ? c.baseRar : c.rarity)}<span class="il fit">Illustr. ${c.illustrator ? esc(c.illustrator) : '–'}</span><span class="no">${c.rarity === 'd1' ? `DESIGN · ${String(c.id - 600).padStart(2, '0')}/10` : cc ? `CLAN · ${String(c.id - 500).padStart(2, '0')}/16` : c.gen ? `G${c.gen} · ${pad(c.no)}${c.gtot ? '/' + c.gtot : ''}` : one1 ? `${d === 'hole' ? 'BH' : 'GRG'} · 1/${d === 'hole' && window.BH5 ? 5 : 1}` : crown ? `K · ${String((c.fe ? c.base : c.id) - 300).padStart(2, '0')}/20` : d === 'xmas' ? `XMAS · ${String((c.fe ? c.base : c.id) - 210).padStart(2, '0')}/05` : promo ? `P1 · ${String((c.fe ? c.base : c.id) - 200).padStart(2, '0')}/10` : c.gen ? `G${c.gen} · ${pad(c.no)}${c.gtot ? '/' + c.gtot : ''}` : `G1 · ${pad(c.base || c.id)}/${SET.total}`}</span></div></div>`;
-    const spark = d === 'clanult' ? embers(c.id) : c.fe ? sparks(c.id, 18 + 10 * (FE_T[c.baseRar] || 1)) : d === 'hole' ? fall(c.id, 22) : d === 'icy' ? sparks(c.id, 44) : crown ? sparks(c.id, d === 'diamond' ? 70 : 30) : d === 'rosegold' ? sparks(c.id, 34) : d === 'xmas' ? sparks(c.id, 26) : d === 'gold' ? sparks(c.id, 12) : d === 'fullex' ? sparks(c.id, 14) : d === 'shiny2' ? sparks(c.id, 20) : d === 'shiny3' ? sparks(c.id, 28) : '';
+    const spark = XD[d] ? sparks(c.id, 34) : d === 'clanult' ? embers(c.id) : c.fe ? sparks(c.id, 18 + 10 * (FE_T[c.baseRar] || 1)) : d === 'hole' ? fall(c.id, 22) : d === 'icy' ? sparks(c.id, 44) : crown ? sparks(c.id, d === 'diamond' ? 70 : 30) : d === 'rosegold' ? sparks(c.id, 34) : d === 'xmas' ? sparks(c.id, 26) : d === 'gold' ? sparks(c.id, 12) : d === 'fullex' ? sparks(c.id, 14) : d === 'shiny2' ? sparks(c.id, 20) : d === 'shiny3' ? sparks(c.id, 28) : '';
     return `<div class="card d-${d} L-${L} ${opt.cls || ''}${c.fe ? ` fe fe-t${FE_T[c.baseRar] || 1}` : ''}${cc ? ` clan cc-${c.rarity}` : ''}${XD[d] ? ` dx${(opt.img || c.img || {}).cut ? ' has-cut' : ''}` : ''}" data-id="${c.id}" style="--a:${t.a};--b:${t.b};--foil:${fx.foil};--gl:${fx.glitter};--par:${fx.depth}">
       ${d === 'shiny3' || d === 'gold' || d === 'rosegold' ? orbs(c.id) : ''}
       <div class="c-rot"><div class="c-face">
         <div class="c-base"></div><div class="c-foilframe"></div>${d === 'galaxy' ? '<div class="c-gal"><i></i><b></b></div><div class="c-lat"></div>' : d === 'diamond' ? '<div class="c-pave"></div><div class="c-lat"></div>' : d === 'xmas' ? '<div class="c-xm"><i></i><b></b></div><div class="c-cane"></div><span class="xmb"></span>' : ''}${d === 'hole' ? BH : d === 'icy' ? ICY : d === 'clanult' ? CULT : ''}${cc ? CREST : ''}${crown ? `<span class="crownb${d === 'icy' ? ' iced' : ''}"></span>` : ''}${one1 ? `<span class="oneb">1 OF ${d === 'hole' && window.BH5 ? 5 : 1}</span>` : ''}
-        ${L !== 'win' ? art : ''}${d === 'altex' ? '<div class="ring"></div>' : ''}${c.fe ? heaven(c.id, FE_T[c.baseRar] || 1) : ''}${XD[d] ? `<div class="dx-front">${XD[d].f(c.id)}</div><div class="dx-rim"></div>` : ''}
+        ${L !== 'win' ? art : ''}${d === 'altex' ? '<div class="ring"></div>' : ''}${c.fe ? heaven(c.id, FE_T[c.baseRar] || 1) : ''}${XD[d] ? `<div class="dx-front">${XD[d].f(c.id)}</div>${RIM}` : ''}
         <div class="c-ui">${ui}</div>
         <div class="c-glitter"></div><div class="c-bands"></div>${spark}<div class="c-glare"></div>
       </div></div></div>`;
