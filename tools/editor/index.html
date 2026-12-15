@@ -101,6 +101,9 @@
     <label class="fld"><span>Name der Gen (auch Pack-Name)</span><input id="gsName" maxlength="24" autocomplete="off" placeholder="z. B. Gen 2 · Ohio Rising"></label>
     <label class="fld"><span>Untertitel</span><input id="gsSubIn" maxlength="40" autocomplete="off"></label>
   </div>
+  <div class="gspack"><div class="gsprev" id="gsPrev"></div><div class="gsptx"><b>Pack-Bild dieser Gen</b><small>Gleiches Pack wie Gen 1 – nur das Bild darauf wechselt. 3:5 Hochformat, die oberen 13 % reißen beim Öffnen ab.</small>
+    <div class="two"><button class="btn small" id="gsPackPick" type="button">Bild wählen</button><button class="btn small" id="gsPackStd" type="button">Wie Gen 1</button></div></div></div>
+  <input type="file" id="gsPackFile" accept="image/png,image/jpeg,image/webp" hidden>
   <label class="sw gslive" id="gsLiveRow"><input type="checkbox" id="gsLive"><span></span>Für alle Spieler freigeben (sonst nur Admin)</label>
   <div class="gsbar"><b id="gsCount">0 ausgewählt</b><input id="gsFind" type="search" placeholder="Artwork suchen" autocomplete="off"><button class="btn small" id="gsAll" type="button">Alle</button><button class="btn small" id="gsNone" type="button">Keine</button></div>
   <div class="gsgrid" id="gsGrid"></div>

@@ -578,6 +578,7 @@ async function githubGate() {
   }
   gen1 = cards;
   try { const g = await BE.json('data/gens.json'); GENS = (g && g.gens) || []; } catch { GENS = []; }
+  try { GEN.pack = (await BE.json('data/pack.json')) || {}; } catch { /* Pack-Cover von Gen 1 nur für die Vorschau */ }
   let g0 = 1; try { g0 = +sessionStorage.getItem('ed.gen') || 1; } catch { /* egal */ }
   renderGenSel(); if (g0 > 1 && GENS.some(g => g.id === g0)) { switchGen(g0); return; }
   const first = cards.findIndex(c => !status(c));
@@ -600,8 +601,8 @@ function switchGen(id) {
   load(0);
 }
 $('#genSel').addEventListener('change', e => switchGen(+e.target.value));
-async function saveGens(msg) {
-  try { const j = await BE.post('/api/gens', { gens: GENS }); const keep = curGen; GENS = j.gens; if (keep > 1) cards = GENS.find(g => g.id === keep).cards; renderGenSel(); toast(msg + (BE.mode === 'github' ? ' · in 1–10 Min. im Spiel' : '')); return true; }
+async function saveGens(msg, packs) {
+  try { const j = await BE.post('/api/gens', { gens: GENS, ...(packs ? { packs } : {}) }); const keep = curGen; GENS = j.gens; if (keep > 1) cards = GENS.find(g => g.id === keep).cards; renderGenSel(); toast(msg + (BE.mode === 'github' ? ' · in 1–10 Min. im Spiel' : '')); return true; }
   catch (e) { toast(srvErr(e), true); return false; }
 }
 const newCard = (gid, no, src, rar) => ({ id: gid * 10000 + no, gen: gid, no, src: src.gen ? src.src : src.id, rarity: GEN_RAR.includes(rar) ? rar : 'p1', variant: null,
@@ -609,7 +610,14 @@ const newCard = (gid, no, src, rar) => ({ id: gid * 10000 + no, gen: gid, no, sr
   img: clone(src.img || {}), fx: clone(src.fx || {}) });
 const nextNo = g => g.cards.reduce((m, c) => Math.max(m, c.no), 0) + 1;
 /* Artwork-Auswahl: alle Bilder aus Gen 1 und den Gens, jedes Bild einmal */
-let gsMode = 'new', gsSel = new Set();
+let gsMode = 'new', gsSel = new Set(), gsPack; // gsPack: undefined = lassen, Daten-URL = neues Bild, null = wie Gen 1
+const gen1Cover = () => (GEN.pack && GEN.pack.cover) || null;
+function gsPrev() { const g = GENS.find(x => x.id === curGen), cur = gsPack !== undefined ? gsPack : gsMode === 'edit' && g && g.pack ? (BE.fresh[g.pack] || g.pack) : null, u = cur || gen1Cover();
+  $('#gsPrev').style.backgroundImage = u ? `url("${u}")` : ''; $('#gsPackStd').disabled = !cur; }
+$('#gsPackPick').addEventListener('click', () => $('#gsPackFile').click());
+$('#gsPackStd').addEventListener('click', () => { gsPack = null; gsPrev(); });
+$('#gsPackFile').addEventListener('change', async e => { const f = e.target.files[0]; e.target.value = ''; if (!f) return;
+  const url = URL.createObjectURL(f); try { const img = await loadImg(url), c = canvasFit(img, 1000, 1667); gsPack = hasAlpha(c) ? c.toDataURL('image/png') : c.toDataURL('image/jpeg', .9); gsPrev(); } catch (er) { toast(er.message, true); } finally { URL.revokeObjectURL(url); } });
 function artworks() {
   const seen = new Map();
   for (const c of [...gen1, ...GENS.flatMap(g => g.cards)]) { const im = c.img || {}, k = im.art || im.cut || im.bg; if (k && !seen.has(k)) seen.set(k, c); }
@@ -621,13 +629,13 @@ function renderGs() {
   $('#gsCount').textContent = `${gsSel.size} ausgewählt`;
 }
 function openGs(mode) {
-  gsMode = mode; gsSel = new Set(); const g = GENS.find(x => x.id === curGen);
+  gsMode = mode; gsSel = new Set(); gsPack = undefined; const g = GENS.find(x => x.id === curGen);
   $('#gsTitle').textContent = mode === 'new' ? 'Neue Gen' : `${g.name} bearbeiten`;
   $('#gsGo').textContent = mode === 'new' ? 'Gen erstellen' : 'Speichern';
   $('#gsName').value = mode === 'new' ? `Gen ${GENS.reduce((m, x) => Math.max(m, x.id), 1) + 1}` : g.name;
   $('#gsSubIn').value = mode === 'new' ? '' : g.sub || ''; $('#gsLive').checked = mode !== 'new' && !!g.live; $('#gsLiveRow').hidden = mode === 'new';
   $('#gsSub').textContent = mode === 'new' ? 'Name geben und die Artworks antippen, aus denen Karten werden sollen. Aus jedem Artwork entsteht erst eine Karte – weitere Karten vom selben Artwork legst du danach bei der Karte an.' : 'Ausgewählte Artworks werden als neue Karten angehängt. Bestehende Karten bleiben.';
-  $('#gsFind').value = ''; renderGs(); $('#gensDlg').showModal();
+  $('#gsFind').value = ''; renderGs(); gsPrev(); $('#gensDlg').showModal();
 }
 $('#genNew').addEventListener('click', () => openGs('new'));
 $('#genCfg').addEventListener('click', () => openGs('edit'));
@@ -644,7 +652,7 @@ $('#gsGo').addEventListener('click', async () => {
   else { g = GENS.find(x => x.id === curGen); g.name = name; g.sub = $('#gsSubIn').value.trim(); g.live = $('#gsLive').checked; }
   arts.forEach(a => { const no = nextNo(g); g.cards.push(newCard(g.id, no, a.c, a.c.rarity)); });
   $('#gsGo').disabled = true;
-  const ok = await saveGens(gsMode === 'new' ? `${name} erstellt · ${arts.length} Karten` : `${name} gespeichert${arts.length ? ` · +${arts.length} Karten` : ''}`);
+  const ok = await saveGens(gsMode === 'new' ? `${name} erstellt · ${arts.length} Karten` : `${name} gespeichert${arts.length ? ` · +${arts.length} Karten` : ''}`, gsPack !== undefined ? { [g.id]: gsPack } : null);
   $('#gsGo').disabled = false;
   if (!ok) { GENS = old; renderGenSel(); return; }
   $('#gensDlg').close(); switchGen(g.id);

@@ -58,16 +58,26 @@
   }
   function cleanGens(gens) {
     return { gens: (gens || []).map(g => { const gid = +g.id; if (!(gid >= 2 && gid <= 99)) throw new Error('Ungültige Gen-Nummer');
-      return { id: gid, name: String(g.name || `Gen ${gid}`).trim().slice(0, 24), sub: String(g.sub || '').trim().slice(0, 40), live: !!g.live,
+      return { id: gid, name: String(g.name || `Gen ${gid}`).trim().slice(0, 24), sub: String(g.sub || '').trim().slice(0, 40), live: !!g.live, pack: /^packs\/gen\d+-[\w-]+\.(png|jpe?g|webp)$/.test(g.pack || '') ? g.pack : null,
         cards: (g.cards || []).map(c => { const no = +c.no; if (!(no >= 1 && no <= 9999) || +c.id !== gid * 10000 + no) throw new Error(`Ungültige Karten-Nummer in Gen ${gid}`);
           if (!GEN_RAR.includes(c.rarity)) throw new Error(`Seltenheit ${c.rarity} gibt es nicht`); return { ...c, gen: gid }; }) }; }) };
   }
   const stamp = () => { const d = new Date(), p = n => String(n).padStart(2, '0'); return `${d.getFullYear()}${p(d.getMonth() + 1)}${p(d.getDate())}-${p(d.getHours())}${p(d.getMinutes())}${p(d.getSeconds())}`; };
 
   const GHB = {
-    async '/api/gens'({ gens }) {
-      const data = cleanGens(gens);
-      await ghCommit('Editor: Gens', [{ path: 'data/gens.json', text: gensText(data) }]);
+    async '/api/gens'({ gens, packs }) {
+      const data = cleanGens(gens), files = [];
+      if (packs && typeof packs === 'object') {
+        const listing = await ghList('packs'), st = stamp();
+        for (const [gid, v] of Object.entries(packs)) {
+          const g = data.gens.find(x => x.id === +gid); if (!g || v === undefined) continue;
+          listing.filter(f => new RegExp(`^gen${+gid}-[\\w-]+\\.(png|jpe?g|webp)$`).test(f.name)).forEach(f => files.push({ path: f.path, del: true }));
+          if (v === null) { g.pack = null; continue; }
+          const d = dataUrl(v), path = `packs/gen${+gid}-${st}.${d.ext}`; files.push({ path, b64: d.b64 }); fresh[path] = v; g.pack = path;
+        }
+      }
+      files.push({ path: 'data/gens.json', text: gensText(data) });
+      await ghCommit('Editor: Gens', files);
       return { ok: true, gens: data.gens };
     },
     async '/api/save'({ card, images, gen }) {

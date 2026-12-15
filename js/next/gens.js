@@ -3,7 +3,14 @@
 (function () {
   const B = window.BETA, $ = s => document.querySelector(s), esc = B.esc;
   const KEY = 'tcg.gen';
-  let GS = null, DATA = [], cur = 1, off = false, albF = 'all', txt = false;
+  let GS = null, DATA = [], cur = 1, off = false, albF = 'all', txt = false, orig = null;
+  /* Gleiches Pack für jede Gen – nur das Bild darauf wechselt (Feld pack in data/gens.json, im Editor über ⚙︎ setzen) */
+  function cover() {
+    const P = G.pack; if (!P) return;
+    const d = genMode() ? DATA.find(x => x.id === cur) : null, want = d && d.pack ? d.pack : null;
+    if (want) { if (orig === null) orig = P.cover || ''; if (P.cover !== want) { P.cover = want; document.querySelectorAll('#homePack img.p-cov').forEach(i => { i.src = want; }); } }
+    else if (orig !== null) { P.cover = orig || null; document.querySelectorAll('#homePack img.p-cov').forEach(i => { if (orig) i.src = orig; }); orig = null; }
+  }
   try { cur = +localStorage.getItem(KEY) || 1; } catch (e) { /* egal */ }
   const genOf = id => (GS && GS.gens.find(g => g.id === id)) || null;
   const fmtT = ms => { const s = Math.max(0, Math.round(ms / 1000)), h = Math.floor(s / 3600), m = Math.floor(s / 60) % 60; return h ? `${h} Std ${m} Min` : `${m} Min ${s % 60} s`; };
@@ -46,7 +53,7 @@
   /* Startbildschirm: Anzeige der gewählten Gen */
   const genMode = () => !off && cur > 1 && !!genOf(cur) && !(window.GP && GP.page && GP.page() !== 0);
   function home() {
-    picker();
+    picker(); cover();
     const hp = $('#homePack'); if (hp) { hp.classList.toggle('gn-on', genMode()); let t = hp.querySelector('.gn-tag'); if (!t) { hp.insertAdjacentHTML('beforeend', '<span class="gn-tag"></span>'); t = hp.querySelector('.gn-tag'); } const g = genOf(cur); t.textContent = g ? g.name : ''; t.style.setProperty('--gh', HUE(cur)); }
     if (!genMode()) { const x = $('#gn10'); if (x) x.hidden = true; if (txt && !(window.GP && GP.page && GP.page() !== 0)) $('#openBtn').textContent = 'Pack öffnen'; txt = false; return; }
     const g = genOf(cur), test = G.S.test, now = Date.now(), sn = esc(g.name.split('·')[0].trim());

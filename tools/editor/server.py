@@ -59,8 +59,9 @@ def clean_gens(gens):
                 raise ValueError(f'Seltenheit {c.get("rarity")} gibt es nicht')
             c['gen'] = gid
             cards.append(c)
+        pk = g.get('pack') if re.match(r'^packs/gen\d+-[\w-]+\.(png|jpe?g|webp)$', str(g.get('pack') or '')) else None
         out.append({'id': gid, 'name': str(g.get('name') or f'Gen {gid}').strip()[:24], 'sub': str(g.get('sub') or '').strip()[:40],
-                    'live': bool(g.get('live')), 'cards': cards})
+                    'live': bool(g.get('live')), 'pack': pk, 'cards': cards})
     return {'gens': out}
 
 
@@ -262,6 +263,26 @@ class H(SimpleHTTPRequestHandler):
             if self.path == '/api/gens':
                 with lock:
                     data = clean_gens(req.get('gens'))
+                    packs = req.get('packs') or {}
+                    pdir = os.path.join(ROOT, 'packs')
+                    os.makedirs(pdir, exist_ok=True)
+                    for gid, v in packs.items():
+                        g = next((x for x in data['gens'] if x['id'] == int(gid)), None)
+                        if g is None:
+                            continue
+                        for fn in os.listdir(pdir):
+                            if re.match(rf'^gen{int(gid)}-[\w-]+\.(png|jpe?g|webp)$', fn):
+                                os.remove(os.path.join(pdir, fn))
+                        if v is None:
+                            g['pack'] = None
+                            continue
+                        m = re.match(r'data:(image/[a-z]+);base64,(.*)', v, re.S)
+                        if not m or m.group(1) not in EXT:
+                            return self._json(400, {'error': 'Pack-Bild: Format nicht erkannt'})
+                        name = f'gen{int(gid)}-{time.strftime("%Y%m%d-%H%M%S")}.{EXT[m.group(1)]}'
+                        with open(os.path.join(pdir, name), 'wb') as f:
+                            f.write(base64.b64decode(m.group(2)))
+                        g['pack'] = f'packs/{name}'
                     write_gens(data)
                     return self._json(200, {'ok': True, 'gens': data['gens']})
             card, images = req['card'], req.get('images', {})
