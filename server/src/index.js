@@ -40,7 +40,8 @@ const GT_KEYS = new Set(GTASKS.map(t => t.k));
 const GWEEK0 = Date.UTC(2026, 0, 4, 23); // Montag 5.1.2026, 0 Uhr Berlin
 const gWeek = (t = Date.now()) => Math.floor((t - GWEEK0) / (7 * 864e5));
 const gBump = (db, uid, k, n) => db.prepare('INSERT INTO gtask (uid, wk, k, n) VALUES (?, ?, ?, ?) ON CONFLICT (uid, wk, k) DO UPDATE SET n = n + excluded.n').bind(uid, gWeek(), k, n);
-const GOLD_ODDS = { promo: 1 / 300, xmas: 1 / 250, crown: 1 / 1500, one: 1 / 15000, bh: 1 / 12000, x3: 1 / 20, gold: 1 / 20 }; // 14.12.2026 angepasst: Kronen/Promo/1-von-1 seltener, Weihnachten wie vorher Kronen, ✦✦✦ und Gold je 1:20 // je Pack (normal: Promo ~1:2.000, Weihnachten 1:500, Krone 1:10.000, 1 von 1 je 1:500.000)
+/* 16.12.2026 11:25 für alle: Promo (Rose Gold) 1:300 → 1:150, Weihnachts-Promo 1:250 → 1:125; Kronen/1 von 1 unverändert selten */
+const GOLD_ODDS = { promo: 1 / 150, xmas: 1 / 125, crown: 1 / 1500, one: 1 / 15000, bh: 1 / 12000, x3: 1 / 20, gold: 1 / 20 }; // 14.12.2026 angepasst: Kronen/Promo/1-von-1 seltener, Weihnachten wie vorher Kronen, ✦✦✦ und Gold je 1:20 // je Pack (normal: Promo ~1:2.000, Weihnachten 1:500, Krone 1:10.000, 1 von 1 je 1:500.000)
 /* Sonderkarten: eigene Nummer im Spielstand, zählen im Album als ihre Grundkarte (derzeit keine) */
 const SPECIAL = {};
 const BASE_SQL = col => Object.keys(SPECIAL).length ? `CASE ${Object.entries(SPECIAL).map(([id, v]) => `WHEN ${col} = ${id} THEN ${v.base}`).join(' ')} ELSE ${col} END` : col;
