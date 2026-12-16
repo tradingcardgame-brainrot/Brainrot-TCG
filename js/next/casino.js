@@ -114,11 +114,11 @@
     sh.body.onchange = () => { WF.dup = sh.body.querySelector('#wfDup').checked; WF.low = sh.body.querySelector('#wfLow').checked; saveWF(); };
   }
   let WSEL = [], wRot = 0, spinning = false, PREM = false, PW = null;
-  /* 16.12.2026 (Test Admin): Premium-Rad – jeder Faktor × 10, frei ab 50 geöffneten Gold-Packs */
+  /* 16.12.2026 (Test Admin): Premium-Rad – jeder Faktor × 10, frei ab 25 geöffneten Gold-Packs */
   const PSEG_COL = [['#fff3c4', '#d9a93a'], ['#b8841f', '#f6d77a'], ['#8a5f0e', '#e8bd57'], ['#ffe08a', '#a8761a']];
   const fmtM = m => m >= 1e6 ? `${m / 1e6} Mio` : m >= 1000 ? (m / 1000) + 'k' : m;
-  /* 16.12.2026: Umschalter Normal | Premium oben im Glücksrad (wie beim Automaten) – Premium vorerst nur Admin */
-  const wmSw = () => ADM() ? `<div class="gm-mode wm-mode"><button type="button" class="${PREM ? '' : 'on'}" data-wm="0">Normal</button><button type="button" class="${PREM ? 'on' : ''}" data-wm="1">Premium · ×10</button></div>` : '';
+  /* 16.12.2026: Umschalter Normal | Premium oben im Glücksrad (wie beim Automaten) – seit 16:22 für alle */
+  const wmSw = () => true ? `<div class="gm-mode wm-mode"><button type="button" class="${PREM ? '' : 'on'}" data-wm="0">Normal</button><button type="button" class="${PREM ? 'on' : ''}" data-wm="1">Premium · ×10</button></div>` : '';
   async function loadPW() {
     $('#csView').innerHTML = wmSw() + '<p class="empty-note">Lädt …</p>';
     try { PW = await API.get('/api/casino/pwheel'); } catch (e) { $('#csView').innerHTML = `<p class="empty-note">${esc(e.message)}</p>`; return; }

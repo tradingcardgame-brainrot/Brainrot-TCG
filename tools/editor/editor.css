@@ -262,3 +262,5 @@ dialog .toast{position:fixed}
 .btn.push{background:linear-gradient(160deg,#59cf6c,#1f8a3a);color:#06210d;font-weight:800;border:0}
 .btn.push:disabled{opacity:.7}
 .fafld[hidden]{display:none}
+.gnform .fld[hidden]{display:none}
+.gnfor select{min-height:40px;padding:0 10px;border-radius:10px;border:1px solid var(--line);background:rgba(255,255,255,.05);color:inherit}

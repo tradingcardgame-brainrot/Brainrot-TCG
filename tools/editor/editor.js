@@ -515,7 +515,7 @@ $('#tyEdit').addEventListener('click', e => {
 
 /* ---------- Pack-Cover, Kartenrückseite, App-Icon ---------- */
 const GEN = {
-  pack: {}, pend: {}, dirty: false,
+  pack: {}, pend: {}, dirty: false, g: 1, // g: welche Gen (16.12.2026: auch Gen 2+ – dort Pack-Cover und Gen-Name)
   SPEC: {
     cover: { n: 'Pack-Cover', w: 1000, h: 1667, hint: '3:5 Hochformat · obere 13 % reißen beim Öffnen ab', reset: true },
     promo: { n: 'Promo-Pack-Cover', w: 1000, h: 1667, hint: '3:5 Hochformat · das Pack links auf der Startseite (leer = pinkes Standard-Design)', reset: true },
@@ -534,7 +534,18 @@ const GEN = {
     if (this.pend[k] !== undefined) return k === 'icon' ? this.pend.icon && this.pend.icon.i512 : this.pend[k];
     if (k === 'icon') return BE.fresh['icons/icon-512.png'] || `icons/icon-512.png?v=${ver}`;
     if (k[0] === 's' && k.length === 2) { const im = (this.slot[k[1]] || {}).img; return im ? (BE.fresh[im] || `${im}?v=${ver}`) : null; }
+    if (this.g > 1) { const g = GENS.find(x => x.id === this.g), pk = g && g.pack; return k === 'cover' && pk ? (BE.fresh[pk] || `${pk}?v=${ver}`) : null; }
     return this.pack[k] ? (BE.fresh[this.pack[k]] || `${this.pack[k]}?v=${ver}`) : null;
+  },
+  setGen(id) {
+    this.g = GENS.some(x => x.id === id) ? id : 1; this.pend = {}; this.setDirty(false);
+    $('#gnFor').innerHTML = `<option value="1">Gen 1</option>` + GENS.map(g => `<option value="${g.id}">${T.esc(g.name)}</option>`).join(''); $('#gnFor').value = String(this.g);
+    const G2 = this.g > 1, g = GENS.find(x => x.id === this.g);
+    ['#gnName', '#gnSub', '#gnGl'].forEach(id => { $(id).closest('.fld').hidden = G2; });
+    $('#gnGt').closest('.fld').querySelector('span').textContent = G2 ? 'Gen-Name (mittig auf dem Pack, normal und Gold)' : 'Gen-Name mittig auf allen Packs';
+    $('#gnGt').value = G2 ? g.name : (this.pack.title || 'Brainwashed Konflicts');
+    $('#gnInfo').textContent = G2 ? `Pack-Cover von ${g.name} – gilt für das normale und das Gold-Pack dieser Gen.` : 'Gilt für alle Packs und Karten von Gen 1. Bild auf ein Feld ziehen oder „Datei wählen“.';
+    this.render();
   },
   async open() {
     try { this.pack = (await BE.json('data/pack.json')) || {}; } catch (e) { this.pack = {}; toast(e.message, true); }
@@ -542,10 +553,10 @@ const GEN = {
     this.pend = {}; this.setDirty(false);
     $('#gnName').value = this.pack.name || ''; $('#gnSub').value = this.pack.subtitle || '';
     $('#gnGt').value = this.pack.title || 'Brainwashed Konflicts'; $('#gnGl').value = this.pack.genLabel || 'Gen. 1';
-    this.render(); $('#genDlg').showModal();
+    this.setGen(curGen); $('#genDlg').showModal();
   },
   render() {
-    $('#gnRow').innerHTML = Object.entries(this.SPEC).map(([k, sp]) => {
+    $('#gnRow').innerHTML = Object.entries(this.SPEC).filter(([k]) => this.g === 1 || k === 'cover').map(([k, sp]) => {
       const src = this.src(k);
       const inner = src ? `<img src="${T.esc(src)}" alt="">` : `<span>Standard-Design</span>`;
       return `<div class="gtile" data-k="${k}"><b>${sp.n}</b><small>${sp.hint}</small>
@@ -571,6 +582,11 @@ const GEN = {
   },
   async save() {
     $('#gnSave').disabled = true;
+    if (this.g > 1) { const g = GENS.find(x => x.id === this.g), nm = $('#gnGt').value.trim();
+      if (g && nm) g.name = nm.slice(0, 24);
+      const ok = await saveGens(`${g ? g.name : 'Gen'} gespeichert`, this.pend.cover !== undefined ? { [this.g]: this.pend.cover } : null);
+      if (ok) { this.pend = {}; ver = Date.now(); this.setDirty(false); this.render(); }
+      $('#gnSave').disabled = false; return; }
     const images = {}; ['cover', 'promo', 'back', 'icon', 'sA', 'sB', 'sC', 'sM', 'sS', 'sW'].forEach(k => { images[k] = this.pend[k] === undefined ? 'keep' : this.pend[k]; });
     try {
       const j = await BE.post('/api/gen', { pack: { name: $('#gnName').value, subtitle: $('#gnSub').value, title: $('#gnGt').value, genLabel: $('#gnGl').value }, images });
@@ -583,6 +599,7 @@ const GEN = {
 $('#genDlg')._dirty = () => GEN.dirty;
 $('#genBtn').addEventListener('click', () => GEN.open());
 $('#gnSave').addEventListener('click', () => GEN.save());
+$('#gnFor').addEventListener('change', e => { if (GEN.dirty && !confirm('Änderungen verwerfen?')) { e.target.value = String(GEN.g); return; } GEN.setGen(+e.target.value); });
 ['#gnName', '#gnSub', '#gnGt', '#gnGl'].forEach(id => $(id).addEventListener('input', () => GEN.setDirty(true)));
 let genKey = 'cover';
 $('#gnRow').addEventListener('click', e => {

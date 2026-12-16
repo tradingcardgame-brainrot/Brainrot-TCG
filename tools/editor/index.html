@@ -125,8 +125,9 @@
 
 <!-- Generation: Pack, Rückseite, App-Icon -->
 <dialog class="dlg" id="genDlg" aria-labelledby="gnTitle">
-  <div class="dhead"><h2 id="gnTitle">Pack, Kartenrückseite &amp; App-Icon</h2><p>Gilt für alle Packs und Karten von Gen 1. Bild auf ein Feld ziehen oder „Datei wählen“.</p><button class="dx" type="button" data-close aria-label="Schließen">×</button></div>
+  <div class="dhead"><h2 id="gnTitle">Pack, Kartenrückseite &amp; App-Icon</h2><p id="gnInfo">Gilt für alle Packs und Karten von Gen 1. Bild auf ein Feld ziehen oder „Datei wählen“.</p><button class="dx" type="button" data-close aria-label="Schließen">×</button></div>
   <div class="gnform">
+    <label class="fld gnfor"><span>Pack von</span><select id="gnFor"></select></label>
     <label class="fld"><span>Pack-Name</span><input id="gnName" maxlength="24" autocomplete="off"></label>
     <label class="fld"><span>Untertitel</span><input id="gnSub" maxlength="40" autocomplete="off"></label>
     <label class="fld"><span>Gen-Name mittig auf allen Packs</span><input id="gnGt" maxlength="40" autocomplete="off" placeholder="Brainwashed Konflicts"></label>
