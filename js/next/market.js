@@ -121,6 +121,7 @@
     $('#mkInfo').innerHTML = `<div class="mk-name"><h3>${esc(cname(cid(l)))}</h3><span>Nr. ${T.pad(B.cardOf(cid(l)).base || cid(l))} · ${rarTxt(cid(l))}${gTxt(l)}</span></div>
       <div class="mk-stats">
         <div><small>Preis</small><b>${B.amount(l.price)}</b></div>
+        ${window.WERT ? `<div><small>Richtwert${l.g ? ' (ungegradet)' : ''}</small><b>${B.amount(WERT.val(cid(l)))}</b></div>` : ''}
         <div><small>Endet in</small><b>${left(ends)}</b></div>
         <div><small>Gebote</small><b>${l.offers || 0}${l.best ? `<i> · höchstes ${fmtN(l.best)}</i>` : ''}</b></div>
         <div><small>Verkäufer</small><b><button class="linkish" type="button" data-u="${esc(l.seller)}">${esc(l.seller)}</button></b></div>
@@ -197,8 +198,10 @@
       <div class="mk-sellc">${draw(id, '')}</div>
       <div class="mk-name c"><h3>${esc(cname(id))}</h3><span>Nr. ${T.pad(B.cardOf(id).base || id)} · ${rarTxt(id)} · du hast ${n}×</span></div>
       <p class="mk-ref" id="slRef"></p>
+      ${window.WERT ? `<p class="mk-rv">Richtwert <b>${B.amount(WERT.val(id))}</b> · ungegradet nur ±25 %: <b>${WERT.fmt(WERT.band(id)[0])}</b> bis <b>${WERT.fmt(WERT.band(id)[1])}</b></p>` : ''}
       <label class="fldl" for="slPrice">Preis (Freakcoins)</label>
-      <div class="mk-price"><span>${B.coin()}</span><input class="inp" id="slPrice" type="number" inputmode="numeric" min="1" max="1000000000000000" step="1" placeholder="z. B. 500"></div>
+      <div class="mk-price"><span>${B.coin()}</span><input class="inp" id="slPrice" type="number" inputmode="numeric" min="${window.WERT ? WERT.band(id)[0] : 1}" max="${window.WERT ? WERT.band(id)[1] : 1e15}" step="1" value="${window.WERT ? WERT.val(id) : ''}" placeholder="z. B. 500"></div>
+      ${window.WERT ? '<input type="range" class="mk-rng" id="slRng" min="-25" max="25" step="1" value="0" aria-label="Preis ±25 %"><div class="mk-rngl"><span>−25 %</span><span>Richtwert</span><span>+25 %</span></div>' : ''}
       <label class="fldl">Laufzeit</label>
       <div class="seg sm" id="slDur">${DUR.map(([h, t]) => `<button type="button" data-h="${h}" aria-selected="${h === hours}">${t}</button>`).join('')}</div>
       <p class="mk-net" id="slNet"></p>
@@ -206,12 +209,15 @@
       <p class="err" id="slErr"></p>
       <div class="tr-send"><button class="btn" type="button" id="slBack">Zurück</button><button class="btn prime" type="button" id="slGo">Auf den Markt stellen</button></div>`;
     const upd = () => { const p = parseInt($('#slPrice').value, 10); $('#slNet').innerHTML = p > 0 ? `Du bekommst ${B.amount(net(p))} <small>(5 % Marktgebühr)</small>` : ''; };
-    $('#slPrice').addEventListener('input', upd);
+    $('#slPrice').addEventListener('input', () => { if (window.WERT && $('#slRng')) $('#slRng').value = Math.max(-25, Math.min(25, Math.round((parseInt($('#slPrice').value, 10) / WERT.val(id) - 1) * 100))) || 0; upd(); });
+    if ($('#slRng')) $('#slRng').addEventListener('input', () => { const [lo, hi] = WERT.band(id); $('#slPrice').value = Math.max(lo, Math.min(hi, Math.round(WERT.val(id) * (1 + $('#slRng').value / 100)))); upd(); });
+    upd();
     $('#slDur').onclick = e => { const b = e.target.closest('[data-h]'); if (!b) return; hours = +b.dataset.h; $('#slDur').querySelectorAll('button').forEach(x => x.setAttribute('aria-selected', x === b)); };
     $('#slBack').onclick = () => openSell();
     $('#slGo').onclick = async () => {
       const p = parseInt($('#slPrice').value, 10);
       if (!(p >= 1 && p <= 1e15)) { $('#slErr').textContent = 'Bitte einen gültigen Preis eingeben'; return; }
+      if (window.WERT) { const [lo, hi] = WERT.band(id); if (p < lo || p > hi) { $('#slErr').textContent = `Ungegradete Karten: ${WERT.fmt(lo)} bis ${WERT.fmt(hi)} (Richtwert ±25 %)`; return; } }
       const r = await B.act($('#slGo'), () => API.post('/api/market/list', { card: id, price: p, hours }));
       if (r) { G.S.col = r.col; sh.hidden = true; G.toast('Deine Karte ist jetzt auf dem Markt'); SFX.play('reveal2'); F.sort = 'new'; $('#mkSort').value = 'new'; load(); B.loadTasks && B.loadTasks(); }
     };

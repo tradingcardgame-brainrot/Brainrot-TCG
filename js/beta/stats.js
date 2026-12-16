@@ -34,7 +34,7 @@
       return `<button type="button" class="st-row${mine ? '' : ' no'}" data-sid="${c.id}"><span class="st-th">${thumb(c)}</span>
         <span class="st-tx"><b>${esc(c.name || ('Nr. ' + c.id))}</b><small>${esc(G.rarName ? G.rarName(c) : c.rarity)}</small>
         <span class="st-nums"><span>🎴 ${fmtN(x.pulls)}× gezogen</span><span>🌍 ${fmtN(x.circ)} im Umlauf</span></span>
-        <span class="st-first">${x.first ? `🥇 Zuerst: <b>${esc(x.first)}</b>` : '🥇 Noch von niemandem gezogen'}${fe && x.fe && x.fe !== x.first ? ` · 1st Edition: <b>${esc(x.fe)}</b>` : ''}${fe ? '<i class="st-fe">1ST ED.</i>' : ''}</span></span></button>`; }).join('');
+        <span class="st-first">${x.first ? `🥇 Zuerst: <b>${esc(x.first)}</b>` : '🥇 Noch von niemandem gezogen'}${fe && x.fe && x.fe !== x.first ? ` · 1st Edition: <b>${esc(x.fe)}</b>` : ''}${fe ? '<i class="st-fe">1ST ED.</i>' : ''}</span>${fe && x.fet ? `<span class="st-fe2">📅 1st Edition gezogen am ${new Date(x.fet).toLocaleDateString('de-DE')} · damals ${fmtN(x.fen || 1)}× im Umlauf</span>` : ''}</span></button>`; }).join('');
   }
   function draw() {
     const sh = $('#stSheet'); if (!sh || sh.hidden) return;

@@ -308,8 +308,9 @@
   function sellForm(g) {
     const sh = B.sheet('slabSellSheet', ''); let hours = 48;
     sh.body.innerHTML = `<h3>Gegradete Karte verkaufen</h3><div class="sl-stage sm">${slab(g, 'mini')}</div>
+      ${window.WERT ? `<p class="mk-rv">Richtwert ungegradet <b>${B.amount(WERT.val(g.card))}</b> · gegradet wählst du den Preis frei</p>` : ''}
       <label class="fldl" for="gsPrice">Preis (Freakcoins)</label>
-      <div class="mk-price"><span>${B.coin()}</span><input class="inp" id="gsPrice" type="number" inputmode="numeric" min="1" max="10000000" step="1"></div>
+      <div class="mk-price"><span>${B.coin()}</span><input class="inp" id="gsPrice" type="number" inputmode="numeric" min="1" max="1000000000000000" step="1"></div>
       <label class="fldl">Laufzeit</label>
       <div class="seg sm" id="gsDur">${[[12, '12 Std'], [24, '1 Tag'], [48, '2 Tage'], [72, '3 Tage'], [168, '7 Tage']].map(([h, t]) => `<button type="button" data-h="${h}" aria-selected="${h === hours}">${t}</button>`).join('')}</div>
       <p class="mk-net" id="gsNet"></p>
@@ -320,7 +321,7 @@
     $('#gsDur').onclick = e => { const b = e.target.closest('[data-h]'); if (!b) return; hours = +b.dataset.h; $('#gsDur').querySelectorAll('button').forEach(x => x.setAttribute('aria-selected', x === b)); };
     $('#gsGo').onclick = async () => {
       const p = parseInt($('#gsPrice').value, 10);
-      if (!(p >= 1 && p <= 10000000)) { $('#gsErr').textContent = 'Bitte einen Preis von 1 bis 10.000.000 eingeben'; return; }
+      if (!(p >= 1 && p <= 1e15)) { $('#gsErr').textContent = 'Bitte einen gültigen Preis eingeben'; return; }
       const r = await B.act($('#gsGo'), () => API.post('/api/market/list', { graded: g.id, price: p, hours }));
       if (r) { sh.hidden = true; $('#slabSheet').hidden = true; G.toast('Deine gegradete Karte ist auf dem Markt'); load(); }
     };

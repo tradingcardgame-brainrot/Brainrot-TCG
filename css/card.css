@@ -1315,3 +1315,11 @@ html.q1 .card.dx::before,html.q1 .dx-rim::after,html.q1 .c-bands::after{animatio
 .c-shd{position:absolute;inset:0;border-radius:4.6cqw;pointer-events:none;will-change:transform;box-shadow:0 2.5cqw 5cqw rgba(0,0,0,.4),0 9cqw 16cqw -5cqw rgba(0,0,0,.6)}
 /* 15.12.2026 abends (html.pf3, Test Admin): Weichzeichner im Textfeld der EX-Karten aus – beim Kippen musste das iPhone ihn bei jedem Bild neu berechnen */
 html.pf3 .L-ex .bot{-webkit-backdrop-filter:none;backdrop-filter:none;background:linear-gradient(180deg,rgba(14,16,22,.6),rgba(10,11,16,.86))}
+/* 16.12.2026: zweiter First-Edition-Stempel (Datum + Umlauf) – Stempelfarbe wie der große, leicht gedreht */
+.fe .fe-st2{position:absolute;left:31cqw;bottom:30.5%;z-index:5;padding:.9cqw 1.8cqw;border:.55cqw solid #1a78d4;border-radius:1.2cqw;transform:rotate(7deg);
+  display:grid;justify-items:center;gap:.2cqw;color:#1a78d4;background:rgba(235,247,255,.55);box-shadow:inset 0 0 0 .25cqw rgba(26,120,212,.45);
+  font-family:'Saira Condensed',sans-serif;text-transform:uppercase;line-height:1;-webkit-mask:radial-gradient(circle at 30% 40%,#000 60%,rgba(0,0,0,.75));pointer-events:none}
+.fe .fe-st2 small{font:800 1.7cqw/1 'Saira Condensed',sans-serif;letter-spacing:.18em}
+.fe .fe-st2 b{font:900 3.4cqw/1 'Saira Condensed',sans-serif;letter-spacing:.04em}
+.fe .fe-st2 em{font:800 1.8cqw/1 'Saira Condensed',sans-serif;font-style:normal;letter-spacing:.06em}
+.mini.fe .fe-st2{display:none}

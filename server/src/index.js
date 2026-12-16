@@ -49,7 +49,7 @@ const SWAPS_PER_DAY = 5;                     // Tausche pro Tag mit derselben Pe
 const TIERS = ['Pappe', 'Bronze', 'Silber', 'Titan', 'Gold', 'Roségold', 'Chrom', 'Rainbow', 'Shiny', 'Iced out'];
 const QUARTER = 91.3125 * 864e5;             // 3 Monate
 /* Versionen: 1.20 ist live (inkl. 1.10). Neue Funktionen gelten nur für den Admin, bis sie hier freigegeben werden. */
-const RELEASED = new Set(['flags', 'avatar', 'leaderboard', 'coins', 'market', 'clans', 'grading', 'mgrade', 'casino', 'open10', 'promo', 'xmas', 'crown', 'one', 'upset', 'pfee', 'wheel3', 'mkall', 'rgum', 'bh5', 'slot', 'xev', 'clan2', 'slot2', 'sbuy', 'gold', 'cstats', 'fe', 'gchat', 'clan3', 'gens', 'online', 'uniq', 'slot3', 'wheel4', 'wheel5']); /* 15.12.2026 22:05 für alle: Glücksrad seltener leer */ /* 15.12.2026 18:45 für alle (1.30): Design-Karten 601–699 in normalen Packs, Slot-Fixes (Ring-Scatter, Mega-Wilds), neue Hintergründe */ /* 14.12.2026 für alle: Gold-Pack + Gold-Aufgaben, Diamant-Kronen; 22:40 Live-Statistik + First Edition */ /* 12.12.2026 für alle: neues Glücksrad, Markt ohne Grenze, seltene Kugeln, Black Hole 1 von 5, Slot, Weihnachts-Event, Clan 2.0 */ /* 11.12.2026: neue Karten für alle außer Diamant (k2) */ // 1.10 + 1.20 am 10.12.2026, 1.23 (Casino, 10 Packs öffnen) am 11.12.2026 – Promo/Krone/Weihnachten noch nur Admin
+const RELEASED = new Set(['flags', 'avatar', 'leaderboard', 'coins', 'market', 'clans', 'grading', 'mgrade', 'casino', 'open10', 'promo', 'xmas', 'crown', 'one', 'upset', 'pfee', 'wheel3', 'mkall', 'rgum', 'bh5', 'slot', 'xev', 'clan2', 'slot2', 'sbuy', 'gold', 'cstats', 'fe', 'gchat', 'clan3', 'gens', 'online', 'uniq', 'slot3', 'wheel4', 'wheel5', 'rawval', 'vitrine']); /* 16.12.2026 für alle: Markt-Richtwerte, Vitrine-Einkommen */ /* 15.12.2026 22:05 für alle: Glücksrad seltener leer */ /* 15.12.2026 18:45 für alle (1.30): Design-Karten 601–699 in normalen Packs, Slot-Fixes (Ring-Scatter, Mega-Wilds), neue Hintergründe */ /* 14.12.2026 für alle: Gold-Pack + Gold-Aufgaben, Diamant-Kronen; 22:40 Live-Statistik + First Edition */ /* 12.12.2026 für alle: neues Glücksrad, Markt ohne Grenze, seltene Kugeln, Black Hole 1 von 5, Slot, Weihnachts-Event, Clan 2.0 */ /* 11.12.2026: neue Karten für alle außer Diamant (k2) */ // 1.10 + 1.20 am 10.12.2026, 1.23 (Casino, 10 Packs öffnen) am 11.12.2026 – Promo/Krone/Weihnachten noch nur Admin
 const on = (u, f) => RELEASED.has(f) || !!u.admin;
 const beta = (u, f) => { if (!on(u, f)) fail(403, 'Diese Funktion ist noch nicht freigegeben'); };
 /* Gewichtung für die Seltenheits-Rangliste (grob: wie selten pro Pack) */
@@ -125,6 +125,9 @@ const SCHEMA = [
   `CREATE TABLE IF NOT EXISTS pullstat (card INTEGER PRIMARY KEY, n INTEGER NOT NULL DEFAULT 0)`,
   `CREATE TABLE IF NOT EXISTS fe_first (card INTEGER PRIMARY KEY, uid INTEGER NOT NULL, t INTEGER NOT NULL)`,
   `CREATE TABLE IF NOT EXISTS fe_given (uid INTEGER NOT NULL, card INTEGER NOT NULL, PRIMARY KEY (uid, card))`,
+  /* 16.12.2026: wie oft die Karte im Umlauf war, als die First Edition vergeben wurde; Vitrine-Einkommen (bank = schon verdient, rate = Coins/Tag) */
+  `CREATE TABLE IF NOT EXISTS fe_info (card INTEGER PRIMARY KEY, n INTEGER NOT NULL)`,
+  `CREATE TABLE IF NOT EXISTS vitrine (uid INTEGER PRIMARY KEY, t INTEGER NOT NULL, bank INTEGER NOT NULL DEFAULT 0, rate INTEGER NOT NULL DEFAULT 0)`,
   `CREATE TABLE IF NOT EXISTS meta (k TEXT PRIMARY KEY, v TEXT)`,
   `CREATE TABLE IF NOT EXISTS cfirst (card INTEGER PRIMARY KEY, uid INTEGER NOT NULL, t INTEGER NOT NULL)`,
   /* Clan 3 (15.12.2026, Test Admin, Schlüssel clan3): Clan-Ränge 1–10, Boss-Schaden je Tag, bester Rang je Woche, besiegte Level mit Rang */
@@ -185,6 +188,7 @@ const noCrown = id => { if (isCrown(id)) fail(409, 'Kronen- und 1-von-1-Karten k
 /* 15.12.2026 (Test Admin, Schlüssel 'tradeall'): ALLE Karten handelbar (Markt + Tausch) – auch First Edition, Kronen, 1 von 1, Clan-Karten.
    Tausch „gleiche Seltenheit“: First Edition nur gegen First Edition derselben Grund-Seltenheit (Seltenheit „fe“ + Grundseltenheit). */
 const swRar = id => (isFE(id) ? 'fe' + RAR_OF(id - FE_OFF) : RAR_OF(id));
+const fmtC = n => String(Math.round(n)).replace(/\B(?=(\d{3})+(?!\d))/g, '.');
 const parseItems = arr => {
   if (!Array.isArray(arr) || arr.length > 20) fail(400, 'Ungültige Kartenliste');
   const m = new Map();
@@ -493,7 +497,7 @@ async function finishPacks(db, u, n, rolls, extra, claimed, opt) {
     await db.batch([...cnt].flatMap(([id, k]) => [db.prepare('INSERT INTO pullstat (card, n) VALUES (?, ?) ON CONFLICT (card) DO UPDATE SET n = n + excluded.n').bind(id, k),
       db.prepare('INSERT OR IGNORE INTO cfirst (card, uid, t) VALUES (?, ?, ?)').bind(id, u.id, now)]));
     const el = [...cnt.keys()].filter(id => FE_SET.has(id) || PDES.has(id)); // + exklusive Design-Karten aus dem Promo-Pack
-    for (const id of el) { const r = await db.prepare('INSERT OR IGNORE INTO fe_first (card, uid, t) VALUES (?, ?, ?)').bind(id, u.id, now).run(); if (r.meta && r.meta.changes) feNew.push(id); }
+    for (const id of el) { const r = await db.prepare('INSERT OR IGNORE INTO fe_first (card, uid, t) VALUES (?, ?, ?)').bind(id, u.id, now).run(); if (r.meta && r.meta.changes) { feNew.push(id); await run(db, 'INSERT OR IGNORE INTO fe_info (card, n) SELECT ?, COALESCE((SELECT n FROM pullstat WHERE card = ?), 1)', id, id); FE_CACHE.t = 0; } }
   }
   const feGot = feNew.length ? await giveFE(db, u) : [];
   if (!opt.noCount) { await xRun(db, u, 'packs', n); await xRun(db, u, 'rare', ids.filter(id => XRARE.has(RAR_OF(id))).length); }
@@ -545,13 +549,13 @@ route('GET', '/api/stats/cards', async ({ db, u }) => {
       all(db, 'SELECT c.card, SUM(c.n) AS n FROM col c JOIN users u ON u.id = c.uid WHERE u.admin = 0 GROUP BY c.card'),
       all(db, 'SELECT g.card, COUNT(*) AS n FROM graded g JOIN users u ON u.id = g.uid WHERE u.admin = 0 GROUP BY g.card'),
       all(db, 'SELECT f.card, u.name, f.t FROM cfirst f JOIN users u ON u.id = f.uid'),
-      all(db, 'SELECT f.card, u.name FROM fe_first f JOIN users u ON u.id = f.uid')]);
+      all(db, 'SELECT f.card, u.name, f.t, i.n FROM fe_first f JOIN users u ON u.id = f.uid LEFT JOIN fe_info i ON i.card = f.card')]);
     const M = new Map(), get = id => { if (!M.has(id)) M.set(id, { id, pulls: 0, circ: 0, first: null }); return M.get(id); };
     ps.forEach(r => { get(r.card).pulls = r.n; });
     circ.forEach(r => { if (r.card < FE_OFF) get(r.card).circ += r.n; });
     gr.forEach(r => { get(r.card).circ += r.n; });
     first.forEach(r => { const o = get(r.card); if (!o.first) { o.first = r.name; o.ft = r.t; } });
-    ff.forEach(r => { get(r.card).fe = r.name; });
+    ff.forEach(r => { const o = get(r.card); o.fe = r.name; o.fet = r.t; o.fen = r.n || 1; });
     for (const o of M.values()) if (o.pulls < o.circ) o.pulls = o.circ; // Schätzung von früher nie kleiner als der Bestand
     STAT_CACHE.v = [...M.values()].filter(o => o.id < FE_OFF); STAT_CACHE.t = Date.now();
   }
@@ -679,6 +683,63 @@ route('POST', '/api/gold/buy', async ({ db, u, body }) => {
   catch (e) { if (lowCoins(e)) fail(409, what); throw e; }
 });
 
+/* ============ 16.12.2026: Kartenwerte, Markt-Richtwert, Vitrine-Einkommen, First-Edition-Info ============
+   Wert (Freakcoins) = Richtwert auf dem Markt: ungegradete Karten nur ±25 % davon, gegradete frei (Richtwert nur zur Orientierung).
+   Einkommen (Freakcoins pro Tag) für Karten in der Vitrine (max. 9): Note 1–10 = × Note, All White Label = × 20. First Edition: Wert × 4, Einkommen × 3.
+   Sonder-Designs (601–699, z. B. Sturm/Tiefsee) = „sp“; begrenzt auf 1 Exemplar = wie 1 von 1. */
+const CVAL = { p1: 2000, p2: 4000, p3: 7000, p4: 12000, s1: 20000, s2: 30000, s3: 45000, s4: 65000, s5: 90000, x1: 100000, x2: 125000, x3: 150000,
+  x4: 200000, x5: 250000, k1: 350000, k2: 350000, sp: 500000, c1: 40000, c2: 100000, c3: 200000, c4: 400000, u1: 1500000, u2: 2500000 };
+const CINC = { p1: 20, p2: 40, p3: 60, p4: 100, s1: 150, s2: 200, s3: 300, s4: 400, s5: 600, x1: 600, x2: 800, x3: 1000,
+  x4: 3000, x5: 4000, k1: 6000, k2: 6000, sp: 10000, c1: 500, c2: 1500, c3: 3000, c4: 8000, u1: 50000, u2: 50000 };
+const vKey = id => { const b = isFE(id) ? id - FE_OFF : id; if (b >= 601 && b <= 699) return limOf(b) === 1 ? 'u2' : 'sp'; const r = RAR_OF(b); return CVAL[r] ? r : 'p1'; };
+const cardVal = id => CVAL[vKey(id)] * (isFE(id) ? 4 : 1);
+const gMult = g => (g >= 11 ? 20 : Math.max(1, g | 0));
+const cardInc = (id, g) => CINC[vKey(id)] * (isFE(id) ? 3 : 1) * (g ? gMult(g) : 1);
+const DAY_MS = 864e5;
+async function vitRate(db, u, sc) { // aktuelles Einkommen der Vitrine (nur Karten, die man wirklich noch hat)
+  sc = sc || JSON.parse(u.showcase || '[]'); const col = await colOf(db, u.id);
+  const gIds = sc.filter(id => typeof id === 'string' && /^g\d+$/.test(id)).map(id => +id.slice(1));
+  const gr = gIds.length ? new Map((await all(db, `SELECT id, card, grade FROM graded WHERE uid = ? AND status = 'done' AND id IN (${gIds.join(',')})`, u.id)).map(r => ['g' + r.id, r])) : new Map();
+  const items = sc.map(k => { if (typeof k === 'string') { const g = gr.get(k); return g ? { k, inc: cardInc(g.card, g.grade) } : null; } return k && col[k] > 0 && cardOk(k) ? { k, inc: cardInc(k) } : null; });
+  return { rate: items.reduce((a, x) => a + (x ? x.inc : 0), 0), items: items.map(x => (x ? x.inc : 0)) };
+}
+async function vitState(db, u, now = Date.now()) {
+  const cur = await vitRate(db, u);
+  let row = await one(db, 'SELECT * FROM vitrine WHERE uid = ?', u.id);
+  if (!row) { await run(db, 'INSERT OR IGNORE INTO vitrine (uid, t, bank, rate) VALUES (?, ?, 0, ?)', u.id, now, cur.rate); row = { t: now, bank: 0, rate: cur.rate }; }
+  const eff = Math.min(row.rate, cur.rate), cap = Math.max(row.rate, cur.rate); // verkauft/abgegeben = zählt nicht mehr; max. 24 Std. sammeln
+  const pending = Math.min(Math.max(cap, row.bank), row.bank + Math.floor(eff * Math.min(DAY_MS, now - row.t) / DAY_MS));
+  return { row, cur, pending, cap };
+}
+async function vitBank(db, u, newRate) { // vor jeder Änderung der Vitrine: bisher Verdientes sichern, ab jetzt mit neuem Einkommen
+  const now = Date.now(), v = await vitState(db, u, now);
+  await run(db, 'UPDATE vitrine SET t = ?, bank = ?, rate = ? WHERE uid = ?', now, v.pending, newRate, u.id);
+}
+route('GET', '/api/vitrine', async ({ db, u }) => {
+  beta(u, 'vitrine'); const v = await vitState(db, u);
+  return { rate: v.cur.rate, items: v.cur.items, pending: v.pending, cap: Math.max(v.cap, v.row.bank), now: Date.now() };
+});
+route('POST', '/api/vitrine/claim', async ({ db, u }) => {
+  beta(u, 'vitrine'); const now = Date.now(), v = await vitState(db, u, now);
+  await ensureWallet(db, u.id);
+  await db.batch([db.prepare('UPDATE vitrine SET t = ?, bank = 0, rate = ? WHERE uid = ?').bind(now, v.cur.rate, u.id), ...(v.pending > 0 ? [credit(db, u.id, v.pending)] : [])]);
+  return { got: v.pending, rate: v.cur.rate, items: v.cur.items, pending: 0, cap: v.cur.rate, now, coins: await coinsOf(db, u) };
+});
+/* First Edition: wann zuerst gezogen + wie oft die Karte da schon im Umlauf war (für den 2. Stempel und die Statistik) */
+const FE_CACHE = { t: 0, v: null };
+route('GET', '/api/fe', async ({ db, u }) => {
+  beta(u, 'fe');
+  if (Date.now() - FE_CACHE.t > 300000) {
+    if (!(await one(db, `SELECT v FROM meta WHERE k = 'fe_info1'`))) { // einmalig: alte Einträge aus „zuerst gezogen“ (Spieler, die sie bis dahin hatten)
+      await run(db, `INSERT OR IGNORE INTO fe_info (card, n) SELECT f.card, MAX(1, (SELECT COUNT(*) FROM firstpull p JOIN users x ON x.id = p.uid WHERE x.admin = 0 AND p.card = f.card AND p.t <= f.t)) FROM fe_first f`);
+      await run(db, `INSERT OR IGNORE INTO meta (k, v) VALUES ('fe_info1', '1')`);
+    }
+    FE_CACHE.v = (await all(db, 'SELECT f.card, f.t, COALESCE(i.n, 1) AS n, x.name FROM fe_first f JOIN users x ON x.id = f.uid LEFT JOIN fe_info i ON i.card = f.card')).map(r => [r.card, r.t, r.n, r.name]);
+    FE_CACHE.t = Date.now();
+  }
+  return { fe: FE_CACHE.v };
+});
+
 route('POST', '/api/showcase', async ({ db, u, body }) => {
   const ids = Array.isArray(body.ids) ? body.ids.slice(0, 9) : [];
   while (ids.length < 9) ids.push(null);
@@ -687,6 +748,7 @@ route('POST', '/api/showcase', async ({ db, u, body }) => {
   if (gIds.length) await run(db, `UPDATE graded SET status = 'done' WHERE uid = ? AND status = 'grading' AND ready <= ?`, u.id, Date.now());
   const gOwn = new Set(on(u, 'grading') && gIds.length ? (await all(db, `SELECT id FROM graded WHERE uid = ? AND status = 'done' AND id IN (${gIds.join(',')})`, u.id)).map(r => 'g' + r.id) : []);
   const clean = ids.map(id => (typeof id === 'string' ? (gOwn.has(id) ? id : null) : cardOk(id) && col[id] > 0 ? id : null));
+  if (on(u, 'vitrine')) await vitBank(db, u, (await vitRate(db, u, clean)).rate); // Vitrine-Einkommen: bisher Verdientes behalten
   await run(db, 'UPDATE users SET showcase = ? WHERE id = ?', JSON.stringify(clean), u.id);
   return { showcase: clean };
 });
@@ -1195,6 +1257,7 @@ route('POST', '/api/market/list', async ({ db, u, body }) => {
   if (!cardOk(card)) fail(400, 'Ungültige Karte');
   if (!on(u, 'tradeall')) noFE(card); if (!on(u, 'mkall')) noCrown(card); // alle Karten auf dem Markt verkaufbar (mit 'tradeall' auch First Edition + Clan-Karten)
   if (!intIn(price, 1, on(u, 'mkall') ? 1e15 : MAX_PRICE)) fail(400, on(u, 'mkall') ? 'Ungültiger Preis' : 'Preis: 1 bis 1.000.000.000 Freakcoins');
+  if (on(u, 'rawval')) { const v = cardVal(card), lo = Math.ceil(v * .75), hi = Math.floor(v * 1.25); if (price < lo || price > hi) fail(400, `Richtwert ${fmtC(v)} – erlaubt sind ${fmtC(lo)} bis ${fmtC(hi)} Freakcoins`); }
   if (!DURATIONS.includes(hours)) fail(400, 'Ungültige Laufzeit');
   const cnt = await one(db, `SELECT COUNT(*) AS c FROM listings WHERE seller = ? AND status = 'open'`, u.id);
   if (cnt.c >= MAX_LISTINGS) fail(409, `Höchstens ${MAX_LISTINGS} Karten gleichzeitig auf dem Markt`);
@@ -1234,6 +1297,7 @@ route('POST', '/api/market/:id/offer', async ({ db, u, p, body }) => {
   if (l.seller === u.id) fail(409, 'Das ist deine eigene Karte');
   if (l.status !== 'open' || l.ends <= now) fail(409, 'Diese Karte ist nicht mehr zu haben');
   if (!intIn(amount, 1, l.price - 1)) fail(400, l.price > 1 ? `Angebot: 1 bis ${l.price - 1} – sonst direkt kaufen` : 'Hier geht nur direkt kaufen');
+  if (l.card > 0 && on(u, 'rawval')) { const lo = Math.ceil(cardVal(l.card) * .75); if (amount < lo) fail(400, `Für ungegradete Karten mindestens ${fmtC(lo)} (Richtwert − 25 %)`); }
   if (await one(db, `SELECT id FROM offers WHERE lid = ? AND buyer = ? AND status = 'open'`, l.id, u.id)) fail(409, 'Du hast schon ein Angebot – zieh es erst zurück');
   await pay(db, u, amount, [openGuard(db, l.id, now),
     db.prepare('INSERT INTO offers (lid, buyer, amount, paid, t, upd) VALUES (?, ?, ?, ?, ?, ?)').bind(l.id, u.id, amount, u.admin ? 0 : 1, now, now)]);

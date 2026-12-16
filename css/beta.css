@@ -1560,3 +1560,32 @@ html.vw-open main,html.vw-open .sky,html.vw-open .appbar,html.vw-open .tabs{visi
 #fxDiagRun{position:fixed;left:50%;top:calc(env(safe-area-inset-top) + 40px);translate:-50% 0;z-index:998;padding:6px 12px;border-radius:10px;background:rgba(0,0,0,.8);color:#fff;font:700 12px -apple-system,system-ui,sans-serif;pointer-events:none}
 /* 15.12.2026 22:15: Glücksrad mit 21 Feldern – Beschriftung entlang des Radius, damit sich nichts überlappt */
 .wh .wh-l{font-size:13px;transform:translate(-50%,-50%) rotate(var(--a)) translateY(calc(min(78vw,320px) * -.33)) rotate(-90deg)}
+
+/* ---------- 16.12.2026: Vitrine-Einkommen, Kartenwerte (wert.js) ---------- */
+.vit-pill{position:relative;z-index:6;display:flex;align-items:center;gap:10px;width:min(92%,420px);margin:2px auto 6px;padding:8px 10px 8px 12px;border:0;border-radius:16px;
+  background:linear-gradient(135deg,#3a2a00,#6b4a00 45%,#2a1d00);box-shadow:0 0 0 1.5px #ffd56b,0 4px 18px rgba(255,190,60,.35);color:#fff;text-align:left;font:inherit;cursor:pointer}
+.vit-pill.empty{background:linear-gradient(135deg,#1d2a44,#2b3f6b);box-shadow:0 0 0 1.5px #8fd8ff,0 4px 18px rgba(120,200,255,.3)}
+.vit-pill .vp-ic{font-style:normal;font-size:24px;line-height:1}
+.vit-pill .vp-t{flex:1;display:grid;line-height:1.15;min-width:0}.vit-pill small{font-size:11px;opacity:.85;font-weight:700}
+.vit-pill b{font-size:17px;font-weight:900;color:#ffe7a3;font-variant-numeric:tabular-nums;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.vit-pill.empty b{font-size:13px;color:#fff;white-space:normal}
+.vit-pill .vp-go{padding:7px 12px;border-radius:11px;background:#ffd56b;color:#2a1d00;font-weight:900;font-size:13px}.vit-pill.empty .vp-go{background:#8fd8ff;color:#0a2a4a}
+.vit-bar{display:flex;align-items:center;gap:12px;margin:0 0 10px;padding:10px 12px;border-radius:14px;background:linear-gradient(135deg,rgba(255,213,107,.16),rgba(255,213,107,.05));box-shadow:inset 0 0 0 1px rgba(255,213,107,.45)}
+.vit-bar>div{display:grid;line-height:1.2}.vit-bar>div:nth-child(2){flex:1}.vit-bar small{font-size:11px;color:var(--mut);font-weight:700}.vit-bar b{font-weight:900;color:#ffe7a3;font-variant-numeric:tabular-nums}
+.vit.w-inc{row-gap:24px;padding-bottom:26px}
+.vs .vs-inc{position:absolute;left:0;right:0;top:calc(100% + 3px);display:block;font:800 11.5px/1.1 'Saira Condensed',system-ui,sans-serif;font-style:normal;color:#ffd56b;text-align:center;pointer-events:none}
+.pk-inc{display:block;margin-top:3px;font:800 11px/1 'Saira Condensed',system-ui,sans-serif;font-style:normal;color:#ffd56b;text-align:center}
+.vit-hint{grid-column:1/-1;margin:0 0 6px}
+.vit-hero{text-align:center;padding:4px 6px 10px}.vit-hero>i{font-style:normal;font-size:42px;display:block;line-height:1.1}.vit-hero h3{margin:4px 0 6px}.vit-hero p{margin:0;color:var(--mut);font-size:14px;line-height:1.45}
+.vit-now{display:flex;align-items:center;gap:12px;padding:12px;border-radius:16px;background:linear-gradient(135deg,#3a2a00,#6b4a00);box-shadow:0 0 0 1.5px #ffd56b}
+.vit-now>div{flex:1;display:grid;gap:4px}.vit-now small{font-size:12px;opacity:.85;font-weight:700}.vit-now b{font-size:22px;font-weight:900;color:#ffe7a3;font-variant-numeric:tabular-nums}
+.vit-fill{display:block;height:6px;border-radius:4px;background:rgba(0,0,0,.35);overflow:hidden}.vit-fill>i{display:block;height:100%;background:linear-gradient(90deg,#ffd56b,#fff1b8);border-radius:4px}
+.vit-now .cta{width:auto;padding:12px 18px;margin:0}
+.vit-rate{text-align:center;margin:10px 0;font-size:14px}
+.vit-list{display:grid;gap:4px;margin:6px 0 10px}.vl-r{display:flex;align-items:center;gap:10px;padding:7px 10px;border-radius:10px;background:rgba(255,255,255,.05)}
+.vl-r>span{width:18px;color:var(--mut);font-weight:800;font-size:12px}.vl-r b{flex:1;font-size:14px;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.vl-r b small{color:var(--mut);font-weight:700}
+.vl-r em{font-style:normal;font-weight:900;color:#ffd56b;font-variant-numeric:tabular-nums}.vl-r.no{opacity:.45}
+.vit-how{margin:6px 0 12px;font-size:13px;color:var(--mut)}.vit-how summary{cursor:pointer;font-weight:800;color:var(--txt,#fff)}.vit-how ul{margin:6px 0;padding-left:18px;line-height:1.5}
+.v-wert{display:flex;justify-content:center;gap:14px;flex-wrap:wrap;margin:2px 0 6px;font-weight:800;font-size:13px;color:#ffd56b}
+.mk-rv{margin:4px 0 8px;font-size:13px;color:var(--mut);text-align:center}.mk-rv b{color:#ffe7a3}
+.mk-rng{width:100%;margin:8px 0 0;accent-color:#ffd56b}.mk-rngl{display:flex;justify-content:space-between;font-size:11px;color:var(--mut);margin-bottom:6px}
+.st-fe2{display:block;margin-top:2px;font-size:11.5px;color:#8fd8ff;font-weight:700}

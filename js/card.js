@@ -123,7 +123,13 @@
     const r = rng(id * 97 + 13); let rise = '';
     for (let i = 0; i < [0, 7, 11, 14, 18, 24][t]; i++) { const x = (4 + r() * 92).toFixed(1), s = (.5 + r() * (1 + t * .2)).toFixed(2), d = (3.5 + r() * 4).toFixed(2), dl = (-r() * 7).toFixed(2); rise += `<b style="left:${x}%;width:${s}cqw;height:${s}cqw;animation-duration:${d}s;animation-delay:${dl}s"></b>`; }
     return `<div class="c-hv"><i class="hv-glow"></i>${t >= 2 ? '<i class="hv-rays"></i>' : ''}${t >= 3 ? '<i class="hv-halo"></i>' : ''}${t >= 4 ? '<i class="hv-sigil"></i>' : ''}${t >= 5 ? '<i class="hv-bolt"></i>' : ''}${t >= 3 ? '<i class="hv-cloud a"></i>' : ''}${t >= 5 ? '<i class="hv-cloud b"></i>' : ''}<i class="hv-prism"></i><div class="hv-rise">${rise}</div></div>
-      <div class="c-led"><i class="a"></i><i class="b"></i></div><i class="fe-rim"></i>${feStamp(id)}`;
+      <div class="c-led"><i class="a"></i><i class="b"></i></div><i class="fe-rim"></i>${feStamp(id)}${feStamp2(id)}`;
+  }
+  /* 16.12.2026: zweiter kleiner Stempel – wann die Karte zuerst gezogen wurde und wie oft sie da im Umlauf war (Daten: /api/fe → window.FE_INFO) */
+  function feStamp2(id) {
+    const f = window.FE_INFO && window.FE_INFO[id - 1000]; if (!f) return '';
+    const d = new Date(f.t), dd = `${String(d.getDate()).padStart(2, '0')}.${String(d.getMonth() + 1).padStart(2, '0')}.${d.getFullYear()}`;
+    return `<div class="fe-st2"><small>Gezogen</small><b>${dd}</b><em>${f.n}× im Umlauf</em></div>`;
   }
   /* First-Edition-Stempel: echter Stempelabdruck (Ringe, umlaufende Schrift, „1st“), Tinte mit Lücken und rauen Kanten,
      glänzend-babyblau, Glitzer + Glanzlicht darüber. SVG, einmal gezeichnet (Filter nicht animiert). */

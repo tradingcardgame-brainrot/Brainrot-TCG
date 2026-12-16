@@ -23,7 +23,7 @@ export const SL = {
   /* Freispiel-Rad bei 3+ Scattern: Ring ×4, 3×3 ×4, Book-Freispiele, Turbo-Rad (Karten) */
   FS_WHEEL: [['ring4', 36], ['mega4', 36], ['book', 17], ['turbo', 1], ['ppack', 10]], // 15.12.2026: 10 % Promo-Packs (Anzahl = Einsatz / 1.000), Rest anteilig weniger
   V3: false, // 15.12.2026 Test Admin (Server-Schlüssel slot3): Ring-Scatter → 4 Ring-Drehs ×n, mehr Wilds in 3×3-Freispielen
-  FS_WILD: .05, FS_WBOOST: 1.6, // 3×3-Freispiele: Wild-Chance je Feld der Walzen 2–4 / Faktor für Wilds im Spezialspiel
+  FS_WILD: .08, FS_WBOOST: 2, // 3×3-Freispiele: Wild-Chance je Feld der Walzen 2–4 / Faktor für Wilds im Spezialspiel (16.12.2026: .05/1.6 → .08/2: Median 6× → 8,5× Einsatz, leer 7,9 % → 5,5 %)
   BOOK_SPINS: 10, BOOK_MAX: 60, BOOK_X: .7, BOOK_SYM: [['T', 20], ['J', 18], ['Q', 16], ['K', 14], ['A', 10], ['B', 7], ['C', 4]],
   TURBO: [['none', 50], ['promo', 20], ['crown', 30]]
 };
