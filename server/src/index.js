@@ -464,7 +464,10 @@ async function openPacks(db, u, n, extra = [], opt = {}) {
   if (on(u, 'xmas')) rolls.forEach(r => { if (Math.random() < 5 / 2500) r.ids[r.ids.length - 1] = cardOf('x5'); }); // je Weihnachts-Karte 1:2.500 pro Pack
   /* 1 von 1: je Karte 1:500.000 pro Pack – das Exemplar wird vorab reserviert, damit es nie zweimal vergeben wird */
   const claimed = [];
-  if (on(u, 'one')) for (const r of rolls) for (const id of [401, 402]) if (Math.random() < 1 / 500000) {
+  /* 16.12.2026 (Schlüssel 'np2', Test Admin): normale Packs nur noch mit Promo (Rose Gold) + Weihnachten als Besonderheit –
+     1 von 1 / 1 von X und Sonder-Designs (Wind, Wasser …) nur noch aus Gold- bzw. Promo-Packs */
+  const np2 = on(u, 'np2');
+  if (on(u, 'one') && !np2) for (const r of rolls) for (const id of [401, 402]) if (Math.random() < 1 / 500000) {
     if (!u.admin && id === 401 && on(u, 'bh5')) { // Black Hole: 5 Exemplare (ein alter 1-von-1-Eintrag zählt mit)
       const c = await db.prepare('INSERT INTO limited (card, k, uid, t) SELECT ?, COALESCE(MAX(k), 0) + 1, ?, ? FROM limited WHERE card = ? HAVING COALESCE(MAX(k), 0) + (SELECT COUNT(*) FROM oneone WHERE card = ?) < 5').bind(id, u.id, Date.now(), id, id).run();
       if (!c.meta || !c.meta.changes) continue; claimed.push(-id);
@@ -473,7 +476,7 @@ async function openPacks(db, u, n, extra = [], opt = {}) {
   }
   /* 16.12.2026 (Schlüssel 'nocrown', Test Admin): Kronen nur noch aus Gold- und Promo-Packs */
   if (on(u, 'crown') && !on(u, 'nocrown')) rolls.forEach(r => { if (Math.random() < (u.admin ? 20 : 10) / 100000) r.ids[r.ids.length - 1] = cardOf(Math.random() < .5 ? 'k1' : 'k2'); }); // seit 14.12.2026 Diamant (k2) für alle // Diamant (k2) noch nur Admin // je Kronen-Karte 1:100.000 pro Pack
-  if (on(u, 'uniq') && DES.size) { rollUniq(u, rolls, [...DES].filter(([, v]) => v.rar === 'u2').map(([id]) => id), [...DES].filter(([, v]) => v.rar === 'x4').map(([id]) => id)); await limitRolls(db, u, rolls, claimed, () => cardOf('x4')); }
+  if (on(u, 'uniq') && !np2 && DES.size) { rollUniq(u, rolls, [...DES].filter(([, v]) => v.rar === 'u2').map(([id]) => id), [...DES].filter(([, v]) => v.rar === 'x4').map(([id]) => id)); await limitRolls(db, u, rolls, claimed, () => cardOf('x4')); }
   return finishPacks(db, u, n, rolls, extra, claimed, opt);
 }
 async function finishPacks(db, u, n, rolls, extra, claimed, opt) {
