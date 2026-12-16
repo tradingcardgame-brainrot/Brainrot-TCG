@@ -226,7 +226,7 @@
     if (!g || (!PRES && g.status !== 'open' && g.status !== 'owed')) {
       $('#csView').innerHTML = `<div class="cs-head"><h2>Poker</h2><p>Der Bot legt eine Karte offen hin. Du legst zwei Karten. Dann deckt der Bot seine zweite Karte auf – wer zusammen mehr Wert hat, gewinnt.</p>
         <p class="cs-sub">Wert = Seltenheitswert (◆ = 1 … ✦✦✦ = 12${NEWC() ? ', Promo = 13' : ''}) × Note. Karten ohne Grading zählen × 5. Jedes Spiel kostet <b>5.000 Coins Einsatz</b> – gewinnst du, bekommst du ihn zurück plus Preisgeld, bei Unentschieden zurück. Verlierst du, ist der Einsatz weg und eine deiner beiden Karten wird zufällig abgezogen. Auch auf Einfach gewinnt der Bot manchmal.</p></div>
-        <div class="pk-lv">${(PK ? PK.levels : []).map(l => `<button type="button" class="pk-lb lv${l.lvl}" data-lvl="${l.lvl}"><b>${esc(l.n)}</b><span>Einsatz ${B.amount(5000)}</span><span>Gewinn ${B.amount(l.reward)}</span></button>`).join('')}</div>`;
+        ${PK && PK.max ? `<p class="cs-sub"><b>Heute noch ${PK.left} von ${PK.max} Spielen</b> (alle Stufen zusammen, neu ab 0 Uhr)</p>` : ''}<div class="pk-lv">${(PK ? PK.levels : []).map(l => `<button type="button" class="pk-lb lv${l.lvl}" data-lvl="${l.lvl}"${PK.max && PK.left < 1 ? ' disabled' : ''}><b>${esc(l.n)}</b><span>Einsatz ${B.amount(5000)}</span><span>Gewinn ${B.amount(l.reward)}</span></button>`).join('')}</div>`;
       return;
     }
     const my = PSEL.reduce((a, x) => a + val(x.card, x.grade), 0), res = PRES;
@@ -241,7 +241,7 @@
     if (res && !owed && res.result === 'win') setTimeout(() => { const el = $('#csView .pk-vs'); if (el) burst(el, 'gold', 90); }, 50);
   }
   async function pokerStart(lvl) {
-    try { const r = await API.post('/api/casino/poker/start', { lvl }); PK.game = r.game; if (r.coins != null) B.setCoins(r.coins); PSEL = []; PRES = null; SFX.play('whoosh'); renderPoker(); }
+    try { const r = await API.post('/api/casino/poker/start', { lvl }); PK.game = r.game; if (r.left != null) PK.left = r.left; if (r.coins != null) B.setCoins(r.coins); PSEL = []; PRES = null; SFX.play('whoosh'); renderPoker(); }
     catch (e) { G.toast(e.message); loadPoker(); }
   }
   async function pokerPick() {

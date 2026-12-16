@@ -150,7 +150,8 @@ const SCHEMA = [
   `CREATE TABLE IF NOT EXISTS firstpull (uid INTEGER NOT NULL, card INTEGER NOT NULL, t INTEGER NOT NULL, PRIMARY KEY (uid, card))`,
   /* Sperre für den Tausch: Einfügen schlägt immer fehl → ganzer Tausch wird zurückgerollt */
   `CREATE TABLE IF NOT EXISTS guard (x INTEGER CHECK (x = 0))`,
-  `CREATE TABLE IF NOT EXISTS poker (id INTEGER PRIMARY KEY, uid INTEGER NOT NULL, lvl INTEGER NOT NULL, b1 TEXT NOT NULL, b2 TEXT NOT NULL, p TEXT, status TEXT NOT NULL DEFAULT 'open', res TEXT, t INTEGER NOT NULL)`
+  `CREATE TABLE IF NOT EXISTS poker (id INTEGER PRIMARY KEY, uid INTEGER NOT NULL, lvl INTEGER NOT NULL, b1 TEXT NOT NULL, b2 TEXT NOT NULL, p TEXT, status TEXT NOT NULL DEFAULT 'open', res TEXT, t INTEGER NOT NULL)`,
+  `CREATE INDEX IF NOT EXISTS poker_ut ON poker (uid, t)`
 ];
 let schemaReady = false;
 
@@ -2174,16 +2175,20 @@ const pval = (card, grade) => rankOf(card) * (grade ? Math.min(grade, 11) : 5);
 const botRars = (L, u) => on(u, 'promo') ? L.rars : L.rars.map(([r, w]) => [r === 'x4' ? 'x3' : r, w]); // Promo-Karten noch nicht für alle
 const botCard = (L, u) => { const card = cardOf(weighted(botRars(L, u))); const grade = Math.random() < L.graded ? L.gr[0] + Math.floor(Math.random() * (L.gr[1] - L.gr[0] + 1)) : 0; return { card, grade, v: pval(card, grade) }; };
 const pokerOut = g => ({ id: g.id, lvl: g.lvl, b1: JSON.parse(g.b1), status: g.status, p: g.p ? JSON.parse(g.p) : null, res: g.res ? JSON.parse(g.res) : null, reward: POKER[g.lvl].reward });
+const POKER_DAY = 10; /* 16.12.2026 für alle: max. 10 Poker-Spiele pro Tag (alle Stufen zusammen, Reset 0 Uhr Berlin) */
+const dayStart = (t = Date.now()) => { const b = berlinParts(t); return t - (b.h * 3600 + b.m * 60 + b.s) * 1000 - t % 1000; };
+const pokerLeft = async (db, u) => Math.max(0, POKER_DAY - ((await one(db, 'SELECT COUNT(*) AS c FROM poker WHERE uid = ? AND t >= ?', u.id, dayStart())) || {}).c);
 route('GET', '/api/casino/poker', async ({ db, u }) => {
   beta(u, 'casino');
   const g = await one(db, `SELECT * FROM poker WHERE uid = ? AND status IN ('open', 'owed') ORDER BY id DESC LIMIT 1`, u.id);
-  return { game: g ? pokerOut(g) : null, levels: Object.entries(POKER).map(([k, L]) => ({ lvl: +k, n: L.n, reward: L.reward })) };
+  return { game: g ? pokerOut(g) : null, left: await pokerLeft(db, u), max: POKER_DAY, levels: Object.entries(POKER).map(([k, L]) => ({ lvl: +k, n: L.n, reward: L.reward })) };
 });
 route('POST', '/api/casino/poker/start', async ({ db, u, body }) => {
   beta(u, 'casino');
   const lvl = +body.lvl; if (!POKER[lvl]) fail(400, 'Ungültige Stufe');
   const old = await one(db, `SELECT * FROM poker WHERE uid = ? AND status IN ('open', 'owed') ORDER BY id DESC LIMIT 1`, u.id);
   if (old && old.status === 'owed') fail(409, 'Gib zuerst die Karte aus dem letzten Spiel ab');
+  if (!(u.admin && u.test) && await pokerLeft(db, u) < 1) fail(429, `Du hast heute schon ${POKER_DAY} Poker-Spiele gespielt – ab 0 Uhr wieder`);
   if (old) await run(db, `UPDATE poker SET status = 'quit' WHERE id = ?`, old.id);
   const L = POKER[lvl], b1 = botCard(L, u), b2 = botCard(L, u);
   const ins = db.prepare('INSERT INTO poker (uid, lvl, b1, b2, t) VALUES (?, ?, ?, ?, ?)').bind(u.id, lvl, JSON.stringify(b1), JSON.stringify(b2), Date.now());
@@ -2192,7 +2197,7 @@ route('POST', '/api/casino/poker/start', async ({ db, u, body }) => {
     await ensureWallet(db, u.id);
     try { id = (await db.batch([debit(db, u.id, POKER_FEE), ins]))[1].meta.last_row_id; } catch { fail(409, `Du brauchst ${POKER_FEE.toLocaleString('de-DE')} Coins Einsatz`); }
   } else id = (await ins.run()).meta.last_row_id;
-  return { game: pokerOut(await one(db, 'SELECT * FROM poker WHERE id = ?', id)), coins: await coinsOf(db, u) };
+  return { game: pokerOut(await one(db, 'SELECT * FROM poker WHERE id = ?', id)), coins: await coinsOf(db, u), left: await pokerLeft(db, u) };
 });
 route('POST', '/api/casino/poker/play', async ({ db, u, body }) => {
   beta(u, 'casino');
