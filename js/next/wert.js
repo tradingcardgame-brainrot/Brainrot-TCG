@@ -104,8 +104,32 @@
   if (vw) new MutationObserver(() => {
     const old = $('#vWert'); if (old) old.remove(); if (vw.hidden) return;
     const el = $('#vStage .card'); if (!el) return; const id = +el.dataset.id; if (!card(id)) return;
-    $('#vMeta').insertAdjacentHTML('afterend', `<p id="vWert" class="v-wert"><span>💰 Marktwert ~${short(W.val(id))}</span><span>🏛 Vitrine +${short(W.inc(id))}/Tag</span></p>`);
+    const alb = $('#v-album'), own = G.S.col[id] > 0 && alb && !alb.hidden && ![...document.querySelectorAll('.sheet')].some(x => x !== vw && !x.hidden);
+    $('#vMeta').insertAdjacentHTML('afterend', `<p id="vWert" class="v-wert"><span>💰 Marktwert ~${short(W.val(id))}</span><span>🏛 Vitrine +${short(W.inc(id))}/Tag</span>${QS && own ? `<button type="button" class="v-qs" id="vQs">⚡ Schnellverkauf · ${fmt(qsEach(id))}</button>` : ''}</p>`);
+    const q = $('#vQs'); if (q) q.onclick = () => qsSheet(id);
   }).observe(vw, { attributes: true, attributeFilter: ['hidden'] });
+
+  /* ---------- Schnellverkauf (16.12.2026, Test Admin): Karte sofort für 1 % des Richtwerts an die Bank ---------- */
+  const QS = true;
+  const qsEach = id => Math.max(1, Math.floor(W.val(id) / 100));
+  function qsSheet(id) {
+    const c = card(id), have = G.S.col[id] || 0, inVit = (G.S.showcase || []).includes(id), max = inVit ? have - 1 : have;
+    const sh = B.sheet('qsSheet'); let n = Math.min(1, max);
+    const draw = () => {
+      sh.body.innerHTML = `<h3>Schnellverkauf</h3><div class="qs-card">${G.draw(c, 'mini')}</div>
+        <p class="qs-t"><b>${esc(G.cname(c))}</b><br>Sofort an die Bank für <b>1 %</b> des Richtwerts: ${B.amount(qsEach(id))} pro Karte.<br><small>Richtwert ${fmt(W.val(id))} · auf dem Markt bekommst du meist viel mehr.</small></p>
+        ${max < 1 ? '<p class="qs-t">Die letzte liegt in deiner Vitrine – erst rausnehmen.</p>' : `<div class="qs-n"><button type="button" class="sl3-b" data-d="-1">−</button><b>${n}</b><button type="button" class="sl3-b" data-d="1">+</button><button type="button" class="chip" data-d="max">alle ${max}</button></div>
+        <p class="qs-t">Du bekommst <b>${B.amount(qsEach(id) * n)}</b> · du hast ${have}×${inVit ? ' (1 in der Vitrine)' : ''}</p>
+        <button class="cta" type="button" id="qsGo">${n}× verkaufen</button>`}<p class="form-err" id="qsErr"></p>`;
+      sh.body.querySelectorAll('[data-d]').forEach(b => { b.onclick = () => { n = b.dataset.d === 'max' ? max : Math.max(1, Math.min(max, n + +b.dataset.d)); draw(); }; });
+      const go = $('#qsGo'); if (go) go.onclick = async () => {
+        const r = await B.act(go, () => API.post('/api/quicksell', { card: id, n }), $('#qsErr')); if (!r) return;
+        G.S.col = r.col; B.setCoins(r.coins); sh.hidden = true; G.toast(`+${fmt(r.got)} Freakcoins · ${n}× ${G.cname(c)} verkauft`); try { SFX.play('coin'); } catch { /* egal */ }
+        if (!(G.S.col[id] > 0)) vw.hidden = true; G.renderAlbum && G.renderAlbum();
+      };
+    };
+    draw(); sh.hidden = false;
+  }
 
   /* ---------- Vitrine-Auswahl: alle eigenen Karten, bestes Einkommen zuerst, Einkommen dabei ---------- */
   const pk = $('#pkGrid');

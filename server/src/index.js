@@ -470,7 +470,8 @@ async function openPacks(db, u, n, extra = [], opt = {}) {
     } else if (!u.admin) { const c = await db.prepare('INSERT INTO oneone (card, uid, t) VALUES (?, ?, ?) ON CONFLICT (card) DO NOTHING').bind(id, u.id, Date.now()).run(); if (!c.meta || !c.meta.changes) continue; claimed.push(id); }
     r.ids[r.ids.length - 1] = id; break; // höchstens eine 1-von-1-Karte pro Pack
   }
-  if (on(u, 'crown')) rolls.forEach(r => { if (Math.random() < (u.admin ? 20 : 10) / 100000) r.ids[r.ids.length - 1] = cardOf(Math.random() < .5 ? 'k1' : 'k2'); }); // seit 14.12.2026 Diamant (k2) für alle // Diamant (k2) noch nur Admin // je Kronen-Karte 1:100.000 pro Pack
+  /* 16.12.2026 (Schlüssel 'nocrown', Test Admin): Kronen nur noch aus Gold- und Promo-Packs */
+  if (on(u, 'crown') && !on(u, 'nocrown')) rolls.forEach(r => { if (Math.random() < (u.admin ? 20 : 10) / 100000) r.ids[r.ids.length - 1] = cardOf(Math.random() < .5 ? 'k1' : 'k2'); }); // seit 14.12.2026 Diamant (k2) für alle // Diamant (k2) noch nur Admin // je Kronen-Karte 1:100.000 pro Pack
   if (on(u, 'uniq') && DES.size) { rollUniq(u, rolls, [...DES].filter(([, v]) => v.rar === 'u2').map(([id]) => id), [...DES].filter(([, v]) => v.rar === 'x4').map(([id]) => id)); await limitRolls(db, u, rolls, claimed, () => cardOf('x4')); }
   return finishPacks(db, u, n, rolls, extra, claimed, opt);
 }
@@ -715,6 +716,23 @@ async function vitBank(db, u, newRate) { // vor jeder Änderung der Vitrine: bis
   const now = Date.now(), v = await vitState(db, u, now);
   await run(db, 'UPDATE vitrine SET t = ?, bank = ?, rate = ? WHERE uid = ?', now, v.pending, newRate, u.id);
 }
+/* 16.12.2026 (Test Admin, Schlüssel 'qsell'): Schnellverkauf – Karte sofort für 1 % ihres Richtwerts (ungegradet) an die Bank */
+route('POST', '/api/quicksell', async ({ db, u, body }) => {
+  beta(u, 'qsell');
+  const card = body.card | 0, n = body.n | 0;
+  if (!cardOk(card) || !intIn(n, 1, 9999)) fail(400, 'Ungültige Karte');
+  const have = await one(db, 'SELECT n FROM col WHERE uid = ? AND card = ?', u.id, card);
+  if (!have || have.n < n) fail(409, 'So viele hast du nicht');
+  if (have.n - n < 1 && JSON.parse(u.showcase || '[]').includes(card)) fail(409, 'Die Karte liegt in deiner Vitrine – erst rausnehmen');
+  const each = Math.max(1, Math.floor(cardVal(card) / 100)), got = each * n;
+  await ensureWallet(db, u.id);
+  await db.batch([
+    db.prepare('INSERT INTO guard (x) SELECT 1 WHERE NOT EXISTS (SELECT 1 FROM col WHERE uid = ? AND card = ? AND n >= ?)').bind(u.id, card, n),
+    db.prepare('UPDATE col SET n = n - ? WHERE uid = ? AND card = ?').bind(n, u.id, card),
+    db.prepare('DELETE FROM col WHERE uid = ? AND card = ? AND n <= 0').bind(u.id, card),
+    credit(db, u.id, got)]);
+  return { got, coins: await coinsOf(db, u), col: await colOf(db, u.id) };
+});
 route('GET', '/api/vitrine', async ({ db, u }) => {
   beta(u, 'vitrine'); const v = await vitState(db, u);
   return { rate: v.cur.rate, items: v.cur.items, pending: v.pending, cap: Math.max(v.cap, v.row.bank), now: Date.now() };

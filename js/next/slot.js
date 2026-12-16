@@ -7,7 +7,11 @@
    - Spezialspiel 2: jede Zelle dreht einzeln, Wilds kleben, Streich-Zeichen streichen Symbole aus der Liste, am Ende ein Dreh
    Symbol gedrückt halten → Gewinne für den aktuellen Einsatz. Bild-Symbole A/B/C aus data/slot.json (Editor). */
 (function () {
-  const B = window.BETA, $ = B.$, esc = B.esc, fmtN = B.fmtN;
+  const B = window.BETA, esc = B.esc, fmtN = B.fmtN;
+  /* 16.12.2026: Der Automat lebt in einem eigenen, bleibenden Kasten (root). Wechselt man während eines Drehs den Tab
+     (Home, Glücksrad …), läuft der Dreh im Hintergrund zu Ende; beim Zurückkommen wird derselbe Kasten wieder eingehängt –
+     man ist genau da, wo man war. Vorher wurde alles neu gebaut, und der laufende Dreh fand seine Knöpfe nicht mehr → hing. */
+  const $ = s => (root && root.querySelector(s)) || B.$(s);
   const LOW = { T: ['10', '#3b82f6', '#1e3a8a'], J: ['J', '#22c55e', '#14532d'], Q: ['Q', '#a855f7', '#4c1d95'], K: ['K', '#ef4444', '#7f1d1d'] };
   const RIM = { A: 'bronze', B: 'silver', C: 'gold' };
   const ALL = ['T', 'J', 'Q', 'K', 'A', 'B', 'C', 'W', 'S'];
@@ -40,7 +44,9 @@
 
   async function load() { if (!CFG) CFG = await API.get('/api/casino/slot'); }
   function render(el) {
-    root = el; root.innerHTML = '<p class="empty-note">Lädt …</p>';
+    if (root && root.querySelector('.sl3')) { if (root.parentNode !== el) { el.innerHTML = ''; el.appendChild(root); } return; } // schon gebaut → nur wieder einhängen
+    if (!root) { root = document.createElement('div'); root.className = 'sl3-box'; }
+    el.innerHTML = ''; el.appendChild(root); root.innerHTML = '<p class="empty-note">Lädt …</p>';
     load().then(() => { if (!grid) grid = [0, 1, 2, 3, 4].map(c => [0, 1, 2].map(() => rnd(c))); paint(); }).catch(e => { root.innerHTML = `<p class="empty-note">${esc(e.message)}</p>`; });
   }
   function paint() {
