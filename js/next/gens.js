@@ -22,7 +22,7 @@
   /* Karten der Gens laden und überall darstellbar machen */
   async function loadCards() {
     try { const d = await (await fetch('data/gens.json', { cache: 'no-store' })).json(); DATA = d.gens || []; } catch (e) { DATA = []; }
-    for (const g of DATA) { g.cards = (g.cards || []).filter(c => c.img && c.img.art); const tot = g.cards.length; /* 16.12.2026: leere Vorlagen (ohne Artwork) gehören noch nicht zum Set */ g.cards.forEach(c => { c.gen = g.id; c.gtot = tot; G.byId.set(c.id, c); }); }
+    for (const g of DATA) { g.cards = (g.cards || []).filter(c => c.name && c.img && ['art', 'cut', 'bg', 'cutL', 'cutR'].some(k => c.img[k])); const tot = g.cards.length; /* 16.12.2026: leere Vorlagen (ohne Artwork) gehören noch nicht zum Set */ g.cards.forEach(c => { c.gen = g.id; c.gtot = tot; G.byId.set(c.id, c); }); }
     window.GEN_CARDS = DATA.flatMap(g => g.cards);
   }
   async function load() {
@@ -58,8 +58,10 @@
   function home() {
     picker(); cover();
     const hp = $('#homePack'); if (hp) { hp.classList.toggle('gn-on', genMode()); let t = hp.querySelector('.gn-tag'); if (!t) { hp.insertAdjacentHTML('beforeend', '<span class="gn-tag"></span>'); t = hp.querySelector('.gn-tag'); } const g = genOf(cur); t.textContent = g ? g.name : ''; t.style.setProperty('--gh', HUE(cur)); }
+    $('#v-home').classList.toggle('gn-eco', genMode() && !!(genOf(cur) || {}).eco); const gb = $('#gnGoldW'); if (gb) gb.hidden = !$('#v-home').classList.contains('gn-eco');
     if (!genMode()) { const x = $('#gn10'); if (x) x.hidden = true; if (txt && !(window.GP && GP.page && GP.page() !== 0)) $('#openBtn').textContent = 'Pack öffnen'; txt = false; return; }
     const g = genOf(cur), test = G.S.test, now = Date.now(), sn = esc(g.name.split('·')[0].trim());
+    if (g.eco) { ecoHome(g, sn); return; }
     const q = { n: g.n, t: g.t }; const gained = q.n >= GS.max ? 0 : Math.floor((now - q.t) / GS.period); if (gained > 0) { q.n = Math.min(GS.max, q.n + gained); q.t += gained * GS.period; }
     $('#charges').innerHTML = [...Array(GS.max).keys()].map(i => test || i < q.n ? '<i class="full"></i>' : `<i><b style="--f:${i === q.n ? Math.min(100, (now - q.t) / GS.period * 100).toFixed(1) : 0}%"></b></i>`).join('');
     $('#timer').innerHTML = test ? '<strong>Testmodus</strong> · unbegrenzte Packs' : q.n >= GS.max ? `<strong>${GS.max} ${sn}-Packs bereit</strong>` : `${q.n ? `<strong>${q.n} Pack${q.n > 1 ? 's' : ''} bereit</strong> · ` : ''}Nächstes ${sn}-Pack in <strong>${fmtT(q.t + GS.period - now)}</strong>`;
@@ -70,15 +72,43 @@
     let t10 = $('#gn10'); if (!t10) { $('#openBtn').insertAdjacentHTML('afterend', '<button class="btn gn10" type="button" id="gn10" hidden>10 Packs öffnen</button>'); t10 = $('#gn10'); }
     t10.hidden = !(test || q.n + g.bonus >= 2);
   }
-  function open(n) {
+  /* 16.12.2026 (nur Admin): Gen mit Kauf-Packs – kein Gratis-Timer, normales Pack und Gold-Pack für Freakcoins */
+  const mio = n => n >= 1e6 ? `${(n / 1e6).toLocaleString('de-DE')} Mio` : n.toLocaleString('de-DE');
+  let goldArm = null;
+  function ecoHome(g, sn) {
+    const E = g.eco;
+    $('#charges').innerHTML = '';
+    $('#timer').innerHTML = `<strong>${sn}-Packs kaufen</strong> · ${mio(E.buy)} Freakcoins pro Pack`;
+    $('#bonus').hidden = true;
+    const ob = $('#openBtn'); ob.hidden = false; ob.disabled = false; ob.textContent = `${sn}-Pack kaufen · ${mio(E.buy)}`; txt = true;
+    let t10 = $('#gn10'); if (!t10) { ob.insertAdjacentHTML('afterend', '<button class="btn gn10" type="button" id="gn10" hidden>10 Packs öffnen</button>'); t10 = $('#gn10'); }
+    t10.hidden = false; t10.textContent = `10 Packs kaufen · ${mio(E.buy * 10)}`;
+    let w = $('#gnGoldW'); if (!w) { t10.insertAdjacentHTML('afterend', '<div class="gn-goldw" id="gnGoldW"><button class="btn gn-gold" type="button" id="gnGold"></button><button class="btn gn-gold sm" type="button" id="gnGold10"></button><small id="gnGoldT"></small></div>'); w = $('#gnGoldW'); }
+    w.hidden = false;
+    const arm = goldArm && Date.now() - goldArm.t < 3000 ? goldArm.n : 0;
+    $('#gnGold').disabled = !E.unlocked; $('#gnGold10').hidden = !E.unlocked;
+    $('#gnGold').textContent = !E.unlocked ? `🔒 ${sn}-Gold-Pack` : arm === 1 ? `Nochmal tippen: ${mio(E.gold)} zahlen` : `${sn}-Gold-Pack · ${mio(E.gold)}`;
+    $('#gnGold10').textContent = arm === 10 ? `Nochmal tippen: ${mio(E.gold * 10)}` : `10× · ${mio(E.gold * 10)}`;
+    $('#gnGoldT').textContent = E.unlocked ? 'Gold-Packs: alle Seltenheiten, auch Sonder-Designs, Kronen und 1 von 1' : `Frei, wenn du alle ${sn}-Karten gesammelt hast: ${E.have} / ${E.need}`;
+    const cards = DATA.find(x => x.id === cur), own = cards ? cards.cards.filter(c => (G.S.col[c.id] || 0) > 0).length : 0;
+    $('#stats').textContent = `Sammlung ${own} / ${g.count} · ${g.opened || 0} Packs geöffnet`;
+  }
+  function open(n, gold) {
     const g = genOf(cur); if (!g) return;
-    G.startOpen({ fetch: async () => { const r = await API.post('/api/gen/open', { gen: cur, n }); if (r.gens) GS = r.gens; return r; },
-      sumText: k => `${n === 10 ? `10 ${g.name}-Packs` : `${g.name}-Pack`} · ${k ? `${k} neue Karte${k > 1 ? 'n' : ''}` : 'keine neuen Karten'}` });
+    G.startOpen({ fetch: async () => { const r = await API.post('/api/gen/open', { gen: cur, n, ...(gold ? { gold: true } : {}) }); if (r.gens) GS = r.gens; if (r.coins != null && B.setCoins) B.setCoins(r.coins); return r; },
+      sumText: k => `${n === 10 ? `10 ${g.name}-${gold ? 'Gold-' : ''}Packs` : `${g.name}-${gold ? 'Gold-' : ''}Pack`} · ${k ? `${k} neue Karte${k > 1 ? 'n' : ''}` : 'keine neuen Karten'}` });
+  }
+  function goldTap(n) {
+    const g = genOf(cur); if (!g || !g.eco || !g.eco.unlocked || G.opening) return;
+    if (!(goldArm && Date.now() - goldArm.t < 3000 && goldArm.n === n)) { goldArm = { t: Date.now(), n }; ecoHome(g, esc(g.name.split('·')[0].trim())); SFX.play('tap'); return; }
+    goldArm = null; open(n, true);
   }
   /* Öffnen abfangen, solange eine Gen ab 2 gewählt ist */
   document.addEventListener('click', e => {
     if (e.target.closest('#genPick')) { e.stopPropagation(); if (GS) sheet(); return; }
     if (e.target.closest('#gn10')) { e.stopPropagation(); open(10); return; }
+    if (e.target.closest('#gnGold')) { e.stopPropagation(); goldTap(1); return; }
+    if (e.target.closest('#gnGold10')) { e.stopPropagation(); goldTap(10); return; }
     if (!genMode()) return;
     if (e.target.closest('#openBtn') || e.target.closest('#homePack .pack')) { e.stopImmediatePropagation(); e.preventDefault(); if (!$('#openBtn').disabled && !G.opening) open(1); }
   }, true);

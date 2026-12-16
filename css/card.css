@@ -1323,3 +1323,13 @@ html.pf3 .L-ex .bot{-webkit-backdrop-filter:none;backdrop-filter:none;background
 .fe .fe-st2 b{font:900 3.4cqw/1 'Saira Condensed',sans-serif;letter-spacing:.04em}
 .fe .fe-st2 em{font:800 1.8cqw/1 'Saira Condensed',sans-serif;font-style:normal;letter-spacing:.06em}
 .mini.fe .fe-st2{display:none}
+/* 16.12.2026 Full Art (Feld fa, im Editor „Full Art“): dünner Rand, Motiv über die ganze Karte – Design-Karten ohne Attacken-Kasten, Gold mit Motiv über die ganze Fläche */
+.card.fa{--bw:1.1cqw}
+.card.fa.dx .bot{display:none}
+.card.fa.dx .L-cut{inset:3% 0 0}
+.card.fa .dx-cn{display:none}
+.card.fa .dx-rim2{box-shadow:0 0 0 .25cqw rgba(255,255,255,.7),0 0 1.4cqw .2cqw var(--glow)}
+.d-gold.fa .c-art{inset:var(--bw); z-index:2}
+.d-gold.fa .bot{background:rgba(90,56,6,.32); backdrop-filter:blur(.6cqw)}
+.d-gold.fa .rel-m{-webkit-mask-size:cover; mask-size:cover}
+.d-gold.fa .rel-m img{object-fit:cover}

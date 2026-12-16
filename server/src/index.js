@@ -702,7 +702,7 @@ const CVAL = { p1: 2000, p2: 4000, p3: 7000, p4: 12000, s1: 20000, s2: 30000, s3
   x4: 200000, x5: 250000, k1: 350000, k2: 350000, sp: 500000, c1: 40000, c2: 100000, c3: 200000, c4: 400000, u1: 1500000, u2: 2500000 };
 const CINC = { p1: 20, p2: 40, p3: 60, p4: 100, s1: 150, s2: 200, s3: 300, s4: 400, s5: 600, x1: 180, x2: 320, x3: 1000,
   x4: 3000, x5: 4000, k1: 6000, k2: 6000, sp: 10000, c1: 500, c2: 1500, c3: 3000, c4: 8000, u1: 50000, u2: 50000 };
-const vKey = id => { const b = isFE(id) ? id - FE_OFF : id; if (b >= 601 && b <= 699) return limOf(b) === 1 ? 'u2' : 'sp'; const r = RAR_OF(b); return CVAL[r] ? r : 'p1'; };
+const vKey = id => { const b = isFE(id) ? id - FE_OFF : id; if (b >= 601 && b <= 699) return limOf(b) === 1 ? 'u2' : 'sp'; const r = RAR_OF(b); return r === 'd1' ? (limOf(b) === 1 ? 'u2' : 'sp') : CVAL[r] ? r : 'p1'; };
 const cardVal = id => CVAL[vKey(id)] * (isFE(id) ? 4 : 1);
 const gMult = g => (g >= 11 ? 20 : Math.max(1, g | 0));
 const cardInc = (id, g) => CINC[vKey(id)] * (isFE(id) ? 3 : 1) * (g ? gMult(g) : 1);
@@ -1802,6 +1802,7 @@ async function limitRolls(db, u, rolls, claimed, alt) {
     r.ids[i] = (r.o && r.o[i] !== undefined && !limOf(r.o[i])) ? r.o[i] : alt(id);
   }
 }
+const genDone = c => !!(c && String(c.name || '').trim() && c.img && ['art', 'cut', 'bg', 'cutL', 'cutR'].some(k => c.img[k]));
 const GEN_ORDER = ['p1', 'p2', 'p3', 'p4', 's1', 'x1', 's2', 's3', 'x2', 's4', 's5', 'x3'];
 async function loadGens(env) {
   if (Date.now() - GENS_T < 120000) return;
@@ -1811,7 +1812,7 @@ async function loadGens(env) {
     const d = await r.json(); GEN_ID.clear(); GEN_BY.clear();
     for (const g of d.gens || []) {
       const gid = +g.id; if (!(gid >= 2 && gid <= 99)) continue;
-      const by = {}, all0 = (g.cards || []).length, cards = (g.cards || []).filter(c => +c.id === gid * 10000 + +c.no && RANK[c.rarity] && c.img && c.img.art); // 16.12.2026: Vorlagen ohne Artwork zählen nicht (erst nach dem Speichern im Editor)
+      const by = {}, all0 = (g.cards || []).length, cards = (g.cards || []).filter(c => +c.id === gid * 10000 + +c.no && RANK[c.rarity] && genDone(c)); // 16.12.2026: nur fertige Karten (im Editor grün: Name + Bild)
       cards.forEach(c => { GEN_ID.set(+c.id, { gen: gid, rar: c.rarity, lim: Math.max(0, parseInt(c.lim, 10) || 0) }); (by[c.rarity] ||= []).push(+c.id); });
       GEN_BY.set(gid, { id: gid, name: String(g.name || `Gen ${gid}`), sub: String(g.sub || ''), live: !!g.live, by, count: cards.length, all: all0 });
     }
@@ -1836,6 +1837,32 @@ function genCard(g, rar) {
   for (const r of order) if (g.by[r]) return genCard(g, r);
   const any = Object.entries(g.by).filter(([r]) => r !== 'u2').flatMap(([, l]) => l); return any[Math.floor(Math.random() * any.length)]; // einzigartige nie als Ersatz
 }
+/* 16.12.2026 (nur Admin, solange Gen 2 nicht live ist): Gen 2 ohne Gratis-Timer – normale Packs 5.000, Gold-Packs 5 Mio.
+   Normal: 5 Plätze aus N, kein garantierter Platz, nur bis ★★ bzw. ✦ (★★ ≈ 0,5 % je Pack, so oft wie ★★★★★ in Gen 1).
+   Gold: alle Seltenheiten inkl. Sonder-Designs, Promo, Kronen und 1 von 1. Gibt es von einer Seltenheit noch keine fertige Karte, zählt sie nicht mit. */
+const GEN_ECO = {
+  2: { buy: 5000, gold: 5000000,
+    N: [['p1', 62], ['p2', 22], ['p3', 10], ['p4', 4.4], ['s1', 1], ['x1', .5], ['s2', .1]],
+    G: [['p2', 22], ['p3', 20], ['p4', 15], ['s1', 11], ['x1', 9], ['s2', 7], ['s3', 5], ['x2', 3.5], ['s4', 3], ['s5', 1.2], ['x3', 1.2], ['d1', 1.5], ['x4', .6]],
+    crown: 1 / 300, one: 1 / 5000 }
+};
+const GOLD_BASE = new Set(['p1', 'p2', 'p3', 'p4', 's1', 's2', 's3', 's4', 's5', 'x1', 'x2', 'x3']); // für die Gold-Freischaltung zu sammeln
+const ecoPick = (g, dist) => { const l = dist.filter(([r]) => g.by[r] && g.by[r].length); const r = l.length ? weighted(l) : null; return r ? g.by[r][Math.floor(Math.random() * g.by[r].length)] : genCard(g, 'p1'); };
+function ecoRoll(g, E, gold) {
+  const ids = [...Array(5)].map(() => ecoPick(g, gold ? E.G : E.N));
+  if (gold) {
+    const kr = [...(g.by.k1 || []), ...(g.by.k2 || [])], one = [...(g.by.u1 || []), ...(g.by.u2 || [])];
+    if (kr.length && Math.random() < E.crown) ids[4] = kr[Math.floor(Math.random() * kr.length)];
+    if (one.length && Math.random() < E.one) ids[4] = one[Math.floor(Math.random() * one.length)];
+  }
+  return { god: false, ids };
+}
+async function genGold(db, u, g) {
+  const base = Object.entries(g.by).filter(([r]) => GOLD_BASE.has(r)).flatMap(([, l]) => l), need = base.length;
+  if (!need) return { have: 0, need: 0, unlocked: !!u.admin };
+  const r = await one(db, `SELECT COUNT(DISTINCT card) AS c FROM (SELECT card FROM firstpull WHERE uid = ? UNION SELECT card FROM col WHERE uid = ? AND n > 0) WHERE card IN (${base.join(',')})`, u.id, u.id);
+  const have = r ? r.c : 0; return { have, need, unlocked: !!u.admin || have >= need };
+}
 function genRoll(g) {
   const god = Math.random() < GOD_CHANCE;
   const rars = god ? [...Array(5)].map(() => pick(RATES.g15)).concat([...Array(4)].map(() => pick(RATES.g69)), [pick(RATES.g10)])
@@ -1855,14 +1882,16 @@ async function genPacks(db, u, gid) {
 }
 async function gensState(db, u) {
   const out = [];
-  for (const g of GEN_BY.values()) if (genSee(u, g)) out.push({ id: g.id, name: g.name, sub: g.sub, live: g.live, count: g.count, ...(await genPacks(db, u, g.id)) });
+  for (const g of GEN_BY.values()) if (genSee(u, g)) { const E = GEN_ECO[g.id];
+    out.push({ id: g.id, name: g.name, sub: g.sub, live: g.live, count: g.count, ...(await genPacks(db, u, g.id)), ...(E ? { eco: { buy: E.buy, gold: E.gold, ...(await genGold(db, u, g)) } } : {}) }); }
   return { gens: out.sort((a, b) => a.id - b.id), period: PERIOD, max: MAXP };
 }
 route('GET', '/api/gens', async ({ db, u }) => { beta(u, 'gens'); return gensState(db, u); });
 route('POST', '/api/gen/open', async ({ db, u, body }) => {
   beta(u, 'gens');
   const gid = +(body && body.gen), g = GEN_BY.get(gid); if (!genSee(u, g)) fail(404, 'Diese Gen gibt es nicht');
-  if (!g.count) fail(409, 'Diese Gen hat noch keine fertigen Karten – erst im Editor eine Vorlage mit Artwork speichern');
+  if (!g.count) fail(409, 'Diese Gen hat noch keine fertigen Karten – erst im Editor eine Karte fertig machen (grün) und ins Spiel übertragen');
+  if (GEN_ECO[gid]) return genBuy(db, u, g, GEN_ECO[gid], !!(body && body.gold), +(body && body.n) === 10 ? 10 : 1);
   const st = await genPacks(db, u, gid), test = u.admin && u.test, want = +(body && body.n) === 10 ? 10 : 1;
   let n = want, a = 0;
   if (!test) {
@@ -1878,6 +1907,20 @@ route('POST', '/api/gen/open', async ({ db, u, body }) => {
   if (want === 1) { const { god, pulls } = r.packs[0]; delete r.packs; return { god, pulls, ...r, gens: gs }; }
   return { ...r, gens: gs };
 });
+/* Gen mit Kauf-Packs (GEN_ECO): normal oder Gold, 1 oder 10 Stück */
+async function genBuy(db, u, g, E, gold, n) {
+  if (gold && !(await genGold(db, u, g)).unlocked) fail(403, `Das ${g.name}-Gold-Pack schaltest du frei, wenn du alle Karten von ${g.name} gesammelt hast`);
+  const cost = (gold ? E.gold : E.buy) * n, what = `${n === 10 ? `10 ${gold ? 'Gold-' : ''}Packs kosten` : `Ein ${gold ? 'Gold-' : ''}Pack kostet`} ${cost.toLocaleString('de-DE')} Freakcoins`;
+  if (!u.admin) await needCoins(db, u, cost, what);
+  const rolls = [...Array(n)].map(() => ecoRoll(g, E, gold)), claimed = [];
+  await limitRolls(db, u, rolls, claimed, id => { const l = (g.by[RAR_OF(id)] || []).filter(x => !limOf(x)); return l.length ? l[Math.floor(Math.random() * l.length)] : ecoPick(g, E.N); });
+  await genPacks(db, u, g.id);
+  const extra = [db.prepare('UPDATE gpacks SET opened = opened + ? WHERE uid = ? AND gen = ?').bind(n, u.id, g.id), ...(u.admin ? [] : [debit(db, u.id, cost)]), ...(gold ? [gBump(db, u.id, 'gpack', n)] : [])];
+  let r; try { r = await finishPacks(db, u, n, rolls, extra, claimed, {}); } catch (e) { if (lowCoins(e)) fail(409, what); throw e; }
+  const gs = await gensState(db, u), coins = await coinsOf(db, u);
+  if (n === 1) { const { god, pulls } = r.packs[0]; delete r.packs; return { god, pulls, ...r, gens: gs, coins, paid: u.admin ? 0 : cost }; }
+  return { ...r, gens: gs, coins, paid: u.admin ? 0 : cost };
+}
 /* Admin: Bonus-Packs einer Gen schenken (zum Testen) */
 route('POST', '/api/gen/bonus', async ({ db, u, body }) => {
   if (!u.admin) fail(403, 'Nur Admin'); const gid = +body.gen; if (!GEN_BY.get(gid)) fail(404, 'Diese Gen gibt es nicht');
@@ -2028,7 +2071,7 @@ async function listGraded(db, u, body) {
 
 /* ============ 1.23 (erst nur Admin): Casino – Glücksrad, Automat, Poker ============ */
 /* Seltenheitswert (Rang 1–13): ◆=1 … ✦✦✦=12, Promo=13 */
-const RANK = { p1: 1, p2: 2, p3: 3, p4: 4, s1: 5, x1: 6, s2: 7, s3: 8, x2: 9, s4: 10, s5: 11, x3: 12, x4: 13, x5: 13, k1: 14, k2: 14, u1: 15, u2: 15, c1: 8, c2: 11, c3: 12, c4: 15 };
+const RANK = { p1: 1, p2: 2, p3: 3, p4: 4, s1: 5, x1: 6, s2: 7, s3: 8, x2: 9, s4: 10, s5: 11, x3: 12, x4: 13, x5: 13, d1: 13, k1: 14, k2: 14, u1: 15, u2: 15, c1: 8, c2: 11, c3: 12, c4: 15 };
 const rankOf = id => RANK[RAR_OF(id)] || 1;
 const takeN = (db, uid, card, k) => [
   db.prepare('INSERT INTO guard (x) SELECT 1 WHERE NOT EXISTS (SELECT 1 FROM col WHERE uid = ? AND card = ? AND n >= ?)').bind(uid, card, k),
@@ -2052,16 +2095,21 @@ const WHEEL4 = [[1000000, 1], [30000, 50], [2000, 350], [200, 5000], [25, 44000]
 /* 15.12.2026 22:10 (für alle, Schlüssel 'wheel5'): ~32 % mindestens ×200, über ×5.000 nur sehr selten (0,08 %), leer 12 %.
    Schnitt ~170 Coins pro Wertpunkt (vorher ~55) – Achtung: Packs kaufen (500) → Karten ins Rad bringt jetzt im Schnitt ~1.900 */
 const WHEEL5 = [[1000000, 1], [25000, 80], [5000, 400], [1000, 1500], [500, 5000], [200, 25000], [75, 31000], [25, 25000], [0, 12019]];
+/* 16.12.2026 (Test Admin, Schlüssel 'pwheel'): Premium-Rad – jeder Faktor vom normalen Rad × 10, gleiche Chancen. Frei ab 50 geöffneten Gold-Packs (alle Gens zusammen, seit es Gold-Packs gibt) */
+const PWHEEL = WHEEL5.map(([m, w]) => [m * 10, w]), PW_NEED = 50;
+const goldOpened = async (db, u) => { const r = await one(db, `SELECT COALESCE(SUM(n), 0) AS c FROM gtask WHERE uid = ? AND k = 'gpack'`, u.id); return r ? r.c : 0; };
+route('GET', '/api/casino/pwheel', async ({ db, u }) => { beta(u, 'pwheel'); const have = await goldOpened(db, u); return { have, need: PW_NEED, unlocked: have >= PW_NEED || !!(u.admin && u.test), mults: PWHEEL.map(w => w[0]) }; });
 /* Test 12.12.2026: alle Karten, die man je besessen hat (für dauerhaft freigeschaltete Hintergründe) */
 route('GET', '/api/pulled', async ({ db, u }) => ({ cards: (await all(db, 'SELECT card FROM firstpull WHERE uid = ? UNION SELECT card FROM col WHERE uid = ? AND n > 0 UNION SELECT card FROM graded WHERE uid = ?', u.id, u.id, u.id)).map(r => r.card) }));
 route('POST', '/api/casino/wheel', async ({ db, u, body }) => {
   beta(u, 'casino');
   const ids = Array.isArray(body.cards) ? body.cards : [];
-  const w3 = on(u, 'wheel3'), maxN = w3 ? 3 : 5;
+  const prem = !!body.premium; if (prem) { beta(u, 'pwheel'); if (!(u.admin && u.test) && await goldOpened(db, u) < PW_NEED) fail(403, `Das Premium-Rad schaltest du nach ${PW_NEED} geöffneten Gold-Packs frei`); }
+  const w3 = on(u, 'wheel3') || prem, maxN = w3 ? 3 : 5;
   if (ids.length < 1 || ids.length > maxN || !ids.every(cardOk)) fail(400, `Wähle 1 bis ${maxN} Karten`);
   ids.forEach(noCrown);
   const cnt = new Map(); ids.forEach(id => cnt.set(id, (cnt.get(id) || 0) + 1));
-  const WL = on(u, 'wheel5') ? WHEEL5 : on(u, 'wheel4') ? WHEEL4 : w3 ? WHEEL3 : WHEEL, sum = ids.reduce((a, id) => a + rankOf(id), 0), mult = weighted(WL), win = sum * mult;
+  const WL = prem ? PWHEEL : on(u, 'wheel5') ? WHEEL5 : on(u, 'wheel4') ? WHEEL4 : w3 ? WHEEL3 : WHEEL, sum = ids.reduce((a, id) => a + rankOf(id), 0), mult = weighted(WL), win = sum * mult;
   await ensureWallet(db, u.id);
   const stmts = [...cnt].flatMap(([id, k]) => takeN(db, u.id, id, k));
   if (win > 0) stmts.push(credit(db, u.id, win));

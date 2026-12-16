@@ -52,7 +52,7 @@
     return ['{', ...head, '"cards": [', (data.cards || []).map(py).join(',\n'), ']', '}'].join('\n') + '\n';
   }
   /* Gens (ab 15.12.2026): data/gens.json, eine Karte pro Zeile */
-  const GEN_RAR = ['p1', 'p2', 'p3', 'p4', 's1', 's2', 's3', 's4', 's5', 'x1', 'x2', 'x3', 'x4', 'x5', 'k1', 'k2', 'u1', 'u2']; // 16.12.2026: + Weihnachts-Promo, 1 von 1
+  const GEN_RAR = ['p1', 'p2', 'p3', 'p4', 's1', 's2', 's3', 's4', 's5', 'x1', 'x2', 'x3', 'x4', 'x5', 'k1', 'k2', 'u1', 'u2', 'd1']; // 16.12.2026: + Weihnachts-Promo, 1 von 1, Sonder-Design
   const DES_RAR = ['d1', 'x4', 'u2']; // Design-Karten 601–699 (15.12.2026)
   const SLOTS = ['art', 'cut', 'cutL', 'cutR', 'bg']; // cutL/cutR: Trilogie
   function gensText(d) {
@@ -64,11 +64,46 @@
         cards: (g.cards || []).map(c => { const no = +c.no; if (!(no >= 1 && no <= 9999) || +c.id !== gid * 10000 + no) throw new Error(`Ungültige Karten-Nummer in Gen ${gid}`);
           if (!GEN_RAR.includes(c.rarity)) throw new Error(`Seltenheit ${c.rarity} gibt es nicht`); return { ...c, gen: gid }; }) }; }) };
   }
+  /* ---------- 16.12.2026: Speichern sammelt nur (IndexedDB auf diesem Gerät), „Ins Spiel übertragen“ schreibt alles in EINEM Commit ---------- */
+  const PV = 'pending:'; // Platzhalter-Pfad für noch nicht übertragene Bilder (Vorschau über fresh)
+  const idb = () => new Promise((res, rej) => { const r = indexedDB.open('tcg-editor', 1); r.onupgradeneeded = () => r.result.createObjectStore('pend'); r.onsuccess = () => res(r.result); r.onerror = () => rej(r.error); });
+  const tx = async (mode, fn) => { const d = await idb(); return new Promise((res, rej) => { const t = d.transaction('pend', mode), st = t.objectStore('pend'); let out; Promise.resolve(fn(st)).then(v => { out = v; }); t.oncomplete = () => res(out); t.onerror = () => rej(t.error); }); };
+  const req = r => new Promise((res, rej) => { r.onsuccess = () => res(r.result); r.onerror = () => rej(r.error); });
+  const pAll = () => tx('readonly', st => req(st.getAll()));
+  const pPut = e => tx('readwrite', st => { st.put(e, e.key); });
+  const pClear = () => tx('readwrite', st => { st.clear(); });
+  /* Vorschau-Karte: gespeicherte Änderungen über die Karte aus dem Repository legen */
+  function overlay(old, e) {
+    const card = { ...e.card }, G = e.gen > 1, des = !G && +old.id > 600 && +old.id < 700, rar = card.rarity;
+    (G ? ['id', 'variant', 'gen', 'no', 'src'] : ['id', 'rarity', 'variant']).forEach(k => { card[k] = old[k]; });
+    if (G && !GEN_RAR.includes(card.rarity)) card.rarity = old.rarity;
+    if (des && DES_RAR.includes(rar)) card.rarity = rar;
+    const img = { ...(old.img || {}) };
+    for (const slot of SLOTS) { const v = e.images[slot]; if (v === undefined || v === 'keep') continue; img[slot] = v === null ? null : `${PV}${e.key}:${slot}`; if (v !== null) fresh[img[slot]] = v; }
+    const merged = { ...old, ...card, img: { art: img.art ?? null, cut: img.cut ?? null, bg: img.bg ?? null } };
+    if (img.cutL) merged.img.cutL = img.cutL; else delete merged.img.cutL;
+    if (img.cutR) merged.img.cutR = img.cutR; else delete merged.img.cutR;
+    const lim = parseInt(card.lim, 10); if ((des || G) && lim >= 1) merged.lim = Math.min(999, lim); else delete merged.lim;
+    if (!card.fa) delete merged.fa; if (!card.design) delete merged.design;
+    return merged;
+  }
+  const listOf = (data, gen) => gen > 1 ? ((data.gens || []).find(g => +g.id === +gen) || {}).cards : data.cards;
+  async function applyPending(path, data) {
+    if (!data || !/^data\/(cards|gens)\.json$/.test(path)) return data;
+    for (const e of await pAll()) {
+      if ((e.gen > 1) !== (path === 'data/gens.json')) continue;
+      const list = listOf(data, e.gen); if (!list) continue;
+      const i = list.findIndex(c => +c.id === +e.card.id); if (i >= 0) list[i] = overlay(list[i], e);
+    }
+    return data;
+  }
   const stamp = () => { const d = new Date(), p = n => String(n).padStart(2, '0'); return `${d.getFullYear()}${p(d.getMonth() + 1)}${p(d.getDate())}-${p(d.getHours())}${p(d.getMinutes())}${p(d.getSeconds())}`; };
 
   const GHB = {
     async '/api/gens'({ gens, packs }) {
       const data = cleanGens(gens), files = [];
+      const remote = JSON.parse((await ghText('data/gens.json')) || '{"gens":[]}'), rById = new Map((remote.gens || []).flatMap(g => g.cards || []).map(c => [+c.id, c]));
+      data.gens.forEach(g => { g.cards = g.cards.map(c => Object.values(c.img || {}).some(v => typeof v === 'string' && v.startsWith(PV)) ? (rById.get(+c.id) ? { ...rById.get(+c.id), gen: g.id } : { ...c, img: { art: null, cut: null, bg: null } }) : c); });
       if (packs && typeof packs === 'object') {
         const listing = await ghList('packs'), st = stamp();
         for (const [gid, v] of Object.entries(packs)) {
@@ -80,9 +115,18 @@
       }
       files.push({ path: 'data/gens.json', text: gensText(data) });
       await ghCommit('Editor: Gens', files);
-      return { ok: true, gens: data.gens };
+      return { ok: true, gens: (await applyPending('data/gens.json', data)).gens };
     },
     async '/api/save'({ card, images, gen }) {
+      const key = `${+gen > 1 ? +gen : 1}:${+card.id}`, prev = (await pAll()).find(e => e.key === key);
+      const imgs = { ...((prev && prev.images) || {}) }; for (const sl of SLOTS) { const v = images[sl]; if (v !== undefined && v !== 'keep') imgs[sl] = v; }
+      const e = { key, gen: +gen > 1 ? +gen : 1, card, images: imgs, t: Date.now() };
+      const file = e.gen > 1 ? 'data/gens.json' : 'data/cards.json', raw = await ghText(file); if (!raw) throw new Error(`${file} fehlt im Repository`);
+      const list = listOf(JSON.parse(raw), e.gen), old = list && list.find(c => +c.id === +card.id); if (!old) throw new Error(`Karte ${card.id} gibt es nicht`);
+      await pPut(e);
+      return { ok: true, queued: true, card: overlay(old, e), pending: (await pAll()).length };
+    },
+    async '/api/save-direct'({ card, images, gen }) {
       const G = +gen > 1, file = G ? 'data/gens.json' : 'data/cards.json';
       const raw = await ghText(file); if (!raw) throw new Error(`${file} fehlt im Repository`);
       const data = JSON.parse(raw), cid = +card.id, num = String(cid).padStart(3, '0');
@@ -165,6 +209,37 @@
     }
   };
 
+  /* Alle gesammelten Karten in einem Commit ins Spiel bringen. Bilder bekommen einen neuen Namen, wenn der alte noch von einer anderen Karte benutzt wird
+     (z. B. kopierte Karten mit demselben Artwork); alte Bilder werden nur gelöscht, wenn keine Karte sie mehr braucht. */
+  async function flush(onStep) {
+    const pend = await pAll(); if (!pend.length) return { ok: true, n: 0, map: {} };
+    onStep && onStep('Lade aktuelle Kartendaten …');
+    const raws = {}, datas = {};
+    for (const f of ['data/cards.json', 'data/gens.json']) { raws[f] = await ghText(f); datas[f] = raws[f] ? JSON.parse(raws[f]) : null; }
+    const refs = () => { const m = new Map(); for (const d of Object.values(datas)) if (d) for (const c of [...(d.cards || []), ...((d.gens || []).flatMap(g => g.cards || []))]) for (const v of Object.values(c.img || {})) if (v) m.set(v, (m.get(v) || 0) + 1); return m; };
+    const files = [], map = {}, oldPaths = new Set(), st = stamp(); let k = 0, n = 0;
+    for (const e of pend) {
+      const file = e.gen > 1 ? 'data/gens.json' : 'data/cards.json', list = datas[file] && listOf(datas[file], e.gen); if (!list) continue;
+      const i = list.findIndex(c => +c.id === +e.card.id); if (i < 0) continue;
+      const old = list[i], merged = overlay(old, e), num = String(+old.id).padStart(3, '0'), R = refs();
+      for (const slot of SLOTS) {
+        const v = e.images[slot]; if (v === undefined || v === 'keep') continue;
+        if (old.img && old.img[slot]) oldPaths.add(old.img[slot]);
+        if (v === null) { merged.img[slot] = null; continue; }
+        const d = dataUrl(v), target = `artworks/${num}_${slot}-${st}${k++}.${d.ext}`; // immer neuer Name → Handys laden das neue Bild sicher (kein altes aus dem Speicher)
+        files.push({ path: target, b64: d.b64 }); fresh[target] = v; map[`${PV}${e.key}:${slot}`] = target; merged.img[slot] = target;
+      }
+      list[i] = merged; n++;
+    }
+    const R = refs(); oldPaths.forEach(p => { if (!R.has(p) && !files.some(f => f.path === p) && /^artworks\//.test(p)) files.push({ path: p, del: true }); });
+    if (datas['data/cards.json']) files.push({ path: 'data/cards.json', text: cardsText(datas['data/cards.json']) });
+    if (datas['data/gens.json']) files.push({ path: 'data/gens.json', text: gensText(cleanGens(datas['data/gens.json'].gens)) });
+    onStep && onStep(`Lade ${files.filter(f => f.b64).length} Bilder hoch …`);
+    await ghCommit(`Editor: ${n} Karte${n === 1 ? '' : 'n'} ins Spiel übertragen`, files);
+    await pClear();
+    return { ok: true, n, map };
+  }
+
   /* ---------- Einheitliche Schnittstelle ---------- */
   const BE = {
     mode: LOCAL ? 'local' : 'github', fresh, OWNER, REPO,
@@ -185,8 +260,10 @@
     },
     async json(path) {
       if (LOCAL) { const r = await fetch(path, { cache: 'no-store' }); if (!r.ok) return null; return r.json(); }
-      const t = await ghText(path); return t == null ? null : JSON.parse(t);
+      const t = await ghText(path); return t == null ? null : applyPending(path, JSON.parse(t));
     },
+    pendingCount: async () => LOCAL ? 0 : (await pAll()).length,
+    flush: onStep => flush(onStep),
     src(path) { return path ? (fresh[path] || path) : null; }
   };
   window.BE = BE;

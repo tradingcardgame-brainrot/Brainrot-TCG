@@ -11,7 +11,7 @@
 <body>
 <header class="bar">
   <div class="brand"><span class="logo" aria-hidden="true"></span><h1>Karten-Editor</h1><span class="mode" id="modeTag"></span><span class="sum" id="sum"></span></div>
-  <nav class="links"><a href="index.html">← Spiel</a><button class="btn small" id="typesBtn" type="button">Kartentypen</button><button class="btn small" id="genBtn" type="button">Pack, Rückseite &amp; App-Icon</button><a href="index.html" target="_blank" rel="noopener">Spiel testen</a><a href="lab.html" target="_blank" rel="noopener">Karten-Labor</a></nav>
+  <nav class="links"><a href="index.html">← Spiel</a><button class="btn small push" id="pushBtn" type="button" hidden>⬆︎ Ins Spiel übertragen</button><button class="btn small" id="typesBtn" type="button">Kartentypen</button><button class="btn small" id="genBtn" type="button">Pack, Rückseite &amp; App-Icon</button><a href="index.html" target="_blank" rel="noopener">Spiel testen</a><a href="lab.html" target="_blank" rel="noopener">Karten-Labor</a></nav>
 </header>
 
 <div class="app">
@@ -46,6 +46,7 @@
     <div class="grp genctl" id="genCtl" hidden>
       <label class="fld"><span>Seltenheit</span><select id="fRar"></select></label>
       <label class="fld"><span>Design</span><select id="fDes"></select></label>
+      <label class="limchk fafld" id="faWrap"><input type="checkbox" id="fFa"> <span>Full Art – Motiv/Design über die ganze Karte, dünner Rand</span></label>
       <div class="fld limw" id="limWrap"><label class="limchk"><input type="checkbox" id="fLimOn"> <span>Begrenzt – nur so viele gibt es („1 von X“)</span></label><input id="fLim" type="number" min="1" max="999" inputmode="numeric" value="10" aria-label="Anzahl Exemplare"><small>Ohne Häkchen: unbegrenzt</small></div>
       <div class="two" id="genRow"><button class="btn small" id="dupBtn" type="button">＋ Noch eine Karte aus diesem Artwork</button><button class="btn small danger" id="delBtn" type="button">Karte entfernen</button></div>
     </div>

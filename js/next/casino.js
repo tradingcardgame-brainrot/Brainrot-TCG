@@ -21,7 +21,7 @@
   function build() {
     if ($('#csSeg')) return;
     setTabName();
-    mv.insertAdjacentHTML('afterbegin', `<div id="csSeg"><div class="seg cs-top">${[['market', 'Markt'], ['casino', 'Casino']].map(([k, t]) => `<button type="button" data-top="${k}">${t}</button>`).join('')}</div><div class="seg cs-seg" id="csSub">${[['slot', 'Slot'], ['wheel', 'Glücksrad'], ['gum', 'Automat'], ['poker', 'Poker']].map(([k, t]) => `<button type="button" data-cs="${k}">${t}</button>`).join('')}</div></div>`);
+    mv.insertAdjacentHTML('afterbegin', `<div id="csSeg"><div class="seg cs-top">${[['market', 'Markt'], ['casino', 'Casino']].map(([k, t]) => `<button type="button" data-top="${k}">${t}</button>`).join('')}</div><div class="seg cs-seg" id="csSub">${[['slot', 'Slot'], ['wheel', 'Glücksrad'], ...(ADM() ? [['pwheel', 'Premium']] : []), ['gum', 'Automat'], ['poker', 'Poker']].map(([k, t]) => `<button type="button" data-cs="${k}">${t}</button>`).join('')}</div></div>`);
     mv.insertAdjacentHTML('beforeend', '<div id="csView" hidden></div>');
     $('#csSeg').addEventListener('click', e => { const t = e.target.closest('[data-top]'), b = e.target.closest('[data-cs]'); const nm = t ? (t.dataset.top === 'market' ? 'market' : lastCs) : b ? b.dataset.cs : null; if (!nm || nm === mode) return; mode = nm; if (mode !== 'market') lastCs = mode; SFX.play('tap'); apply(); });
     $('#csView').addEventListener('click', onClick);
@@ -34,7 +34,7 @@
     $('#csView').hidden = mode === 'market';
     if (mode !== 'slot' && window.SLOT) SLOT.stop();
     if (mode === 'slot') { if (window.SLOT) SLOT.render($('#csView')); else $('#csView').innerHTML = '<p class="empty-note">Lädt …</p>'; }
-    else if (mode === 'wheel') renderWheel(); else if (mode === 'gum') renderGum(); else if (mode === 'poker') loadPoker();
+    else if (mode === 'wheel' || mode === 'pwheel') { if (PREM !== (mode === 'pwheel')) WSEL = []; PREM = mode === 'pwheel'; if (PREM) loadPW(); else renderWheel(); } else if (mode === 'gum') renderGum(); else if (mode === 'poker') loadPoker();
     else $('#csView').innerHTML = '';
   }
   (B.ready ||= []).push(() => { build(); });
@@ -113,18 +113,29 @@
     };
     sh.body.onchange = () => { WF.dup = sh.body.querySelector('#wfDup').checked; WF.low = sh.body.querySelector('#wfLow').checked; saveWF(); };
   }
-  let WSEL = [], wRot = 0, spinning = false;
+  let WSEL = [], wRot = 0, spinning = false, PREM = false, PW = null;
+  /* 16.12.2026 (Test Admin): Premium-Rad – jeder Faktor × 10, frei ab 50 geöffneten Gold-Packs */
+  const PSEG_COL = [['#fff3c4', '#d9a93a'], ['#b8841f', '#f6d77a'], ['#8a5f0e', '#e8bd57'], ['#ffe08a', '#a8761a']];
+  const fmtM = m => m >= 1e6 ? `${m / 1e6} Mio` : m >= 1000 ? (m / 1000) + 'k' : m;
+  async function loadPW() {
+    $('#csView').innerHTML = '<p class="empty-note">Lädt …</p>';
+    try { PW = await API.get('/api/casino/pwheel'); } catch (e) { $('#csView').innerHTML = `<p class="empty-note">${esc(e.message)}</p>`; return; }
+    if (!PW.unlocked) { $('#csView').innerHTML = `<div class="cs-head pw-lock"><h2>Premium-Rad</h2><p>Wie das Glücksrad, nur ist jedes Feld zehnmal so viel wert – bis ×10 Mio.</p>
+      <div class="pw-prog"><b>🔒 ${PW.have} / ${PW.need}</b><span>geöffnete Gold-Packs</span><i style="--f:${Math.min(100, PW.have / PW.need * 100).toFixed(1)}%"></i></div></div>`; return; }
+    renderWheel();
+  }
   function renderWheel() {
-    const sum = WSEL.reduce((a, x) => a + rk(x.card), 0), n = WHEEL_SEG.length;
-    const conic = WHEEL_SEG.map((m, i) => `${SEG_COL[m]} ${i * 360 / n}deg ${(i + 1) * 360 / n}deg`).join(',');
-    $('#csView').innerHTML = `<div class="cs-head"><h2>Glücksrad</h2><p>Gib bis zu 3 Karten ab. Ihr Seltenheitswert (◆ = 1 … ✦✦✦ = 12${NEWC() ? ', Promo = 13' : ''}) wird zusammengezählt und mit dem Feld multipliziert, auf dem das Rad stehen bleibt.</p></div>
-      <div class="wh-wrap"><div class="wh-ptr"></div><div class="wh" id="whWheel" style="background:conic-gradient(${conic});transform:rotate(${wRot}deg)">
-        ${WHEEL_SEG.map((m, i) => `<span class="wh-l" style="--a:${(i + .5) * 360 / n}deg">×${m >= 1e6 ? '1 Mio' : m >= 1000 ? (m / 1000) + 'k' : m}</span>`).join('')}<i class="wh-hub"></i></div></div>
+    const SEG = PREM ? WHEEL_SEG.map(m => m * 10) : WHEEL_SEG;
+    const sum = WSEL.reduce((a, x) => a + rk(x.card), 0), n = SEG.length;
+    const conic = SEG.map((m, i) => `${PREM ? (m ? PSEG_COL[i % 4][0] : '#3a2a08') : SEG_COL[m]} ${i * 360 / n}deg ${(i + 1) * 360 / n}deg`).join(',');
+    $('#csView').innerHTML = `<div class="cs-head${PREM ? ' pw-head' : ''}"><h2>${PREM ? 'Premium-Rad' : 'Glücksrad'}</h2><p>Gib bis zu 3 Karten ab. Ihr Seltenheitswert (◆ = 1 … ✦✦✦ = 12${NEWC() ? ', Promo = 13' : ''}) wird zusammengezählt und mit dem Feld multipliziert, auf dem das Rad stehen bleibt.</p></div>
+      <div class="wh-wrap${PREM ? ' prem' : ''}"><div class="wh-ptr"></div><div class="wh" id="whWheel" style="background:conic-gradient(${conic});transform:rotate(${wRot}deg)">
+        ${SEG.map((m, i) => `<span class="wh-l" style="--a:${(i + .5) * 360 / n}deg">×${fmtM(m)}</span>`).join('')}<i class="wh-hub"></i></div></div>
       <div class="wh-slots">${[...Array(WMAX).keys()].map(i => WSEL[i] ? `<button type="button" class="wh-slot full" data-rm="${i}"><span class="cs-v">${rk(WSEL[i].card)}</span><span class="cs-n">×${G.S.col[WSEL[i].card] || 0}</span>${G.draw(B.cardOf(WSEL[i].card), 'mini')}</button>` : `<button type="button" class="wh-slot" data-add="1">+</button>`).join('')}</div>
-      <div class="wh-sum">Wert <b>${sum}</b>${sum ? ` · möglich: ${fmtN(sum * 25)} bis ${fmtN(sum * 1000000)} Coins` : ''}</div>
+      <div class="wh-sum">Wert <b>${sum}</b>${sum ? ` · möglich: ${fmtN(sum * 25 * (PREM ? 10 : 1))} bis ${fmtN(sum * 1000000 * (PREM ? 10 : 1))} Coins` : ''}</div>
       <div class="wh-auto"><button class="btn" type="button" id="whAuto">Autofill …</button>${WSEL.length ? '<button class="btn" type="button" id="whClr">Leeren</button>' : ''}</div>
       <button class="btn wide prime" type="button" id="whGo"${WSEL.length && !spinning ? '' : ' disabled'}>${WSEL.length ? `${WSEL.length} Karte${WSEL.length > 1 ? 'n' : ''} einsetzen und drehen` : 'Erst Karten wählen'}</button>
-      <ul class="cs-odds"><li><b>×1 Mio</b> 0,001 %</li><li><b>×25.000</b> 0,08 %</li><li><b>×5.000</b> 0,4 %</li><li><b>×1.000</b> 1,5 %</li><li><b>×500</b> 5 %</li><li><b>×200</b> 25 %</li><li><b>×75</b> 31 %</li><li><b>×25</b> 25 %</li><li><b>×0</b> 12 %</li></ul>
+      <ul class="cs-odds">${[[1e6, '0,001'], [25000, '0,08'], [5000, '0,4'], [1000, '1,5'], [500, '5'], [200, '25'], [75, '31'], [25, '25'], [0, '12']].map(([m, p]) => `<li><b>×${fmtN(m * (PREM ? 10 : 1))}</b> ${p} %</li>`).join('')}</ul>
       <p class="cs-note">Die Karten sind danach weg – egal, wo das Rad stehen bleibt.</p>`;
   }
   let whArm = 0;
@@ -132,9 +143,9 @@
     if (spinning || !WSEL.length) return;
     if (Date.now() - whArm > 3000) { whArm = Date.now(); $('#whGo').textContent = `Sicher? ${WSEL.length} Karte${WSEL.length > 1 ? 'n' : ''} sind danach weg`; $('#whGo').classList.add('armed'); SFX.play('tap'); return; }
     whArm = 0; spinning = true; $('#whGo').disabled = true;
-    let r; try { r = await API.post('/api/casino/wheel', { cards: WSEL.map(x => x.card) }); } catch (e) { G.toast(e.message); spinning = false; renderWheel(); return; }
+    let r; try { r = await API.post('/api/casino/wheel', { cards: WSEL.map(x => x.card), ...(PREM ? { premium: true } : {}) }); } catch (e) { G.toast(e.message); spinning = false; renderWheel(); return; }
     G.S.col = r.col; WSEL = [];
-    const n = WHEEL_SEG.length, idx = WHEEL_SEG.map((m, i) => [m, i]).filter(([m]) => m === r.mult).map(([, i]) => i), seg = idx[Math.floor(Math.random() * idx.length)];
+    const SEG = PREM ? WHEEL_SEG.map(m => m * 10) : WHEEL_SEG, n = SEG.length, idx = SEG.map((m, i) => [m, i]).filter(([m]) => m === r.mult).map(([, i]) => i), seg = idx[Math.floor(Math.random() * idx.length)];
     const target = 360 - (seg + .5) * 360 / n + (Math.random() - .5) * (300 / n);
     wRot = wRot - (wRot % 360) + 360 * 6 + target;
     const wh = $('#whWheel'); SFX.play('whoosh');
@@ -142,8 +153,8 @@
     let tk = 0; const iv = setInterval(() => { if (++tk < 40) SFX.play('tick', Math.max(.1, 1 - tk / 40)); }, 110);
     await wait(4700); clearInterval(iv);
     spinning = false; B.setCoins(r.coins);
-    const big = r.mult >= 1000;
-    if (r.win) { SFX.play(big ? 'god' : r.mult >= 200 ? 'reveal3' : 'reveal2'); burst(wh, big ? 'rainbow' : 'gold', big ? 160 : 80); if (big) FX.rain('gold', 120); }
+    const big = r.mult >= (PREM ? 10000 : 1000);
+    if (r.win) { SFX.play(big ? 'god' : r.mult >= (PREM ? 2000 : 200) ? 'reveal3' : 'reveal2'); burst(wh, big ? 'rainbow' : 'gold', big ? 160 : 80); if (big) FX.rain('gold', 120); }
     else SFX.play('tap');
     renderWheel();
     $('#csView .wh-sum').innerHTML = r.win ? `<b class="cs-win">×${fmtN(r.mult)} · +${fmtN(r.win)} Coins</b>` : '<b class="cs-lose">×0 · leider nichts</b>';
@@ -268,7 +279,7 @@
   /* ---------- Klicks im Casino ---------- */
   function onClick(e) {
     const t = e.target;
-    if (mode === 'wheel') {
+    if (mode === 'wheel' || mode === 'pwheel') {
       if (t.closest('[data-add]')) { pickSheet({ title: 'Karten fürs Glücksrad', sub: `Bis zu ${WMAX - WSEL.length} antippen – die Zahl oben ist der Seltenheitswert.`, chosen: WSEL, multi: WMAX - WSEL.length, onMulti: xs => { WSEL.push(...xs.slice(0, WMAX - WSEL.length)); renderWheel(); } }); return; }
       if (t.closest('#whAuto')) { wfSheet(); return; } // erst Filter einstellen, dann „Auffüllen“
       if (t.closest('#whFilt')) { wfSheet(); return; }

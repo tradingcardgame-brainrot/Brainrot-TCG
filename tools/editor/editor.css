@@ -258,3 +258,7 @@ dialog .toast{position:fixed}
 /* 15.12.2026: Häkchen „Begrenzt“ */
 .limw{display:flex;flex-direction:column;gap:6px}.limchk{display:flex;align-items:center;gap:8px;font-weight:600;cursor:pointer}.limchk input{width:20px;height:20px;accent-color:#9b7bff}.limw input[type=number]:disabled{opacity:.4}.limw small{opacity:.6}
 #genRow[hidden],.limw[hidden]{display:none!important}
+/* 16.12.2026: Knopf „Ins Spiel übertragen“ */
+.btn.push{background:linear-gradient(160deg,#59cf6c,#1f8a3a);color:#06210d;font-weight:800;border:0}
+.btn.push:disabled{opacity:.7}
+.fafld[hidden]{display:none}

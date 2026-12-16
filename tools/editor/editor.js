@@ -207,6 +207,7 @@ function fillForm() {
   if (c.gen || des) {
     $('#fRar').innerHTML = rarOpts(c); $('#fRar').value = c.rarity;
     $('#fDes').value = c.design && (window.TCG_XD || []).includes(c.design) ? c.design : ''; $('#fDes').closest('.fld').hidden = false;
+    $('#fFa').checked = !!c.fa; $('#faWrap').hidden = !(c.design && (window.TCG_XD || []).includes(c.design) && c.design !== 'trio') && d !== 'gold';
     $('#fLimOn').checked = !!c.lim; $('#fLim').value = c.lim || 10; $('#fLim').disabled = !c.lim; // Häkchen = begrenzt, sonst unbegrenzt
     $('#genRow').hidden = !c.gen; // „Noch eine Karte“/„Entfernen“ gibt es nur in Gens
   }
@@ -337,7 +338,8 @@ async function save(goNext) {
   try {
     const j = await BE.post('/api/save', { card, images, gen: curGen });
     cards[cur] = j.card; ver = Date.now(); setDirty(false);
-    toast(`Gespeichert · Nr. ${T.pad(j.card.id)}${BE.mode === 'github' ? ' · in 1–10 Min. im Spiel' : ''}`);
+    toast(j.queued ? `Gespeichert · Nr. ${T.pad(j.card.gen ? j.card.no : j.card.id)} · noch nicht im Spiel (${j.pending} gesammelt – oben „Ins Spiel übertragen“)` : `Gespeichert · Nr. ${T.pad(j.card.id)}${BE.mode === 'github' ? ' · in 1–10 Min. im Spiel' : ''}`);
+    pushUI();
     if (goNext) load(Math.min(cards.length - 1, cur + 1)); else load(cur);
   } catch (e) {
     toast(srvErr(e), true);
@@ -365,6 +367,25 @@ document.addEventListener('keydown', e => {
 });
 addEventListener('beforeunload', e => { if (dirty) { e.preventDefault(); e.returnValue = ''; } });
 
+/* ---------- 16.12.2026: Gesammelte Karten auf einmal ins Spiel übertragen ---------- */
+async function pushUI() {
+  const b = $('#pushBtn'); if (!b || !BE.pendingCount) return;
+  let n = 0; try { n = await BE.pendingCount(); } catch { /* egal */ }
+  b.hidden = !n; if (!b.disabled) b.textContent = `⬆︎ ${n} Karte${n === 1 ? '' : 'n'} ins Spiel übertragen`;
+}
+$('#pushBtn') && $('#pushBtn').addEventListener('click', async () => {
+  const b = $('#pushBtn'); if (b.disabled) return;
+  if (dirty && !confirm('Die aktuelle Karte ist nicht gespeichert und wird nicht mit übertragen. Trotzdem weiter?')) return;
+  b.disabled = true;
+  try {
+    const r = await BE.flush(t => { b.textContent = t; });
+    const fix = c => { if (!c || !c.img) return; for (const k of Object.keys(c.img)) if (r.map[c.img[k]]) c.img[k] = r.map[c.img[k]]; };
+    gen1.forEach(fix); GENS.forEach(g => (g.cards || []).forEach(fix)); if (draft) fix(draft);
+    ver = Date.now(); renderList(); if (draft) renderStage();
+    toast(`${r.n} Karte${r.n === 1 ? '' : 'n'} übertragen · in 1–10 Min. im Spiel`);
+  } catch (e) { toast(srvErr(e), true); }
+  finally { b.disabled = false; pushUI(); }
+});
 /* ---------- Fehler verständlich machen ---------- */
 const OLD_SRV = 'Der Editor-Server ist noch die alte Version: Terminalfenster schließen und „Karten-Editor.command“ neu starten';
 const srvErr = e => /^GitHub/.test(e.message) ? e.message : /fetch|Load failed|NetworkError/i.test(e.message) ? (BE.mode === 'github' ? 'Keine Verbindung – Internet prüfen' : 'Server läuft nicht – Editor über „Karten-Editor.command“ starten')
@@ -604,7 +625,7 @@ async function githubGate() {
 }
 (async () => {
   T.textures();
-  $('#modeTag').textContent = BE.mode === 'github' ? 'Speichert direkt ins Spiel' : 'Lokal (Mac)';
+  $('#modeTag').textContent = BE.mode === 'github' ? 'Speichern sammelt · „Übertragen“ bringt alles ins Spiel' : 'Lokal (Mac)';
   if (BE.mode === 'github' && !(await githubGate())) return;
   await loadTypesBE(); TY.load();
   try { cards = (await BE.json('data/cards.json')).cards; }
@@ -618,16 +639,17 @@ async function githubGate() {
   try { const g = await BE.json('data/gens.json'); GENS = (g && g.gens) || []; } catch { GENS = []; }
   try { GEN.pack = (await BE.json('data/pack.json')) || {}; } catch { /* Pack-Cover von Gen 1 nur für die Vorschau */ }
   let g0 = 1; try { g0 = +sessionStorage.getItem('ed.gen') || 1; } catch { /* egal */ }
+  pushUI();
   renderGenSel(); if (g0 > 1 && GENS.some(g => g.id === g0)) { switchGen(g0); return; }
   const first = cards.findIndex(c => !status(c));
   load(first >= 0 ? first : 0);
 })();
 $('#tokReset') && $('#tokReset').addEventListener('click', () => { if (confirm('GitHub-Schlüssel auf diesem Gerät löschen?')) { BE.setToken(''); location.reload(); } });
 /* ---------- Gens (15.12.2026): neue Gens aus vorhandenen Artworks, Seltenheit frei, mehrere Karten pro Artwork ---------- */
-const GEN_RAR = ['p1', 'p2', 'p3', 'p4', 's1', 's2', 's3', 's4', 's5', 'x1', 'x2', 'x3', 'x4', 'x5', 'k1', 'k2', 'u1', 'u2']; // 16.12.2026: + Weihnachts-Promo, 1 von 1
+const GEN_RAR = ['p1', 'p2', 'p3', 'p4', 's1', 's2', 's3', 's4', 's5', 'x1', 'x2', 'x3', 'x4', 'x5', 'k1', 'k2', 'u1', 'u2', 'd1']; // 16.12.2026: + Weihnachts-Promo, 1 von 1, Sonder-Design (d1, nur mit Design)
 const DES_RAR = ['d1', 'x4', 'u2']; // Design-Karten 601–699: noch nicht ziehbar / Promo / mythisch (Begrenzung per Häkchen)
 const isDesCard = c => !c.gen && +c.id > 600 && +c.id < 700;
-const rarLabel = r => r === 'u2' ? 'Mythisch · extrem selten (1:500.000 je Pack)' : r === 'd1' ? 'Sonder-Design · noch nicht ziehbar' : r === 'x4' ? 'Promo · 4 Shiny-Sterne' : `${T.RAR[r].label} · ${T.DNAME[T.design({ rarity: r })]}`;
+const rarLabel = r => r === 'u2' ? 'Mythisch · extrem selten (1:500.000 je Pack)' : r === 'd1' ? (curGen > 1 ? 'Sonder-Design (Design unten wählen)' : 'Sonder-Design · noch nicht ziehbar') : r === 'x4' ? 'Promo · 4 Shiny-Sterne' : `${T.RAR[r].label} · ${T.DNAME[T.design({ rarity: r })]}`;
 const rarOpts = c => (isDesCard(c) ? DES_RAR : GEN_RAR).map(r => `<option value="${r}">${rarLabel(r)}</option>`).join('');
 $('#fRar').innerHTML = GEN_RAR.map(r => `<option value="${r}">${rarLabel(r)}</option>`).join('');
 const limSet = () => { if (!draft) return; if ($('#fLimOn').checked) draft.lim = Math.max(1, Math.min(999, parseInt($('#fLim').value, 10) || 1)); else delete draft.lim;
@@ -705,6 +727,7 @@ $('#gsGo').addEventListener('click', async () => {
 });
 $('#fDes').innerHTML = '<option value="">Nach Seltenheit</option>' + (window.TCG_XD || []).map(k => `<option value="${k}">★ ${T.DNAME[k]}</option>`).join('');
 $('#fDes').addEventListener('change', e => { if (!draft) return; if (e.target.value) draft.design = e.target.value; else draft.design = null; slot = slotsOf(draft)[0]; fillForm(); renderStage(); setDirty(true); });
+$('#fFa').addEventListener('change', e => { if (!draft) return; if (e.target.checked) draft.fa = true; else delete draft.fa; renderStage(); setDirty(true); });
 $('#fRar').addEventListener('change', e => { if (!draft) return; draft.rarity = e.target.value; slot = slotsOf(draft)[0]; fillForm(); renderStage(); setDirty(true); });
 $('#dupBtn').addEventListener('click', async () => {
   if (!draft || curGen === 1) return; if (dirty) { toast('Erst speichern', true); return; }
