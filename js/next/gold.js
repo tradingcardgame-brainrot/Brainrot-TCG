@@ -5,7 +5,7 @@
   const B = window.BETA, $ = B.$, fmtN = B.fmtN, H = document.documentElement;
   let ST = null, page = 0, arm = 0, armT = 0;
   const odds = x => '1:' + fmtN(Math.round(1 / x));
-  async function load() { try { ST = await API.get('/api/gold'); } catch { ST = null; } mount(); }
+  async function load() { try { ST = await API.get('/api/gold'); } catch { ST = null; } mount(); if (ST && ST.gift) { SFX.play('god'); G.toast(`🎁 Gold-Pack freigeschaltet – ${ST.gift} Gratis-Gold-Packs geschenkt!`); } }
   function mount() {
     const spot = $('#v-home .pack-spot'); if (!ST || !spot || !$('#homePack')) return;
     if (!$('#gpPager')) {

@@ -123,6 +123,7 @@ const SCHEMA = [
   `CREATE TABLE IF NOT EXISTS gtask (uid INTEGER NOT NULL, wk INTEGER NOT NULL, k TEXT NOT NULL, n INTEGER NOT NULL DEFAULT 0, PRIMARY KEY (uid, wk, k))`,
   `CREATE TABLE IF NOT EXISTS gclaim (uid INTEGER NOT NULL, wk INTEGER NOT NULL, task INTEGER NOT NULL, PRIMARY KEY (uid, wk, task))`,
   `CREATE TABLE IF NOT EXISTS gfree (uid INTEGER PRIMARY KEY, n INTEGER NOT NULL DEFAULT 0)`,
+  `CREATE TABLE IF NOT EXISTS once (uid INTEGER NOT NULL, k TEXT NOT NULL, t INTEGER NOT NULL, PRIMARY KEY (uid, k))`, // einmalige Geschenke (nie doppelt)
   `CREATE TABLE IF NOT EXISTS pullstat (card INTEGER PRIMARY KEY, n INTEGER NOT NULL DEFAULT 0)`,
   `CREATE TABLE IF NOT EXISTS fe_first (card INTEGER PRIMARY KEY, uid INTEGER NOT NULL, t INTEGER NOT NULL)`,
   `CREATE TABLE IF NOT EXISTS fe_given (uid INTEGER NOT NULL, card INTEGER NOT NULL, PRIMARY KEY (uid, card))`,
@@ -593,11 +594,15 @@ async function goldState(db, u) {
   const r = await one(db, `SELECT COUNT(DISTINCT ${BASE_SQL('card')}) AS c FROM (SELECT card FROM firstpull WHERE uid = ? UNION SELECT card FROM col WHERE uid = ? AND n > 0) WHERE card <= ${TOTAL} AND card NOT IN (${[...EXCLUDED].join(',') || 0})`, u.id, u.id);
   const have = r ? r.c : 0;
   const wk = gWeek(), [prog, cl, fr] = await Promise.all([all(db, 'SELECT k, n FROM gtask WHERE uid = ? AND wk = ?', u.id, wk), all(db, 'SELECT task FROM gclaim WHERE uid = ? AND wk = ?', u.id, wk), one(db, 'SELECT n FROM gfree WHERE uid = ?', u.id)]);
-  const P = Object.fromEntries(prog.map(r => [r.k, r.n])), C = new Set(cl.map(r => r.task));
-  return { have, total: SET_TOTAL, unlocked: !!u.admin || have >= SET_TOTAL, price: GOLD_PRICE,
+  const P = Object.fromEntries(prog.map(r => [r.k, r.n])), C = new Set(cl.map(r => r.task)), unlocked = !!u.admin || have >= SET_TOTAL;
+  /* 16.12.2026 für alle: beim allerersten Freischalten 10 Gratis-Gold-Packs – nur einmal pro Spieler (Eintrag in „once“ bleibt für immer) */
+  let gift = 0, free = fr ? fr.n : 0;
+  if (unlocked) { const g = await db.prepare(`INSERT OR IGNORE INTO once (uid, k, t) VALUES (?, 'gold10', ?)`).bind(u.id, Date.now()).run();
+    if (g.meta && g.meta.changes) { await run(db, 'INSERT INTO gfree (uid, n) VALUES (?, 10) ON CONFLICT (uid) DO UPDATE SET n = n + 10', u.id); gift = 10; free += 10; } }
+  return { have, total: SET_TOTAL, unlocked, price: GOLD_PRICE, gift,
     odds: { x3: GOLD_ODDS.x3, gold: GOLD_ODDS.gold, xmas: GOLD_ODDS.xmas, promo: GOLD_ODDS.promo, crown: GOLD_ODDS.crown }, // 1 von 1 / 1 von 5 bleiben geheim
     tasks: GTASKS.map(t => ({ id: t.id, n: t.n, goal: t.goal, r: t.r, have: Math.min(t.goal, P[t.k] || 0), claimed: C.has(t.id) })),
-    free: fr ? fr.n : 0, endsIn: GWEEK0 + (wk + 1) * 7 * 864e5 - Date.now() };
+    free, endsIn: GWEEK0 + (wk + 1) * 7 * 864e5 - Date.now() };
 }
 route('POST', '/api/gold/claim', async ({ db, u, body }) => {
   beta(u, 'gold'); const st = await goldState(db, u);
