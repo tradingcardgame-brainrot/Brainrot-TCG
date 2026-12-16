@@ -1810,9 +1810,9 @@ async function loadGens(env) {
     const d = await r.json(); GEN_ID.clear(); GEN_BY.clear();
     for (const g of d.gens || []) {
       const gid = +g.id; if (!(gid >= 2 && gid <= 99)) continue;
-      const by = {}, cards = (g.cards || []).filter(c => +c.id === gid * 10000 + +c.no && RANK[c.rarity]);
+      const by = {}, all0 = (g.cards || []).length, cards = (g.cards || []).filter(c => +c.id === gid * 10000 + +c.no && RANK[c.rarity] && c.img && c.img.art); // 16.12.2026: Vorlagen ohne Artwork zählen nicht (erst nach dem Speichern im Editor)
       cards.forEach(c => { GEN_ID.set(+c.id, { gen: gid, rar: c.rarity, lim: Math.max(0, parseInt(c.lim, 10) || 0) }); (by[c.rarity] ||= []).push(+c.id); });
-      GEN_BY.set(gid, { id: gid, name: String(g.name || `Gen ${gid}`), sub: String(g.sub || ''), live: !!g.live, by, count: cards.length });
+      GEN_BY.set(gid, { id: gid, name: String(g.name || `Gen ${gid}`), sub: String(g.sub || ''), live: !!g.live, by, count: cards.length, all: all0 });
     }
   } catch { /* GitHub nicht erreichbar: alte Liste behalten */ }
   try {
@@ -1828,7 +1828,7 @@ async function loadGens(env) {
     DES.clear(); m.forEach((v, k) => DES.set(k, v)); PDES.clear(); pd.forEach(k => PDES.add(k));
   } catch { /* alte Liste behalten */ }
 }
-const genSee = (u, g) => !!g && g.count > 0 && (g.live || !!u.admin);
+const genSee = (u, g) => !!g && (g.count > 0 || (!!u.admin && g.all > 0)) && (g.live || !!u.admin); // Admin sieht die Gen schon mit leeren Vorlagen
 function genCard(g, rar) {
   if (g.by[rar]) { const l = g.by[rar]; return l[Math.floor(Math.random() * l.length)]; }
   const i = GEN_ORDER.indexOf(rar), order = [...GEN_ORDER.slice(0, Math.max(0, i)).reverse(), ...GEN_ORDER.slice(i + 1)];
@@ -1861,6 +1861,7 @@ route('GET', '/api/gens', async ({ db, u }) => { beta(u, 'gens'); return gensSta
 route('POST', '/api/gen/open', async ({ db, u, body }) => {
   beta(u, 'gens');
   const gid = +(body && body.gen), g = GEN_BY.get(gid); if (!genSee(u, g)) fail(404, 'Diese Gen gibt es nicht');
+  if (!g.count) fail(409, 'Diese Gen hat noch keine fertigen Karten – erst im Editor eine Vorlage mit Artwork speichern');
   const st = await genPacks(db, u, gid), test = u.admin && u.test, want = +(body && body.n) === 10 ? 10 : 1;
   let n = want, a = 0;
   if (!test) {

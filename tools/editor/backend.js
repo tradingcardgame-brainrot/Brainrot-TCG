@@ -52,7 +52,7 @@
     return ['{', ...head, '"cards": [', (data.cards || []).map(py).join(',\n'), ']', '}'].join('\n') + '\n';
   }
   /* Gens (ab 15.12.2026): data/gens.json, eine Karte pro Zeile */
-  const GEN_RAR = ['p1', 'p2', 'p3', 'p4', 's1', 's2', 's3', 's4', 's5', 'x1', 'x2', 'x3', 'x4', 'k1', 'k2', 'u2'];
+  const GEN_RAR = ['p1', 'p2', 'p3', 'p4', 's1', 's2', 's3', 's4', 's5', 'x1', 'x2', 'x3', 'x4', 'x5', 'k1', 'k2', 'u1', 'u2']; // 16.12.2026: + Weihnachts-Promo, 1 von 1
   const DES_RAR = ['d1', 'x4', 'u2']; // Design-Karten 601–699 (15.12.2026)
   const SLOTS = ['art', 'cut', 'cutL', 'cutR', 'bg']; // cutL/cutR: Trilogie
   function gensText(d) {

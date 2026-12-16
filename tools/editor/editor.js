@@ -624,7 +624,7 @@ async function githubGate() {
 })();
 $('#tokReset') && $('#tokReset').addEventListener('click', () => { if (confirm('GitHub-Schlüssel auf diesem Gerät löschen?')) { BE.setToken(''); location.reload(); } });
 /* ---------- Gens (15.12.2026): neue Gens aus vorhandenen Artworks, Seltenheit frei, mehrere Karten pro Artwork ---------- */
-const GEN_RAR = ['p1', 'p2', 'p3', 'p4', 's1', 's2', 's3', 's4', 's5', 'x1', 'x2', 'x3', 'x4', 'k1', 'k2', 'u2'];
+const GEN_RAR = ['p1', 'p2', 'p3', 'p4', 's1', 's2', 's3', 's4', 's5', 'x1', 'x2', 'x3', 'x4', 'x5', 'k1', 'k2', 'u1', 'u2']; // 16.12.2026: + Weihnachts-Promo, 1 von 1
 const DES_RAR = ['d1', 'x4', 'u2']; // Design-Karten 601–699: noch nicht ziehbar / Promo / mythisch (Begrenzung per Häkchen)
 const isDesCard = c => !c.gen && +c.id > 600 && +c.id < 700;
 const rarLabel = r => r === 'u2' ? 'Mythisch · extrem selten (1:500.000 je Pack)' : r === 'd1' ? 'Sonder-Design · noch nicht ziehbar' : r === 'x4' ? 'Promo · 4 Shiny-Sterne' : `${T.RAR[r].label} · ${T.DNAME[T.design({ rarity: r })]}`;
