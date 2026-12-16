@@ -1,5 +1,6 @@
 /* 1.20 Beta – Markt: Spieler verkaufen Karten an Spieler, nur gegen Freakcoins. Nur Admin. */
 (function () {
+  window.TRADE_ALL = true; // 15.12.2026 (Test Admin): alle Karten handelbar (Markt + Tausch), Server-Schlüssel 'tradeall'
   const B = window.BETA, $ = B.$, esc = B.esc, fmtN = B.fmtN, T = window.TCG;
   const DUR = [[12, '12 Std'], [24, '1 Tag'], [48, '2 Tage'], [72, '3 Tage'], [168, '7 Tage']];
   const RARS = ['p1', 'p2', 'p3', 'p4', 's1', 's2', 's3', 's4', 's5', 'x1', 'x2', 'x3'];

@@ -5,9 +5,9 @@
    Gleiche Tabellen wie im Server (server/src/index.js: CVAL / CINC) – bei Änderungen beide anpassen. */
 (function () {
   const B = window.BETA, $ = s => document.querySelector(s), esc = s => String(s).replace(/[&<>"]/g, ch => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[ch]);
-  const CVAL = { p1: 2000, p2: 4000, p3: 7000, p4: 12000, s1: 20000, s2: 30000, s3: 45000, s4: 65000, s5: 90000, x1: 100000, x2: 125000, x3: 150000,
+  const CVAL = { p1: 2000, p2: 4000, p3: 7000, p4: 12000, s1: 20000, s2: 30000, s3: 45000, s4: 65000, s5: 90000, x1: 25000, x2: 50000, x3: 150000,
     x4: 200000, x5: 250000, k1: 350000, k2: 350000, sp: 500000, c1: 40000, c2: 100000, c3: 200000, c4: 400000, u1: 1500000, u2: 2500000 };
-  const CINC = { p1: 20, p2: 40, p3: 60, p4: 100, s1: 150, s2: 200, s3: 300, s4: 400, s5: 600, x1: 600, x2: 800, x3: 1000,
+  const CINC = { p1: 20, p2: 40, p3: 60, p4: 100, s1: 150, s2: 200, s3: 300, s4: 400, s5: 600, x1: 180, x2: 320, x3: 1000,
     x4: 3000, x5: 4000, k1: 6000, k2: 6000, sp: 10000, c1: 500, c2: 1500, c3: 3000, c4: 8000, u1: 50000, u2: 50000 };
   const card = id => G.byId.get(+id);
   const key = id => { const c = card(id); if (!c) return 'p1'; const b = c.fe ? card(c.base) || c : c, bid = b.base && !b.special ? b.base : b.id;
@@ -76,7 +76,7 @@
         return `<div class="vl-r${k ? '' : ' no'}"><span>${i + 1}</span><b>${c ? esc(G.cname(c)) : 'leer'}${typeof k === 'string' && B.GC && B.GC[+k.slice(1)] ? ` <small>${B.GC[+k.slice(1)].grade === 11 ? 'White Label' : 'Note ' + B.GC[+k.slice(1)].grade}</small>` : ''}</b><em>${inc ? '+' + fmt(inc) + '/Tag' : '–'}</em></div>`; }).join('')}</div>
       <details class="vit-how"><summary>Wie viel bringt welche Karte?</summary>
         <p>Je seltener, desto mehr – pro Tag, ungegradet:</p>
-        <ul><li>◆ Punkte-Karten: 20–100</li><li>★ Sterne: 150–600</li><li>✦ Shiny: 600–1.000</li><li>Promo: 3.000 · Weihnachten 4.000</li><li>Krone: 6.000 · Sonder-Design: 10.000</li><li><b>1 von 1: 50.000</b></li><li>First Edition: × 3</li></ul>
+        <ul><li>◆ Punkte-Karten: 20–100</li><li>★ Sterne: 150–600</li><li>✦ Shiny: 180 / 320 / 1.000</li><li>Promo: 3.000 · Weihnachten 4.000</li><li>Krone: 6.000 · Sonder-Design: 10.000</li><li><b>1 von 1: 50.000</b></li><li>First Edition: × 3</li></ul>
         <p><b>Gegradet</b> zählt die Note als Multiplikator: Note 7 = × 7, Note 10 = × 10, <b>All White Label = × 20</b>.<br>Beispiel: 1 von 1 als White Label = <b>1 Mio pro Tag</b>.</p></details>
       <button class="btn wide" type="button" id="vitEdit">Vitrine bearbeiten</button>`;
   }
