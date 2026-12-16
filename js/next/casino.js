@@ -21,7 +21,7 @@
   function build() {
     if ($('#csSeg')) return;
     setTabName();
-    mv.insertAdjacentHTML('afterbegin', `<div id="csSeg"><div class="seg cs-top">${[['market', 'Markt'], ['casino', 'Casino']].map(([k, t]) => `<button type="button" data-top="${k}">${t}</button>`).join('')}</div><div class="seg cs-seg" id="csSub">${[['slot', 'Slot'], ['wheel', 'Glücksrad'], ...(ADM() ? [['pwheel', 'Premium']] : []), ['gum', 'Automat'], ['poker', 'Poker']].map(([k, t]) => `<button type="button" data-cs="${k}">${t}</button>`).join('')}</div></div>`);
+    mv.insertAdjacentHTML('afterbegin', `<div id="csSeg"><div class="seg cs-top">${[['market', 'Markt'], ['casino', 'Casino']].map(([k, t]) => `<button type="button" data-top="${k}">${t}</button>`).join('')}</div><div class="seg cs-seg" id="csSub">${[['slot', 'Slot'], ['wheel', 'Glücksrad'], ['gum', 'Automat'], ['poker', 'Poker']].map(([k, t]) => `<button type="button" data-cs="${k}">${t}</button>`).join('')}</div></div>`);
     mv.insertAdjacentHTML('beforeend', '<div id="csView" hidden></div>');
     $('#csSeg').addEventListener('click', e => { const t = e.target.closest('[data-top]'), b = e.target.closest('[data-cs]'); const nm = t ? (t.dataset.top === 'market' ? 'market' : lastCs) : b ? b.dataset.cs : null; if (!nm || nm === mode) return; mode = nm; if (mode !== 'market') lastCs = mode; SFX.play('tap'); apply(); });
     $('#csView').addEventListener('click', onClick);
@@ -34,7 +34,7 @@
     $('#csView').hidden = mode === 'market';
     if (mode !== 'slot' && window.SLOT) SLOT.stop();
     if (mode === 'slot') { if (window.SLOT) SLOT.render($('#csView')); else $('#csView').innerHTML = '<p class="empty-note">Lädt …</p>'; }
-    else if (mode === 'wheel' || mode === 'pwheel') { if (PREM !== (mode === 'pwheel')) WSEL = []; PREM = mode === 'pwheel'; if (PREM) loadPW(); else renderWheel(); } else if (mode === 'gum') renderGum(); else if (mode === 'poker') loadPoker();
+    else if (mode === 'wheel') { if (PREM) loadPW(); else renderWheel(); } else if (mode === 'gum') renderGum(); else if (mode === 'poker') loadPoker();
     else $('#csView').innerHTML = '';
   }
   (B.ready ||= []).push(() => { build(); });
@@ -117,10 +117,12 @@
   /* 16.12.2026 (Test Admin): Premium-Rad – jeder Faktor × 10, frei ab 50 geöffneten Gold-Packs */
   const PSEG_COL = [['#fff3c4', '#d9a93a'], ['#b8841f', '#f6d77a'], ['#8a5f0e', '#e8bd57'], ['#ffe08a', '#a8761a']];
   const fmtM = m => m >= 1e6 ? `${m / 1e6} Mio` : m >= 1000 ? (m / 1000) + 'k' : m;
+  /* 16.12.2026: Umschalter Normal | Premium oben im Glücksrad (wie beim Automaten) – Premium vorerst nur Admin */
+  const wmSw = () => ADM() ? `<div class="gm-mode wm-mode"><button type="button" class="${PREM ? '' : 'on'}" data-wm="0">Normal</button><button type="button" class="${PREM ? 'on' : ''}" data-wm="1">Premium · ×10</button></div>` : '';
   async function loadPW() {
-    $('#csView').innerHTML = '<p class="empty-note">Lädt …</p>';
+    $('#csView').innerHTML = wmSw() + '<p class="empty-note">Lädt …</p>';
     try { PW = await API.get('/api/casino/pwheel'); } catch (e) { $('#csView').innerHTML = `<p class="empty-note">${esc(e.message)}</p>`; return; }
-    if (!PW.unlocked) { $('#csView').innerHTML = `<div class="cs-head pw-lock"><h2>Premium-Rad</h2><p>Wie das Glücksrad, nur ist jedes Feld zehnmal so viel wert – bis ×10 Mio.</p>
+    if (!PW.unlocked) { $('#csView').innerHTML = `${wmSw()}<div class="cs-head pw-lock"><h2>Premium-Rad</h2><p>Wie das Glücksrad, nur ist jedes Feld zehnmal so viel wert – bis ×10 Mio.</p>
       <div class="pw-prog"><b>🔒 ${PW.have} / ${PW.need}</b><span>geöffnete Gold-Packs</span><i style="--f:${Math.min(100, PW.have / PW.need * 100).toFixed(1)}%"></i></div></div>`; return; }
     renderWheel();
   }
@@ -128,7 +130,7 @@
     const SEG = PREM ? WHEEL_SEG.map(m => m * 10) : WHEEL_SEG;
     const sum = WSEL.reduce((a, x) => a + rk(x.card), 0), n = SEG.length;
     const conic = SEG.map((m, i) => `${PREM ? (m ? PSEG_COL[i % 4][0] : '#3a2a08') : SEG_COL[m]} ${i * 360 / n}deg ${(i + 1) * 360 / n}deg`).join(',');
-    $('#csView').innerHTML = `<div class="cs-head${PREM ? ' pw-head' : ''}"><h2>${PREM ? 'Premium-Rad' : 'Glücksrad'}</h2><p>Gib bis zu 3 Karten ab. Ihr Seltenheitswert (◆ = 1 … ✦✦✦ = 12${NEWC() ? ', Promo = 13' : ''}) wird zusammengezählt und mit dem Feld multipliziert, auf dem das Rad stehen bleibt.</p></div>
+    $('#csView').innerHTML = `${wmSw()}<div class="cs-head${PREM ? ' pw-head' : ''}"><h2>${PREM ? 'Premium-Rad' : 'Glücksrad'}</h2><p>Gib bis zu 3 Karten ab. Ihr Seltenheitswert (◆ = 1 … ✦✦✦ = 12${NEWC() ? ', Promo = 13' : ''}) wird zusammengezählt und mit dem Feld multipliziert, auf dem das Rad stehen bleibt.</p></div>
       <div class="wh-wrap${PREM ? ' prem' : ''}"><div class="wh-ptr"></div><div class="wh" id="whWheel" style="background:conic-gradient(${conic});transform:rotate(${wRot}deg)">
         ${SEG.map((m, i) => `<span class="wh-l" style="--a:${(i + .5) * 360 / n}deg">×${fmtM(m)}</span>`).join('')}<i class="wh-hub"></i></div></div>
       <div class="wh-slots">${[...Array(WMAX).keys()].map(i => WSEL[i] ? `<button type="button" class="wh-slot full" data-rm="${i}"><span class="cs-v">${rk(WSEL[i].card)}</span><span class="cs-n">×${G.S.col[WSEL[i].card] || 0}</span>${G.draw(B.cardOf(WSEL[i].card), 'mini')}</button>` : `<button type="button" class="wh-slot" data-add="1">+</button>`).join('')}</div>
@@ -279,7 +281,8 @@
   /* ---------- Klicks im Casino ---------- */
   function onClick(e) {
     const t = e.target;
-    if (mode === 'wheel' || mode === 'pwheel') {
+    if (mode === 'wheel') {
+      const wm = t.closest('[data-wm]'); if (wm && !spinning) { const p = wm.dataset.wm === '1'; if (p !== PREM) { PREM = p; WSEL = []; whArm = 0; SFX.play('tap'); if (PREM) loadPW(); else renderWheel(); } return; }
       if (t.closest('[data-add]')) { pickSheet({ title: 'Karten fürs Glücksrad', sub: `Bis zu ${WMAX - WSEL.length} antippen – die Zahl oben ist der Seltenheitswert.`, chosen: WSEL, multi: WMAX - WSEL.length, onMulti: xs => { WSEL.push(...xs.slice(0, WMAX - WSEL.length)); renderWheel(); } }); return; }
       if (t.closest('#whAuto')) { wfSheet(); return; } // erst Filter einstellen, dann „Auffüllen“
       if (t.closest('#whFilt')) { wfSheet(); return; }

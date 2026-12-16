@@ -1619,3 +1619,9 @@ html.vw-open main,html.vw-open .sky,html.vw-open .appbar,html.vw-open .tabs{visi
 .pw-prog b{font:900 26px/1 'Saira',sans-serif;color:#f6d77a}
 .pw-prog span{opacity:.75;font-size:13px}
 .pw-prog i{position:absolute;left:16px;right:16px;bottom:8px;height:5px;border-radius:9px;background:linear-gradient(90deg,#e6b64c var(--f),rgba(255,255,255,.12) var(--f))}
+/* 16.12.2026: Gen 2 gewählt → kein Promo-Pack (Seite links gesperrt), Gold-Seite = Gen-2-Gold, Kauf-Knopf des Gen-2-Packs immer sichtbar */
+html.g2 #ppHint,html.g2 #gpDots [data-gp="-1"],html.g2 .pp-edge,html.g2 #ppCtl{display:none!important}
+html.g2 #promoPack{visibility:hidden}
+html.g2eco:not(.gpage):not(.ppage) #openBtn{display:inline-block!important}
+html.gpage #gn10,html.ppage #gn10{display:none!important}
+.wm-mode button[data-wm="1"].on{background:linear-gradient(160deg,#fff3c4,#e6b64c 50%,#a8761a);color:#2a1a01}

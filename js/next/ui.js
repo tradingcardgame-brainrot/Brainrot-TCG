@@ -65,7 +65,7 @@ window.MYTHIC_FX = (c, op) => {
     }, { passive: true, capture: true }); // passiv: senkrechtes Scrollen bleibt flüssig (touch-action:pan-y verhindert seitliches Verschieben)
     function paint() {
       const G1 = g; if (!G1) return; G1.raf = 0; const dx = G1.dx;
-      if (G1.pg) { const w = G1.pg.w(), lo = G1.pg.lo ? G1.pg.lo() : -w; let x = G1.base + dx; if (x > 0) x *= .3; else if (x < lo) x = lo + (x - lo) * .3; G1.pg.set(x); return; } // an den Enden federt es
+      if (G1.pg) { const w = G1.pg.w(), lo = G1.pg.lo ? G1.pg.lo() : -w; let x = G1.base + dx; const hi = G1.pg.hi ? G1.pg.hi() : 0; if (x > hi) x = hi + (x - hi) * .3; else if (x < lo) x = lo + (x - lo) * .3; G1.pg.set(x); return; } // an den Enden federt es
       const v = G1.view; if (!v) return; const d = G1.has[dx < 0 ? 1 : 0] ? dx : dx * .25; // am Rand federt es nur
       v.style.transform = `translate3d(${d}px,0,0)`; // nur verschieben – keine Deckkraft (würde die 3D-Karten teuer flachrechnen)
     }
