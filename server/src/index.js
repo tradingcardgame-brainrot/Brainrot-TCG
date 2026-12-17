@@ -1841,7 +1841,7 @@ function genCard(g, rar) {
    Normal: 5 Plätze aus N, kein garantierter Platz, nur bis ★★ bzw. ✦ (★★ ≈ 0,5 % je Pack, so oft wie ★★★★★ in Gen 1).
    Gold: alle Seltenheiten inkl. Sonder-Designs, Promo, Kronen und 1 von 1. Gibt es von einer Seltenheit noch keine fertige Karte, zählt sie nicht mit. */
 const GEN_ECO = {
-  2: { buy: 5000, gold: 5000000, crowns: 3, // 17.12.2026 für alle: Gen-2-Packs erst ab 3 verschiedenen Gen-1-Kronen (12:03: 10 → 3) (jemals gehabt, auch getauscht/gekauft)
+  2: { buy: 5000, gold: 5000000, crowns: 1, // 17.12.2026 für alle: Gen-2-Packs erst ab 1 Gen-1-Krone (12:03: 10 → 3, 12:16: 3 → 1) (jemals gehabt, auch getauscht/gekauft)
     /* 17.12.2026 12:11: nur der 5. Platz kann etwas Gutes bringen. Normal: ★/✦ zusammen ca. 1 von 12 Packs, ★★ ca. 1 von 1.000.
        Gold (5 Mio): Platz 1–4 nur ◆-Karten, Platz 5 geizig verteilt; Krone ca. 1 von 1.500, 1 von 1 ca. 1 von 25.000 */
     N: [['p1', 66], ['p2', 24], ['p3', 10]],
@@ -1916,7 +1916,7 @@ route('POST', '/api/gen/open', async ({ db, u, body }) => {
 });
 /* Gen mit Kauf-Packs (GEN_ECO): normal oder Gold, 1 oder 10 Stück */
 async function genBuy(db, u, g, E, gold, n) {
-  if (E.crowns && !u.admin && (await crownsHad(db, u)) < E.crowns) fail(403, `${g.name} schaltest du frei, wenn du ${E.crowns} verschiedene Kronen-Karten aus Gen 1 gezogen hast`);
+  if (E.crowns && !u.admin && (await crownsHad(db, u)) < E.crowns) fail(403, `${g.name} schaltest du frei, wenn du ${E.crowns === 1 ? 'eine Kronen-Karte' : `${E.crowns} verschiedene Kronen-Karten`} aus Gen 1 gezogen hast`);
   if (gold && !(await genGold(db, u, g)).unlocked) fail(403, `Das ${g.name}-Gold-Pack schaltest du frei, wenn du alle Karten aus dem normalen ${g.name}-Pack gesammelt hast`);
   const cost = (gold ? E.gold : E.buy) * n, what = `${n === 10 ? `10 ${gold ? 'Gold-' : ''}Packs kosten` : `Ein ${gold ? 'Gold-' : ''}Pack kostet`} ${cost.toLocaleString('de-DE')} Freakcoins`;
   if (!u.admin) await needCoins(db, u, cost, what);

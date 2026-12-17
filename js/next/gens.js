@@ -81,8 +81,8 @@
     $('#timer').innerHTML = `<strong>${sn}-Packs kaufen</strong> · ${mio(E.buy)} Freakcoins pro Pack`;
     $('#bonus').hidden = true;
     const lock = E.open === false; // 17.12.2026: erst 10 verschiedene Gen-1-Kronen
-    if (lock) $('#timer').innerHTML = `<strong>🔒 ${sn} ist noch gesperrt</strong> · Ziehe erst ${E.crownsNeed} verschiedene Kronen-Karten aus Gen 1: <b>${E.crowns} / ${E.crownsNeed}</b>`;
-    const ob = $('#openBtn'); ob.hidden = false; ob.disabled = lock; ob.textContent = lock ? `🔒 ${E.crowns} / ${E.crownsNeed} Gen-1-Kronen` : `${sn}-Pack kaufen · ${mio(E.buy)}`; txt = true;
+    if (lock) $('#timer').innerHTML = `<strong>🔒 ${sn} ist noch gesperrt</strong> · Ziehe erst ${E.crownsNeed === 1 ? 'eine Kronen-Karte' : `${E.crownsNeed} verschiedene Kronen-Karten`} aus Gen 1: <b>${E.crowns} / ${E.crownsNeed}</b>`;
+    const ob = $('#openBtn'); ob.hidden = false; ob.disabled = lock; ob.textContent = lock ? (E.crownsNeed === 1 ? '🔒 Erst eine Gen-1-Krone ziehen' : `🔒 ${E.crowns} / ${E.crownsNeed} Gen-1-Kronen`) : `${sn}-Pack kaufen · ${mio(E.buy)}`; txt = true;
     let t10 = $('#gn10'); if (!t10) { ob.insertAdjacentHTML('afterend', '<button class="btn gn10" type="button" id="gn10" hidden>10 Packs öffnen</button>'); t10 = $('#gn10'); }
     t10.hidden = lock; t10.textContent = `10 Packs kaufen · ${mio(E.buy * 10)}`;
     const cards = DATA.find(x => x.id === cur), own = cards ? cards.cards.filter(c => (G.S.col[c.id] || 0) > 0).length : 0;
