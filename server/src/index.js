@@ -1842,14 +1842,19 @@ function genCard(g, rar) {
    Gold: alle Seltenheiten inkl. Sonder-Designs, Promo, Kronen und 1 von 1. Gibt es von einer Seltenheit noch keine fertige Karte, zählt sie nicht mit. */
 const GEN_ECO = {
   2: { buy: 5000, gold: 5000000, crowns: 3, // 17.12.2026 für alle: Gen-2-Packs erst ab 3 verschiedenen Gen-1-Kronen (12:03: 10 → 3) (jemals gehabt, auch getauscht/gekauft)
-    N: [['p1', 62], ['p2', 22], ['p3', 10], ['p4', 4.4], ['s1', 1], ['x1', .5], ['s2', .1]],
-    G: [['p2', 22], ['p3', 20], ['p4', 15], ['s1', 11], ['x1', 9], ['s2', 7], ['s3', 5], ['x2', 3.5], ['s4', 3], ['s5', 1.2], ['x3', 1.2], ['d1', 1.5], ['x4', .6]],
-    crown: 1 / 300, one: 1 / 5000 }
+    /* 17.12.2026 12:11: nur der 5. Platz kann etwas Gutes bringen. Normal: ★/✦ zusammen ca. 1 von 12 Packs, ★★ ca. 1 von 1.000.
+       Gold (5 Mio): Platz 1–4 nur ◆-Karten, Platz 5 geizig verteilt; Krone ca. 1 von 1.500, 1 von 1 ca. 1 von 25.000 */
+    N: [['p1', 66], ['p2', 24], ['p3', 10]],
+    N5: [['p1', 40], ['p2', 32], ['p3', 19.9], ['s1', 5], ['x1', 3], ['s2', .1]],
+    G: [['p1', 30], ['p2', 40], ['p3', 30]],
+    G5: [['s1', 34], ['x1', 26], ['s2', 17], ['s3', 10], ['x2', 6.5], ['s4', 3.5], ['s5', 1.2], ['x3', 1], ['d1', .6], ['x4', .2]],
+    crown: 1 / 1500, one: 1 / 25000 }
 };
-const GOLD_BASE = new Set(['p1', 'p2', 'p3', 'p4', 's1', 's2', 's3', 's4', 's5', 'x1', 'x2', 'x3']); // für die Gold-Freischaltung zu sammeln
+const GOLD_BASE = new Set(['p1', 'p2', 'p3', 'p4', 's1', 's2', 's3', 's4', 's5', 'x1', 'x2', 'x3']); // Gen ohne GEN_ECO-Liste: für die Gold-Freischaltung zu sammeln
+const goldNeed = E => new Set([...(E.N || []), ...(E.N5 || [])].map(([r]) => r)); // 17.12.2026: Gen 2 – alle Karten, die im normalen Pack möglich sind
 const ecoPick = (g, dist) => { const l = dist.filter(([r]) => g.by[r] && g.by[r].length); const r = l.length ? weighted(l) : null; return r ? g.by[r][Math.floor(Math.random() * g.by[r].length)] : genCard(g, 'p1'); };
 function ecoRoll(g, E, gold) {
-  const ids = [...Array(5)].map(() => ecoPick(g, gold ? E.G : E.N));
+  const ids = [...Array(5)].map((_, i) => ecoPick(g, gold ? (i === 4 ? E.G5 : E.G) : (i === 4 ? E.N5 : E.N)));
   if (gold) {
     const kr = [...(g.by.k1 || []), ...(g.by.k2 || [])], one = [...(g.by.u1 || []), ...(g.by.u2 || [])];
     if (kr.length && Math.random() < E.crown) ids[4] = kr[Math.floor(Math.random() * kr.length)];
@@ -1859,7 +1864,8 @@ function ecoRoll(g, E, gold) {
 }
 const crownsHad = async (db, u) => { const r = await one(db, 'SELECT COUNT(*) AS c FROM firstpull WHERE uid = ? AND card BETWEEN 301 AND 320', u.id); return r ? r.c : 0; };
 async function genGold(db, u, g) {
-  const base = Object.entries(g.by).filter(([r]) => GOLD_BASE.has(r)).flatMap(([, l]) => l), need = base.length;
+  const E = GEN_ECO[g.id], need0 = E ? goldNeed(E) : GOLD_BASE;
+  const base = Object.entries(g.by).filter(([r]) => need0.has(r)).flatMap(([, l]) => l), need = base.length;
   if (!need) return { have: 0, need: 0, unlocked: !!u.admin };
   const r = await one(db, `SELECT COUNT(DISTINCT card) AS c FROM (SELECT card FROM firstpull WHERE uid = ? UNION SELECT card FROM col WHERE uid = ? AND n > 0) WHERE card IN (${base.join(',')})`, u.id, u.id);
   const have = r ? r.c : 0; return { have, need, unlocked: !!u.admin || have >= need };
@@ -1911,7 +1917,7 @@ route('POST', '/api/gen/open', async ({ db, u, body }) => {
 /* Gen mit Kauf-Packs (GEN_ECO): normal oder Gold, 1 oder 10 Stück */
 async function genBuy(db, u, g, E, gold, n) {
   if (E.crowns && !u.admin && (await crownsHad(db, u)) < E.crowns) fail(403, `${g.name} schaltest du frei, wenn du ${E.crowns} verschiedene Kronen-Karten aus Gen 1 gezogen hast`);
-  if (gold && !(await genGold(db, u, g)).unlocked) fail(403, `Das ${g.name}-Gold-Pack schaltest du frei, wenn du alle Karten von ${g.name} gesammelt hast`);
+  if (gold && !(await genGold(db, u, g)).unlocked) fail(403, `Das ${g.name}-Gold-Pack schaltest du frei, wenn du alle Karten aus dem normalen ${g.name}-Pack gesammelt hast`);
   const cost = (gold ? E.gold : E.buy) * n, what = `${n === 10 ? `10 ${gold ? 'Gold-' : ''}Packs kosten` : `Ein ${gold ? 'Gold-' : ''}Pack kostet`} ${cost.toLocaleString('de-DE')} Freakcoins`;
   if (!u.admin) await needCoins(db, u, cost, what);
   const rolls = [...Array(n)].map(() => ecoRoll(g, E, gold)), claimed = [];

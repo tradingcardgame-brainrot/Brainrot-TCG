@@ -43,7 +43,7 @@
     el.innerHTML = `<div class="gp-wrap${ul ? '' : ' locked'}">${G.packHTML('idle-bob gold', g2() && B.gen.cover() ? { cover: B.gen.cover() } : null)}${ul ? '' : '<div class="gp-lock"><b>🔒</b></div>'}</div>`;
     const gt = el.querySelector('.p-gt'); if (gt && g2() && G.gtHTML) gt.innerHTML = G.gtHTML(B.gen.name(), `Gen. ${B.gen.id()}`);
     const p = el.querySelector('.pack'); if (window.TCG && TCG.tilt) TCG.tilt(p, { idle: true, strength: .6 });
-    p.addEventListener('click', () => { const E = g2() ? B.gen.eco() : null; if (E ? E.unlocked : ST.unlocked) buy(1); else { SFX.play('tap'); G.toast(E ? `Sammle erst alle ${E.need} Karten von ${B.gen.name()}` : `Sammle erst alle ${ST.total} Karten des Sets`); } });
+    p.addEventListener('click', () => { const E = g2() ? B.gen.eco() : null; if (E ? E.unlocked : ST.unlocked) buy(1); else { SFX.play('tap'); G.toast(E ? `Sammle erst alle ${E.need} Karten aus dem normalen ${B.gen.name()}-Pack` : `Sammle erst alle ${ST.total} Karten des Sets`); } });
   }
   function apply() {
     if (g2() && page === -1) { GP.snap(0); return; }
@@ -57,9 +57,9 @@
   function ctl() {
     const c = $('#gpCtl'); if (!c || !ST) return;
     if (g2()) { const E = B.gen.eco(), nm = B.gen.name(), armed = Date.now() - armT < 3000 ? arm : 0;
-      c.innerHTML = !E.unlocked ? `<div class="gp-info"><b>${nm.toUpperCase()} · GOLD-PACK</b><span>Wird freigeschaltet, wenn du alle ${E.need} Karten von ${nm} gesammelt hast.</span>
+      c.innerHTML = !E.unlocked ? `<div class="gp-info"><b>${nm.toUpperCase()} · GOLD-PACK</b><span>Wird freigeschaltet, wenn du alle ${E.need} Karten gesammelt hast, die es im normalen ${nm}-Pack gibt (◆ bis ★★ und ✦).</span>
         <div class="gp-bar"><i style="width:${Math.min(100, E.have / Math.max(1, E.need) * 100).toFixed(1)}%"></i></div><small>${E.have} / ${E.need} Karten</small></div>`
-        : `<div class="gp-info"><b>${nm.toUpperCase()} · GOLD-PACK</b><span>Alle Seltenheiten – auch Sonder-Designs, Promo, Kronen und 1 von 1. Keine garantierten Karten.</span></div>
+        : `<div class="gp-info"><b>${nm.toUpperCase()} · GOLD-PACK</b><span>Die 5. Karte ist die besondere: ★ bis Gold, Shiny, Sonder-Designs, mit viel Glück Kronen und 1 von 1.</span></div>
         <button type="button" class="cta gp-b${armed === 1 ? ' armed' : ''}${B.canPay(E.gold) ? '' : ' poor'}" data-gbuy="1">${armed === 1 ? `Sicher? ${mioS(E.gold)} bezahlen` : `Gold-Pack kaufen · ${mioS(E.gold)}`}</button>
         <button type="button" class="cta gp-b ten${armed === 10 ? ' armed' : ''}${B.canPay(E.gold * 10) ? '' : ' poor'}" data-gbuy="10">${armed === 10 ? `Sicher? ${mioS(E.gold * 10)} bezahlen` : `10 Gold-Packs · ${mioS(E.gold * 10)}`}</button>`;
       return; }
