@@ -141,8 +141,8 @@
   $('#albSeg').addEventListener('click', e => { const b = e.target.closest('[data-av]'); if (!b) return; view = b.dataset.av; SFX.play('tap'); applyView(); if (view === 'graded') load(); });
   function applyView() {
     $('#albSeg').querySelectorAll('button').forEach(b => b.setAttribute('aria-selected', b.dataset.av === view));
-    ['.alb-head', '#albLad', '#albChips', '#albGrid', '#albPromo'].forEach(s => { const el = av.querySelector(s); if (el) el.hidden = view !== 'album'; });
-    $('#grView').hidden = view !== 'graded';
+    ['.alb-head', '#albLad', '#albChips', '#albGrid', '#albPromo', '#albGenF', '#albGens'].forEach(s => { const el = av.querySelector(s); if (el) el.hidden = view !== 'album'; });
+    $('#grView').hidden = view !== 'graded'; if (view === 'album' && window.ALB_AFTER) window.ALB_AFTER(); // Gen-Filter wieder anwenden
     sortBar();
     if (view === 'graded') renderGr(); else clearGr();
   }

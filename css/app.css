@@ -474,3 +474,4 @@ textarea{width:100%;margin-top:10px;border-radius:12px;border:0;background:rgba(
 .op.multi .op-stage{z-index:1}
 .sum.multi{grid-template-columns:repeat(5,minmax(0,1fr));gap:12px 7px;align-content:start;align-self:start;margin-top:calc(60px + env(safe-area-inset-top));padding:10px 0 16px;max-height:calc(100svh - 210px - env(safe-area-inset-top) - env(safe-area-inset-bottom))}
 .sum.multi .si .newb{font-size:9px;top:-7px;padding:2px 6px}
+.slotc.lz{aspect-ratio:63/88;border-radius:9%/6.5%;background:rgba(255,255,255,.05)}

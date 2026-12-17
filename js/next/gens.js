@@ -80,9 +80,11 @@
     $('#charges').innerHTML = '';
     $('#timer').innerHTML = `<strong>${sn}-Packs kaufen</strong> · ${mio(E.buy)} Freakcoins pro Pack`;
     $('#bonus').hidden = true;
-    const ob = $('#openBtn'); ob.hidden = false; ob.disabled = false; ob.textContent = `${sn}-Pack kaufen · ${mio(E.buy)}`; txt = true;
+    const lock = E.open === false; // 17.12.2026: erst 10 verschiedene Gen-1-Kronen
+    if (lock) $('#timer').innerHTML = `<strong>🔒 ${sn} ist noch gesperrt</strong> · Ziehe erst ${E.crownsNeed} verschiedene Kronen-Karten aus Gen 1: <b>${E.crowns} / ${E.crownsNeed}</b>`;
+    const ob = $('#openBtn'); ob.hidden = false; ob.disabled = lock; ob.textContent = lock ? `🔒 ${E.crowns} / ${E.crownsNeed} Gen-1-Kronen` : `${sn}-Pack kaufen · ${mio(E.buy)}`; txt = true;
     let t10 = $('#gn10'); if (!t10) { ob.insertAdjacentHTML('afterend', '<button class="btn gn10" type="button" id="gn10" hidden>10 Packs öffnen</button>'); t10 = $('#gn10'); }
-    t10.hidden = false; t10.textContent = `10 Packs kaufen · ${mio(E.buy * 10)}`;
+    t10.hidden = lock; t10.textContent = `10 Packs kaufen · ${mio(E.buy * 10)}`;
     const cards = DATA.find(x => x.id === cur), own = cards ? cards.cards.filter(c => (G.S.col[c.id] || 0) > 0).length : 0;
     $('#stats').textContent = `Sammlung ${own} / ${g.count} · ${g.opened || 0} Packs geöffnet`;
   }
@@ -116,11 +118,13 @@
     const col = G.S.col || {}, sym = r => { const R = window.TCG.RAR[r]; return (R.lad === 'p' ? '◆' : R.lad === 's' ? '★' : R.lad === 'k' ? '♛' : '✦').repeat(R.n); };
     box.innerHTML = vis.filter(d => albF === 'all' || albF === String(d.id)).map(d => { const own = d.cards.filter(c => (col[c.id] || 0) > 0).length;
       return `<div class="gn-sec" style="--gh:${HUE(d.id)}"><div class="sec-h"><h3>${esc(d.name)}</h3><span>${own} / ${d.cards.length}</span></div><div class="alb-grid">${d.cards.map(c => (col[c.id] || 0) > 0
-        ? `<button class="slotc" type="button" data-id="${c.id}">${G.draw(c, 'mini')}${col[c.id] > 1 ? `<span class="cnt">×${col[c.id]}</span>` : ''}</button>`
+        ? (window.LZ_WATCH ? `<button class="slotc lz" type="button" data-id="${c.id}" data-n="${col[c.id]}"></button>` : `<button class="slotc" type="button" data-id="${c.id}">${G.draw(c, 'mini')}${col[c.id] > 1 ? `<span class="cnt">×${col[c.id]}</span>` : ''}</button>`)
         : `<div class="slotc"><div class="miss"><span class="q">?</span><span class="mn">${String(c.no).padStart(3, '0')}</span><span class="mr">${sym(c.rarity)}</span></div></div>`).join('')}</div></div>`; }).join('');
-    const g1 = albF === 'all' || albF === '1';
+    if (window.LZ_WATCH) window.LZ_WATCH(box);
+    const gv = !!($('#grView') && !$('#grView').hidden); // 16.12.2026: Gradings offen → Album-Teile ausgeblendet lassen (vorher kam hier die normale Sammlung zurück)
+    const g1 = !gv && (albF === 'all' || albF === '1');
     grid.hidden = !g1; const pr = $('#albPromo'); if (pr) pr.hidden = !g1;
-    [$('#albChips'), $('#albLad')].forEach(x => { if (x) x.hidden = !g1; });
+    [$('#albChips'), $('#albLad')].forEach(x => { if (x) x.hidden = !g1; }); ch.hidden = gv; box.hidden = gv;
   };
 
   /* Für gold.js: Gen-2-Gold-Pack auf der Gold-Seite */

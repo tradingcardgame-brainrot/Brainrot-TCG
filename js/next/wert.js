@@ -12,10 +12,11 @@
   const card = id => G.byId.get(+id);
   const key = id => { const c = card(id); if (!c) return 'p1'; const b = c.fe ? card(c.base) || c : c, bid = b.base && !b.special ? b.base : b.id;
     if (bid >= 601 && bid <= 699) return +b.lim === 1 ? 'u2' : 'sp'; const r = c.fe ? c.baseRar : b.rarity; return CVAL[r] ? r : (r === 'd1' ? 'sp' : 'p1'); };
-  const isFE = id => +id > 1000;
+  const isFE = id => +id > 1000 && +id < 10000; // 17.12.2026: Gen-Karten sind keine First Edition
+  const genX = id => (+id > 20000 && +id < 30000 ? 2 : 1); // Gen 2: doppelter Wert
   const gMult = g => (g >= 11 ? 20 : Math.max(1, g | 0));
   const W = window.WERT = {
-    val: id => CVAL[key(id)] * (isFE(id) ? 4 : 1),
+    val: id => CVAL[key(id)] * (isFE(id) ? 4 : 1) * genX(id),
     inc: (id, grade) => CINC[key(id)] * (isFE(id) ? 3 : 1) * (grade ? gMult(grade) : 1),
     band: id => { const v = W.val(id); return [Math.ceil(v * .75), Math.floor(v * 1.25)]; },
     // Vitrine-Eintrag: Karten-ID oder 'g<Nr>' (gegradet)

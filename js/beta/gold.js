@@ -5,6 +5,9 @@
   const B = window.BETA, $ = B.$, fmtN = B.fmtN, H = document.documentElement;
   let ST = null, page = 0, arm = 0, armT = 0;
   const odds = x => '1:' + fmtN(Math.round(1 / x));
+  /* 16.12.2026: Gen 2 gewählt → Gold-Seite = Gen-2-Gold-Pack, kein Promo-Pack (Seite −1 gesperrt). Daten aus gens.js (B.gen) */
+  const g2 = () => !!(B.gen && B.gen.eco());
+  const mioS = n => n >= 1e6 ? `${(n / 1e6).toLocaleString('de-DE')} Mio` : fmtN(n);
   async function load() { try { ST = await API.get('/api/gold'); } catch { ST = null; } mount(); if (ST && ST.gift) { SFX.play('god'); G.toast(`🎁 Gold-Pack freigeschaltet – ${ST.gift} Gratis-Gold-Packs geschenkt!`); } }
   function mount() {
     const spot = $('#v-home .pack-spot'); if (!ST || !spot || !$('#homePack')) return;
@@ -19,12 +22,12 @@
       let off = 0, anim = 0;
       const set = x => { off = x; tr.style.transform = `translate3d(${x}px,0,0)`; };
       const snap = p => {
-        p = Math.max(-1, Math.min(1, p)); const a = off, b = -(p + 1) * pg.clientWidth, t0 = performance.now(), ms = Math.min(340, 170 + Math.abs(b - a) * .45);
+        p = Math.max(GP.min(), Math.min(1, p)); const a = off, b = -(p + 1) * pg.clientWidth, t0 = performance.now(), ms = Math.min(340, 170 + Math.abs(b - a) * .45);
         cancelAnimationFrame(anim); if (p !== page) { page = p; SFX.play('tap'); apply(); }
         const step = now => { const k = Math.min(1, (now - t0) / ms), e = 1 - Math.pow(1 - k, 3); set(a + (b - a) * e); if (k < 1) anim = requestAnimationFrame(step); else { anim = 0; set(b); document.documentElement.classList.remove('swp'); } };
         anim = requestAnimationFrame(step);
       };
-      window.GP = { el: pg, page: () => page, off: () => off, stop: () => { cancelAnimationFrame(anim); anim = 0; }, set, snap, w: () => pg.clientWidth, min: () => -1, max: () => 1, lo: () => -2 * pg.clientWidth };
+      window.GP = { el: pg, page: () => page, off: () => off, stop: () => { cancelAnimationFrame(anim); anim = 0; }, set, snap, w: () => pg.clientWidth, min: () => (g2() ? 0 : -1), max: () => 1, lo: () => -2 * pg.clientWidth, hi: () => (g2() ? -pg.clientWidth : 0) };
       const fit = () => { if (!anim) set(-(page + 1) * pg.clientWidth); }; addEventListener('resize', fit); fit(); if (window.ResizeObserver) new ResizeObserver(fit).observe(pg); // Breite kann sich nach dem Start noch ändern
       $('#gpDots').addEventListener('click', e => { const b = e.target.closest('[data-gp]'); if (b) GP.snap(+b.dataset.gp); });
       $('#gpCtl').addEventListener('click', e => { const b = e.target.closest('[data-gbuy]'); if (b) { buy(+b.dataset.gbuy); return; } if (e.target.closest('[data-gtasks]')) { SFX.play('tap'); tasksSheet(); return; } if (e.target.closest('[data-gfree]')) openFree(); });
@@ -36,11 +39,15 @@
   }
   function drawPack() {
     const el = $('#goldPack'); if (!el) return;
-    el.innerHTML = `<div class="gp-wrap${ST.unlocked ? '' : ' locked'}">${G.packHTML('idle-bob gold')}${ST.unlocked ? '' : '<div class="gp-lock"><b>🔒</b></div>'}</div>`;
+    const ul = g2() ? B.gen.eco().unlocked : ST.unlocked; el.dataset.g = g2() ? B.gen.id() : 1;
+    el.innerHTML = `<div class="gp-wrap${ul ? '' : ' locked'}">${G.packHTML('idle-bob gold', g2() && B.gen.cover() ? { cover: B.gen.cover() } : null)}${ul ? '' : '<div class="gp-lock"><b>🔒</b></div>'}</div>`;
+    const gt = el.querySelector('.p-gt'); if (gt && g2() && G.gtHTML) gt.innerHTML = G.gtHTML(B.gen.name(), `Gen. ${B.gen.id()}`);
     const p = el.querySelector('.pack'); if (window.TCG && TCG.tilt) TCG.tilt(p, { idle: true, strength: .6 });
-    p.addEventListener('click', () => { if (ST.unlocked) buy(1); else { SFX.play('tap'); G.toast(`Sammle erst alle ${ST.total} Karten des Sets`); } });
+    p.addEventListener('click', () => { const E = g2() ? B.gen.eco() : null; if (E ? E.unlocked : ST.unlocked) buy(1); else { SFX.play('tap'); G.toast(E ? `Sammle erst alle ${E.need} Karten von ${B.gen.name()}` : `Sammle erst alle ${ST.total} Karten des Sets`); } });
   }
   function apply() {
+    if (g2() && page === -1) { GP.snap(0); return; }
+    H.classList.toggle('g2', g2());
     H.classList.toggle('gpage', page === 1); H.classList.toggle('ppage', page === -1);
     const h = $('#gpHint'); if (h) h.innerHTML = page === 1 ? '<i>‹</i><b>NORMAL</b>' : page === -1 ? '<b>NORMAL</b><i>›</i>' : '<b>GOLD-PACK</b><i>›</i>';
     const hp = $('#ppHint'); if (hp) hp.hidden = page !== 0;
@@ -49,6 +56,13 @@
   }
   function ctl() {
     const c = $('#gpCtl'); if (!c || !ST) return;
+    if (g2()) { const E = B.gen.eco(), nm = B.gen.name(), armed = Date.now() - armT < 3000 ? arm : 0;
+      c.innerHTML = !E.unlocked ? `<div class="gp-info"><b>${nm.toUpperCase()} · GOLD-PACK</b><span>Wird freigeschaltet, wenn du alle ${E.need} Karten von ${nm} gesammelt hast.</span>
+        <div class="gp-bar"><i style="width:${Math.min(100, E.have / Math.max(1, E.need) * 100).toFixed(1)}%"></i></div><small>${E.have} / ${E.need} Karten</small></div>`
+        : `<div class="gp-info"><b>${nm.toUpperCase()} · GOLD-PACK</b><span>Alle Seltenheiten – auch Sonder-Designs, Promo, Kronen und 1 von 1. Keine garantierten Karten.</span></div>
+        <button type="button" class="cta gp-b${armed === 1 ? ' armed' : ''}${B.canPay(E.gold) ? '' : ' poor'}" data-gbuy="1">${armed === 1 ? `Sicher? ${mioS(E.gold)} bezahlen` : `Gold-Pack kaufen · ${mioS(E.gold)}`}</button>
+        <button type="button" class="cta gp-b ten${armed === 10 ? ' armed' : ''}${B.canPay(E.gold * 10) ? '' : ' poor'}" data-gbuy="10">${armed === 10 ? `Sicher? ${mioS(E.gold * 10)} bezahlen` : `10 Gold-Packs · ${mioS(E.gold * 10)}`}</button>`;
+      return; }
     if (!ST.unlocked) {
       c.innerHTML = `<div class="gp-info"><b>GOLD-PACK</b><span>Wird freigeschaltet, wenn du alle ${ST.total} Karten des Sets gesammelt hast (Promos zählen nicht).</span>
         <div class="gp-bar"><i style="width:${Math.min(100, ST.have / ST.total * 100).toFixed(1)}%"></i></div><small>${ST.have} / ${ST.total} Karten</small></div>${taskBtn()}`;
@@ -84,13 +98,17 @@
     setTimeout(load, 1500);
   }
   function buy(n) {
-    if (G.opening || !ST || !ST.unlocked) return;
-    if (!B.canPay(ST.price * n)) { G.toast('Nicht genug Freakcoins'); return; }
+    const E = g2() ? B.gen.eco() : null;
+    if (G.opening || !ST || !(E ? E.unlocked : ST.unlocked)) return;
+    if (!B.canPay((E ? E.gold : ST.price) * n)) { G.toast('Nicht genug Freakcoins'); return; }
     if (arm !== n || Date.now() - armT > 3000) { arm = n; armT = Date.now(); SFX.play('tap'); ctl(); setTimeout(ctl, 3050); return; }
-    arm = 0; ctl(); H.classList.add('gpk'); setTimeout(load, 2500);
+    arm = 0; ctl(); H.classList.add('gpk');
+    if (E) { B.gen.gold(n); return; }
+    setTimeout(load, 2500);
     G.startOpen({ fetch: () => API.post('/api/gold/buy', { n }), sumText: k => `${n === 10 ? '10 Gold-Packs' : 'Gold-Pack'} · ${k ? `${k} neue Karte${k > 1 ? 'n' : ''}` : 'keine neuen Karten'}` });
   }
   const oh = G.onHome; G.onHome = () => { oh && oh(); if (!G.opening) H.classList.remove('gpk'); if (ST) { if (!$('#gpPager')) mount(); else ctl(); } };
   load();
   B.goldLoad = load;
+  B.goldRefresh = () => { if (!ST) return; if ($('#gpPager')) { drawPack(); apply(); } };
 })();

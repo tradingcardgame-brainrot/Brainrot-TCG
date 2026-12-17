@@ -183,8 +183,8 @@ const cardOk = id => Number.isInteger(id) && !EXCLUDED.has(id) && ((id > 1000 &&
 const FE_OFF = 1000, FE_RAR = new Set(['x2', 'x3', 'x4', 'x5', 'k1', 'k2', 'u1', 'u2']);
 const FE_IDS = Object.entries(RANGE).filter(([k]) => FE_RAR.has(k)).flatMap(([, [a, b]]) => [...Array(b - a + 1)].map((_, i) => a + i));
 const FE_SET = new Set(FE_IDS);
-const isCrown = id => (id >= 301 && id <= 320) || id === 401 || id === 402 || id > FE_OFF || isCC(id) || limOf(id) > 0; // Kronen-, 1-von-1-, First-Edition- und Clan-Karten
-const isFE = id => id > 1000;
+const isCrown = id => (id >= 301 && id <= 320) || id === 401 || id === 402 || isFE(id) || isCC(id) || limOf(id) > 0 || (id > 10000 && ['k1', 'k2', 'u1', 'u2'].includes(RAR_OF(id))); // Kronen-, 1-von-1-, First-Edition- und Clan-Karten
+const isFE = id => id > 1000 && id < 10000; // 17.12.2026: Gen-Karten (ab 20001) sind keine First Edition
 function isCC(id) { return id >= 501 && id <= 516; } // Clan-Karten (15.12.2026, Test Admin): nur über Clan-Boss und Clan-Aufgaben // First Edition: graden, Vitrine, Profilbild ja – handeln, verkaufen, spenden, Rad, Poker, Boss nein
 const noFE = id => { if (isFE(id)) fail(409, 'First-Edition-Karten kann man nicht handeln, verkaufen oder einsetzen'); if (isCC(id)) fail(409, 'Clan-Karten kann man nicht handeln, verkaufen oder einsetzen'); };
 const noCrown = id => { if (isCrown(id)) fail(409, 'Kronen- und 1-von-1-Karten kann man nicht handeln oder abgeben'); };
@@ -559,12 +559,12 @@ route('GET', '/api/stats/cards', async ({ db, u }) => {
       all(db, 'SELECT f.card, u.name, f.t, i.n FROM fe_first f JOIN users u ON u.id = f.uid LEFT JOIN fe_info i ON i.card = f.card')]);
     const M = new Map(), get = id => { if (!M.has(id)) M.set(id, { id, pulls: 0, circ: 0, first: null }); return M.get(id); };
     ps.forEach(r => { get(r.card).pulls = r.n; });
-    circ.forEach(r => { if (r.card < FE_OFF) get(r.card).circ += r.n; });
+    circ.forEach(r => { if (!isFE(r.card)) get(r.card).circ += r.n; });
     gr.forEach(r => { get(r.card).circ += r.n; });
     first.forEach(r => { const o = get(r.card); if (!o.first) { o.first = r.name; o.ft = r.t; } });
     ff.forEach(r => { const o = get(r.card); o.fe = r.name; o.fet = r.t; o.fen = r.n || 1; });
     for (const o of M.values()) if (o.pulls < o.circ) o.pulls = o.circ; // Schätzung von früher nie kleiner als der Bestand
-    STAT_CACHE.v = [...M.values()].filter(o => o.id < FE_OFF); STAT_CACHE.t = Date.now();
+    STAT_CACHE.v = [...M.values()].filter(o => !isFE(o.id)); STAT_CACHE.t = Date.now();
   }
   return { cards: STAT_CACHE.v, at: STAT_CACHE.t, since: 'Zähler seit 14.12.2026 genau, davor aus dem Bestand geschätzt' };
 });
@@ -703,7 +703,7 @@ const CVAL = { p1: 2000, p2: 4000, p3: 7000, p4: 12000, s1: 20000, s2: 30000, s3
 const CINC = { p1: 20, p2: 40, p3: 60, p4: 100, s1: 150, s2: 200, s3: 300, s4: 400, s5: 600, x1: 180, x2: 320, x3: 1000,
   x4: 3000, x5: 4000, k1: 6000, k2: 6000, sp: 10000, c1: 500, c2: 1500, c3: 3000, c4: 8000, u1: 50000, u2: 50000 };
 const vKey = id => { const b = isFE(id) ? id - FE_OFF : id; if (b >= 601 && b <= 699) return limOf(b) === 1 ? 'u2' : 'sp'; const r = RAR_OF(b); return r === 'd1' ? (limOf(b) === 1 ? 'u2' : 'sp') : CVAL[r] ? r : 'p1'; };
-const cardVal = id => CVAL[vKey(id)] * (isFE(id) ? 4 : 1);
+const cardVal = id => CVAL[vKey(id)] * (isFE(id) ? 4 : 1) * (id > 20000 && id < 30000 ? 2 : 1); // 17.12.2026: Gen-2-Karten doppelt so viel wert
 const gMult = g => (g >= 11 ? 20 : Math.max(1, g | 0));
 const cardInc = (id, g) => CINC[vKey(id)] * (isFE(id) ? 3 : 1) * (g ? gMult(g) : 1);
 const DAY_MS = 864e5;
@@ -1841,7 +1841,7 @@ function genCard(g, rar) {
    Normal: 5 Plätze aus N, kein garantierter Platz, nur bis ★★ bzw. ✦ (★★ ≈ 0,5 % je Pack, so oft wie ★★★★★ in Gen 1).
    Gold: alle Seltenheiten inkl. Sonder-Designs, Promo, Kronen und 1 von 1. Gibt es von einer Seltenheit noch keine fertige Karte, zählt sie nicht mit. */
 const GEN_ECO = {
-  2: { buy: 5000, gold: 5000000,
+  2: { buy: 5000, gold: 5000000, crowns: 10, // 17.12.2026 für alle: Gen-2-Packs erst ab 10 verschiedenen Gen-1-Kronen (jemals gehabt, auch getauscht/gekauft)
     N: [['p1', 62], ['p2', 22], ['p3', 10], ['p4', 4.4], ['s1', 1], ['x1', .5], ['s2', .1]],
     G: [['p2', 22], ['p3', 20], ['p4', 15], ['s1', 11], ['x1', 9], ['s2', 7], ['s3', 5], ['x2', 3.5], ['s4', 3], ['s5', 1.2], ['x3', 1.2], ['d1', 1.5], ['x4', .6]],
     crown: 1 / 300, one: 1 / 5000 }
@@ -1857,6 +1857,7 @@ function ecoRoll(g, E, gold) {
   }
   return { god: false, ids };
 }
+const crownsHad = async (db, u) => { const r = await one(db, 'SELECT COUNT(*) AS c FROM firstpull WHERE uid = ? AND card BETWEEN 301 AND 320', u.id); return r ? r.c : 0; };
 async function genGold(db, u, g) {
   const base = Object.entries(g.by).filter(([r]) => GOLD_BASE.has(r)).flatMap(([, l]) => l), need = base.length;
   if (!need) return { have: 0, need: 0, unlocked: !!u.admin };
@@ -1883,7 +1884,7 @@ async function genPacks(db, u, gid) {
 async function gensState(db, u) {
   const out = [];
   for (const g of GEN_BY.values()) if (genSee(u, g)) { const E = GEN_ECO[g.id];
-    out.push({ id: g.id, name: g.name, sub: g.sub, live: g.live, count: g.count, ...(await genPacks(db, u, g.id)), ...(E ? { eco: { buy: E.buy, gold: E.gold, ...(await genGold(db, u, g)) } } : {}) }); }
+    out.push({ id: g.id, name: g.name, sub: g.sub, live: g.live, count: g.count, ...(await genPacks(db, u, g.id)), ...(E ? { eco: { buy: E.buy, gold: E.gold, ...(await genGold(db, u, g)), ...(E.crowns ? { crowns: await crownsHad(db, u), crownsNeed: E.crowns, open: !!u.admin || (await crownsHad(db, u)) >= E.crowns } : { open: true }) } } : {}) }); }
   return { gens: out.sort((a, b) => a.id - b.id), period: PERIOD, max: MAXP };
 }
 route('GET', '/api/gens', async ({ db, u }) => { beta(u, 'gens'); return gensState(db, u); });
@@ -1909,6 +1910,7 @@ route('POST', '/api/gen/open', async ({ db, u, body }) => {
 });
 /* Gen mit Kauf-Packs (GEN_ECO): normal oder Gold, 1 oder 10 Stück */
 async function genBuy(db, u, g, E, gold, n) {
+  if (E.crowns && !u.admin && (await crownsHad(db, u)) < E.crowns) fail(403, `${g.name} schaltest du frei, wenn du ${E.crowns} verschiedene Kronen-Karten aus Gen 1 gezogen hast`);
   if (gold && !(await genGold(db, u, g)).unlocked) fail(403, `Das ${g.name}-Gold-Pack schaltest du frei, wenn du alle Karten von ${g.name} gesammelt hast`);
   const cost = (gold ? E.gold : E.buy) * n, what = `${n === 10 ? `10 ${gold ? 'Gold-' : ''}Packs kosten` : `Ein ${gold ? 'Gold-' : ''}Pack kostet`} ${cost.toLocaleString('de-DE')} Freakcoins`;
   if (!u.admin) await needCoins(db, u, cost, what);

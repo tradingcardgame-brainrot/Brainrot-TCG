@@ -63,8 +63,8 @@
     d1: { lad: 'x', n: 3, label: 'Sonder-Design' } // 15.12.2026: Design-Karten 601–610 (nur Labor/Editor, nicht ziehbar)
   };
   const DESIGN = { p1: 'base', p2: 'base', p4: 'ex', s1: 'alt', s2: 'fullex', s3: 'rainbow', s4: 'altex', s5: 'gold', x1: 'shiny1', x2: 'shiny2', x3: 'shiny3', x4: 'rosegold', x5: 'xmas', k1: 'galaxy', k2: 'diamond', u1: 'hole', u2: 'icy', fe: 'first', c1: 'base', c2: 'rainbow', c3: 'fullex', c4: 'clanult' };
-  const DNAME = { allmacht: 'Allmacht · Zeit & Realität', trio: '3-in-1 Wackelbild', ring: 'Goldener Runenring', riss: 'Realitätsriss', zeit: 'Zeitraffer', hoelle: 'Höllenfeuer', meer: 'Tiefsee', erde: 'Fels & Erde', wind: 'Sturmwind', elemente: 'Vier Elemente', usa: 'America', turbo: 'Turbo-Tech', clanult: 'Clan · Ultra Rare · Kriegsschmiede', first: 'First Edition · Himmel', first2: 'First Edition · Himmelsthron', base: 'Standard', holo: 'Holo', reverse: 'Reverse Holo', ex: 'EX', alt: 'Alt Art', fullex: 'Full Art EX', rainbow: 'Rainbow EX', altex: 'Alt Art EX', gold: 'Gold', shiny1: 'Shiny', shiny2: 'Shiny EX', shiny3: 'Ultra Rare Shiny EX', rosegold: 'Promo Roségold', xmas: 'Weihnachten', galaxy: 'Galaxy', diamond: 'Diamant', hole: 'Black Hole', icy: 'Gold Rainbow Galaxy Iced Out' };
-  const LAYOUT = { allmacht: 'full', trio: 'full', ring: 'full', riss: 'full', zeit: 'full', hoelle: 'full', meer: 'full', erde: 'full', wind: 'full', elemente: 'full', usa: 'full', turbo: 'full', clanult: 'full', base: 'win', holo: 'win', reverse: 'win', shiny1: 'win', ex: 'ex', alt: 'full', fullex: 'full', rainbow: 'full', altex: 'full', gold: 'full', shiny2: 'full', shiny3: 'full', rosegold: 'full', xmas: 'full', galaxy: 'full', diamond: 'full', hole: 'full', icy: 'full', first: 'full', first2: 'full' };
+  const DNAME = { obsidian: 'Obsidian · 1 von 1', allmacht: 'Allmacht · Zeit & Realität', trio: '3-in-1 Wackelbild', ring: 'Goldener Runenring', riss: 'Realitätsriss', zeit: 'Zeitraffer', hoelle: 'Höllenfeuer', meer: 'Tiefsee', erde: 'Fels & Erde', wind: 'Sturmwind', elemente: 'Vier Elemente', usa: 'America', turbo: 'Turbo-Tech', clanult: 'Clan · Ultra Rare · Kriegsschmiede', first: 'First Edition · Himmel', first2: 'First Edition · Himmelsthron', base: 'Standard', holo: 'Holo', reverse: 'Reverse Holo', ex: 'EX', alt: 'Alt Art', fullex: 'Full Art EX', rainbow: 'Rainbow EX', altex: 'Alt Art EX', gold: 'Gold', shiny1: 'Shiny', shiny2: 'Shiny EX', shiny3: 'Ultra Rare Shiny EX', rosegold: 'Promo Roségold', xmas: 'Weihnachten', galaxy: 'Galaxy', diamond: 'Diamant', hole: 'Black Hole', icy: 'Gold Rainbow Galaxy Iced Out' };
+  const LAYOUT = { obsidian: 'full', allmacht: 'full', trio: 'full', ring: 'full', riss: 'full', zeit: 'full', hoelle: 'full', meer: 'full', erde: 'full', wind: 'full', elemente: 'full', usa: 'full', turbo: 'full', clanult: 'full', base: 'win', holo: 'win', reverse: 'win', shiny1: 'win', ex: 'ex', alt: 'full', fullex: 'full', rainbow: 'full', altex: 'full', gold: 'full', shiny2: 'full', shiny3: 'full', rosegold: 'full', xmas: 'full', galaxy: 'full', diamond: 'full', hole: 'full', icy: 'full', first: 'full', first2: 'full' };
   const EXD = new Set(['ex', 'fullex', 'rainbow', 'altex', 'shiny2', 'shiny3']);
   const STAGE = { basis: 'Basis', entw1: '1. Entwicklung', entw2: '2. Entwicklung' };
   /* Welche Bilddateien ein Design nutzt + erwartetes Seitenverhältnis (Breite/Höhe) */
@@ -265,6 +265,15 @@
       + P(id, 6, (r, i) => `<i class="rs-chip" style="${st(r, i)};--dx:${((r() - .5) * 60).toFixed(1)}cqw;--dy:${((r() - .5) * 80).toFixed(1)}cqw;--rot:${(r() * 720 - 360).toFixed(0)}deg"></i>`)
       + P(id + 2, 10, (r, i) => `<i class="dx-tw" style="${st(r, i)}"></i>`) + P(id + 4, 6, (r, i) => `<i class="zt-sand" style="${st(r, i, .4)};left:${(44 + r() * 12).toFixed(1)}%"></i>`) + KIT(id, 3)
   };
+  /* Obsidian (17.12.2026, 1 von 1 der Gen 2): schwarzes Vulkanglas mit Facetten-Glanz, glühende rote Risse, rote Blitze, Rauch und Glut */
+  const OBF = ['0 0,38% 0,30% 22%,0 18%', '38% 0,72% 0,64% 26%,30% 22%', '72% 0,100% 0,100% 30%,64% 26%', '0 18%,30% 22%,22% 52%,0 48%', '30% 22%,64% 26%,58% 56%,22% 52%',
+    '64% 26%,100% 30%,100% 58%,58% 56%', '0 48%,22% 52%,30% 80%,0 78%', '22% 52%,58% 56%,66% 84%,30% 80%', '58% 56%,100% 58%,100% 86%,66% 84%', '0 78%,30% 80%,34% 100%,0 100%', '30% 80%,66% 84%,62% 100%,34% 100%', '66% 84%,100% 86%,100% 100%,62% 100%'];
+  const OBL = 'M0 18L30 22L38 0M30 22L64 26L72 0M64 26L100 30M30 22L22 52L0 48M64 26L58 56L22 52M58 56L100 58M22 52L30 80L0 78M58 56L66 84L30 80M66 84L100 86M30 80L34 100M66 84L62 100';
+  XD.obsidian = {
+    b: id => `<i class="ob-void"></i><div class="ob-glass">${OBF.map((p, i) => `<i class="ob-f" style="clip-path:polygon(${p});--k:${i}"></i>`).join('')}</div>`
+      + `<svg class="ob-vein" viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true"><path d="${OBL}"/></svg><i class="ob-smoke a"></i><i class="ob-smoke b"></i><i class="ob-eye"></i>`,
+    f: id => `<i class="ob-sheen"></i>` + KIT(id, 3) + P(id, 14, (r, i) => `<i class="ob-em" style="${st(r, i)}"></i>`) + `<b class="ob-one">1 OF 1</b>`
+  };
   window.TCG_XD = [...Object.keys(XD), 'trio'];
   /* 3-in-1 Wackelbild (15.12.2026, Test Admin): je nach Neigung links / Mitte / rechts ein anderes Design (Feld trio: { l, c, r }, Bilder imgL / imgR optional).
      Übergang wie ein echtes Wackelbild: das nächste Design schiebt sich in feinen Streifen herein (CSS-Masken aus --px), dazu Regenbogen-Streifen. */
@@ -439,7 +448,7 @@
       ${d === 'shiny3' || d === 'gold' || d === 'rosegold' ? orbs(c.id) : ''}
       <div class="c-rot"><div class="c-face">
         <div class="c-base"></div><div class="c-foilframe"></div>${d === 'galaxy' ? '<div class="c-gal"><i></i><b></b></div><div class="c-lat"></div>' : d === 'diamond' ? '<div class="c-pave"></div><div class="c-lat"></div>' : d === 'xmas' ? '<div class="c-xm"><i></i><b></b></div><div class="c-cane"></div><span class="xmb"></span>' : ''}${d === 'hole' ? BH : d === 'icy' ? ICY : d === 'clanult' ? CULT : ''}${cc ? CREST : ''}${crown ? `<span class="crownb${d === 'icy' ? ' iced' : ''}"></span>` : ''}${one1 ? `<span class="oneb">1 OF ${d === 'hole' && window.BH5 ? 5 : 1}</span>` : ''}
-        ${L !== 'win' ? (d === 'trio' ? trioHTML(c, img, fx) : art) : ''}${d === 'altex' ? '<div class="ring"></div>' : ''}${c.fe ? heaven(c.id, Math.min(d === 'trio' ? 1 : FE_T[c.baseRar] || 1, [0, 1, 3, 5][FXQ()])) : ''}${XD[d] ? `<div class="dx-front">${XD[d].f(c.id)}</div>${RIM}` : d === 'trio' ? RIM : ''}
+        ${L !== 'win' ? (d === 'trio' ? trioHTML(c, img, fx) : art) : ''}${d === 'altex' ? '<div class="ring"></div>' : ''}${c.fe ? heaven(c.id, Math.min(d === 'trio' ? 1 : FE_T[c.baseRar] || 1, [0, 1, 3, 5][FXQ()])) : ''}${XD[d] ? `<div class="dx-front">${/\bmini\b/.test(opt.cls || '') ? '' : XD[d].f(c.id)}</div>${RIM}` : d === 'trio' ? RIM : ''}
         <div class="c-ui">${ui}</div>
         <div class="c-glitter"></div><div class="c-bands"></div>${spark}<div class="c-glare"></div>
       </div></div></div>`;

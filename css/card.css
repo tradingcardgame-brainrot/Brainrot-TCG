@@ -1333,3 +1333,32 @@ html.pf3 .L-ex .bot{-webkit-backdrop-filter:none;backdrop-filter:none;background
 .d-gold.fa .bot{background:rgba(90,56,6,.32); backdrop-filter:blur(.6cqw)}
 .d-gold.fa .rel-m{-webkit-mask-size:cover; mask-size:cover}
 .d-gold.fa .rel-m img{object-fit:cover}
+
+/* Obsidian (17.12.2026, 1 von 1 der Gen 2): schwarz wie Vulkanglas, rote Glutrisse, rote Blitze */
+.d-obsidian{--r1:#3a0006; --r2:#ff1a22; --r3:#0a0a0c; --bolt:#ff1424; --glow:rgba(255,16,30,.9)}
+.d-obsidian .c-base{background:#030304}
+.d-obsidian .dx-rr{background:conic-gradient(#000,#ff1424 8%,#000 20%,#000 45%,#ff3a2a 52%,#000 64%,#000); mix-blend-mode:normal; opacity:.85; animation-duration:5s}
+.d-obsidian .dx-rim{background:linear-gradient(135deg,#1a1a1e,#000 30%,#3a0006 50%,#000 70%,#1a1a1e)}
+.d-obsidian .dx-rim2{box-shadow:0 0 0 .3cqw rgba(255,40,40,.75),0 0 2.6cqw .6cqw var(--glow),inset 0 0 4cqw rgba(0,0,0,.85)}
+.d-obsidian .dx-cn svg{stroke:#ff2a2a}
+.d-obsidian .dx-cn svg circle{fill:#ff2a2a}
+.d-obsidian .dx-bolt path{stroke:#ff6a6a; filter:drop-shadow(0 0 1px #ff1424) drop-shadow(0 0 3px #ff1424) drop-shadow(0 0 6px #9a0010)}
+.d-obsidian .dx-flash{background:radial-gradient(circle at 50% 30%,#ff8a8a,#ff1424 35%,transparent 72%)}
+.d-obsidian .c-name,.d-obsidian .c-hp{color:#fff; text-shadow:0 0 .8cqw #ff1424,0 .2cqw .3cqw #000}
+.ob-void{inset:0; background:radial-gradient(80% 60% at 50% 45%,#1a0306,#050506 60%,#000)}
+.ob-glass{position:absolute; inset:0}
+.ob-f{position:absolute; inset:0; background:linear-gradient(calc(25deg + var(--k) * 31deg),#000 20%,#15151a 45%,#3a3a44 50%,#0d0d10 56%,#000 80%); opacity:.95}
+.ob-vein{inset:0; width:100%; height:100%}
+.ob-vein path{fill:none; stroke:#ff2a1a; stroke-width:.7; stroke-linejoin:round; filter:drop-shadow(0 0 .6px #ffb08a) drop-shadow(0 0 2px #ff1424) drop-shadow(0 0 4px #9a0010); animation:obVein 2.2s ease-in-out infinite}
+@keyframes obVein{0%,100%{opacity:.55}45%{opacity:1}55%{opacity:.8}}
+.ob-smoke{width:120%; height:60%; left:-10%; border-radius:50%; background:radial-gradient(closest-side,rgba(120,0,12,.55),transparent); mix-blend-mode:screen}
+.ob-smoke.a{bottom:-18%; animation:obSm 7s ease-in-out infinite}
+.ob-smoke.b{top:-22%; opacity:.6; animation:obSm 9s ease-in-out infinite -3s}
+@keyframes obSm{0%,100%{transform:translateX(-6%) scale(1)}50%{transform:translateX(6%) scale(1.12)}}
+.ob-eye{left:50%; top:40%; width:70cqw; height:70cqw; margin:-35cqw 0 0 -35cqw; border-radius:50%; background:radial-gradient(closest-side,rgba(255,20,30,.35),rgba(120,0,10,.15) 55%,transparent); animation:dxPulse 3s ease-in-out infinite}
+.ob-sheen{inset:-20%; background:linear-gradient(115deg,transparent 40%,rgba(255,255,255,.22) 48%,rgba(255,60,60,.25) 50%,transparent 58%); mix-blend-mode:screen; animation:obSheen 4.5s ease-in-out infinite}
+@keyframes obSheen{0%,40%{transform:translateX(-55%)}100%{transform:translateX(55%)}}
+.ob-em{left:var(--x); bottom:-3cqw; width:1.1cqw; height:1.1cqw; border-radius:50%; background:#ff6a4a; box-shadow:0 0 1.4cqw .5cqw rgba(255,20,30,.95); opacity:0; animation:dxRise var(--t) linear infinite var(--d)}
+.ob-one{position:absolute; z-index:8; right:7cqw; top:15cqw; padding:.8cqw 2.2cqw; border-radius:9cqw; font:900 3.4cqw/1 'Saira',sans-serif; letter-spacing:.3cqw; color:#fff;
+  background:linear-gradient(135deg,#1a0003,#000); box-shadow:0 0 0 .3cqw #ff1424,0 0 2cqw .3cqw rgba(255,20,30,.8); text-shadow:0 0 .8cqw #ff1424}
+.mini .ob-one{display:none}

@@ -125,6 +125,12 @@ const AF = [['all', 'Alle'], ['own', 'Gesammelt'], ['miss', 'Fehlt'], ['p', '◆
 /* ALB_CACHE (Test): Album beim Tab-Wechsel nicht neu aufbauen, wenn sich nichts geändert hat (spart den großen Aufbau beim Wischen) */
 let albLast = '', albAt = 0;
 const albSig = () => { let n = 0, k = 0; for (const id in S.col) { n += S.col[id] | 0; k++; } return `${n}|${k}|${S.opened}|${albFilter}|${window.ALB_SIG ? ALB_SIG() : ''}`; };
+/* 17.12.2026 Leistung: Album-Karten erst zeichnen, wenn sie in die Nähe des Bildschirms kommen (seit Gen 2 sind es doppelt so viele) */
+const LZ = 'IntersectionObserver' in window ? new IntersectionObserver(es => es.forEach(e => {
+  if (!e.isIntersecting) return; const b = e.target; LZ.unobserve(b); const c = byId.get(+b.dataset.id); if (!c) return;
+  const n = +b.dataset.n || 0; b.innerHTML = draw(c, 'mini') + (n > 1 ? `<span class="cnt">×${n}</span>` : ''); b.classList.remove('lz');
+}), { rootMargin: '700px 0px' }) : null;
+function lzWatch(root) { if (LZ && root) root.querySelectorAll('.slotc.lz').forEach(b => LZ.observe(b)); }
 function renderAlbum() {
   if (window.ALB_CACHE) { albLast = albSig(); albAt = Date.now(); }
   const own = cards.filter(c => cnt(c) > 0), pct = cards.length ? Math.floor(own.length / cards.length * 100) : 0;
@@ -140,9 +146,11 @@ function renderAlbum() {
   if (window.ALB_SORT) list = window.ALB_SORT(list); // Sortierung (Beta-Modul, z. B. nach Seltenheit)
   const sym = r => { const R = T.RAR[r]; return (R.lad === 'p' ? '◆' : R.lad === 's' ? '★' : '✦').repeat(R.n); };
   $('#albGrid').innerHTML = list.map(c => cnt(c) > 0
-    ? `<button class="slotc" type="button" data-id="${face(c).id}" aria-label="${T.esc(cname(c))} ansehen">${draw(face(c), 'mini')}${cnt(c) > 1 ? `<span class="cnt">×${cnt(c)}</span>` : ''}</button>`
+    ? (LZ ? `<button class="slotc lz" type="button" data-id="${face(c).id}" data-n="${cnt(c)}" aria-label="${T.esc(cname(c))} ansehen"></button>`
+      : `<button class="slotc" type="button" data-id="${face(c).id}" aria-label="${T.esc(cname(c))} ansehen">${draw(face(c), 'mini')}${cnt(c) > 1 ? `<span class="cnt">×${cnt(c)}</span>` : ''}</button>`)
     : `<div class="slotc"><div class="miss"><span class="q">?</span><span class="mn">${T.pad(c.id)}</span><span class="mr">${sym(c.rarity)}</span></div></div>`).join('')
     || '<p style="color:var(--mut)">Hier ist noch nichts.</p>';
+  lzWatch($('#albGrid'));
   if (window.ALB_AFTER) window.ALB_AFTER(); // ab 1.23 (Test): z. B. Promo-Karten unter dem Album
 }
 
@@ -591,6 +599,7 @@ $('#giftBtn').addEventListener('click', () => { $('#gift').hidden = true; $('#gi
 API.onAuthLost = msg => { if (S) { S = null; showLogin(msg); } };
 
 /* Für js/online.js (Profil, Freunde, Chats, Tausch) */
+window.LZ_WATCH = lzWatch;
 window.G = {
   get S() { return S; }, get cards() { return cards; }, get allCards() { return allCards; }, get promos() { return PROMOS; }, get clanCards() { return CLAN; }, get byId() { return byId; }, face, cnt, setMe, draw, toast, openViewer, cname, rarName, demoOn,
   renderHome, renderAlbum, startOpen, packHTML, gtHTML, backHTML, get pack() { return PACK; }, avail, get opening() { return !!OP || opening; }

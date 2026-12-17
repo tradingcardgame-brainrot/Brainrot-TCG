@@ -310,7 +310,7 @@
   const extraRow = (title, cls, list, lab, sym) => {
     const got = list.filter(c => G.S.col[c.id] > 0).length;
     return `<div class="sec-h ${cls}"><h3>${title}</h3><span>${got} / ${list.length}</span></div><div class="alb-grid">${list.map(c => G.S.col[c.id] > 0
-      ? `<button class="slotc" type="button" data-id="${c.id}">${G.draw(c, 'mini')}${G.S.col[c.id] > 1 ? `<span class="cnt">×${G.S.col[c.id]}</span>` : ''}</button>`
+      ? (window.LZ_WATCH ? `<button class="slotc lz" type="button" data-id="${c.id}" data-n="${G.S.col[c.id]}"></button>` : `<button class="slotc" type="button" data-id="${c.id}">${G.draw(c, 'mini')}${G.S.col[c.id] > 1 ? `<span class="cnt">×${G.S.col[c.id]}</span>` : ''}</button>`)
       : `<div class="slotc"><div class="miss promo-miss ${cls}-miss"><span class="q">?</span><span class="mn">${lab(c)}</span><span class="mr">${sym}</span></div></div>`).join('')}</div>`;
   };
   window.ALB_AFTER = () => {
@@ -333,5 +333,6 @@
       + ((window.FE_CARDS || []).some(c => (G.S.col[c.id] || 0) > 0) ? extraRow('First Edition', 'fe-h', window.FE_CARDS.filter(c => (G.S.col[c.id] || 0) > 0).sort((a, b) => feRank(a) - feRank(b) || (window.ALB_CMP && G.byId.get(a.base) && G.byId.get(b.base) ? ALB_CMP(G.byId.get(a.base), G.byId.get(b.base)) : 0) || a.base - b.base), c => `1ST·${String(c.base).padStart(3, '0')}`, '1ST') : '')
       + (K.length ? extraRow('Kronen-Set', 'crown-h', K, c => `K${String(c.id - 300).padStart(2, '0')}`, '♛') : '')
       + (U.length ? extraRow('1 von 1', 'one-h', U, c => c.id === 401 ? 'BH' : c.id === 611 ? 'TRI' : 'GRG', '1/1') : ''); // ganz unten
+    if (window.LZ_WATCH) window.LZ_WATCH(box); // 17.12.2026: Karten erst zeichnen, wenn sie sichtbar werden
   };
 })();

@@ -69,7 +69,7 @@
   const idb = () => new Promise((res, rej) => { const r = indexedDB.open('tcg-editor', 1); r.onupgradeneeded = () => r.result.createObjectStore('pend'); r.onsuccess = () => res(r.result); r.onerror = () => rej(r.error); });
   const tx = async (mode, fn) => { const d = await idb(); return new Promise((res, rej) => { const t = d.transaction('pend', mode), st = t.objectStore('pend'); let out; Promise.resolve(fn(st)).then(v => { out = v; }); t.oncomplete = () => res(out); t.onerror = () => rej(t.error); }); };
   const req = r => new Promise((res, rej) => { r.onsuccess = () => res(r.result); r.onerror = () => rej(r.error); });
-  const pAll = () => tx('readonly', st => req(st.getAll()));
+  let pAll = () => tx('readonly', st => req(st.getAll()));
   const pPut = e => tx('readwrite', st => { st.put(e, e.key); });
   const pClear = () => tx('readwrite', st => { st.clear(); });
   /* Vorschau-Karte: gespeicherte Änderungen über die Karte aus dem Repository legen */
@@ -88,6 +88,11 @@
     return merged;
   }
   const listOf = (data, gen) => gen > 1 ? ((data.gens || []).find(g => +g.id === +gen) || {}).cards : data.cards;
+  /* 17.12.2026: Gen 2 wurde neu nummeriert – vorher gesammelte, nicht übertragene Gen-2-Änderungen würden sonst auf falsche Karten fallen */
+  const RENUM = { 2: 1797504748684 };
+  const stale = e => e.gen > 1 && RENUM[e.gen] && (e.t || 0) < RENUM[e.gen];
+  const pAll0 = pAll;
+  pAll = async () => (await pAll0()).filter(e => !stale(e));
   async function applyPending(path, data) {
     if (!data || !/^data\/(cards|gens)\.json$/.test(path)) return data;
     for (const e of await pAll()) {

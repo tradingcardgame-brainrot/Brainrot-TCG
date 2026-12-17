@@ -69,7 +69,7 @@
   function check(stable) {
     if (showing || G.opening || !G.S || !G.S.col) return; regFE(); if (!FE.length) return;
     if ([...document.querySelectorAll('.sheet, [role=dialog], #instBody')].some(x => !x.hidden && x.offsetParent) || !document.getElementById('op').hidden) { setTimeout(check, 1500); return; } // erst wenn kein anderes Fenster offen ist
-    const seen = seenGet(), todo = Object.keys(G.S.col).map(Number).filter(id => id > 1000 && G.S.col[id] > 0 && !seen.has(id) && G.byId.get(id));
+    const seen = seenGet(), todo = Object.keys(G.S.col).map(Number).filter(id => id > 1000 && id < 10000 && G.S.col[id] > 0 && !seen.has(id) && G.byId.get(id));
     if (todo.length) { if (stable === true) feShow(todo); else setTimeout(() => check(true), 1800); } // erst zeigen, wenn 1,8 s lang kein anderes Fenster aufgeht
   }
   function feShow(ids) {
