@@ -1841,7 +1841,7 @@ function genCard(g, rar) {
    Normal: 5 Plätze aus N, kein garantierter Platz, nur bis ★★ bzw. ✦ (★★ ≈ 0,5 % je Pack, so oft wie ★★★★★ in Gen 1).
    Gold: alle Seltenheiten inkl. Sonder-Designs, Promo, Kronen und 1 von 1. Gibt es von einer Seltenheit noch keine fertige Karte, zählt sie nicht mit. */
 const GEN_ECO = {
-  2: { buy: 5000, gold: 5000000, crowns: 10, // 17.12.2026 für alle: Gen-2-Packs erst ab 10 verschiedenen Gen-1-Kronen (jemals gehabt, auch getauscht/gekauft)
+  2: { buy: 5000, gold: 5000000, crowns: 3, // 17.12.2026 für alle: Gen-2-Packs erst ab 3 verschiedenen Gen-1-Kronen (12:03: 10 → 3) (jemals gehabt, auch getauscht/gekauft)
     N: [['p1', 62], ['p2', 22], ['p3', 10], ['p4', 4.4], ['s1', 1], ['x1', .5], ['s2', .1]],
     G: [['p2', 22], ['p3', 20], ['p4', 15], ['s1', 11], ['x1', 9], ['s2', 7], ['s3', 5], ['x2', 3.5], ['s4', 3], ['s5', 1.2], ['x3', 1.2], ['d1', 1.5], ['x4', .6]],
     crown: 1 / 300, one: 1 / 5000 }

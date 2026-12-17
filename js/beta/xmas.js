@@ -51,17 +51,19 @@
   setInterval(() => { if (!document.hidden && !$('#v-home').hidden) load(); }, 120000);
 
   /* ---------- Neuigkeiten nach dem Update (einmal pro Gerät) ---------- */
-  const NEWS = '2026-12-15d';
+  const NEWS = '2026-12-17a';
   const seen = () => { try { localStorage.setItem('tcg.news', NEWS); } catch { /* egal */ } };
   function news() {
     try { if (localStorage.getItem('tcg.news') === NEWS) return; } catch { return; }
     const sh = B.sheet('newsSheet');
-    sh.body.innerHTML = `<div class="nw-head"><h3>Neu im Spiel 🎉</h3><p>Version 1.30 – das ist neu:</p></div><ul class="nw-list">
-      <li><b>🌩️ Neue Spielhintergründe</b> – Sturm, Tiefsee und Trilogie bewegen sich jetzt: Gewitter mit Blitzen, schwimmende Fische, drei geteilte Welten. Freischalten durch die passenden Karten, einschalten im Profil</li>
-      <li><b>🎰 Slot repariert</b> – alle Walzen drehen gleich lang, Scatter im Ring-Freispiel gibt 4 Extra-Ring-Drehs, mehr Wilds bei den 3×3-Freispielen, Rad-Beschriftung lesbar</li>
-      <li><b>💖 10 Promo-Packs auf einmal</b> – Slot-Promo-Packs lassen sich jetzt zu zehnt öffnen</li>
-      <li><b>✨ Design-Karten</b> – mit sehr viel Glück kommen die neuen Design-Karten jetzt auch in normalen Packs</li>
-      <li><b>🃏 Neue Pack-Schrift</b></li></ul>
+    sh.body.innerHTML = `<div class="nw-head"><h3>Neu im Spiel 🎉</h3><p>Version 1.35 – das ist neu:</p></div><ul class="nw-list">
+      <li><b>🌌 Gen 2 „Watchlist Warriors“</b> – 218 neue Karten! Oben auf der Startseite die Gen wechseln. Freigeschaltet, sobald du 3 verschiedene Kronen-Karten aus Gen 1 hattest. Packs kosten 5.000, Gen-2-Karten sind doppelt so viel wert</li>
+      <li><b>👑 Gen-2-Gold-Pack</b> – 5 Mio pro Pack, wird frei, wenn du alle Gen-2-Karten gesammelt hast. Darin: Sonder-Designs, Kronen und die 1-von-1-Karten</li>
+      <li><b>🎡 Premium-Glücksrad</b> – im Glücksrad oben auf „Premium“ umschalten: jedes Feld ×10. Frei ab 25 geöffneten Gold-Packs</li>
+      <li><b>🖼️ Vitrine bringt Geld</b> – ausgestellte Karten verdienen jeden Tag Freakcoins, abholen in der Vitrine</li>
+      <li><b>⚡ Schnellverkauf</b> – Karten sofort für 1 % ihres Werts verkaufen; im Markt gibt es Richtwerte für alle Karten</li>
+      <li><b>🃏 Poker</b> – höchstens 10 Spiele pro Tag</li>
+      <li><b>🚀 Schneller</b> – das Album lädt Karten erst beim Scrollen; die Gradings-Ansicht zeigt wieder nur deine Hüllen</li></ul>
       <button class="btn wide prime" type="button" id="nwOk">Los geht's</button>`;
     sh.hidden = false; seen(); // gilt als gelesen, egal ob X, Wischen oder Knopf – kommt nicht wieder
     sh.body.querySelector('#nwOk').onclick = () => { sh.hidden = true; };
