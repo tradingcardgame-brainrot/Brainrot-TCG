@@ -148,6 +148,12 @@ const SCHEMA = [
   /* 15.12.2026: Promo-Pack – t = letztes Tages-Pack, n = geöffnete Tages-Packs (jedes 10. garantiert Promo), bonus = Promo-Packs aus dem Slot */
   `CREATE TABLE IF NOT EXISTS ppack (uid INTEGER PRIMARY KEY, t INTEGER NOT NULL DEFAULT 0, n INTEGER NOT NULL DEFAULT 0, bonus INTEGER NOT NULL DEFAULT 0)`,
   `CREATE TABLE IF NOT EXISTS firstpull (uid INTEGER NOT NULL, card INTEGER NOT NULL, t INTEGER NOT NULL, PRIMARY KEY (uid, card))`,
+  /* 19.12.2026 Server-Entlastung: gezogene Karten sammeln sich je Spieler in EINER Zeile (JSON) und wandern gebündelt in col */
+  `CREATE TABLE IF NOT EXISTS colbuf (uid INTEGER PRIMARY KEY, v TEXT NOT NULL, t INTEGER NOT NULL)`,
+  `CREATE INDEX IF NOT EXISTS listings_seen ON listings (seller, seen_s)`,
+  `CREATE INDEX IF NOT EXISTS offers_seen ON offers (buyer, seen_b)`,
+  `CREATE INDEX IF NOT EXISTS friends_b ON friends (b, ok)`,
+  `CREATE INDEX IF NOT EXISTS graded_uid_id ON graded (uid, id)`,
   /* Sperre für den Tausch: Einfügen schlägt immer fehl → ganzer Tausch wird zurückgerollt */
   `CREATE TABLE IF NOT EXISTS guard (x INTEGER CHECK (x = 0))`,
   `CREATE TABLE IF NOT EXISTS poker (id INTEGER PRIMARY KEY, uid INTEGER NOT NULL, lvl INTEGER NOT NULL, b1 TEXT NOT NULL, b2 TEXT NOT NULL, p TEXT, status TEXT NOT NULL DEFAULT 'open', res TEXT, t INTEGER NOT NULL)`,
@@ -235,6 +241,8 @@ const run = (db, sql, ...a) => db.prepare(sql).bind(...a).run();
 async function ensureSchema(db) {
   if (schemaReady) return;
   await db.batch(SCHEMA.map(s => db.prepare(s)));
+  const fx = await db.prepare("INSERT OR IGNORE INTO meta (k, v) VALUES ('fpfill', ?)").bind(String(Date.now())).run(); // 19.12.2026: Gold-Freischaltung liest nur noch firstpull
+  if (fx.meta && fx.meta.changes) await db.prepare('INSERT OR IGNORE INTO firstpull (uid, card, t) SELECT uid, card, 0 FROM col WHERE n > 0').run();
   schemaReady = true;
 }
 async function userByName(db, name) {
@@ -243,9 +251,44 @@ async function userByName(db, name) {
   return u;
 }
 async function colOf(db, uid) {
-  const rows = await all(db, 'SELECT card, n FROM col WHERE uid = ? AND n > 0', uid);
-  const o = {}; rows.forEach(r => { o[r.card] = r.n; }); return o;
+  const [rows, b] = await Promise.all([all(db, 'SELECT card, n FROM col WHERE uid = ? AND n > 0 /*nobuf*/', uid), bufOf(db, uid)]);
+  const o = {}; rows.forEach(r => { o[r.card] = r.n; }); for (const k in b) if (b[k]) o[k] = (o[k] || 0) + b[k]; return o;
 }
+/* ---------- 19.12.2026 Server-Entlastung (Gratis-Limit 100.000 geschriebene Zeilen/Tag) ----------
+   Pack-Ziehungen schreiben nicht mehr eine col-Zeile pro Karte, sondern EINE Zeile je Spieler (colbuf, JSON card→Anzahl).
+   Vor jeder anderen Abfrage, die col benutzt, wird der Puffer des Spielers in col übertragen (colGuard); alte Puffer werden nebenbei geleert. */
+const bufOf = async (db, uid) => { const r = await db.prepare('SELECT v FROM colbuf WHERE uid = ?').bind(uid).first(); try { return r ? JSON.parse(r.v) : {}; } catch { return {}; } };
+const jAdd = (col, m) => m.map(([id, k]) => `'$."${+id}"', COALESCE(json_extract(${col}, '$."${+id}"'), 0) + ${+k}`).join(', ');
+const bufAdd = (db, uid, m, now) => db.prepare(`INSERT INTO colbuf (uid, v, t) VALUES (?, ?, ?) ON CONFLICT (uid) DO UPDATE SET v = json_set(v, ${jAdd('v', m)})`).bind(uid, JSON.stringify(Object.fromEntries(m.map(([id, k]) => [String(+id), +k]))), now);
+async function colFlush(db, uid) {
+  const r = await db.prepare('SELECT v FROM colbuf WHERE uid = ?').bind(uid).first(); if (!r) return 0;
+  let m; try { m = Object.entries(JSON.parse(r.v)).filter(([id, k]) => +id > 0 && +k > 0).map(([id, k]) => [+id, +k]); } catch { m = []; }
+  const st = [];
+  for (let i = 0; i < m.length; i += 80) { const part = m.slice(i, i + 80);
+    st.push(...part.map(([id, k]) => db.prepare('INSERT INTO col (uid, card, n) VALUES (?, ?, ?) ON CONFLICT (uid, card) DO UPDATE SET n = n + excluded.n').bind(uid, id, k)),
+      db.prepare(`UPDATE colbuf SET v = json_set(v, ${part.map(([id, k]) => `'$."${id}"', json_extract(v, '$."${id}"') - ${k}`).join(', ')}) WHERE uid = ?`).bind(uid)); }
+  st.push(db.prepare(`DELETE FROM colbuf WHERE uid = ? AND NOT EXISTS (SELECT 1 FROM json_each(colbuf.v) WHERE value != 0)`).bind(uid));
+  await db.batch(st); return m.length;
+}
+let bufSweep = 0;
+async function bufSweepOld(db) { // Puffer, die länger als 20 Min. liegen, in col übertragen (Bestenlisten bleiben aktuell)
+  if (Date.now() - bufSweep < 300000) return; bufSweep = Date.now();
+  const old = await all(db, 'SELECT uid FROM colbuf WHERE t < ? LIMIT 5', Date.now() - 1200000);
+  for (const r of old) await colFlush(db, r.uid);
+}
+const COL_RE = /\b(?:FROM|INTO|UPDATE|JOIN)\s+col\b/i;
+function colGuard(db, uid) { // D1 hüllen: erste col-Abfrage einer Anfrage überträgt vorher den Puffer des Spielers
+  let fp = null; const flush = () => fp || (fp = colFlush(db, uid));
+  const need = sql => { const r = COL_RE.test(sql) && !sql.includes('/*nobuf*/') && !/^\s*INSERT INTO col\b/i.test(sql); /* reines Hinzufügen braucht keinen Übertrag */ if (r && !fp && globalThis.COLDBG) console.log('col-Übertrag durch:', sql.slice(0, 100)); return r; };
+  const wrap = (st, sql) => ({ _st: st, _sql: sql, bind: (...a) => wrap(st.bind(...a), sql),
+    first: async c => { if (need(sql)) await flush(); return st.first(c); }, all: async () => { if (need(sql)) await flush(); return st.all(); },
+    run: async () => { if (need(sql)) await flush(); return st.run(); }, raw: async o => { if (need(sql)) await flush(); return st.raw(o); } });
+  return { prepare: sql => wrap(db.prepare(sql), sql), exec: q => db.exec(q), dump: () => db.dump(),
+    batch: async l => { if (l.some(x => x && x._sql && need(x._sql))) await flush(); return db.batch(l.map(x => (x && x._st) || x)); }, raw: db, flushCol: flush };
+}
+/* pullstat als eine JSON-Zeile (meta 'pstat') statt einer Zeile pro Karte */
+const PSTAT_SEED = "INSERT OR IGNORE INTO meta (k, v) SELECT 'pstat', COALESCE((SELECT json_group_object(card, n) FROM pullstat), '{}')";
+let cfirstSet = null; // Karten, die schon einen „zuerst gezogen“-Eintrag haben (spart 60.000 Lese-Zugriffe am Tag)
 async function friendship(db, a, b) {
   const r = await one(db, 'SELECT a, b, ok FROM friends WHERE (a = ? AND b = ?) OR (a = ? AND b = ?)', a, b, b, a);
   if (!r) return 'none';
@@ -268,7 +311,7 @@ async function auth(db, req) {
   if (!s || s.expires < Date.now()) fail(401, 'Sitzung abgelaufen – bitte neu anmelden');
   const u = await one(db, 'SELECT u.*, sn.t AS seen_t FROM users u LEFT JOIN seen sn ON sn.uid = u.id WHERE u.id = ?', s.uid);
   if (!u) fail(401, 'Account nicht gefunden');
-  const now = Date.now(); if (!u.seen_t || now - u.seen_t > 60000) await run(db, 'INSERT INTO seen (uid, t) VALUES (?, ?) ON CONFLICT (uid) DO UPDATE SET t = excluded.t', u.id, now);
+  const now = Date.now(); if (!u.seen_t || now - u.seen_t > 150000) await run(db, 'INSERT INTO seen (uid, t) VALUES (?, ?) ON CONFLICT (uid) DO UPDATE SET t = excluded.t', u.id, now);
   delete u.seen_t;
   return u;
 }
@@ -482,8 +525,9 @@ async function openPacks(db, u, n, extra = [], opt = {}) {
   return finishPacks(db, u, n, rolls, extra, claimed, opt);
 }
 async function finishPacks(db, u, n, rolls, extra, claimed, opt) {
-  const have = await all(db, 'SELECT card, n FROM col WHERE uid = ?', u.id);
-  const owned = new Set(have.filter(r => r.n > 0).map(r => r.card));
+  const [have, buf] = await Promise.all([all(db, 'SELECT card, n FROM col WHERE uid = ? /*nobuf*/', u.id), bufOf(db, u.id)]);
+  const owned = new Set(have.filter(r => r.n > 0).map(r => r.card)), ever = new Set(have.map(r => r.card));
+  for (const k in buf) if (buf[k] > 0) { owned.add(+k); ever.add(+k); }
   if (opt.forceX5) rolls[0].ids[rolls[0].ids.length - 1] = cardOf('x5'); // Weihnachts-Pack: garantierte Weihnachtskarte
   const packs = rolls.map(({ god, ids }) => ({ god, pulls: ids.map(id => { const isNew = !owned.has(id); owned.add(id); return { id, isNew }; }) }));
   const ids = rolls.flatMap(r => r.ids), cnt = new Map();
@@ -493,20 +537,24 @@ async function finishPacks(db, u, n, rolls, extra, claimed, opt) {
   try { await db.batch([
     ...extra,
     db.prepare('UPDATE users SET packs_n = ?, packs_t = ?, bonus = ?, opened = ?, god = ? WHERE id = ?').bind(u.packs_n, u.packs_t, u.bonus, u.opened, u.god, u.id),
-    ...[...cnt].map(([id, k]) => db.prepare('INSERT INTO col (uid, card, n) VALUES (?, ?, ?) ON CONFLICT (uid, card) DO UPDATE SET n = n + excluded.n').bind(u.id, id, k)),
-    ...[...cnt.keys()].map(id => db.prepare('INSERT OR IGNORE INTO firstpull (uid, card, t) VALUES (?, ?, ?)').bind(u.id, id, now))
+    bufAdd(db, u.id, [...cnt], now), // 19.12.2026: 1 Zeile statt eine pro Karte
+    ...[...cnt.keys()].filter(id => !ever.has(id)).map(id => db.prepare('INSERT OR IGNORE INTO firstpull (uid, card, t) VALUES (?, ?, ?)').bind(u.id, id, now))
   ]); } catch (e) { for (const id of claimed) { if (id < 0) await run(db, 'DELETE FROM limited WHERE card = ? AND uid = ? AND k = (SELECT MAX(k) FROM limited WHERE card = ? AND uid = ?)', -id, u.id, -id, u.id); else await run(db, 'DELETE FROM oneone WHERE card = ? AND uid = ?', id, u.id); } throw e; }
   await statsOf(db, u.id);
   await run(db, 'UPDATE stats SET pulled = pulled + ? WHERE uid = ?', ids.length, u.id);
   let feNew = [];
   if (!u.admin) { // Statistik ohne Admin-Ziehungen
     await statInit(db);
-    await db.batch([...cnt].flatMap(([id, k]) => [db.prepare('INSERT INTO pullstat (card, n) VALUES (?, ?) ON CONFLICT (card) DO UPDATE SET n = n + excluded.n').bind(id, k),
-      db.prepare('INSERT OR IGNORE INTO cfirst (card, uid, t) VALUES (?, ?, ?)').bind(id, u.id, now)]));
+    if (!cfirstSet) cfirstSet = new Set((await all(db, 'SELECT card FROM cfirst')).map(r => r.card));
+    const nf = [...cnt.keys()].filter(id => !cfirstSet.has(id)); nf.forEach(id => cfirstSet.add(id));
+    await db.batch([db.prepare(PSTAT_SEED), db.prepare(`UPDATE meta SET v = json_set(v, ${jAdd('v', [...cnt])}) WHERE k = 'pstat'`),
+      ...nf.map(id => db.prepare('INSERT OR IGNORE INTO cfirst (card, uid, t) VALUES (?, ?, ?)').bind(id, u.id, now))]);
     const el = [...cnt.keys()].filter(id => FE_SET.has(id) || PDES.has(id)); // + exklusive Design-Karten aus dem Promo-Pack
     for (const id of el) { const r = await db.prepare('INSERT OR IGNORE INTO fe_first (card, uid, t) VALUES (?, ?, ?)').bind(id, u.id, now).run(); if (r.meta && r.meta.changes) { feNew.push(id); await run(db, 'INSERT OR IGNORE INTO fe_info (card, n) SELECT ?, COALESCE((SELECT n FROM pullstat WHERE card = ?), 1)', id, id); FE_CACHE.t = 0; } }
   }
   const feGot = feNew.length ? await giveFE(db, u) : [];
+  if (buf && Object.keys(buf).length > 260) await colFlush(db.raw || db, u.id); // großer Puffer → gleich übertragen
+  try { await bufSweepOld(db.raw || db); } catch { /* egal */ }
   if (!opt.noCount) { await xRun(db, u, 'packs', n); await xRun(db, u, 'rare', ids.filter(id => XRARE.has(RAR_OF(id))).length); }
   const out = { packs, me: meOf(u), ...(feGot.length ? { fe: feGot } : {}) };
   if (on(u, 'coins')) { // ab 1.20: +50 Freakcoins je Pack, Tagesaufgabe, Clan-Wochenaufgabe
@@ -552,7 +600,7 @@ route('GET', '/api/stats/cards', async ({ db, u }) => {
   if (Date.now() - STAT_CACHE.t > 60000) {
     await statInit(db);
     const [ps, circ, gr, first, ff] = await Promise.all([
-      all(db, 'SELECT card, n FROM pullstat'),
+      one(db, "SELECT v FROM meta WHERE k = 'pstat'").then(async r => { if (!r) { await run(db, PSTAT_SEED); r = await one(db, "SELECT v FROM meta WHERE k = 'pstat'"); } return Object.entries(JSON.parse((r && r.v) || '{}')).map(([card, n]) => ({ card: +card, n })); }),
       all(db, 'SELECT c.card, SUM(c.n) AS n FROM col c JOIN users u ON u.id = c.uid WHERE u.admin = 0 GROUP BY c.card'),
       all(db, 'SELECT g.card, COUNT(*) AS n FROM graded g JOIN users u ON u.id = g.uid WHERE u.admin = 0 GROUP BY g.card'),
       all(db, 'SELECT f.card, u.name, f.t FROM cfirst f JOIN users u ON u.id = f.uid'),
@@ -592,7 +640,7 @@ async function openGold(db, u, n, extra) {
   out.gold = true; return out;
 }
 async function goldState(db, u) {
-  const r = await one(db, `SELECT COUNT(DISTINCT ${BASE_SQL('card')}) AS c FROM (SELECT card FROM firstpull WHERE uid = ? UNION SELECT card FROM col WHERE uid = ? AND n > 0) WHERE card <= ${TOTAL} AND card NOT IN (${[...EXCLUDED].join(',') || 0})`, u.id, u.id);
+  const r = await one(db, `SELECT COUNT(DISTINCT ${BASE_SQL('card')}) AS c FROM firstpull WHERE uid = ? AND card <= ${TOTAL} AND card NOT IN (${[...EXCLUDED].join(',') || 0})`, u.id);
   const have = r ? r.c : 0;
   const wk = gWeek(), [prog, cl, fr] = await Promise.all([all(db, 'SELECT k, n FROM gtask WHERE uid = ? AND wk = ?', u.id, wk), all(db, 'SELECT task FROM gclaim WHERE uid = ? AND wk = ?', u.id, wk), one(db, 'SELECT n FROM gfree WHERE uid = ?', u.id)]);
   const P = Object.fromEntries(prog.map(r => [r.k, r.n])), C = new Set(cl.map(r => r.task)), unlocked = !!u.admin || have >= SET_TOTAL;
@@ -978,6 +1026,7 @@ route('POST', '/api/swaps/:id/:act', async ({ db, u, p, body }) => {
   ];
   const give = (uid, card) => db.prepare('INSERT INTO col (uid, card, n) VALUES (?, ?, 1) ON CONFLICT (uid, card) DO UPDATE SET n = n + 1').bind(uid, card);
   await statsOf(db, s.src); await statsOf(db, s.dst);
+  await colFlush(db.raw || db, s.dst); // 19.12.2026: gepufferte Karten des Tauschpartners erst in col übertragen
   try {
     await db.batch([
       db.prepare(`INSERT INTO guard (x) SELECT 1 WHERE NOT EXISTS (SELECT 1 FROM swaps WHERE id = ? AND status = 'countered')`).bind(id),
@@ -1000,6 +1049,7 @@ route('POST', '/api/reset', async ({ db, u, body }) => {
   const now = Date.now();
   await db.batch([
     db.prepare('DELETE FROM col WHERE uid = ?').bind(u.id),
+    db.prepare('DELETE FROM colbuf WHERE uid = ?').bind(u.id),
     db.prepare(`UPDATE users SET packs_n = ?, packs_t = ?, bonus = 0, opened = 0, god = 0, showcase = '[]' WHERE id = ?`).bind(MAXP, now, u.id),
     db.prepare('INSERT INTO stats (uid, pulled, trades) VALUES (?, 0, 0) ON CONFLICT (uid) DO UPDATE SET pulled = 0, trades = 0').bind(u.id),
     db.prepare(`UPDATE swaps SET status = 'cancelled', upd = ?, seen_src = 1, seen_dst = 1 WHERE (src = ? OR dst = ?) AND status IN ('requested', 'countered')`).bind(now, u.id, u.id)
@@ -1161,7 +1211,7 @@ route('POST', '/api/pack/buy10', async ({ db, u }) => {
 /* ---------- Aufgaben ---------- */
 async function milestoneValues(db, u) {
   const [st, us, dex, x3] = await Promise.all([statsOf(db, u.id), one(db, 'SELECT sales, donated FROM ustat WHERE uid = ?', u.id),
-    one(db, `SELECT COUNT(DISTINCT ${BASE_SQL('card')}) AS c FROM col WHERE uid = ? AND n > 0 AND card <= ${TOTAL}`, u.id), one(db, `SELECT COUNT(*) AS c FROM col WHERE uid = ? AND n > 0 AND (card BETWEEN ? AND ? OR card IN (${Object.keys(SPECIAL).filter(k => SPECIAL[k].rar === 'x3').join(',') || 0}))`, u.id, RANGE.x3[0], RANGE.x3[1])]);
+    one(db, `SELECT COUNT(DISTINCT ${BASE_SQL('card')}) AS c FROM col WHERE uid = ? AND n > 0 AND card <= ${TOTAL} /*nobuf*/`, u.id), one(db, `SELECT COUNT(*) AS c FROM col WHERE uid = ? AND n > 0 /*nobuf*/ AND (card BETWEEN ? AND ? OR card IN (${Object.keys(SPECIAL).filter(k => SPECIAL[k].rar === 'x3').join(',') || 0}))`, u.id, RANGE.x3[0], RANGE.x3[1])]);
   return { opened: u.opened, dex: dex.c, trades: st.trades, sales: us ? us.sales : 0, donated: us ? us.donated : 0, god: u.god, x3: x3.c ? 1 : 0 };
 }
 async function tasksOf(db, u) {
@@ -1867,7 +1917,7 @@ async function genGold(db, u, g) {
   const E = GEN_ECO[g.id], need0 = E ? goldNeed(E) : GOLD_BASE;
   const base = Object.entries(g.by).filter(([r]) => need0.has(r)).flatMap(([, l]) => l), need = base.length;
   if (!need) return { have: 0, need: 0, unlocked: !!u.admin };
-  const r = await one(db, `SELECT COUNT(DISTINCT card) AS c FROM (SELECT card FROM firstpull WHERE uid = ? UNION SELECT card FROM col WHERE uid = ? AND n > 0) WHERE card IN (${base.join(',')})`, u.id, u.id);
+  const r = await one(db, `SELECT COUNT(*) AS c FROM firstpull WHERE uid = ? AND card BETWEEN ${g.id * 10000} AND ${g.id * 10000 + 9999} AND card IN (${base.join(',')})`, u.id);
   const have = r ? r.c : 0; return { have, need, unlocked: !!u.admin || have >= need };
 }
 function genRoll(g) {
@@ -2333,7 +2383,7 @@ export default {
           try { body = txt ? JSON.parse(txt) : {}; } catch { fail(400, 'Ungültige Daten'); }
         }
         const u = r.open ? null : await auth(db, req);
-        return json(200, await r.fn({ db, env, req, url, body, u, p: m.groups || {} }), h);
+        return json(200, await r.fn({ db: u ? colGuard(db, u.id) : db, env, req, url, body, u, p: m.groups || {} }), h);
       }
       if (url.pathname === '/' || url.pathname === '') return json(200, { name: 'Brainrot-TCG Server', ok: true }, h);
       fail(404, 'Unbekannte Adresse');
