@@ -273,8 +273,10 @@ async function colOf(db, uid) {
    Pack-Ziehungen schreiben nicht mehr eine col-Zeile pro Karte, sondern EINE Zeile je Spieler (colbuf, JSON card→Anzahl).
    Vor jeder anderen Abfrage, die col benutzt, wird der Puffer des Spielers in col übertragen (colGuard); alte Puffer werden nebenbei geleert. */
 const bufOf = async (db, uid) => { const r = await db.prepare('SELECT v FROM colbuf WHERE uid = ?').bind(uid).first(); try { return r ? JSON.parse(r.v) : {}; } catch { return {}; } };
-const jAdd = (col, m) => m.map(([id, k]) => `'$."${+id}"', COALESCE(json_extract(${col}, '$."${+id}"'), 0) + ${+k}`).join(', ');
-const bufAdd = (db, uid, m, now) => db.prepare(`INSERT INTO colbuf (uid, v, t) VALUES (?, ?, ?) ON CONFLICT (uid) DO UPDATE SET v = json_set(v, ${jAdd('v', m)})`).bind(uid, JSON.stringify(Object.fromEntries(m.map(([id, k]) => [String(+id), +k]))), now);
+/* 19.12.2026: D1 erlaubt höchstens 127 Werte pro json_set (= 63 Karten) – darum in 40er-Stücken verschachteln (vorher scheiterte das Übertragen großer Puffer → Grading & Co. mit Fehler 500) */
+const jNest = (col, pairs) => { let e = col; for (let i = 0; i < pairs.length; i += 40) e = `json_set(${e}, ${pairs.slice(i, i + 40).join(', ')})`; return e; };
+const jAdd = (col, m) => jNest(col, m.map(([id, k]) => `'$."${+id}"', COALESCE(json_extract(${col}, '$."${+id}"'), 0) + ${+k}`));
+const bufAdd = (db, uid, m, now) => db.prepare(`INSERT INTO colbuf (uid, v, t) VALUES (?, ?, ?) ON CONFLICT (uid) DO UPDATE SET v = ${jAdd('v', m)}`).bind(uid, JSON.stringify(Object.fromEntries(m.map(([id, k]) => [String(+id), +k]))), now);
 const pcOf = async (db, uid) => { const r = await db.prepare('SELECT v FROM pcnt WHERE uid = ?').bind(uid).first(); try { return r ? JSON.parse(r.v) : {}; } catch { return {}; } };
 async function colFlush(db, uid) {
   const r = await db.prepare('SELECT v FROM colbuf WHERE uid = ?').bind(uid).first(); if (!r) return 0;
@@ -282,7 +284,7 @@ async function colFlush(db, uid) {
   const st = [];
   for (let i = 0; i < m.length; i += 80) { const part = m.slice(i, i + 80);
     st.push(...part.map(([id, k]) => db.prepare('INSERT INTO col (uid, card, n) VALUES (?, ?, ?) ON CONFLICT (uid, card) DO UPDATE SET n = n + excluded.n').bind(uid, id, k)),
-      db.prepare(`UPDATE colbuf SET v = json_set(v, ${part.map(([id, k]) => `'$."${id}"', json_extract(v, '$."${id}"') - ${k}`).join(', ')}) WHERE uid = ?`).bind(uid)); }
+      db.prepare(`UPDATE colbuf SET v = ${jNest('v', part.map(([id, k]) => `'$."${id}"', json_extract(v, '$."${id}"') - ${k}`))} WHERE uid = ?`).bind(uid)); }
   st.push(db.prepare(`DELETE FROM colbuf WHERE uid = ? AND NOT EXISTS (SELECT 1 FROM json_each(colbuf.v) WHERE value != 0)`).bind(uid));
   await db.batch(st); return m.length;
 }
@@ -571,7 +573,7 @@ async function finishPacks(db, u, n, rolls, extra, claimed, opt) {
     await statInit(db);
     if (!cfirstSet) cfirstSet = new Set((await all(db, 'SELECT card FROM cfirst')).map(r => r.card));
     const nf = [...cnt.keys()].filter(id => !cfirstSet.has(id)); nf.forEach(id => cfirstSet.add(id));
-    await db.batch([db.prepare(PSTAT_SEED), db.prepare(`UPDATE meta SET v = json_set(v, ${jAdd('v', [...cnt])}) WHERE k = 'pstat'`),
+    await db.batch([db.prepare(PSTAT_SEED), db.prepare(`UPDATE meta SET v = ${jAdd('v', [...cnt])} WHERE k = 'pstat'`),
       ...nf.map(id => db.prepare('INSERT OR IGNORE INTO cfirst (card, uid, t) VALUES (?, ?, ?)').bind(id, u.id, now))]);
     const el = [...cnt.keys()].filter(id => feAble(id) || PDES.has(id)); // 19.12.2026: + Gen-2-✦✦✦/Gold/Design/1 von 1 // + exklusive Design-Karten aus dem Promo-Pack
     for (const id of el) { const r = await db.prepare('INSERT OR IGNORE INTO fe_first (card, uid, t) VALUES (?, ?, ?)').bind(id, u.id, now).run(); if (r.meta && r.meta.changes) { feNew.push(id); await run(db, `INSERT OR IGNORE INTO fe_info (card, n) SELECT ?, COALESCE((SELECT json_extract(v, '$."' || ? || '"') FROM meta WHERE k = 'pstat'), (SELECT n FROM pullstat WHERE card = ?), 1)`, id, id, id); FE_CACHE.t = 0; } }
@@ -2088,7 +2090,7 @@ route('GET', '/api/beta/summary', async ({ db, u }) => {
 /* ---------- Ab hier: Version 1.22 (erst nur Admin) – Grading ---------- */
 const GRADE_MS = 3 * 60 * 1000; // 3 Minuten beim Grading
 /* Preis je Seltenheit (Freakcoins): ◆ 10.000 … Gold 100.000 */
-const GRADE_PRICE = { p1: 10000, p2: 12500, p3: 15000, p4: 20000, s1: 25000, x1: 30000, s2: 35000, s3: 50000, x2: 60000, s4: 75000, s5: 100000, x3: 150000, x4: 250000, x5: 200000, k1: 1000000, k2: 1000000, u1: 5000000, u2: 5000000, c1: 50000, c2: 150000, c3: 300000, c4: 2000000 };
+const GRADE_PRICE = { p1: 10000, p2: 12500, p3: 15000, p4: 20000, s1: 25000, x1: 30000, s2: 35000, s3: 50000, x2: 60000, s4: 75000, s5: 100000, x3: 150000, x4: 250000, x5: 200000, d1: 400000, k1: 1000000, k2: 1000000, u1: 5000000, u2: 5000000, c1: 50000, c2: 150000, c3: 300000, c4: 2000000 };
 /* Wahrscheinlichkeit je Note in Promille (Summe 1000). 11 = „All White Label“ (perfekte 10, sehr selten) */
 const GRADE_ODDS = [[11, 1], [10, 20], [9, 60], [8, 160], [7, 220], [6, 220], [5, 170], [4, 80], [3, 40], [2, 20], [1, 9]];
 /* Promo- und Kronen-Karten: meist 8–10, selten All White Label (Promille) */

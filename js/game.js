@@ -228,7 +228,7 @@ function showPack() {
   $('#tearBtn').addEventListener('click', e => { e.stopPropagation(); autoTear(pack); });
 }
 function startStack() {
-  OP.phase = 'stack'; OP.si = 0; OP.stack = OP.multi ? OP.pulls.filter(p => p.k === OP.k) : OP.pulls;
+  OP.phase = 'stack'; OP.si = 0; OP.lite = undefined; OP.stack = OP.multi ? OP.pulls.filter(p => p.k === OP.k) : OP.pulls;
   $('#opSkip').hidden = false;
   renderStack();
 }
@@ -248,11 +248,15 @@ function renderStack() {
   const [x, y] = center();
   if (t >= 2) op.classList.add(t >= 4 ? 'dim2' : 'dim');
   if (t >= 3) op.classList.add('rays');
-  if (t === 1) { SFX.play('reveal2'); FX.burst(x, y, { n: 30, pal: p.c.rarity === 'p4' ? 'silver' : 'blue', speed: 8 }); }
-  else if (t === 2) { flash(); SFX.play('reveal3'); FX.burst(x, y, { n: 70, pal, speed: 11 }); }
-  else if (t === 3) { flash(); shake(); SFX.play('reveal3'); SFX.play('impact'); FX.burst(x, y, { n: 110, pal, speed: 14 }); }
+  /* 19.12.2026 Leistung: viele seltene Karten hintereinander (z. B. „beste 10 aus 100 Packs“) → Partikel der vorigen Karte weg, weniger Partikel, kein Wackeln, kein Regen */
+  if (OP.lite === undefined) OP.lite = L.filter(q => TIER[q.c.rarity] >= 2).length >= 4;
+  const lite = OP.lite, pn = n => lite ? Math.round(n * .45) : n;
+  if (lite && t >= 1) FX.clear();
+  if (t === 1) { SFX.play('reveal2'); FX.burst(x, y, { n: pn(30), pal: p.c.rarity === 'p4' ? 'silver' : 'blue', speed: 8 }); }
+  else if (t === 2) { flash(); SFX.play('reveal3'); FX.burst(x, y, { n: pn(70), pal, speed: 11 }); }
+  else if (t === 3) { flash(); if (!lite) shake(); SFX.play('reveal3'); SFX.play('impact'); FX.burst(x, y, { n: pn(110), pal, speed: 14 }); }
   if (t >= 5 && window.MYTHIC_FX) window.MYTHIC_FX(p.c, op); // 1 von 1: eigener Auftritt (ab 1.23)
-  else if (t >= 4) { flash(); shake(); SFX.play('reveal4'); FX.burst(x, y, { n: 140, pal, speed: 17 }); setTimeout(() => FX.rain(pal, 70), 250); }
+  else if (t >= 4) { flash(); if (!lite) shake(); SFX.play('reveal4'); FX.burst(x, y, { n: pn(140), pal, speed: 17 }); if (!lite) setTimeout(() => FX.rain(pal, 70), 250); }
   else SFX.play('swipe');
   OP.busy = false;
   if (OP.q > 0 && t < 3) { OP.q--; setTimeout(() => takeTop(), 40); } else OP.q = 0; // FAST_SWIPE: zu schnelle Wischer werden nachgeholt statt verschluckt (nicht bei seltenen Karten)
