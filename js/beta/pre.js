@@ -9,6 +9,10 @@
   try { caches.open('gen1-flags').then(c => c.put(new Request(location.origin + '/__tcg_fast'), new Response('1'))).then(() => ls.set('tcg.swfast', '1')).catch(() => {}); } catch { /* egal */ }
   try { navigator.storage && navigator.storage.persist && navigator.storage.persist().catch(() => {}); } catch { /* egal */ }
   if (!('caches' in window)) return;
+  /* 16.12.2026: Bilder-Neuladen nach dem Update (Gen 2 neu sortiert, Editor überträgt gesammelt) – einmal alle Bilder neu holen */
+  const PRE_V = '2', resetP = ls.get('tcg.pre.v') === PRE_V ? Promise.resolve() : (ls.set(KEY, '[]'), ls.set(OK, ''), caches.open(CV).then(async c => {
+    for (const r of await c.keys()) if (/\.(webp|jpe?g|png)(\?|$)/i.test(r.url) && !/\/icons\//.test(r.url)) await c.delete(r);
+  }).catch(() => {}).then(() => ls.set('tcg.pre.v', PRE_V)));
 
   const abs = p => new URL(p, document.baseURI).href;
   const IMG = /\.(webp|jpe?g|png)$/i;
@@ -72,6 +76,7 @@
   const mb = b => (b / 1e6).toLocaleString('de-DE', { maximumFractionDigits: 1 }) + ' MB';
 
   async function run(splash) {
+    await resetP;
     const { files, gems } = await plan();
     let done = new Set(); try { done = new Set(JSON.parse(ls.get(KEY) || '[]')); } catch { /* neu */ }
     const cache = await caches.open(CV);

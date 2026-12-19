@@ -101,7 +101,7 @@
   const buy100 = () => G.startOpen({ fetch: () => API.post('/api/pack/buy100'), sumText: n => `Beste 10 aus 100 Packs · ${nw(n)}`, again: { label: `Nochmal 100× · ${amount(PACK10_PRICE * 10)}`, fn: buy100 } });
   let buyArm100 = 0;
   function renderBuy100() {
-    const b10 = $('#buy10Btn'); if (!b10 || !G.S || !G.S.admin) return;
+    const b10 = $('#buy10Btn'); if (!b10 || !G.S) return;
     let b = $('#buy100Btn');
     if (!b) { b10.insertAdjacentHTML('afterend', '<button class="cta buy ten b100" id="buy100Btn" type="button" hidden></button>'); b = $('#buy100Btn');
       b.addEventListener('click', () => { if (G.opening) return; if (!canPay(PACK10_PRICE * 10)) { G.toast('Nicht genug Freakcoins'); return; }

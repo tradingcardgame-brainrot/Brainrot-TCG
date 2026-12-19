@@ -90,10 +90,10 @@
     const ob = $('#openBtn'); ob.hidden = false; ob.disabled = lock; ob.textContent = lock ? (E.crownsNeed === 1 ? '🔒 Erst eine Gen-1-Krone ziehen' : `🔒 ${E.crowns} / ${E.crownsNeed} Gen-1-Kronen`) : `${sn}-Pack kaufen · ${mio(E.buy)}`; txt = true;
     let t10 = $('#gn10'); if (!t10) { ob.insertAdjacentHTML('afterend', '<button class="btn gn10" type="button" id="gn10" hidden>10 Packs öffnen</button>'); t10 = $('#gn10'); }
     t10.hidden = lock; t10.textContent = `10 Packs kaufen · ${mio(E.buy * 10)}`;
-    let tf = $('#gnFree'); if (!tf && G.S.admin) { t10.insertAdjacentHTML('beforebegin', '<button class="btn gn10 gnfree" type="button" id="gnFree" hidden></button>'); tf = $('#gnFree'); } // 19.12.2026: geschenkte Gen-Packs
+    let tf = $('#gnFree'); if (!tf) { t10.insertAdjacentHTML('beforebegin', '<button class="btn gn10 gnfree" type="button" id="gnFree" hidden></button>'); tf = $('#gnFree'); } // 19.12.2026: geschenkte Gen-Packs
     if (tf) { tf.hidden = lock || !(g.bonus > 0); tf.textContent = `🎁 ${g.bonus > 1 ? `${Math.min(10, g.bonus)} geschenkte Packs öffnen · ${g.bonus} übrig` : 'Geschenktes Pack öffnen'}`; }
-    let t100 = $('#gn100'); if (!t100 && G.S.admin) { t10.insertAdjacentHTML('afterend', '<button class="btn gn10" type="button" id="gn100" hidden></button>'); t100 = $('#gn100'); }
-    if (t100) { t100.hidden = lock || !G.S.admin; t100.textContent = `100 Packs · nur die besten 10 · ${mio(E.buy * 100)}`; }
+    let t100 = $('#gn100'); if (!t100) { t10.insertAdjacentHTML('afterend', '<button class="btn gn10" type="button" id="gn100" hidden></button>'); t100 = $('#gn100'); }
+    if (t100) { t100.hidden = lock; t100.textContent = `100 Packs · nur die besten 10 · ${mio(E.buy * 100)}`; }
     const cards = DATA.find(x => x.id === cur), own = cards ? cards.cards.filter(c => (G.S.col[c.id] || 0) > 0).length : 0;
     $('#stats').textContent = `Sammlung ${own} / ${g.count} · ${(G.S.pc && G.S.pc['n' + cur]) != null ? G.S.pc['n' + cur] : (g.opened || 0)} Packs geöffnet`;
   }
@@ -102,7 +102,7 @@
     const E = g.eco, price = free ? 0 : E ? (gold ? E.gold : E.buy) * n : 0;
     G.startOpen({ fetch: async () => { const r = await API.post('/api/gen/open', { gen: cur, n, ...(gold ? { gold: true } : {}), ...(free ? { free: true } : {}) }); if (r.gens) { GS = r.gens; setTimeout(() => B.goldRefresh && B.goldRefresh(), 600); } if (r.coins != null && B.setCoins) B.setCoins(r.coins); return r; },
       sumText: k => `${n === 100 ? `Beste 10 aus 100 ${g.name}-${gold ? 'Gold-' : ''}Packs` : n === 10 ? `10 ${g.name}-${gold ? 'Gold-' : ''}Packs` : `${g.name}-${gold ? 'Gold-' : ''}Pack`} · ${k ? `${k} neue Karte${k > 1 ? 'n' : ''}` : 'keine neuen Karten'}`,
-      ...(E && G.S.admin && !free ? { again: { label: `Nochmal ${n}× · ${mio(price)}`, fn: () => { if (B.canPay(price)) open(n, gold); else G.toast('Nicht genug Freakcoins'); } } } : {}) }); // 19.12.2026 (Test Admin): „Nochmal“
+      ...(E && !free ? { again: { label: `Nochmal ${n}× · ${mio(price)}`, fn: () => { if (B.canPay(price)) open(n, gold); else G.toast('Nicht genug Freakcoins'); } } } : {}) }); // 19.12.2026 (Test Admin): „Nochmal“
   }
 
   /* Öffnen abfangen, solange eine Gen ab 2 gewählt ist */

@@ -147,7 +147,7 @@
   /* 19.12.2026 (Test Admin): alle doppelten ◆ / ◆◆ / ◆◆◆ in einem Dreh – je eine Karte bleibt */
   let BULK = null;
   const bulkOf = r => { const c = G.S.col || {}; let k = 0, v = 0; for (const id in c) { if (+id > 1000 && +id < 10000) continue; const x = B.cardOf(+id); if (x && x.rarity === r && c[id] > 1) { k += c[id] - 1; v += (c[id] - 1) * rk(+id); } } return { k, v }; };
-  const bulkHTML = () => ADM() ? `<div class="wh-bulk"><small>Alle doppelten auf einmal:</small>${['p1', 'p2', 'p3'].map((r, i) => { const b = bulkOf(r); return `<button type="button" class="btn${BULK === r ? ' on' : ''}" data-bulk="${r}"${b.k ? '' : ' disabled'}>${'◆'.repeat(i + 1)} <b>${fmtN(b.k)}</b></button>`; }).join('')}</div>` : '';
+  const bulkHTML = () => true ? `<div class="wh-bulk"><small>Alle doppelten auf einmal:</small>${['p1', 'p2', 'p3'].map((r, i) => { const b = bulkOf(r); return `<button type="button" class="btn${BULK === r ? ' on' : ''}" data-bulk="${r}"${b.k ? '' : ' disabled'}>${'◆'.repeat(i + 1)} <b>${fmtN(b.k)}</b></button>`; }).join('')}</div>` : '';
   let whArm = 0;
   async function spin() {
     if (spinning || !(WSEL.length || BULK)) return;

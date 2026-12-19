@@ -64,10 +64,21 @@
         <div class="sl3-ctl"><button class="sl3-b" type="button" data-bet="-1" aria-label="Einsatz runter">−</button>
           <button class="sl3-go" type="button" id="slGo" aria-label="Drehen"><span class="sl3-gr"></span><span class="sl3-gc"><svg viewBox="0 0 24 24"><path d="M20 12a8 8 0 1 1-2.34-5.66" /><path d="M20 4v5h-5" /></svg><b>SPIN</b></span><span class="sl3-gs"></span></button>
           <button class="sl3-b" type="button" data-bet="1" aria-label="Einsatz hoch">+</button></div>
+        <div class="sl3-auto" id="slAuto">${autoHTML()}</div>
         ${CFG.buy ? '<button class="sl3-buy" type="button" id="slBuy"><b>BONUS KAUFEN</b><small>Freispiele · Goldener Ring · Spezialspiel</small></button>' : ''}
       </div>
       <p class="cs-note">10 Linien · ab 3 gleichen von links · Wild ersetzt alles außer Scatter · Scatter nur auf Walze 1, 3, 5 (3 = Freispiel-Rad: 4× Ring, 4× 3×3, Book-Freispiele oder Turbo-Rad mit Karten) · Ereignisse: goldener Ring, 3×3-Spin mit Spezialspiel · Symbol gedrückt halten für die Gewinne.</p></div>`;
     setTimeout(warm, 80);
+  }
+  /* 19.12.2026 (Test Admin): Autospin – 10 / 25 / 50 / 100 Drehungen oder endlos, Stopp jederzeit; hört auf bei zu wenig Coins oder Fehler */
+  let auto = 0;
+  const autoHTML = () => auto ? `<button type="button" class="sl3-au stop" data-auto="0">■ STOPP · ${auto === Infinity ? '∞' : auto} übrig</button>`
+    : `<span>AUTO</span>${[10, 25, 50, 100].map(n => `<button type="button" class="sl3-au" data-auto="${n}">${n}</button>`).join('')}<button type="button" class="sl3-au" data-auto="inf">∞</button>`;
+  const autoUI = () => { const el = $('#slAuto'); if (el) el.innerHTML = autoHTML(); };
+  function autoNext() {
+    if (!auto) return;
+    if (!root || !root.isConnected || document.hidden || !B.canPay(bet)) { auto = 0; autoUI(); return; }
+    setTimeout(() => { if (auto && !busy && root && root.isConnected) { if (auto !== Infinity) auto--; autoUI(); spin(null, true); } }, 450);
   }
   const info = (h, cls = '') => { const el = $('#slInfo'); if (el) { el.innerHTML = h; el.className = 'sl3-info ' + cls; } };
   const winTxt = (v, cls = '') => { const el = $('#slWin'); if (el) { el.textContent = v; el.className = cls; } };
@@ -93,6 +104,8 @@
     if (!root || !root.isConnected) return;
     const b = e.target.closest('#csView [data-bet]');
     if (b && !busy) { const L = CFG.bets, i = Math.max(0, Math.min(L.length - 1, L.indexOf(bet) + +b.dataset.bet)); bet = L[i]; SFX.play('tap'); $('#slBet').textContent = fmtN(bet); return; }
+    const au = e.target.closest('#csView [data-auto]');
+    if (au) { SFX.play('tap'); const v = au.dataset.auto; auto = v === '0' ? 0 : v === 'inf' ? Infinity : +v; autoUI(); if (auto && !busy) { if (auto !== Infinity) auto--; autoUI(); spin(null, true); } return; }
     if (e.target.closest('#slGo')) { press(); spin(); return; }
     if (e.target.closest('#slBuy') && !busy) { SFX.play('tap'); buySheet(); }
   });
@@ -562,15 +575,16 @@
     return sum;
   }
 
-  async function spin(buy) {
+  async function spin(buy, fromAuto) {
     if (busy || !CFG) return;
+    if (!fromAuto && auto) { auto = 0; autoUI(); }
     if (!B.canPay(buy ? CFG.buy[buy] * bet : bet)) { G.toast('Nicht genug Freakcoins'); return; }
     busy = true; $('#slGo').disabled = true; $('#slGo').classList.add('spinning'); clearWins(); info(''); winTxt('…');
     fx().innerHTML = ''; $('#slCab').classList.remove('mega', 'sg2', 'fs'); root.querySelectorAll('#slPay .gone').forEach(x => x.classList.remove('gone'));
     [0, 1, 2, 3, 4].forEach(c => prep(c)); SFX.play('whoosh');
     if (buy) info(`<b>BONUS GEKAUFT</b><span>${BUYS.find(x => x[0] === buy)[1]}</span>`, 'hot');
     let r; try { r = await API.post(buy ? '/api/casino/slot/buy' : '/api/casino/slot/spin', buy ? { bet, kind: buy } : { bet }); } catch (e) { r = { error: e.message }; }
-    if (r.error) { G.toast(r.error); await Promise.all([0, 1, 2, 3, 4].map(c => land(c, grid[c], 300, 3))); busy = false; $('#slGo').disabled = false; $('#slGo').classList.remove('spinning'); winTxt('–'); return; }
+    if (r.error) { G.toast(r.error); auto = 0; autoUI(); await Promise.all([0, 1, 2, 3, 4].map(c => land(c, grid[c], 300, 3))); busy = false; $('#slGo').disabled = false; $('#slGo').classList.remove('spinning'); winTxt('–'); return; }
     const g = r.grid;
     if (r.ring) { fx().insertAdjacentHTML('beforeend', '<i class="sl3-ring fall" style="left:50%;top:50%"></i>'); SFX.play('whoosh'); await wait(700); SFX.play('impact'); if (navigator.vibrate) navigator.vibrate(40); }
     if (r.mega && r.kind === 'mega') { // 3×3-Spin: Walze 1 → Walze 5 → die mittleren drei
@@ -596,6 +610,7 @@
     } else { winTxt('–'); if (!r.ring && !r.sg2 && !(r.fs && r.fs.card)) info(r.fs ? 'Freispiele vorbei' : ''); }
     $('#slCab').classList.remove('mega', 'sg2', 'fs', 'ev');
     busy = false; $('#slGo').disabled = false; $('#slGo').classList.remove('spinning');
+    autoNext();
   }
-  window.SLOT = { render, stop: () => { clearInterval(cyc); untip(); }, busy: () => busy };
+  window.SLOT = { render, stop: () => { clearInterval(cyc); untip(); auto = 0; }, busy: () => busy };
 })();

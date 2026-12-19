@@ -51,19 +51,22 @@
   setInterval(() => { if (!document.hidden && !$('#v-home').hidden) load(); }, 120000);
 
   /* ---------- Neuigkeiten nach dem Update (einmal pro Gerät) ---------- */
-  const NEWS = '2026-12-17a';
+  const NEWS = '2026-12-19a';
   const seen = () => { try { localStorage.setItem('tcg.news', NEWS); } catch { /* egal */ } };
   function news() {
     try { if (localStorage.getItem('tcg.news') === NEWS) return; } catch { return; }
     const sh = B.sheet('newsSheet');
-    sh.body.innerHTML = `<div class="nw-head"><h3>Neu im Spiel 🎉</h3><p>Version 1.35 – das ist neu:</p></div><ul class="nw-list">
-      <li><b>🌌 Gen 2 „Watchlist Warriors“</b> – 218 neue Karten! Oben auf der Startseite die Gen wechseln. Freigeschaltet, sobald du eine Kronen-Karte aus Gen 1 hattest. Packs kosten 5.000, Gen-2-Karten sind doppelt so viel wert</li>
-      <li><b>👑 Gen-2-Gold-Pack</b> – 1 Mio pro Pack, wird frei, wenn du alle Karten aus dem normalen Gen-2-Pack gesammelt hast. Darin: Sonder-Designs, Kronen und die 1-von-1-Karten</li>
-      <li><b>🎡 Premium-Glücksrad</b> – im Glücksrad oben auf „Premium“ umschalten: jedes Feld ×10. Frei ab 25 geöffneten Gold-Packs</li>
-      <li><b>🖼️ Vitrine bringt Geld</b> – ausgestellte Karten verdienen jeden Tag Freakcoins, abholen in der Vitrine</li>
-      <li><b>⚡ Schnellverkauf</b> – Karten sofort für 1 % ihres Werts verkaufen; im Markt gibt es Richtwerte für alle Karten</li>
-      <li><b>🃏 Poker</b> – höchstens 10 Spiele pro Tag</li>
-      <li><b>🚀 Schneller</b> – das Album lädt Karten erst beim Scrollen; die Gradings-Ansicht zeigt wieder nur deine Hüllen</li></ul>
+    sh.body.innerHTML = `<div class="nw-head"><h3>Neu im Spiel 🎉</h3><p>Version 1.36 – das ist neu:</p></div><ul class="nw-list">
+      <li><b>📦 100 Packs auf einmal</b> – 100 Packs öffnen, du bekommst die besten 10 Karten daraus (geht bei allen Packs außer Promo)</li>
+      <li><b>🔁 Nochmal-Knopf</b> – nach dem Pack direkt nochmal 1×, 10× oder 100× holen</li>
+      <li><b>🎰 Autospin im Slot</b> – 10, 25, 50, 100 oder ∞ Spins automatisch</li>
+      <li><b>🎡 Glücksrad: alle Doppelten</b> – alle doppelten 1-, 2- oder 3-Punkte-Karten in einem Spin einsetzen</li>
+      <li><b>🌌 Gen 2 als Belohnung</b> – selten Gen-2-Packs im Poker und im Kaugummi-Automaten, dort auch seltene Gold-Packs</li>
+      <li><b>🛡️ Clan-Packs</b> – neue Belohnung vom Clan-Boss, mit Clan-Karte</li>
+      <li><b>⭐ Gen 2 First Edition</b> – auch Gen-2-Karten haben jetzt eine First Edition; Filter nach Gen im Album, bei Gradings und bei der Kartenauswahl</li>
+      <li><b>⚔️ KP & Angriffe</b> – alle Gen-2-Karten haben Werte, Kronen- und 1-von-1-Karten sind extrem stark</li>
+      <li><b>💰 Gold-Packs günstiger</b> – Gen 1: 250.000, Gen 2: 1 Mio</li>
+      <li><b>🚀 Schneller</b> – Album und Listen laufen viel flüssiger</li></ul>
       <button class="btn wide prime" type="button" id="nwOk">Los geht's</button>`;
     sh.hidden = false; seen(); // gilt als gelesen, egal ob X, Wischen oder Knopf – kommt nicht wieder
     sh.body.querySelector('#nwOk').onclick = () => { sh.hidden = true; };

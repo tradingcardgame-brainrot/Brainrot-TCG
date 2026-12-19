@@ -200,7 +200,7 @@
   const rkBadge = (r, cls = '') => `<span class="c3-badge ${cls}" style="--rc:${RK_COL[r - 1]}">${r}</span>`;
   /* 19.12.2026 (Test Admin): Clan-Packs aus den Boss-Belohnungen */
   let CPK = null;
-  const cpkLoad = async () => { if (!G.S.admin) return; try { CPK = await API.get('/api/clan/cpack'); } catch { CPK = null; } };
+  const cpkLoad = async () => { try { CPK = await API.get('/api/clan/cpack'); } catch { CPK = null; } };
   function cpkOpen() {
     if (G.opening || !CPK || CPK.n < 1) return;
     G.startOpen({ fetch: async () => { const r = await API.post('/api/clan/cpack'); CPK = r.cpack; return r; }, sumText: k => `Clan-Pack · ${k ? `${k} neue Karte${k > 1 ? 'n' : ''}` : 'keine neuen Karten'}`,
@@ -208,7 +208,7 @@
   }
   document.addEventListener('click', e => { if (e.target.closest('#c3Cpk')) { e.stopPropagation(); SFX.play('tap'); cpkOpen(); } });
   function c3draw() {
-    if (G.S.admin && CPK === null) { CPK = { n: 0 }; cpkLoad().then(() => { if (C2 && C2.v === 3) c3draw(); }); }
+    if (CPK === null) { CPK = { n: 0 }; cpkLoad().then(() => { if (C2 && C2.v === 3) c3draw(); }); }
     const el = $('#c2box'); if (!el || !C2) return;
     const b = C2.boss, k = C2.rank, pct = Math.max(0, b.hp / b.maxhp * 100), wk = C2.week, my = G.S.col || {};
     const span = k.next ? Math.max(1, k.next - k.cur) : 1, prog = k.next ? Math.min(100, (k.pts - k.cur) / span * 100) : 100;
@@ -236,7 +236,7 @@
         <p class="c2-note">Geschafft? Nach der Woche bekommt jedes Mitglied, das Schaden gemacht hat, die Rang-Belohnung des besten Rangs der Woche: (5 + 3 × Rang) Packs + Rang × 30.000 Coins + 1 sichere Clan-Karte.</p>
         ${wk.last ? `<button class="btn wide prime c2-rew" type="button" data-c2claim="week">🎁 Letzte Woche geschafft (Rang ${wk.last.rank} · ${esc(wk.last.name)}): ${wk.last.packs} Packs + ${fmtN(wk.last.coins)} Coins + Clan-Karte abholen</button>` : ''}
       </div>
-      ${G.S.admin ? `<div class="c3-cpk"><div class="sec-h"><h3>📦 Clan-Packs</h3><span>${CPK ? CPK.n : 0} bereit</span></div>
+      ${true ? `<div class="c3-cpk"><div class="sec-h"><h3>📦 Clan-Packs</h3><span>${CPK ? CPK.n : 0} bereit</span></div>
         <p class="c2-note">Gibt es für jeden besiegten Boss-Level und die Wochenbelohnung. Inhalt: 4 normale Karten + 1 sichere Clan-Karte – je höher euer Rang, desto seltener die Clan-Karte.</p>
         <button class="btn wide prime" type="button" id="c3Cpk"${CPK && CPK.n > 0 ? '' : ' disabled'}>${CPK && CPK.n > 0 ? `Clan-Pack öffnen · ${CPK.n} übrig` : 'Noch keine Clan-Packs'}</button></div>` : ''}
       <div class="c3-cards"><div class="sec-h"><h3>🛡️ Clan-Karten</h3><span>${have} / 16</span></div>

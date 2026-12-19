@@ -52,7 +52,7 @@
   /* ---------- Pack mit Freakcoins kaufen ---------- */
   let buyArm = 0, buyArm10 = 0;
   function renderBuy() {
-    renderBuy1(); renderBuy10(); renderOpen10();
+    renderBuy1(); renderBuy10(); renderBuy100(); renderOpen10();
   }
   /* 10 Packs auf einmal für 4.500 */
   function renderBuy10() {
@@ -66,7 +66,7 @@
         if (!canPay(PACK10_PRICE)) { G.toast('Nicht genug Freakcoins – 10 Packs kosten 4.500'); return; }
         if (Date.now() - buyArm10 > 3000) { buyArm10 = Date.now(); buyArm = 0; renderBuy(); SFX.play('tap'); return; }
         buyArm10 = 0; renderBuy();
-        G.startOpen({ fetch: () => API.post('/api/pack/buy10'), sumText: n => `10 gekaufte Packs · ${n ? `${n} neue Karte${n > 1 ? 'n' : ''}` : 'keine neuen Karten'}` });
+        buy10();
       });
     }
     b.hidden = $('#buyBtn').hidden;
@@ -94,6 +94,21 @@
     const t = k >= 10 ? '10 Packs öffnen' : `Alle ${k} Packs öffnen`;
     if (b.textContent !== t) b.textContent = t;
   }
+  /* 19.12.2026 (Test Admin): „Nochmal“-Knopf im Pack + 100 Packs (nur die besten 10 Karten) */
+  const nw = n => `${n ? `${n} neue Karte${n > 1 ? 'n' : ''}` : 'keine neuen Karten'}`;
+  const buy1 = () => G.startOpen({ fetch: () => API.post('/api/pack/buy'), sumText: n => `Gekauftes Pack · ${nw(n)}`, again: { label: `Nochmal 1× · ${amount(PACK_PRICE)}`, fn: buy1 } });
+  const buy10 = () => G.startOpen({ fetch: () => API.post('/api/pack/buy10'), sumText: n => `10 gekaufte Packs · ${nw(n)}`, again: { label: `Nochmal 10× · ${amount(PACK10_PRICE)}`, fn: buy10 } });
+  const buy100 = () => G.startOpen({ fetch: () => API.post('/api/pack/buy100'), sumText: n => `Beste 10 aus 100 Packs · ${nw(n)}`, again: { label: `Nochmal 100× · ${amount(PACK10_PRICE * 10)}`, fn: buy100 } });
+  let buyArm100 = 0;
+  function renderBuy100() {
+    const b10 = $('#buy10Btn'); if (!b10 || !G.S) return;
+    let b = $('#buy100Btn');
+    if (!b) { b10.insertAdjacentHTML('afterend', '<button class="cta buy ten b100" id="buy100Btn" type="button" hidden></button>'); b = $('#buy100Btn');
+      b.addEventListener('click', () => { if (G.opening) return; if (!canPay(PACK10_PRICE * 10)) { G.toast('Nicht genug Freakcoins'); return; }
+        if (Date.now() - buyArm100 > 3000) { buyArm100 = Date.now(); renderBuy100(); SFX.play('tap'); return; } buyArm100 = 0; renderBuy100(); buy100(); }); }
+    b.hidden = b10.hidden;
+    const armed = Date.now() - buyArm100 < 3000; b.innerHTML = armed ? `Sicher? ${amount(PACK10_PRICE * 10)} bezahlen` : `100 Packs · nur die besten 10 · ${amount(PACK10_PRICE * 10)}`; b.classList.toggle('armed', armed);
+  }
   function renderBuy1() {
     const hv = $('#v-home'); if (!hv || !G.S) return;
     let b = $('#buyBtn');
@@ -105,7 +120,7 @@
         if (!canPay(PACK_PRICE)) { G.toast('Nicht genug Freakcoins – ein Pack kostet 500'); return; }
         if (Date.now() - buyArm > 3000) { buyArm = Date.now(); buyArm10 = 0; renderBuy(); SFX.play('tap'); return; }
         buyArm = 0; renderBuy();
-        G.startOpen({ fetch: () => API.post('/api/pack/buy'), sumText: n => `Gekauftes Pack · ${n ? `${n} neue Karte${n > 1 ? 'n' : ''}` : 'keine neuen Karten'}` });
+        buy1();
       });
     }
     const free = G.S.test || G.avail() > 0;
