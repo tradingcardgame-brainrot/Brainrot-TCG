@@ -8,8 +8,8 @@
   function cover() {
     const P = G.pack; if (!P) return;
     const d = genAct() ? DATA.find(x => x.id === cur) : null, want = d && d.pack ? d.pack : null; // 16.12.2026: Cover gilt für alle Pack-Seiten der Gen (nicht nur Seite 0)
-    if (want) { if (orig === null) orig = P.cover || ''; if (P.cover !== want) { P.cover = want; document.querySelectorAll('#homePack img.p-cov').forEach(i => { i.src = want; }); } }
-    else if (orig !== null) { P.cover = orig || null; document.querySelectorAll('#homePack img.p-cov').forEach(i => { if (orig) i.src = orig; }); orig = null; }
+    if (want) { if (orig === null) orig = { c: P.cover || '', t: P.title, l: P.genLabel }; if (P.cover !== want) { P.cover = want; document.querySelectorAll('#homePack img.p-cov').forEach(i => { i.src = want; }); } P.title = d.name; P.genLabel = `Gen. ${d.id}`; } // 19.12.2026: auch die Pack-Animation zeigt den Gen-Namen
+    else if (orig !== null) { P.cover = orig.c || null; P.title = orig.t; P.genLabel = orig.l; document.querySelectorAll('#homePack img.p-cov').forEach(i => { if (orig.c) i.src = orig.c; }); orig = null; }
     /* 15.12.2026: Gen-Name mittig auf dem Pack (Gen 1: „Brainwashed Konflicts“ aus data/pack.json) */
     const t = document.querySelector('#homePack .p-gt'), tt = d ? d.name : (P.title || 'Brainwashed Konflicts'), tl = d ? `Gen. ${d.id}` : (P.genLabel || 'Gen. 1');
     if (t && t.dataset.k !== tt + tl) { t.dataset.k = tt + tl; if (G.gtHTML) t.innerHTML = G.gtHTML(tt, tl); else { t.querySelector('b').textContent = tt; t.querySelector('i').textContent = tl; } }
@@ -32,13 +32,15 @@
   }
 
   /* Feld „Gen wählen“ über dem Pack */
+  /* 19.12.2026: überall einheitlich „Gen X · Set-Name“ */
+  const genLabel = id => id > 1 ? `Gen ${id} · ${String((genOf(id) || {}).name || '').replace(/^Gen\s*\d+\s*[·\-–:]\s*/i, '')}` : `Gen 1 · ${(G.pack && (orig ? orig.t : G.pack.title)) || 'Brainwashed Konflicts'}`;
   function picker() {
     if (off || !GS) return;
     let b = $('#genPick');
     if (!b) { $('#v-home').insertAdjacentHTML('afterbegin', '<button class="gn-pick" type="button" id="genPick" aria-haspopup="dialog"></button>'); b = $('#genPick'); }
     const g = genOf(cur), ready = GS.gens.reduce((a, x) => a + (x.id !== cur && x.n + x.bonus > 0 ? 1 : 0), 0);
     b.style.setProperty('--gh', cur > 1 ? HUE(cur) : 265);
-    b.innerHTML = `<span class="gn-k">Gen</span><b>${cur > 1 ? esc(g.name) : 'Gen 1 · Brainrot'}</b>${ready ? `<i class="gn-dot">${ready}</i>` : ''}<span class="gn-arr">▾</span>`;
+    b.innerHTML = `<span class="gn-k">Gen ${cur}</span><b>${esc(genLabel(cur).replace(/^Gen \d+ · /, ''))}</b>${ready ? `<i class="gn-dot">${ready}</i>` : ''}<span class="gn-arr">▾</span>`;
   }
   function sheet() {
     const sh = B.sheet('genSheet'), g1 = G.S;
@@ -46,8 +48,8 @@
       <span class="gn-pk"><b>${id}</b></span><span class="gn-tx"><b>${esc(name)}</b><small>${esc(sub || `${cnt} Karten`)}${live === false ? ' · nur Admin' : ''}</small></span>
       <span class="gn-n">${n + bonus > 0 ? `${n + bonus} Pack${n + bonus > 1 ? 's' : ''}` : '–'}</span></button>`;
     sh.body.innerHTML = `<h3>Gen wählen</h3><p class="cs-sub">Jede Gen hat eigene Karten und eigene Packs.</p><div class="gn-list">
-      ${row(1, 'Gen 1 · Brainrot', `${G.cards.length} Karten`, g1.packs ? g1.packs.n : 0, g1.bonus || 0, G.cards.length)}
-      ${GS.gens.map(g => row(g.id, g.name, g.sub ? `${g.sub} · ${g.count} Karten` : `${g.count} Karten`, g.n, g.bonus, g.count, g.live)).join('')}</div>
+      ${row(1, genLabel(1), `${G.cards.length} Karten`, g1.packs ? g1.packs.n : 0, g1.bonus || 0, G.cards.length)}
+      ${GS.gens.map(g => row(g.id, genLabel(g.id), `${g.count} Karten`, g.eco ? 0 : g.n, g.eco ? 0 : g.bonus, g.count, g.live)).join('')}</div>
       ${G.S.admin ? '<p class="cs-sub">Neue Gens legst du im Karten-Editor an (Knopf „+ Neue Gen“).</p>' : ''}`;
     sh.hidden = false;
     sh.body.onclick = e => { const r = e.target.closest('[data-gen]'); if (!r) return; cur = +r.dataset.gen; try { localStorage.setItem(KEY, String(cur)); } catch (er) { /* egal */ } sh.hidden = true; if (window.GP && GP.page() !== 0) GP.snap(0); picker(); G.renderHome(); if (B.goldRefresh) B.goldRefresh(); SFX.play('tap'); };
@@ -69,7 +71,7 @@
     $('#bonus').hidden = test || !g.bonus; $('#bonus').innerHTML = `<b>+${g.bonus}</b> Bonus-Pack${g.bonus === 1 ? '' : 's'}`;
     $('#openBtn').disabled = !(test || q.n + g.bonus > 0); $('#openBtn').textContent = `${g.name.split('·')[0].trim()}-Pack öffnen`; txt = true;
     const cards = DATA.find(x => x.id === cur), own = cards ? cards.cards.filter(c => (G.S.col[c.id] || 0) > 0).length : 0;
-    $('#stats').textContent = `Sammlung ${own} / ${g.count} · ${g.opened || 0} Packs geöffnet`;
+    $('#stats').textContent = `Sammlung ${own} / ${g.count} · ${(G.S.pc && G.S.pc['n' + cur]) != null ? G.S.pc['n' + cur] : (g.opened || 0)} Packs geöffnet`;
     let t10 = $('#gn10'); if (!t10) { $('#openBtn').insertAdjacentHTML('afterend', '<button class="btn gn10" type="button" id="gn10" hidden>10 Packs öffnen</button>'); t10 = $('#gn10'); }
     t10.hidden = !(test || q.n + g.bonus >= 2);
   }
@@ -86,7 +88,7 @@
     let t10 = $('#gn10'); if (!t10) { ob.insertAdjacentHTML('afterend', '<button class="btn gn10" type="button" id="gn10" hidden>10 Packs öffnen</button>'); t10 = $('#gn10'); }
     t10.hidden = lock; t10.textContent = `10 Packs kaufen · ${mio(E.buy * 10)}`;
     const cards = DATA.find(x => x.id === cur), own = cards ? cards.cards.filter(c => (G.S.col[c.id] || 0) > 0).length : 0;
-    $('#stats').textContent = `Sammlung ${own} / ${g.count} · ${g.opened || 0} Packs geöffnet`;
+    $('#stats').textContent = `Sammlung ${own} / ${g.count} · ${(G.S.pc && G.S.pc['n' + cur]) != null ? G.S.pc['n' + cur] : (g.opened || 0)} Packs geöffnet`;
   }
   function open(n, gold) {
     const g = genOf(cur); if (!g) return;
@@ -128,6 +130,7 @@
   };
 
   /* Für gold.js: Gen-2-Gold-Pack auf der Gold-Seite */
+  G.genOpen = () => { if (!genMode()) return false; if (!$('#openBtn').disabled && !G.opening) open(1); return true; };
   B.gen = { eco: () => (genAct() && (genOf(cur) || {}).eco) || null, cover: () => ((DATA.find(x => x.id === cur) || {}).pack) || null, name: () => (genOf(cur) || {}).name || '', id: () => cur, gold: n => open(n, true) };
   loadCards().then(load);
   setInterval(() => { if (!document.hidden && !off) API.get('/api/gens').then(r => { GS = r; picker(); }).catch(() => { }); }, 120000);

@@ -30,7 +30,8 @@
       c.addEventListener('click', e => { const b = e.target.closest('[data-pp]'); if (b) open(b.dataset.pp); }); }
     if (!ST) { c.innerHTML = ''; return; }
     const O = ST.odds || {}, bar = ST.bar, rd = ready(), left = 10 - bar;
-    c.innerHTML = `<div class="pp-info"><b>PROMO-PACK</b><span>1 Karte pro Pack · jeden Tag ein Gratis-Pack · jedes 10. garantiert eine Promo</span></div>
+    const pcp = (G.S.pc || {}).p1; // 19.12.2026: Zähler nur für dieses Pack
+    c.innerHTML = `${pcp != null ? `<small class="gp-pc">${fmtN(pcp)} Promo-Packs davon geöffnet</small>` : ''}<div class="pp-info"><b>PROMO-PACK</b><span>1 Karte pro Pack · jeden Tag ein Gratis-Pack · jedes 10. garantiert eine Promo</span></div>
       <div class="pp-bar" aria-label="Fortschritt bis zur garantierten Promo">${[...Array(10)].map((_, i) => `<i class="${i < bar ? 'on' : ''}${i === 9 ? ' g' : ''}"></i>`).join('')}</div>
       <small class="pp-cnt">${ST.guar ? '🎁 Nächstes Tages-Pack: <b>garantiert Promo!</b>' : `${bar} / 10 · noch ${left} Tages-Pack${left > 1 ? 's' : ''} bis zur garantierten Promo`}</small>
       <div class="gp-odds pp-odds"><span>Promo ${odds(O.promo)}</span><span>Weihnachten ${odds(O.xmas)}</span><span>Exklusiv ${odds(O.des)}</span><span>Krone ${odds(O.crown)}</span><span>1 von 5 ${odds(O.bh)}</span><span>1 von 1 ${odds(O.one)}</span><span>Trilogie ${odds(O.trio)}</span></div>

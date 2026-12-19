@@ -54,6 +54,7 @@
     document.querySelectorAll('#gpDots [data-gp]').forEach(b => b.classList.toggle('on', +b.dataset.gp === page));
     ctl();
   }
+  const pcN = k => { const pc = G.S.pc || {}; return pc[k] != null ? `<small class="gp-pc">${fmtN(pc[k])} ${k[0] === 'g' ? 'Gold-' : ''}Packs davon geöffnet</small>` : ''; }; // 19.12.2026: Zähler nur für dieses Pack
   function ctl() {
     const c = $('#gpCtl'); if (!c || !ST) return;
     if (g2()) { const E = B.gen.eco(), nm = B.gen.name(), armed = Date.now() - armT < 3000 ? arm : 0;
@@ -61,7 +62,7 @@
         <div class="gp-bar"><i style="width:${Math.min(100, E.have / Math.max(1, E.need) * 100).toFixed(1)}%"></i></div><small>${E.have} / ${E.need} Karten</small></div>`
         : `<div class="gp-info"><b>${nm.toUpperCase()} · GOLD-PACK</b><span>Die 5. Karte ist die besondere: ★ bis Gold, Shiny, Sonder-Designs, mit viel Glück Kronen und 1 von 1.</span></div>
         <button type="button" class="cta gp-b${armed === 1 ? ' armed' : ''}${B.canPay(E.gold) ? '' : ' poor'}" data-gbuy="1">${armed === 1 ? `Sicher? ${mioS(E.gold)} bezahlen` : `Gold-Pack kaufen · ${mioS(E.gold)}`}</button>
-        <button type="button" class="cta gp-b ten${armed === 10 ? ' armed' : ''}${B.canPay(E.gold * 10) ? '' : ' poor'}" data-gbuy="10">${armed === 10 ? `Sicher? ${mioS(E.gold * 10)} bezahlen` : `10 Gold-Packs · ${mioS(E.gold * 10)}`}</button>`;
+        <button type="button" class="cta gp-b ten${armed === 10 ? ' armed' : ''}${B.canPay(E.gold * 10) ? '' : ' poor'}" data-gbuy="10">${armed === 10 ? `Sicher? ${mioS(E.gold * 10)} bezahlen` : `10 Gold-Packs · ${mioS(E.gold * 10)}`}</button>${G.S.admin ? `<button type="button" class="cta gp-b ten${armed === 100 ? ' armed' : ''}" data-gbuy="100">${armed === 100 ? `Sicher? ${mioS(E.gold * 100)} bezahlen` : `100 Gold-Packs · beste 10 · ${mioS(E.gold * 100)}`}</button>` : ''}${pcN('g' + B.gen.id())}`;
       return; }
     if (!ST.unlocked) {
       c.innerHTML = `<div class="gp-info"><b>GOLD-PACK</b><span>Wird freigeschaltet, wenn du alle ${ST.total} Karten des Sets gesammelt hast (Promos zählen nicht).</span>
@@ -69,11 +70,11 @@
       return;
     }
     const armed = Date.now() - armT < 3000 ? arm : 0, O = ST.odds;
-    c.innerHTML = `<div class="gp-info"><b>GOLD-PACK</b><span>Keine garantierten Karten – meist Häufige, aber viel bessere Chancen auf das ganz Seltene.</span>
+    c.innerHTML = `${pcN('g1')}<div class="gp-info"><b>GOLD-PACK</b><span>Keine garantierten Karten – meist Häufige, aber viel bessere Chancen auf das ganz Seltene.</span>
       <div class="gp-odds">${O.x3 ? `<span>✦✦✦ ${odds(O.x3)}</span>` : ''}${O.gold ? `<span>Gold ${odds(O.gold)}</span>` : ''}<span>Weihnachten ${odds(O.xmas)}</span><span>Promo ${odds(O.promo)}</span><span>Krone ${odds(O.crown)}</span><span>und vielleicht noch mehr …</span></div></div>
       ${ST.free ? `<button type="button" class="cta gp-b free" data-gfree>🎁 Gratis-Gold-Pack öffnen${ST.free > 1 ? ` · ${ST.free} übrig` : ''}</button>` : ''}
       <button type="button" class="cta gp-b${armed === 1 ? ' armed' : ''}${B.canPay(ST.price) ? '' : ' poor'}" data-gbuy="1">${armed === 1 ? `Sicher? ${fmtN(ST.price)} bezahlen` : `Gold-Pack kaufen · ${fmtN(ST.price)}`}</button>
-      <button type="button" class="cta gp-b ten${armed === 10 ? ' armed' : ''}${B.canPay(ST.price * 10) ? '' : ' poor'}" data-gbuy="10">${armed === 10 ? `Sicher? ${fmtN(ST.price * 10)} bezahlen` : `10 Gold-Packs · ${fmtN(ST.price * 10)}`}</button>${taskBtn()}`;
+      <button type="button" class="cta gp-b ten${armed === 10 ? ' armed' : ''}${B.canPay(ST.price * 10) ? '' : ' poor'}" data-gbuy="10">${armed === 10 ? `Sicher? ${fmtN(ST.price * 10)} bezahlen` : `10 Gold-Packs · ${fmtN(ST.price * 10)}`}</button>${G.S.admin ? `<button type="button" class="cta gp-b ten${armed === 100 ? ' armed' : ''}" data-gbuy="100">${armed === 100 ? `Sicher? ${fmtN(ST.price * 100)} bezahlen` : `100 Gold-Packs · beste 10 · ${fmtN(ST.price * 100)}`}</button>` : ''}${taskBtn()}`;
   }
   function taskBtn() {
     const ready = ST.unlocked ? ST.tasks.filter(t => t.have >= t.goal && !t.claimed).length : 0, done = ST.tasks.filter(t => t.claimed).length;
@@ -104,8 +105,13 @@
     if (arm !== n || Date.now() - armT > 3000) { arm = n; armT = Date.now(); SFX.play('tap'); ctl(); setTimeout(ctl, 3050); return; }
     arm = 0; ctl(); H.classList.add('gpk');
     if (E) { B.gen.gold(n); return; }
-    setTimeout(load, 2500);
-    G.startOpen({ fetch: () => API.post('/api/gold/buy', { n }), sumText: k => `${n === 10 ? '10 Gold-Packs' : 'Gold-Pack'} · ${k ? `${k} neue Karte${k > 1 ? 'n' : ''}` : 'keine neuen Karten'}` });
+    goldOpen(n);
+  }
+  /* 19.12.2026 (Test Admin): „Nochmal“ im Pack, 100 Gold-Packs → nur die besten 10 */
+  function goldOpen(n) {
+    setTimeout(load, 2500); H.classList.add('gpk');
+    G.startOpen({ fetch: () => API.post('/api/gold/buy', { n }), sumText: k => `${n === 100 ? 'Beste 10 aus 100 Gold-Packs' : n === 10 ? '10 Gold-Packs' : 'Gold-Pack'} · ${k ? `${k} neue Karte${k > 1 ? 'n' : ''}` : 'keine neuen Karten'}`,
+      again: { label: `Nochmal ${n}× · ${mioS(ST.price * n)}`, fn: () => { if (B.canPay(ST.price * n)) goldOpen(n); else G.toast('Nicht genug Freakcoins'); } } });
   }
   const oh = G.onHome; G.onHome = () => { oh && oh(); if (!G.opening) H.classList.remove('gpk'); if (ST) { if (!$('#gpPager')) mount(); else ctl(); } };
   load();

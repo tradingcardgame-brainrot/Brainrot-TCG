@@ -134,18 +134,24 @@
       <div class="wh-wrap${PREM ? ' prem' : ''}"><div class="wh-ptr"></div><div class="wh" id="whWheel" style="background:conic-gradient(${conic});transform:rotate(${wRot}deg)">
         ${SEG.map((m, i) => `<span class="wh-l" style="--a:${(i + .5) * 360 / n}deg">×${fmtM(m)}</span>`).join('')}<i class="wh-hub"></i></div></div>
       <div class="wh-slots">${[...Array(WMAX).keys()].map(i => WSEL[i] ? `<button type="button" class="wh-slot full" data-rm="${i}"><span class="cs-v">${rk(WSEL[i].card)}</span><span class="cs-n">×${G.S.col[WSEL[i].card] || 0}</span>${G.draw(B.cardOf(WSEL[i].card), 'mini')}</button>` : `<button type="button" class="wh-slot" data-add="1">+</button>`).join('')}</div>
-      <div class="wh-sum">Wert <b>${sum}</b>${sum ? ` · möglich: ${fmtN(sum * 25 * (PREM ? 10 : 1))} bis ${fmtN(sum * 1000000 * (PREM ? 10 : 1))} Coins` : ''}</div>
+      ${bulkHTML()}
+      <div class="wh-sum">Wert <b>${BULK ? bulkOf(BULK).v : sum}</b>${(BULK ? bulkOf(BULK).v : sum) ? ` · möglich: ${fmtN((BULK ? bulkOf(BULK).v : sum) * 25 * (PREM ? 10 : 1))} bis ${fmtN((BULK ? bulkOf(BULK).v : sum) * 1000000 * (PREM ? 10 : 1))} Coins` : ''}</div>
       <div class="wh-auto"><button class="btn" type="button" id="whAuto">Autofill …</button>${WSEL.length ? '<button class="btn" type="button" id="whClr">Leeren</button>' : ''}</div>
-      <button class="btn wide prime" type="button" id="whGo"${WSEL.length && !spinning ? '' : ' disabled'}>${WSEL.length ? `${WSEL.length} Karte${WSEL.length > 1 ? 'n' : ''} einsetzen und drehen` : 'Erst Karten wählen'}</button>
+      <button class="btn wide prime" type="button" id="whGo"${(WSEL.length || BULK) && !spinning ? '' : ' disabled'}>${BULK ? `Alle ${fmtN(bulkOf(BULK).k)} doppelten ${'◆'.repeat(+BULK[1])} einsetzen und drehen` : WSEL.length ? `${WSEL.length} Karte${WSEL.length > 1 ? 'n' : ''} einsetzen und drehen` : 'Erst Karten wählen'}</button>
       <ul class="cs-odds">${[[1e6, '0,001'], [25000, '0,08'], [5000, '0,4'], [1000, '1,5'], [500, '5'], [200, '25'], [75, '31'], [25, '25'], [0, '12']].map(([m, p]) => `<li><b>×${fmtN(m * (PREM ? 10 : 1))}</b> ${p} %</li>`).join('')}</ul>
       <p class="cs-note">Die Karten sind danach weg – egal, wo das Rad stehen bleibt.</p>`;
   }
+  /* 19.12.2026 (Test Admin): alle doppelten ◆ / ◆◆ / ◆◆◆ in einem Dreh – je eine Karte bleibt */
+  let BULK = null;
+  const bulkOf = r => { const c = G.S.col || {}; let k = 0, v = 0; for (const id in c) { if (+id > 1000 && +id < 10000) continue; const x = B.cardOf(+id); if (x && x.rarity === r && c[id] > 1) { k += c[id] - 1; v += (c[id] - 1) * rk(+id); } } return { k, v }; };
+  const bulkHTML = () => ADM() ? `<div class="wh-bulk"><small>Alle doppelten auf einmal:</small>${['p1', 'p2', 'p3'].map((r, i) => { const b = bulkOf(r); return `<button type="button" class="btn${BULK === r ? ' on' : ''}" data-bulk="${r}"${b.k ? '' : ' disabled'}>${'◆'.repeat(i + 1)} <b>${fmtN(b.k)}</b></button>`; }).join('')}</div>` : '';
   let whArm = 0;
   async function spin() {
-    if (spinning || !WSEL.length) return;
-    if (Date.now() - whArm > 3000) { whArm = Date.now(); $('#whGo').textContent = `Sicher? ${WSEL.length} Karte${WSEL.length > 1 ? 'n' : ''} sind danach weg`; $('#whGo').classList.add('armed'); SFX.play('tap'); return; }
+    if (spinning || !(WSEL.length || BULK)) return;
+    const bk = BULK ? bulkOf(BULK) : null, label = BULK ? `alle ${fmtN(bk.k)} doppelten ${'◆'.repeat(+BULK[1])}` : `${WSEL.length} Karte${WSEL.length > 1 ? 'n' : ''}`;
+    if (Date.now() - whArm > 3000) { whArm = Date.now(); $('#whGo').textContent = `Sicher? ${label} sind danach weg`; $('#whGo').classList.add('armed'); SFX.play('tap'); return; }
     whArm = 0; spinning = true; $('#whGo').disabled = true;
-    let r; try { r = await API.post('/api/casino/wheel', { cards: WSEL.map(x => x.card), ...(PREM ? { premium: true } : {}) }); } catch (e) { G.toast(e.message); spinning = false; renderWheel(); return; }
+    let r; try { r = await API.post('/api/casino/wheel', { ...(BULK ? { bulk: BULK } : { cards: WSEL.map(x => x.card) }), ...(PREM ? { premium: true } : {}) }); BULK = null; } catch (e) { G.toast(e.message); spinning = false; renderWheel(); return; }
     G.S.col = r.col; WSEL = [];
     const SEG = PREM ? WHEEL_SEG.map(m => m * 10) : WHEEL_SEG, n = SEG.length, idx = SEG.map((m, i) => [m, i]).filter(([m]) => m === r.mult).map(([, i]) => i), seg = idx[Math.floor(Math.random() * idx.length)];
     const target = 360 - (seg + .5) * 360 / n + (Math.random() - .5) * (300 / n);
@@ -159,7 +165,7 @@
     if (r.win) { SFX.play(big ? 'god' : r.mult >= (PREM ? 2000 : 200) ? 'reveal3' : 'reveal2'); burst(wh, big ? 'rainbow' : 'gold', big ? 160 : 80); if (big) FX.rain('gold', 120); }
     else SFX.play('tap');
     renderWheel();
-    $('#csView .wh-sum').innerHTML = r.win ? `<b class="cs-win">×${fmtN(r.mult)} · +${fmtN(r.win)} Coins</b>` : '<b class="cs-lose">×0 · leider nichts</b>';
+    $('#csView .wh-sum').innerHTML = (r.k ? `${fmtN(r.k)} Karten · Wert ${fmtN(r.sum)} · ` : '') + (r.win ? `<b class="cs-win">×${fmtN(r.mult)} · +${fmtN(r.win)} Coins</b>` : '<b class="cs-lose">×0 · leider nichts</b>');
     G.renderAlbum && !$('#v-album').hidden && G.renderAlbum();
   }
 
@@ -282,8 +288,9 @@
   function onClick(e) {
     const t = e.target;
     if (mode === 'wheel') {
+      const bl = t.closest('[data-bulk]'); if (bl && !spinning) { BULK = BULK === bl.dataset.bulk ? null : bl.dataset.bulk; if (BULK) WSEL = []; whArm = 0; SFX.play('tap'); renderWheel(); return; }
       const wm = t.closest('[data-wm]'); if (wm && !spinning) { const p = wm.dataset.wm === '1'; if (p !== PREM) { PREM = p; WSEL = []; whArm = 0; SFX.play('tap'); if (PREM) loadPW(); else renderWheel(); } return; }
-      if (t.closest('[data-add]')) { pickSheet({ title: 'Karten fürs Glücksrad', sub: `Bis zu ${WMAX - WSEL.length} antippen – die Zahl oben ist der Seltenheitswert.`, chosen: WSEL, multi: WMAX - WSEL.length, onMulti: xs => { WSEL.push(...xs.slice(0, WMAX - WSEL.length)); renderWheel(); } }); return; }
+      if (t.closest('[data-add]')) { BULK = null; pickSheet({ title: 'Karten fürs Glücksrad', sub: `Bis zu ${WMAX - WSEL.length} antippen – die Zahl oben ist der Seltenheitswert.`, chosen: WSEL, multi: WMAX - WSEL.length, onMulti: xs => { WSEL.push(...xs.slice(0, WMAX - WSEL.length)); renderWheel(); } }); return; }
       if (t.closest('#whAuto')) { wfSheet(); return; } // erst Filter einstellen, dann „Auffüllen“
       if (t.closest('#whFilt')) { wfSheet(); return; }
       if (t.closest('#whClr')) { WSEL = []; SFX.play('tap'); renderWheel(); return; }

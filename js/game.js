@@ -110,7 +110,7 @@ function renderHome() {
   $('#bonus').innerHTML = `<b>+${bonus}</b> Bonus-Pack${bonus === 1 ? '' : 's'}`;
   $('#openBtn').disabled = !(test || n > 0 || bonus > 0);
   const own = cards.filter(c => cnt(c) > 0).length;
-  $('#stats').textContent = `Sammlung ${own} / ${cards.length} · ${S.opened} Packs geöffnet`;
+  $('#stats').textContent = `Sammlung ${own} / ${cards.length} · ${S.pc && S.pc.n1 != null ? S.pc.n1 : S.opened} Packs geöffnet`; // 19.12.2026: nur dieses Pack zählen
   window.G && G.onHome && G.onHome();
 }
 function mountHomePack() {
@@ -176,6 +176,7 @@ let opening = false;
 async function startOpen(src) {
   if (OP || opening) return;
   if (src instanceof Event) src = null;
+  if (!src && window.G && G.genOpen && G.genOpen()) return; // 19.12.2026: Gen ≥ 2 gewählt → deren Pack öffnen (egal über welchen Weg)
   SFX.unlock();
   if (!src && !(S.test || avail() > 0)) { toast('Gerade kein Pack verfügbar'); return; }
   opening = true; $('#openBtn').disabled = true;
@@ -184,6 +185,8 @@ async function startOpen(src) {
   catch (e) { opening = false; renderHome(); toast(e.message); return; }
   opening = false;
   if (res.me) setMe(res.me);
+  if (res.pc) S.pc = res.pc; // 19.12.2026: geöffnete Packs je Sorte
+  if (!src && window.G && G.onPcnt) G.onPcnt();
   /* mehrere Packs auf einmal (10er-Kauf): res.packs = [{ god, pulls }] */
   const packs = Array.isArray(res.packs) ? res.packs : [{ god: res.god, pulls: res.pulls }], multi = Array.isArray(res.packs) ? packs.length : 0;
   const pulls = packs.flatMap((pk, k) => pk.pulls.map((p, j) => ({ c: byId.get(p.id) || { id: p.id, rarity: 'p1', name: '', img: {} }, isNew: p.isNew, k, j, n: pk.pulls.length, god: !!pk.god })));
@@ -438,7 +441,7 @@ function summary() {
     `<button class="si" type="button" data-id="${p.c.id}" style="--i:${OP.multi ? Math.min(i, 30) * .45 : i}" aria-label="${T.esc(cname(p.c))} ansehen">${draw(p.c, 'mini')}${p.isNew ? '<span class="newb">NEU</span>' : ''}</button>`).join('')}</div>`;
   const nNew = OP.pulls.filter(p => p.isNew).length;
   setInfo(`<span class="rl">${OP.src && OP.src.sumText ? OP.src.sumText(nNew) : nNew ? `${nNew} neue Karte${nNew > 1 ? 'n' : ''} im Album` : 'Keine neuen Karten diesmal'}</span>
-    <div class="sumbar"><button class="btn prime" type="button" id="doneBtn">Fertig</button>${left > 0 ? '<button class="btn" type="button" id="againBtn">Nächstes Pack</button>' : ''}</div>`);
+    <div class="sumbar"><button class="btn prime" type="button" id="doneBtn">Fertig</button>${left > 0 ? '<button class="btn" type="button" id="againBtn">Nächstes Pack</button>' : ''}${OP.src && OP.src.again ? `<button class="btn again2" type="button" id="againBtn2">${T.esc(OP.src.again.label)}</button>` : ''}</div>`);
   if (best >= 2) SFX.play('reveal2');
 }
 function closeOpen() { const d = OP && OP.src && OP.src.done, r = OP && OP.res; op.hidden = true; stage.innerHTML = ''; OP = null; FX.clear(); renderHome(); if (!$('#v-album').hidden) renderAlbum(); if (d) d(r); }
@@ -477,6 +480,7 @@ stage.addEventListener('pointerup', e => {
 op.addEventListener('click', e => {
   if (e.target.closest('#doneBtn')) closeOpen();
   else if (e.target.closest('#againBtn')) { closeOpen(); startOpen(); }
+  else if (e.target.closest('#againBtn2')) { const a = OP && OP.src && OP.src.again; closeOpen(); if (a) a.fn(); } // 19.12.2026: dasselbe Pack nochmal (1× / 10× / 100×)
   else if (e.target.closest('#opSkip')) skipAll();
   else { const si = e.target.closest('.si'); if (si) openViewer(+si.dataset.id); }
 });
@@ -621,7 +625,7 @@ window.G = {
   SFX.on = SET.sfx;
   if (!API.base) { showLogin('Server noch nicht eingerichtet (js/config.js)'); $('#lgGo').disabled = true; return; }
   if (API.token()) {
-    try { const r = await API.get('/api/me'); setMe(r.me, r.col); S.trophies = r.trophies; startGame(); }
+    try { const r = await API.get('/api/me'); setMe(r.me, r.col); S.trophies = r.trophies; if (r.pc) S.pc = r.pc; startGame(); }
     catch (e) { showLogin(e.status === 401 ? '' : e.message); }
   } else showLogin();
   if ('serviceWorker' in navigator && location.protocol === 'https:') navigator.serviceWorker.register('sw.js').catch(() => {});

@@ -1611,3 +1611,4 @@ html.g2 #ppHint,html.g2 #gpDots [data-gp="-1"],html.g2 .pp-edge,html.g2 #ppCtl{d
 html.g2 #promoPack{visibility:hidden}
 html.g2eco:not(.gpage):not(.ppage) #openBtn{display:inline-block!important}
 html.gpage #gn10,html.ppage #gn10{display:none!important}
+.gp-pc{display:block;text-align:center;opacity:.65;font-size:12px;margin:0 0 6px}

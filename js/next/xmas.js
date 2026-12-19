@@ -58,7 +58,7 @@
     const sh = B.sheet('newsSheet');
     sh.body.innerHTML = `<div class="nw-head"><h3>Neu im Spiel 🎉</h3><p>Version 1.35 – das ist neu:</p></div><ul class="nw-list">
       <li><b>🌌 Gen 2 „Watchlist Warriors“</b> – 218 neue Karten! Oben auf der Startseite die Gen wechseln. Freigeschaltet, sobald du eine Kronen-Karte aus Gen 1 hattest. Packs kosten 5.000, Gen-2-Karten sind doppelt so viel wert</li>
-      <li><b>👑 Gen-2-Gold-Pack</b> – 5 Mio pro Pack, wird frei, wenn du alle Gen-2-Karten gesammelt hast. Darin: Sonder-Designs, Kronen und die 1-von-1-Karten</li>
+      <li><b>👑 Gen-2-Gold-Pack</b> – 1 Mio pro Pack, wird frei, wenn du alle Karten aus dem normalen Gen-2-Pack gesammelt hast. Darin: Sonder-Designs, Kronen und die 1-von-1-Karten</li>
       <li><b>🎡 Premium-Glücksrad</b> – im Glücksrad oben auf „Premium“ umschalten: jedes Feld ×10. Frei ab 25 geöffneten Gold-Packs</li>
       <li><b>🖼️ Vitrine bringt Geld</b> – ausgestellte Karten verdienen jeden Tag Freakcoins, abholen in der Vitrine</li>
       <li><b>⚡ Schnellverkauf</b> – Karten sofort für 1 % ihres Werts verkaufen; im Markt gibt es Richtwerte für alle Karten</li>
