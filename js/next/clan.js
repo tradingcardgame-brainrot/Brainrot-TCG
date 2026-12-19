@@ -198,7 +198,17 @@
       <g id="${id}" class="c3-body"><g class="sil">${sil}</g><g class="sil2">${sil}</g><g>${neck}</g><path d="${nw}" class="w"/><g>${neck}</g>${back}${front}${top}</g></svg>`;
   }
   const rkBadge = (r, cls = '') => `<span class="c3-badge ${cls}" style="--rc:${RK_COL[r - 1]}">${r}</span>`;
+  /* 19.12.2026 (Test Admin): Clan-Packs aus den Boss-Belohnungen */
+  let CPK = null;
+  const cpkLoad = async () => { if (!G.S.admin) return; try { CPK = await API.get('/api/clan/cpack'); } catch { CPK = null; } };
+  function cpkOpen() {
+    if (G.opening || !CPK || CPK.n < 1) return;
+    G.startOpen({ fetch: async () => { const r = await API.post('/api/clan/cpack'); CPK = r.cpack; return r; }, sumText: k => `Clan-Pack · ${k ? `${k} neue Karte${k > 1 ? 'n' : ''}` : 'keine neuen Karten'}`,
+      again: { label: 'Nächstes Clan-Pack', fn: () => { if (CPK && CPK.n > 0) cpkOpen(); else G.toast('Keine Clan-Packs mehr'); } }, done: () => { if (C2 && C2.v === 3) c3draw(); } });
+  }
+  document.addEventListener('click', e => { if (e.target.closest('#c3Cpk')) { e.stopPropagation(); SFX.play('tap'); cpkOpen(); } });
   function c3draw() {
+    if (G.S.admin && CPK === null) { CPK = { n: 0 }; cpkLoad().then(() => { if (C2 && C2.v === 3) c3draw(); }); }
     const el = $('#c2box'); if (!el || !C2) return;
     const b = C2.boss, k = C2.rank, pct = Math.max(0, b.hp / b.maxhp * 100), wk = C2.week, my = G.S.col || {};
     const span = k.next ? Math.max(1, k.next - k.cur) : 1, prog = k.next ? Math.min(100, (k.pts - k.cur) / span * 100) : 100;
@@ -226,6 +236,9 @@
         <p class="c2-note">Geschafft? Nach der Woche bekommt jedes Mitglied, das Schaden gemacht hat, die Rang-Belohnung des besten Rangs der Woche: (5 + 3 × Rang) Packs + Rang × 30.000 Coins + 1 sichere Clan-Karte.</p>
         ${wk.last ? `<button class="btn wide prime c2-rew" type="button" data-c2claim="week">🎁 Letzte Woche geschafft (Rang ${wk.last.rank} · ${esc(wk.last.name)}): ${wk.last.packs} Packs + ${fmtN(wk.last.coins)} Coins + Clan-Karte abholen</button>` : ''}
       </div>
+      ${G.S.admin ? `<div class="c3-cpk"><div class="sec-h"><h3>📦 Clan-Packs</h3><span>${CPK ? CPK.n : 0} bereit</span></div>
+        <p class="c2-note">Gibt es für jeden besiegten Boss-Level und die Wochenbelohnung. Inhalt: 4 normale Karten + 1 sichere Clan-Karte – je höher euer Rang, desto seltener die Clan-Karte.</p>
+        <button class="btn wide prime" type="button" id="c3Cpk"${CPK && CPK.n > 0 ? '' : ' disabled'}>${CPK && CPK.n > 0 ? `Clan-Pack öffnen · ${CPK.n} übrig` : 'Noch keine Clan-Packs'}</button></div>` : ''}
       <div class="c3-cards"><div class="sec-h"><h3>🛡️ Clan-Karten</h3><span>${have} / 16</span></div>
         <p class="c2-note">Nur über den Boss und die Clan-Aufgaben. Auf Rang ${k.r}: ${Math.round(chance * 100)} % Chance je besiegtem Level – ${odds}.${k.r < 10 ? ' Ultra Rare gibt es nur auf Rang 10.' : ''}</p>
         <div class="c3-grid">${cc.map(c => (my[c.id] || 0) > 0 ? `<button type="button" class="c3-cc" data-ccv="${c.id}">${G.draw(c, 'mini')}${my[c.id] > 1 ? `<i class="c3-n">×${my[c.id]}</i>` : ''}</button>`
@@ -279,7 +292,7 @@
       try { if (k === 'kill') { G.toast('Nächster Angriff besiegt den Boss'); C2.boss.hp = 1; await API.post('/api/clan/boss/test', { nearly: 1 }); } else { C2 = await API.post('/api/clan/boss/test', body); if (k === 'decay') G.toast(C2.rank.lost ? `−${fmtN(C2.rank.lost)} Punkte (10 %)` : 'Keine Punkte zum Verlieren'); }
         c3draw(); } catch (er) { G.toast(er.message); } return; }
     const c = e.target.closest('[data-c2claim]');
-    if (c) { e.stopPropagation(); c.disabled = true; try { const r = await API.post('/api/clan/boss/claim', { k: c.dataset.c2claim }); C2 = r; if (r.me) G.setMe(r.me); if (r.money) B.setCoins(r.money); SFX.play('god'); G.toast(`+${r.packs} Packs · +${fmtN(r.coins)} Coins${r.cards && r.cards.length ? ' · Clan-Karte!' : ''}`); if (r.cards && r.cards.length) ccShow(r.cards); (C2.v === 3 ? c3draw : c2draw)(); } catch (er) { G.toast(er.message); c.disabled = false; } }
+    if (c) { e.stopPropagation(); c.disabled = true; try { const r = await API.post('/api/clan/boss/claim', { k: c.dataset.c2claim }); C2 = r; if (r.me) G.setMe(r.me); if (r.money) B.setCoins(r.money); SFX.play('god'); G.toast(`+${r.packs} Packs · +${fmtN(r.coins)} Coins${r.g2packs ? ` · ${r.g2packs} Gen-2-Packs` : ''}${r.cpacks ? ` · ${r.cpacks} Clan-Packs` : ''}${r.cards && r.cards.length ? ' · Clan-Karte!' : ''}`); if (r.cpacks) cpkLoad(); if (r.cards && r.cards.length) ccShow(r.cards); (C2.v === 3 ? c3draw : c2draw)(); } catch (er) { G.toast(er.message); c.disabled = false; } }
   }, true);
 
   async function refresh() {

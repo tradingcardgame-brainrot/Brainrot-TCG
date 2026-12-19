@@ -604,6 +604,7 @@ API.onAuthLost = msg => { if (S) { S = null; showLogin(msg); } };
 
 /* Für js/online.js (Profil, Freunde, Chats, Tausch) */
 window.LZ_WATCH = lzWatch;
+window.ALB_F = () => albFilter; // 19.12.2026: Album-Filter auch für die Gen-Abschnitte
 window.G = {
   get S() { return S; }, get cards() { return cards; }, get allCards() { return allCards; }, get promos() { return PROMOS; }, get clanCards() { return CLAN; }, get byId() { return byId; }, face, cnt, setMe, draw, toast, openViewer, cname, rarName, demoOn,
   renderHome, renderAlbum, startOpen, packHTML, gtHTML, backHTML, get pack() { return PACK; }, avail, get opening() { return !!OP || opening; }

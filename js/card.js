@@ -127,7 +127,7 @@
   }
   /* 16.12.2026: zweiter kleiner Stempel – wann die Karte zuerst gezogen wurde und wie oft sie da im Umlauf war (Daten: /api/fe → window.FE_INFO) */
   function feStamp2(id) {
-    const f = window.FE_INFO && window.FE_INFO[id - 1000]; if (!f) return '';
+    const f = window.FE_INFO && window.FE_INFO[id > 500000 ? id - 500000 : id - 1000]; if (!f) return '';
     const d = new Date(f.t), dd = `${String(d.getDate()).padStart(2, '0')}.${String(d.getMonth() + 1).padStart(2, '0')}.${d.getFullYear()}`;
     return `<div class="fe-st2"><small>Gezogen</small><b>${dd}</b><em>${f.n}× im Umlauf</em></div>`;
   }

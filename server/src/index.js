@@ -152,6 +152,9 @@ const SCHEMA = [
   `CREATE TABLE IF NOT EXISTS colbuf (uid INTEGER PRIMARY KEY, v TEXT NOT NULL, t INTEGER NOT NULL)`,
   /* 19.12.2026: geöffnete Packs je Sorte (n1 normal Gen 1, g1 Gold Gen 1, p1 Promo, n2/g2 Gen 2 …) – eine JSON-Zeile je Spieler */
   `CREATE TABLE IF NOT EXISTS pcnt (uid INTEGER PRIMARY KEY, v TEXT NOT NULL)`,
+  /* 19.12.2026 (Test Admin, Schlüssel g2rew / cpack): Gratis-Gold-Packs je Gen ab 2 und Clan-Packs */
+  `CREATE TABLE IF NOT EXISTS gfreeg (uid INTEGER NOT NULL, gen INTEGER NOT NULL, n INTEGER NOT NULL DEFAULT 0, PRIMARY KEY (uid, gen))`,
+  `CREATE TABLE IF NOT EXISTS cpk (uid INTEGER PRIMARY KEY, n INTEGER NOT NULL DEFAULT 0, rk INTEGER NOT NULL DEFAULT 1)`,
   `CREATE INDEX IF NOT EXISTS listings_seen ON listings (seller, seen_s)`,
   `CREATE INDEX IF NOT EXISTS offers_seen ON offers (buyer, seen_b)`,
   `CREATE INDEX IF NOT EXISTS friends_b ON friends (b, ok)`,
@@ -184,7 +187,7 @@ async function checkPw(pw, stored) {
   return d === 0;
 }
 const validName = n => typeof n === 'string' && /^[\p{L}\p{N} _.\-]{2,16}$/u.test(n) && n.trim() === n && !/\s{2}/.test(n);
-const cardOk = id => Number.isInteger(id) && !EXCLUDED.has(id) && ((id > 1000 && (FE_SET.has(id - 1000) || PDES.has(id - 1000))) || (id >= 1 && id <= TOTAL) || (id >= RANGE.x4[0] && id <= RANGE.x5[1]) || (id >= RANGE.k1[0] && id <= RANGE.k2[1]) || id === 401 || id === 402 || isCC(id) || GEN_ID.has(id) || DES.has(id) || !!SPECIAL[id]);
+const cardOk = id => Number.isInteger(id) && !EXCLUDED.has(id) && ((id > 1000 && id < 10000 && (FE_SET.has(id - 1000) || PDES.has(id - 1000))) || (id > GFE_OFF && feAble(id - GFE_OFF)) || (id >= 1 && id <= TOTAL) || (id >= RANGE.x4[0] && id <= RANGE.x5[1]) || (id >= RANGE.k1[0] && id <= RANGE.k2[1]) || id === 401 || id === 402 || isCC(id) || GEN_ID.has(id) || DES.has(id) || !!SPECIAL[id]);
 /* Kronen-Karten (301–320): nicht handelbar (Markt, Tausch, Clan-Spende), nicht im Glücksrad/Poker */
 /* First Edition (14.12.2026): für jede Karte ab ✦✦ (✦✦, ✦✦✦, Promo, Weihnachten, Kronen, 1 von 1) bekommt der erste Spieler (ohne Admin),
    der sie gezogen hat, eine First-Edition-Version (ID = 1000 + Karte). Der Admin bekommt jede einmal. Nicht handelbar. */
@@ -192,13 +195,18 @@ const FE_OFF = 1000, FE_RAR = new Set(['x2', 'x3', 'x4', 'x5', 'k1', 'k2', 'u1',
 const FE_IDS = Object.entries(RANGE).filter(([k]) => FE_RAR.has(k)).flatMap(([, [a, b]]) => [...Array(b - a + 1)].map((_, i) => a + i));
 const FE_SET = new Set(FE_IDS);
 const isCrown = id => (id >= 301 && id <= 320) || id === 401 || id === 402 || isFE(id) || isCC(id) || limOf(id) > 0 || (id > 10000 && ['k1', 'k2', 'u1', 'u2'].includes(RAR_OF(id))); // Kronen-, 1-von-1-, First-Edition- und Clan-Karten
-const isFE = id => id > 1000 && id < 10000; // 17.12.2026: Gen-Karten (ab 20001) sind keine First Edition
+const GFE_OFF = 500000; // 19.12.2026: First Edition von Gen-Karten = 500000 + Karte (Gen 1 bleibt 1000 + Karte)
+const GEN_FE = new Set(['x3', 's5', 'd1', 'u1', 'u2']); // Gen ≥ 2: ✦✦✦, Gold, Sonder-Designs, 1 von 1 haben eine First Edition
+const isFE = id => (id > 1000 && id < 10000) || (id > GFE_OFF && id < GFE_OFF + 100000);
+const feBase = id => id > GFE_OFF ? id - GFE_OFF : id - FE_OFF;
+const feOf = base => base > 10000 ? base + GFE_OFF : base + FE_OFF;
+const feAble = id => FE_SET.has(id) || (GEN_ID.has(id) && GEN_FE.has(GEN_ID.get(id).rar));
 function isCC(id) { return id >= 501 && id <= 516; } // Clan-Karten (15.12.2026, Test Admin): nur über Clan-Boss und Clan-Aufgaben // First Edition: graden, Vitrine, Profilbild ja – handeln, verkaufen, spenden, Rad, Poker, Boss nein
 const noFE = id => { if (isFE(id)) fail(409, 'First-Edition-Karten kann man nicht handeln, verkaufen oder einsetzen'); if (isCC(id)) fail(409, 'Clan-Karten kann man nicht handeln, verkaufen oder einsetzen'); };
 const noCrown = id => { if (isCrown(id)) fail(409, 'Kronen- und 1-von-1-Karten kann man nicht handeln oder abgeben'); };
 /* 15.12.2026 (Test Admin, Schlüssel 'tradeall'): ALLE Karten handelbar (Markt + Tausch) – auch First Edition, Kronen, 1 von 1, Clan-Karten.
    Tausch „gleiche Seltenheit“: First Edition nur gegen First Edition derselben Grund-Seltenheit (Seltenheit „fe“ + Grundseltenheit). */
-const swRar = id => (isFE(id) ? 'fe' + RAR_OF(id - FE_OFF) : RAR_OF(id));
+const swRar = id => (isFE(id) ? 'fe' + RAR_OF(feBase(id)) : RAR_OF(id));
 const fmtC = n => String(Math.round(n)).replace(/\B(?=(\d{3})+(?!\d))/g, '.');
 const parseItems = arr => {
   if (!Array.isArray(arr) || arr.length > 20) fail(400, 'Ungültige Kartenliste');
@@ -565,8 +573,8 @@ async function finishPacks(db, u, n, rolls, extra, claimed, opt) {
     const nf = [...cnt.keys()].filter(id => !cfirstSet.has(id)); nf.forEach(id => cfirstSet.add(id));
     await db.batch([db.prepare(PSTAT_SEED), db.prepare(`UPDATE meta SET v = json_set(v, ${jAdd('v', [...cnt])}) WHERE k = 'pstat'`),
       ...nf.map(id => db.prepare('INSERT OR IGNORE INTO cfirst (card, uid, t) VALUES (?, ?, ?)').bind(id, u.id, now))]);
-    const el = [...cnt.keys()].filter(id => FE_SET.has(id) || PDES.has(id)); // + exklusive Design-Karten aus dem Promo-Pack
-    for (const id of el) { const r = await db.prepare('INSERT OR IGNORE INTO fe_first (card, uid, t) VALUES (?, ?, ?)').bind(id, u.id, now).run(); if (r.meta && r.meta.changes) { feNew.push(id); await run(db, 'INSERT OR IGNORE INTO fe_info (card, n) SELECT ?, COALESCE((SELECT n FROM pullstat WHERE card = ?), 1)', id, id); FE_CACHE.t = 0; } }
+    const el = [...cnt.keys()].filter(id => feAble(id) || PDES.has(id)); // 19.12.2026: + Gen-2-✦✦✦/Gold/Design/1 von 1 // + exklusive Design-Karten aus dem Promo-Pack
+    for (const id of el) { const r = await db.prepare('INSERT OR IGNORE INTO fe_first (card, uid, t) VALUES (?, ?, ?)').bind(id, u.id, now).run(); if (r.meta && r.meta.changes) { feNew.push(id); await run(db, `INSERT OR IGNORE INTO fe_info (card, n) SELECT ?, COALESCE((SELECT json_extract(v, '$."' || ? || '"') FROM meta WHERE k = 'pstat'), (SELECT n FROM pullstat WHERE card = ?), 1)`, id, id, id); FE_CACHE.t = 0; } }
   }
   const feGot = feNew.length ? await giveFE(db, u) : [];
   if (buf && Object.keys(buf).length > 260) await colFlush(db.raw || db, u.id); // großer Puffer → gleich übertragen
@@ -597,16 +605,24 @@ async function statInit(db) {
   statDone = true;
 }
 /* First-Edition-Karten vergeben (idempotent über fe_given). Nur mit Schlüssel fe (sonst nur vermerkt, wer erster war). */
+let gfeDone = false;
+async function gfeInit(db) { // 19.12.2026: Gen-2-First-Edition rückwirkend – wer eine ✦✦✦/Gold/Design/1-von-1-Karte als Erster gezogen hat, bekommt die FE
+  if (gfeDone || !GEN_ID.size) return;
+  const ids = [...GEN_ID.keys()].filter(feAble);
+  if (ids.length) { const r = await db.prepare("INSERT OR IGNORE INTO meta (k, v) VALUES ('gfe1', ?)").bind(String(Date.now())).run();
+    if (r.meta && r.meta.changes) await db.prepare(`INSERT OR IGNORE INTO fe_first (card, uid, t) SELECT card, uid, t FROM cfirst WHERE card IN (${ids.join(',')})`).run(); }
+  gfeDone = true;
+}
 async function giveFE(db, u) {
   if (!on(u, 'fe')) return [];
-  await statInit(db);
+  await statInit(db); await gfeInit(db);
   const want = u.admin ? [...FE_IDS, ...PDES] : (await all(db, 'SELECT card FROM fe_first WHERE uid = ?', u.id)).map(r => r.card);
   if (!want.length) return [];
   const had = new Set((await all(db, 'SELECT card FROM fe_given WHERE uid = ?', u.id)).map(r => r.card)), todo = want.filter(id => !had.has(id));
   const got = [];
   for (const id of todo) {
     const r = await db.prepare('INSERT OR IGNORE INTO fe_given (uid, card) VALUES (?, ?)').bind(u.id, id).run();
-    if (r.meta && r.meta.changes) { await run(db, 'INSERT INTO col (uid, card, n) VALUES (?, ?, 1) ON CONFLICT (uid, card) DO UPDATE SET n = n + 1', u.id, FE_OFF + id); got.push(FE_OFF + id); }
+    if (r.meta && r.meta.changes) { await run(db, 'INSERT INTO col (uid, card, n) VALUES (?, ?, 1) ON CONFLICT (uid, card) DO UPDATE SET n = n + 1', u.id, feOf(id)); got.push(feOf(id)); }
   }
   return got;
 }
@@ -776,8 +792,8 @@ const CVAL = { p1: 2000, p2: 4000, p3: 7000, p4: 12000, s1: 20000, s2: 30000, s3
   x4: 200000, x5: 250000, k1: 350000, k2: 350000, sp: 500000, c1: 40000, c2: 100000, c3: 200000, c4: 400000, u1: 1500000, u2: 2500000 };
 const CINC = { p1: 20, p2: 40, p3: 60, p4: 100, s1: 150, s2: 200, s3: 300, s4: 400, s5: 600, x1: 180, x2: 320, x3: 1000,
   x4: 3000, x5: 4000, k1: 6000, k2: 6000, sp: 10000, c1: 500, c2: 1500, c3: 3000, c4: 8000, u1: 50000, u2: 50000 };
-const vKey = id => { const b = isFE(id) ? id - FE_OFF : id; if (b >= 601 && b <= 699) return limOf(b) === 1 ? 'u2' : 'sp'; const r = RAR_OF(b); return r === 'd1' ? (limOf(b) === 1 ? 'u2' : 'sp') : CVAL[r] ? r : 'p1'; };
-const cardVal = id => CVAL[vKey(id)] * (isFE(id) ? 4 : 1) * (id > 20000 && id < 30000 ? 2 : 1); // 17.12.2026: Gen-2-Karten doppelt so viel wert
+const vKey = id => { const b = isFE(id) ? feBase(id) : id; if (b >= 601 && b <= 699) return limOf(b) === 1 ? 'u2' : 'sp'; const r = RAR_OF(b); return r === 'd1' ? (limOf(b) === 1 ? 'u2' : 'sp') : CVAL[r] ? r : 'p1'; };
+const cardVal = id => { const b = isFE(id) ? feBase(id) : id; return CVAL[vKey(id)] * (isFE(id) ? 4 : 1) * (b > 20000 && b < 30000 ? 2 : 1); }; // 17.12.2026: Gen-2-Karten doppelt so viel wert
 const gMult = g => (g >= 11 ? 20 : Math.max(1, g | 0));
 const cardInc = (id, g) => CINC[vKey(id)] * (isFE(id) ? 3 : 1) * (g ? gMult(g) : 1);
 const DAY_MS = 864e5;
@@ -1819,13 +1835,28 @@ async function clan3Claim(db, u, body) {
   else { const rw = st.rewards.find(x => x.lvl === +what); if (!rw) fail(409, 'Keine Belohnung offen'); ({ packs, coins } = rw); key = `b3:${cid}:${wk}:${rw.lvl}`;
     if (Math.random() < rw.chance) card = c3Roll(rw.rank, rw.rank >= 10); }
   await ensureWallet(db, u.id);
+  /* 19.12.2026 (Test Admin): Clan-Packs (4 Karten + 1 sichere Clan-Karte nach Rang) und ab und zu Gen-2- statt Gen-1-Packs */
+  const rk = what === 'week' ? (st.week.last || {}).rank || 1 : (st.rewards.find(x => x.lvl === +what) || {}).rank || 1;
+  const cp = on(u, 'cpack') ? (what === 'week' ? 2 + Math.floor(rk / 3) : 1 + Math.floor(rk / 4)) : 0;
+  const g2 = on(u, 'g2rew') && GEN_BY.get(2) && Math.random() < .08 ? packs : 0;
   try { await db.batch([db.prepare('INSERT INTO cbclaim (uid, k, t) VALUES (?, ?, ?)').bind(u.id, key, Date.now()), credit(db, u.id, coins),
-    db.prepare('UPDATE users SET bonus = bonus + ? WHERE id = ?').bind(packs, u.id),
+    db.prepare('UPDATE users SET bonus = bonus + ? WHERE id = ?').bind(packs - g2, u.id), ...(g2 ? [g2Packs(db, u, g2)] : []),
+    ...(cp ? [db.prepare('INSERT INTO cpk (uid, n, rk) VALUES (?, ?, ?) ON CONFLICT (uid) DO UPDATE SET n = n + excluded.n, rk = excluded.rk').bind(u.id, cp, rk)] : []),
     ...(card ? [db.prepare('INSERT INTO col (uid, card, n) VALUES (?, ?, 1) ON CONFLICT (uid, card) DO UPDATE SET n = n + 1').bind(u.id, card)] : [])]); }
   catch { fail(409, 'Schon abgeholt'); }
-  u.bonus += packs;
-  return { packs, coins, cards: card ? [card] : [], me: meOf(u), money: await coinsOf(db, u), ...(await clan3State(db, u)) };
+  u.bonus += packs - g2;
+  return { packs: packs - g2, g2packs: g2, cpacks: cp, coins, cards: card ? [card] : [], me: meOf(u), money: await coinsOf(db, u), ...(await clan3State(db, u)) };
 }
+/* Clan-Pack öffnen (Test Admin, Schlüssel cpack): 4 normale Gen-1-Karten + 1 sichere Clan-Karte (Seltenheit nach Clan-Rang) */
+route('GET', '/api/clan/cpack', async ({ db, u }) => { beta(u, 'cpack'); const r = await one(db, 'SELECT n, rk FROM cpk WHERE uid = ?', u.id); return { n: r ? r.n : 0, rk: r ? r.rk : 1 }; });
+route('POST', '/api/clan/cpack', async ({ db, u }) => {
+  beta(u, 'cpack');
+  const r = await one(db, 'SELECT n, rk FROM cpk WHERE uid = ?', u.id); if (!r || r.n < 1) fail(409, 'Du hast kein Clan-Pack');
+  const ro = roll(u); ro.god = false; ro.ids[ro.ids.length - 1] = c3Roll(Math.min(10, Math.max(1, r.rk)), r.rk >= 10);
+  const out = await finishPacks(db, u, 1, [ro], [db.prepare('INSERT INTO guard (x) SELECT 1 WHERE NOT EXISTS (SELECT 1 FROM cpk WHERE uid = ? AND n >= 1)').bind(u.id), db.prepare('UPDATE cpk SET n = n - 1 WHERE uid = ?').bind(u.id)], [], { kind: 'c1', noCount: true });
+  const { god, pulls } = out.packs[0]; delete out.packs;
+  return { god, pulls, ...out, cpack: { n: r.n - 1, rk: r.rk } };
+});
 /* Nur Admin im Test: Rang-Punkte setzen, Probe-Boss neu starten, einen Tag ohne Schaden simulieren */
 route('POST', '/api/clan/boss/test', async ({ db, u, body }) => {
   if (!u.admin || !c3Test()) fail(403, 'Nur im Test');
@@ -1967,7 +1998,7 @@ async function genPacks(db, u, gid) {
 async function gensState(db, u) {
   const out = [];
   for (const g of GEN_BY.values()) if (genSee(u, g)) { const E = GEN_ECO[g.id];
-    out.push({ id: g.id, name: g.name, sub: g.sub, live: g.live, count: g.count, ...(await genPacks(db, u, g.id)), ...(E ? { eco: { buy: E.buy, gold: E.gold, ...(await genGold(db, u, g)), ...(E.crowns ? { crowns: await crownsHad(db, u), crownsNeed: E.crowns, open: !!u.admin || (await crownsHad(db, u)) >= E.crowns } : { open: true }) } } : {}) }); }
+    out.push({ id: g.id, name: g.name, sub: g.sub, live: g.live, count: g.count, ...(await genPacks(db, u, g.id)), ...(E ? { eco: { buy: E.buy, gold: E.gold, gfree: on(u, 'g2rew') ? (((await one(db, 'SELECT n FROM gfreeg WHERE uid = ? AND gen = ?', u.id, g.id)) || {}).n || 0) : 0, ...(await genGold(db, u, g)), ...(E.crowns ? { crowns: await crownsHad(db, u), crownsNeed: E.crowns, open: !!u.admin || (await crownsHad(db, u)) >= E.crowns } : { open: true }) } } : {}) }); }
   return { gens: out.sort((a, b) => a.id - b.id), period: PERIOD, max: MAXP };
 }
 route('GET', '/api/gens', async ({ db, u }) => { beta(u, 'gens'); return gensState(db, u); });
@@ -1976,7 +2007,7 @@ route('POST', '/api/gen/open', async ({ db, u, body }) => {
   const gid = +(body && body.gen), g = GEN_BY.get(gid); if (!genSee(u, g)) fail(404, 'Diese Gen gibt es nicht');
   if (!g.count) fail(409, 'Diese Gen hat noch keine fertigen Karten – erst im Editor eine Karte fertig machen (grün) und ins Spiel übertragen');
   if (GEN_ECO[gid] && +(body && body.n) === 100) beta(u, 'p100');
-  if (GEN_ECO[gid]) return genBuy(db, u, g, GEN_ECO[gid], !!(body && body.gold), +(body && body.n) === 100 ? 100 : +(body && body.n) === 10 ? 10 : 1);
+  if (GEN_ECO[gid]) return genBuy(db, u, g, GEN_ECO[gid], !!(body && body.gold), +(body && body.n) === 100 ? 100 : +(body && body.n) === 10 ? 10 : 1, !!(body && body.free));
   const st = await genPacks(db, u, gid), test = u.admin && u.test, want = +(body && body.n) === 10 ? 10 : 1;
   let n = want, a = 0;
   if (!test) {
@@ -1993,15 +2024,21 @@ route('POST', '/api/gen/open', async ({ db, u, body }) => {
   return { ...r, gens: gs };
 });
 /* Gen mit Kauf-Packs (GEN_ECO): normal oder Gold, 1 oder 10 Stück */
-async function genBuy(db, u, g, E, gold, n) {
+async function genBuy(db, u, g, E, gold, n, free = false) {
   if (E.crowns && !u.admin && (await crownsHad(db, u)) < E.crowns) fail(403, `${g.name} schaltest du frei, wenn du ${E.crowns === 1 ? 'eine Kronen-Karte' : `${E.crowns} verschiedene Kronen-Karten`} aus Gen 1 gezogen hast`);
-  if (gold && !(await genGold(db, u, g)).unlocked) fail(403, `Das ${g.name}-Gold-Pack schaltest du frei, wenn du alle Karten aus dem normalen ${g.name}-Pack gesammelt hast`);
-  const cost = (gold ? E.gold : E.buy) * n, what = `${n === 10 ? `10 ${gold ? 'Gold-' : ''}Packs kosten` : `Ein ${gold ? 'Gold-' : ''}Pack kostet`} ${cost.toLocaleString('de-DE')} Freakcoins`;
-  if (!u.admin) await needCoins(db, u, cost, what);
+  if (gold && !free && !(await genGold(db, u, g)).unlocked) fail(403, `Das ${g.name}-Gold-Pack schaltest du frei, wenn du alle Karten aus dem normalen ${g.name}-Pack gesammelt hast`);
+  /* 19.12.2026 (Test Admin, g2rew): geschenkte Gen-Packs (Automat, Poker, Clan) bzw. Gratis-Gold-Packs ohne Coins öffnen */
+  let use = null;
+  if (free) { beta(u, 'g2rew');
+    if (gold) { const r = await one(db, 'SELECT n FROM gfreeg WHERE uid = ? AND gen = ?', u.id, g.id); if (!r || r.n < 1) fail(409, 'Kein Gratis-Gold-Pack übrig'); n = 1; use = db.prepare('INSERT INTO guard (x) SELECT 1 WHERE NOT EXISTS (SELECT 1 FROM gfreeg WHERE uid = ? AND gen = ? AND n >= 1)').bind(u.id, g.id); }
+    else { const st = await genPacks(db, u, g.id); n = Math.min(n, st.bonus); if (n < 1) fail(409, 'Keine geschenkten Packs übrig'); use = db.prepare('INSERT INTO guard (x) SELECT 1 WHERE NOT EXISTS (SELECT 1 FROM gpacks WHERE uid = ? AND gen = ? AND bonus >= ?)').bind(u.id, g.id, n); } }
+  const cost = free ? 0 : (gold ? E.gold : E.buy) * n, what = `${n === 10 ? `10 ${gold ? 'Gold-' : ''}Packs kosten` : `Ein ${gold ? 'Gold-' : ''}Pack kostet`} ${cost.toLocaleString('de-DE')} Freakcoins`;
+  if (!u.admin && cost) await needCoins(db, u, cost, what);
   const rolls = [...Array(n)].map(() => ecoRoll(g, E, gold)), claimed = [];
   await limitRolls(db, u, rolls, claimed, id => { const l = (g.by[RAR_OF(id)] || []).filter(x => !limOf(x)); return l.length ? l[Math.floor(Math.random() * l.length)] : ecoPick(g, E.N); });
   await genPacks(db, u, g.id);
-  const extra = [db.prepare('UPDATE gpacks SET opened = opened + ? WHERE uid = ? AND gen = ?').bind(n, u.id, g.id), ...(u.admin ? [] : [debit(db, u.id, cost)]), ...(gold ? [gBump(db, u.id, 'gpack', n)] : [])];
+  const extra = [...(use ? [use, gold ? db.prepare('UPDATE gfreeg SET n = n - 1 WHERE uid = ? AND gen = ?').bind(u.id, g.id) : db.prepare('UPDATE gpacks SET bonus = bonus - ? WHERE uid = ? AND gen = ?').bind(n, u.id, g.id)] : []),
+    db.prepare('UPDATE gpacks SET opened = opened + ? WHERE uid = ? AND gen = ?').bind(n, u.id, g.id), ...(u.admin || !cost ? [] : [debit(db, u.id, cost)]), ...(gold ? [gBump(db, u.id, 'gpack', n)] : [])];
   let r; try { r = await finishPacks(db, u, n, rolls, extra, claimed, { kind: (gold ? 'g' : 'n') + g.id, best10: n === 100 }); } catch (e) { if (lowCoins(e)) fail(409, what); throw e; }
   const gs = await gensState(db, u), coins = await coinsOf(db, u);
   if (n === 1) { const { god, pulls } = r.packs[0]; delete r.packs; return { god, pulls, ...r, gens: gs, coins, paid: u.admin ? 0 : cost }; }
@@ -2074,7 +2111,7 @@ route('GET', '/api/grading', async ({ db, u }) => {
 route('POST', '/api/grading', async ({ db, u, body }) => {
   beta(u, 'grading');
   const card = body.card; if (!cardOk(card)) fail(400, 'Ungültige Karte');
-  const price = GRADE_PRICE[RAR_OF(isFE(card) ? card - FE_OFF : card)] || 10000, now = Date.now(); // First Edition: Preis der Grundkarte, Noten wie Kronen (8–10, selten ALL WHITE)
+  const price = GRADE_PRICE[RAR_OF(isFE(card) ? feBase(card) : card)] || 10000, now = Date.now(); // First Edition: Preis der Grundkarte, Noten wie Kronen (8–10, selten ALL WHITE)
   const fp = await one(db, 'SELECT t FROM firstpull WHERE uid = ? AND card = ?', u.id, card);
   const year = +new Date(fp ? fp.t : u.created).toLocaleDateString('sv-SE', { timeZone: 'Europe/Berlin' }).slice(0, 4);
   const have = await one(db, 'SELECT n FROM col WHERE uid = ? AND card = ?', u.id, card);
@@ -2217,6 +2254,7 @@ route('POST', '/api/casino/wheel', async ({ db, u, body }) => {
 });
 
 /* Kaugummi-Automat: 10.000 pro Zug. 40 % Coins (5.000–50.000), 30 % 2–5 Packs, 29,9 % eine Karte (öfter ★/✦), 0,1 % Promo (je Karte 1:10.000) */
+const g2Packs = (db, u, n) => db.prepare('INSERT INTO gpacks (uid, gen, n, t, bonus) VALUES (?, 2, 0, ?, ?) ON CONFLICT (uid, gen) DO UPDATE SET bonus = bonus + excluded.bonus').bind(u.id, Date.now(), n); // Gratis-Gen-2-Packs
 const GUM_PRICE = 10000;
 const GUM_COINS = [[5000, 20], [7500, 18], [10000, 18], [15000, 15], [20000, 12], [30000, 10], [50000, 7]];
 const GUM_PACKS = [[2, 40], [3, 30], [4, 20], [5, 10]];
@@ -2251,13 +2289,18 @@ route('POST', '/api/casino/gum', async ({ db, u, body }) => {
       if (p.kind === 'coins') coins += p.n; if (p.kind === 'packs') packs += p.n;
       if (p.kind === 'card') { p.isNew = !have.has(p.id); have.add(p.id); stmts.push(...giveN(db, u.id, p.id)); }
       continue; }
+    /* 19.12.2026 (Test Admin, g2rew): selten ein Gratis-Gold-Pack (Gen 1 ca. 1:250, Gen 2 sehr selten ca. 1:4.000), Packs ab und zu als Gen-2-Packs */
+    const g2r = on(u, 'g2rew') && GEN_BY.get(2) && genSee(u, GEN_BY.get(2)), rg = Math.random();
+    if (g2r && rg < 1 / 4000) { prize = { kind: 'gold', gen: 2, n: 1 }; prizes.push(prize); stmts.push(db.prepare('INSERT INTO gfreeg (uid, gen, n) VALUES (?, 2, 1) ON CONFLICT (uid, gen) DO UPDATE SET n = n + 1').bind(u.id)); continue; }
+    if (g2r && rg < 1 / 4000 + 1 / 250) { prize = { kind: 'gold', gen: 1, n: 1 }; prizes.push(prize); stmts.push(db.prepare('INSERT INTO gfree (uid, n) VALUES (?, 1) ON CONFLICT (uid) DO UPDATE SET n = n + 1').bind(u.id)); continue; }
     if (r < 1 && on(u, 'promo')) prize = { kind: 'card', id: cardOf('x4'), promo: true };
     else if (r < 1) prize = { kind: 'card', id: cardOf(weighted(GUM_RAR)) }; // Promo-Karten noch nicht für alle
     else if (r < 400) prize = { kind: 'coins', n: weighted(GUM_COINS) };
     else if (r < 700) prize = { kind: 'packs', n: weighted(GUM_PACKS) };
     else prize = { kind: 'card', id: cardOf(weighted(GUM_RAR)) };
     if (prize.kind === 'coins') coins += prize.n;
-    if (prize.kind === 'packs') packs += prize.n;
+    if (prize.kind === 'packs' && g2r && Math.random() < .06) { prize.gen = 2; stmts.push(g2Packs(db, u, prize.n)); }
+    else if (prize.kind === 'packs') packs += prize.n;
     if (prize.kind === 'card') { prize.isNew = !have.has(prize.id); have.add(prize.id); stmts.push(...giveN(db, u.id, prize.id)); }
     prizes.push(prize);
   }
@@ -2320,7 +2363,7 @@ const POKER = {
 };
 const pval = (card, grade) => rankOf(card) * (grade ? Math.min(grade, 11) : 5);
 const botRars = (L, u) => on(u, 'promo') ? L.rars : L.rars.map(([r, w]) => [r === 'x4' ? 'x3' : r, w]); // Promo-Karten noch nicht für alle
-const botCard = (L, u) => { const card = cardOf(weighted(botRars(L, u))); const grade = Math.random() < L.graded ? L.gr[0] + Math.floor(Math.random() * (L.gr[1] - L.gr[0] + 1)) : 0; return { card, grade, v: pval(card, grade) }; };
+const botCard = (L, u) => { const rr = weighted(botRars(L, u)), g2 = on(u, 'g2rew') && GEN_BY.get(2), gl = g2 && g2.by[rr]; const card = gl && gl.length && Math.random() < .2 ? gl[Math.floor(Math.random() * gl.length)] : cardOf(rr); const grade = Math.random() < L.graded ? L.gr[0] + Math.floor(Math.random() * (L.gr[1] - L.gr[0] + 1)) : 0; return { card, grade, v: pval(card, grade) }; };
 const pokerOut = g => ({ id: g.id, lvl: g.lvl, b1: JSON.parse(g.b1), status: g.status, p: g.p ? JSON.parse(g.p) : null, res: g.res ? JSON.parse(g.res) : null, reward: POKER[g.lvl].reward });
 const POKER_DAY = 10; /* 16.12.2026 für alle: max. 10 Poker-Spiele pro Tag (alle Stufen zusammen, Reset 0 Uhr Berlin) */
 const dayStart = (t = Date.now()) => { const b = berlinParts(t); return t - (b.h * 3600 + b.m * 60 + b.s) * 1000 - t % 1000; };
@@ -2372,6 +2415,7 @@ route('POST', '/api/casino/poker/play', async ({ db, u, body }) => {
   const res = { result, my, bot, b2, reward, lost };
   const stmts = [db.prepare('UPDATE poker SET status = ?, p = ?, res = ? WHERE id = ? AND status = ?').bind(lost ? 'paid' : 'done', JSON.stringify(mine), JSON.stringify(res), g.id, 'open')];
   if (reward + back) { await ensureWallet(db, u.id); stmts.push(credit(db, u.id, reward + back)); }
+  if (result === 'win' && on(u, 'g2rew') && Math.random() < [0, .01, .03, .06, .12][g.lvl]) { res.g2pack = 1; stmts.push(g2Packs(db, u, 1)); } // selten ein Gen-2-Pack
   if (lost && lost.g) stmts.push(db.prepare('INSERT INTO guard (x) SELECT 1 WHERE NOT EXISTS (SELECT 1 FROM graded WHERE id = ? AND uid = ? AND status = ?)').bind(lost.g, u.id, 'done'), db.prepare(`UPDATE graded SET status = 'lost' WHERE id = ?`).bind(lost.g));
   else if (lost) stmts.push(...takeN(db, u.id, lost.card, 1));
   await batchOr(db, stmts, 'Das ging gerade nicht – bitte noch mal versuchen');

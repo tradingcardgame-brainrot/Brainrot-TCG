@@ -12,8 +12,8 @@
   const card = id => G.byId.get(+id);
   const key = id => { const c = card(id); if (!c) return 'p1'; const b = c.fe ? card(c.base) || c : c, bid = b.base && !b.special ? b.base : b.id;
     if (bid >= 601 && bid <= 699) return +b.lim === 1 ? 'u2' : 'sp'; const r = c.fe ? c.baseRar : b.rarity; return CVAL[r] ? r : (r === 'd1' ? 'sp' : 'p1'); };
-  const isFE = id => +id > 1000 && +id < 10000; // 17.12.2026: Gen-Karten sind keine First Edition
-  const genX = id => (+id > 20000 && +id < 30000 ? 2 : 1); // Gen 2: doppelter Wert
+  const isFE = id => (+id > 1000 && +id < 10000) || +id > 500000; // Gen-FE: 500000 + Karte
+  const genX = id => { const b = +id > 500000 ? +id - 500000 : +id; return b > 20000 && b < 30000 ? 2 : 1; }; // Gen 2: doppelter Wert
   const gMult = g => (g >= 11 ? 20 : Math.max(1, g | 0));
   const W = window.WERT = {
     val: id => CVAL[key(id)] * (isFE(id) ? 4 : 1) * genX(id),

@@ -74,7 +74,7 @@
   /* Nur kurz nachsehen, ob es Neues gibt – alle 30 s und nur, solange Social offen ist */
   async function peek() {
     if (off || document.hidden || !G.S) return;
-    const v = $('#v-social'); if (!v || v.hidden || !$('#gcSheet').hidden) return;
+    const v = $('#v-social'); const sh = $('#gcSheet'); if (!v || v.hidden || (sh && !sh.hidden)) return;
     try { peekLast = (await API.get('/api/gchat?peek=1')).last; badge(); } catch (e) { if (e.status === 403) { off = true; const o = $('#gcOpen'); if (o) o.remove(); } }
   }
   setInterval(peek, 30000); setTimeout(peek, 3000);

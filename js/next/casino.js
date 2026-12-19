@@ -46,14 +46,15 @@
   const pickIO = 'IntersectionObserver' in window ? new IntersectionObserver(es => es.forEach(e => {
     if (!e.isIntersecting) return; const b = e.target; pickIO.unobserve(b); const h = PICK.get(b.dataset.k); if (h != null) { b.insertAdjacentHTML('beforeend', h); b.classList.remove('lazy'); }
   }), { rootMargin: '500px 0px' }) : null;
-  function pickSheet({ title, sub, extra = [], onPick, chosen = [], multi = 0, onMulti }) {
-    const sh = B.sheet('csPick');
+  let pickGF = 'all'; // 19.12.2026: Karten-Auswahl nach Gen filtern
+  function pickSheet(o) { const { title, sub, extra = [], onPick, chosen = [], multi = 0, onMulti } = o;
+    const sh = B.sheet('csPick'), gOk = id => pickGF === 'all' || !B.genOfId || String(B.genOfId(id)) === pickGF;
     if (pickIO) pickIO.disconnect(); PICK.clear();
     const used = new Map(); chosen.forEach(x => { if (!x.g) used.set(x.card, (used.get(x.card) || 0) + 1); });
-    const list = owned().filter(x => !CROWN(x.id)).map(x => ({ ...x, left: x.n - (used.get(x.id) || 0), v: val(x.id, 0) })).filter(x => x.left > 0).sort((a, b) => b.v - a.v || a.id - b.id);
-    const gl = extra.filter(g => !chosen.some(x => x.g === g.id) && !CROWN(g.card)).sort((a, b) => val(b.card, b.grade) - val(a.card, a.grade));
+    const list = owned().filter(x => !CROWN(x.id)).map(x => ({ ...x, left: x.n - (used.get(x.id) || 0), v: val(x.id, 0) })).filter(x => x.left > 0 && gOk(x.id)).sort((a, b) => b.v - a.v || a.id - b.id);
+    const gl = extra.filter(g => !chosen.some(x => x.g === g.id) && !CROWN(g.card) && gOk(g.card)).sort((a, b) => val(b.card, b.grade) - val(a.card, a.grade));
     const tile = (k, v, html, n) => { PICK.set(k, html); return `<button type="button" class="cs-pi lazy" data-k="${k}"><span class="cs-v">${v}</span><span class="cs-n">×${n || 1}</span></button>`; };
-    sh.body.innerHTML = `<h3>${esc(title)}</h3><p class="cs-sub">${sub}</p>
+    sh.body.innerHTML = `<h3>${esc(title)}</h3><p class="cs-sub">${sub}</p>${B.genChips ? B.genChips(pickGF, 'data-pgf') : ''}
       ${gl.length ? `<h4>Gegradet</h4><div class="cs-pgrid">${gl.map(g => tile('g' + g.id, val(g.card, g.grade), B.slab(g, 'mini'))).join('')}</div><h4>Karten</h4>` : ''}
       <div class="cs-pgrid">${list.map(x => tile('c' + x.id, x.v, G.draw(x.c, 'mini'), x.left)).join('') || '<p class="empty-note">Keine Karten.</p>'}</div>
       ${multi ? `<button class="btn wide prime cs-done" type="button" id="csDone">Fertig</button>` : ''}`;
@@ -63,6 +64,7 @@
       const sel = new Map(), left = new Map(list.map(x => [x.id, x.left])), tot = () => [...sel.values()].reduce((a, b) => a + b, 0);
       const done = sh.body.querySelector('#csDone'), upd = () => { done.textContent = tot() ? `${tot()} Karte${tot() > 1 ? 'n' : ''} übernehmen` : 'Fertig'; };
       sh.body.onclick = e => {
+        const pg = e.target.closest('[data-pgf]'); if (pg) { pickGF = pg.dataset.pgf; pickSheet(o); return; }
         if (e.target.closest('#csDone')) { sh.hidden = true; if (pickIO) pickIO.disconnect(); onMulti([...sel].flatMap(([id, k]) => Array(k).fill({ card: id }))); return; }
         const b = e.target.closest('.cs-pi'); if (!b || b.dataset.k[0] !== 'c') return;
         const id = +b.dataset.k.slice(1), k = sel.get(id) || 0;
@@ -72,6 +74,7 @@
       upd(); return;
     }
     sh.body.onclick = e => {
+      const pg = e.target.closest('[data-pgf]'); if (pg) { pickGF = pg.dataset.pgf; pickSheet(o); return; }
       const b = e.target.closest('.cs-pi'); if (!b) return;
       SFX.play('tap'); sh.hidden = true; if (pickIO) pickIO.disconnect();
       const k = b.dataset.k;
@@ -189,6 +192,8 @@
   }
   function prizeHTML(p, small) {
     if (p.kind === 'coins') return `<div class="gm-pz${small ? ' sm' : ''}">${B.coin(small ? '' : 'xl')}<b>+${fmtN(p.n)}</b>${small ? '' : '<small>Freakcoins</small>'}</div>`;
+    if (p.kind === 'gold') return `<div class="gm-pz gold${small ? ' sm' : ''}"><span class="gm-pk">${G.packHTML('cl-mini gold')}</span><b>Gold-Pack Gen ${p.gen}!</b>${small ? '' : `<small>Gratis – auf der Gold-Seite von Gen ${p.gen} öffnen</small>`}</div>`; // 19.12.2026 (Test Admin)
+    if (p.kind === 'packs' && p.gen) return `<div class="gm-pz${small ? ' sm' : ''}"><span class="gm-pk">${G.packHTML('cl-mini')}</span><b>${p.n} Gen-${p.gen}-Packs</b>${small ? '' : '<small>Bei Gen 2 auf der Startseite öffnen</small>'}</div>`;
     if (p.kind === 'packs') return `<div class="gm-pz${small ? ' sm' : ''}"><span class="gm-pk">${G.packHTML('cl-mini')}</span><b>${p.n} Packs</b>${small ? '' : '<small>Liegen auf der Startseite bereit</small>'}</div>`;
     const c = B.cardOf(p.id);
     return `<div class="gm-pz${p.promo ? ' promo' : ''}${small ? ' sm' : ''}"><button type="button" class="gm-card" data-view="${p.id}">${G.draw(c, 'mini')}${p.isNew ? '<span class="newb">NEU</span>' : ''}</button>
@@ -196,7 +201,7 @@
   }
   function resultHTML(prizes) {
     if (prizes.length === 1) return prizeHTML(prizes[0]);
-    const coins = prizes.filter(p => p.kind === 'coins').reduce((a, p) => a + p.n, 0), packs = prizes.filter(p => p.kind === 'packs').reduce((a, p) => a + p.n, 0);
+    const coins = prizes.filter(p => p.kind === 'coins').reduce((a, p) => a + p.n, 0), packs = prizes.filter(p => p.kind === 'packs' || p.kind === 'gold').reduce((a, p) => a + p.n, 0);
     const order = [...prizes].sort((a, b) => (b.promo ? 99 : b.kind === 'card' ? RANK[B.cardOf(b.id).rarity] : 0) - (a.promo ? 99 : a.kind === 'card' ? RANK[B.cardOf(a.id).rarity] : 0));
     return `<div class="gm-sum">Zusammen: <b>+${fmtN(coins)} Coins</b> · <b>${packs} Packs</b> · <b>${prizes.filter(p => p.kind === 'card').length} Karten</b></div>
       <div class="gm-grid">${order.map(p => prizeHTML(p, true)).join('')}</div>`;
@@ -252,7 +257,7 @@
     const owed = g.status === 'owed';
     $('#csView').innerHTML = `<div class="cs-head pk-h"><h2>Poker · ${esc(PK.levels.find(l => l.lvl === g.lvl).n)}</h2><span>Einsatz ${B.amount(5000)} · Gewinn ${B.amount(g.reward)}</span></div>
       <div class="pk-side"><h4>Bot ${res ? `<b>${res.bot}</b>` : ''}</h4><div class="pk-row">${botCard(g.b1)}${res ? `<div class="pk-flip">${botCard(res.b2)}</div>` : botCard(g.b1, true)}</div></div>
-      <div class="pk-vs">${res ? (res.result === 'win' ? `<b class="cs-win">Gewonnen! +${fmtN(res.reward)} Coins + Einsatz zurück</b>` : res.result === 'draw' ? '<b>Unentschieden – Einsatz zurück</b>' : `<b class="cs-lose">Verloren</b>`) : 'VS'}</div>
+      <div class="pk-vs">${res ? (res.result === 'win' ? `<b class="cs-win">Gewonnen! +${fmtN(res.reward)} Coins + Einsatz zurück${res.g2pack ? ' + 🎁 1 Gen-2-Pack!' : ''}</b>` : res.result === 'draw' ? '<b>Unentschieden – Einsatz zurück</b>' : `<b class="cs-lose">Verloren</b>`) : 'VS'}</div>
       <div class="pk-side me"><h4>Du <b>${res ? res.my : my}</b></h4><div class="pk-row">${(res ? res.mine : [PSEL[0], PSEL[1]]).map((x, i) => res ? myCard(x, i).replace('<button', res.lost && res.lost.card === x.card && (res.lost.g || 0) === (x.g || 0) ? '<div data-lost="1"' : '<div').replace('</button>', '</div>') : myCard(x, i)).join('')}</div></div>
       ${owed ? `<div class="pk-owe"><p>Wähle die Karte, die du abgibst:</p><div class="pk-oweb">${res.mine.map((x, i) => `<button class="btn" type="button" data-pay="${i}">${esc(cname(x.card))}${x.grade ? ` · Note ${x.grade === 11 ? 'AWL' : x.grade}` : ''}</button>`).join('')}</div></div>`
         : res ? '<button class="btn wide prime" type="button" id="pkAgain">Neues Spiel</button>'

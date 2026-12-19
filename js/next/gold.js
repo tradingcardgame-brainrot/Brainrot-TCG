@@ -30,7 +30,7 @@
       window.GP = { el: pg, page: () => page, off: () => off, stop: () => { cancelAnimationFrame(anim); anim = 0; }, set, snap, w: () => pg.clientWidth, min: () => (g2() ? 0 : -1), max: () => 1, lo: () => -2 * pg.clientWidth, hi: () => (g2() ? -pg.clientWidth : 0) };
       const fit = () => { if (!anim) set(-(page + 1) * pg.clientWidth); }; addEventListener('resize', fit); fit(); if (window.ResizeObserver) new ResizeObserver(fit).observe(pg); // Breite kann sich nach dem Start noch ändern
       $('#gpDots').addEventListener('click', e => { const b = e.target.closest('[data-gp]'); if (b) GP.snap(+b.dataset.gp); });
-      $('#gpCtl').addEventListener('click', e => { const b = e.target.closest('[data-gbuy]'); if (b) { buy(+b.dataset.gbuy); return; } if (e.target.closest('[data-gtasks]')) { SFX.play('tap'); tasksSheet(); return; } if (e.target.closest('[data-gfree]')) openFree(); });
+      $('#gpCtl').addEventListener('click', e => { if (e.target.closest('[data-g2free]')) { if (!G.opening) { H.classList.add('gpk'); B.gen.goldFree(); } return; } const b = e.target.closest('[data-gbuy]'); if (b) { buy(+b.dataset.gbuy); return; } if (e.target.closest('[data-gtasks]')) { SFX.play('tap'); tasksSheet(); return; } if (e.target.closest('[data-gfree]')) openFree(); });
       spot.insertAdjacentHTML('beforeend', '<button type="button" class="gp-hint" id="gpHint"><b>GOLD-PACK</b><i>›</i></button><button type="button" class="gp-hint pp-hint" id="ppHint"><i>‹</i><b>PROMO</b></button><i class="pp-edge" aria-hidden="true"></i>');
       $('#gpHint').addEventListener('click', () => GP.snap(page === 0 ? 1 : 0));
       $('#ppHint').addEventListener('click', () => GP.snap(page === -1 ? 0 : -1));
@@ -58,9 +58,9 @@
   function ctl() {
     const c = $('#gpCtl'); if (!c || !ST) return;
     if (g2()) { const E = B.gen.eco(), nm = B.gen.name(), armed = Date.now() - armT < 3000 ? arm : 0;
-      c.innerHTML = !E.unlocked ? `<div class="gp-info"><b>${nm.toUpperCase()} · GOLD-PACK</b><span>Wird freigeschaltet, wenn du alle ${E.need} Karten gesammelt hast, die es im normalen ${nm}-Pack gibt (◆ bis ★★ und ✦).</span>
+      c.innerHTML = !E.unlocked ? `${E.gfree ? `<button type="button" class="cta gp-b free" data-g2free>🎁 Gratis-Gold-Pack öffnen${E.gfree > 1 ? ` · ${E.gfree} übrig` : ''}</button>` : ''}<div class="gp-info"><b>${nm.toUpperCase()} · GOLD-PACK</b><span>Wird freigeschaltet, wenn du alle ${E.need} Karten gesammelt hast, die es im normalen ${nm}-Pack gibt (◆ bis ★★ und ✦).</span>
         <div class="gp-bar"><i style="width:${Math.min(100, E.have / Math.max(1, E.need) * 100).toFixed(1)}%"></i></div><small>${E.have} / ${E.need} Karten</small></div>`
-        : `<div class="gp-info"><b>${nm.toUpperCase()} · GOLD-PACK</b><span>Die 5. Karte ist die besondere: ★ bis Gold, Shiny, Sonder-Designs, mit viel Glück Kronen und 1 von 1.</span></div>
+        : `${E.gfree ? `<button type="button" class="cta gp-b free" data-g2free>🎁 Gratis-Gold-Pack öffnen${E.gfree > 1 ? ` · ${E.gfree} übrig` : ''}</button>` : ''}<div class="gp-info"><b>${nm.toUpperCase()} · GOLD-PACK</b><span>Die 5. Karte ist die besondere: ★ bis Gold, Shiny, Sonder-Designs, mit viel Glück Kronen und 1 von 1.</span></div>
         <button type="button" class="cta gp-b${armed === 1 ? ' armed' : ''}${B.canPay(E.gold) ? '' : ' poor'}" data-gbuy="1">${armed === 1 ? `Sicher? ${mioS(E.gold)} bezahlen` : `Gold-Pack kaufen · ${mioS(E.gold)}`}</button>
         <button type="button" class="cta gp-b ten${armed === 10 ? ' armed' : ''}${B.canPay(E.gold * 10) ? '' : ' poor'}" data-gbuy="10">${armed === 10 ? `Sicher? ${mioS(E.gold * 10)} bezahlen` : `10 Gold-Packs · ${mioS(E.gold * 10)}`}</button>${G.S.admin ? `<button type="button" class="cta gp-b ten${armed === 100 ? ' armed' : ''}" data-gbuy="100">${armed === 100 ? `Sicher? ${mioS(E.gold * 100)} bezahlen` : `100 Gold-Packs · beste 10 · ${mioS(E.gold * 100)}`}</button>` : ''}${pcN('g' + B.gen.id())}`;
       return; }

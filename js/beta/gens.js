@@ -24,6 +24,9 @@
     try { const d = await (await fetch('data/gens.json', { cache: 'no-store' })).json(); DATA = d.gens || []; } catch (e) { DATA = []; }
     for (const g of DATA) { g.cards = (g.cards || []).filter(c => c.name && c.img && ['art', 'cut', 'bg', 'cutL', 'cutR'].some(k => c.img[k])); const tot = g.cards.length; /* 16.12.2026: leere Vorlagen (ohne Artwork) gehören noch nicht zum Set */ g.cards.forEach(c => { c.gen = g.id; c.gtot = tot; G.byId.set(c.id, c); }); }
     window.GEN_CARDS = DATA.flatMap(g => g.cards);
+    /* 19.12.2026: First Edition von Gen-Karten (✦✦✦, Gold, Sonder-Design, 1 von 1) – ID = 500000 + Karte */
+    const GFE = new Set(['x3', 's5', 'd1', 'u1', 'u2']);
+    for (const c of window.GEN_CARDS) if (GFE.has(c.rarity) && !G.byId.has(500000 + c.id)) { const f = { ...c, id: 500000 + c.id, rarity: 'fe', baseRar: c.rarity, base: c.id, fe: true }; G.byId.set(f.id, f); (window.FE_CARDS = window.FE_CARDS || []).push(f); }
   }
   async function load() {
     try { GS = await API.get('/api/gens'); } catch (e) { if (e.status === 403) { off = true; cur = 1; } return; }
@@ -131,6 +134,10 @@
 
   /* Für gold.js: Gen-2-Gold-Pack auf der Gold-Seite */
   G.genOpen = () => { if (!genMode()) return false; if (!$('#openBtn').disabled && !G.opening) open(1); return true; };
+  /* 19.12.2026: Gen-Filter überall (Album, Gradings, Karten-Auswahl) – gleicher Wert wie die Album-Chips */
+  B.genOfId = id => { id = +id; const b = id > 500000 ? id - 500000 : id > 1000 && id < 10000 ? id - 1000 : id; return b > 10000 ? Math.floor(b / 10000) : 1; };
+  B.genF = () => albF; B.setGenF = v => { albF = v; if (window.ALB_AFTER) window.ALB_AFTER(); };
+  B.genChips = (val, attr = 'data-gf') => { const vis = DATA.filter(d => genOf(d.id) && d.cards.length); return vis.length ? `<div class="chips gn-chips">${[['all', 'Alle Gens'], ['1', 'Gen 1'], ...vis.map(d => [String(d.id), `Gen ${d.id}`])].map(([k, l]) => `<button class="chip" type="button" ${attr}="${k}" aria-pressed="${k === val}">${l}</button>`).join('')}</div>` : ''; };
   B.gen = { eco: () => (genAct() && (genOf(cur) || {}).eco) || null, cover: () => ((DATA.find(x => x.id === cur) || {}).pack) || null, name: () => (genOf(cur) || {}).name || '', id: () => cur, gold: n => open(n, true) };
   loadCards().then(load);
   setInterval(() => { if (!document.hidden && !off) API.get('/api/gens').then(r => { GS = r; picker(); }).catch(() => { }); }, 120000);

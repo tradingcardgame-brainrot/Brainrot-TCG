@@ -9,8 +9,9 @@
   const FE = [];
   function regFE() {
     if (FE.length || !G.byId || !G.byId.size) return;
+    const gfe = (window.FE_CARDS || []).filter(c => c.base > 10000); // Gen-FE aus gens.js behalten
     for (const c of [...G.byId.values()]) if (c && c.id < 1000 && FE_RAR.has(c.rarity)) { const f = { ...c, id: 1000 + c.id, rarity: 'fe', baseRar: c.rarity, base: c.id, fe: true }; FE.push(f); G.byId.set(f.id, f); }
-    window.FE_CARDS = FE;
+    window.FE_CARDS = FE.concat(gfe.filter(c => !FE.includes(c)));
   }
   regFE(); setTimeout(regFE, 1500);
   if (!document.getElementById('feFont')) document.head.insertAdjacentHTML('beforeend', '<link id="feFont" rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Cinzel+Decorative:wght@900&display=swap">'); // Schrift des First-Edition-Zeichens
@@ -69,7 +70,7 @@
   function check(stable) {
     if (showing || G.opening || !G.S || !G.S.col) return; regFE(); if (!FE.length) return;
     if ([...document.querySelectorAll('.sheet, [role=dialog], #instBody')].some(x => !x.hidden && x.offsetParent) || !document.getElementById('op').hidden) { setTimeout(check, 1500); return; } // erst wenn kein anderes Fenster offen ist
-    const seen = seenGet(), todo = Object.keys(G.S.col).map(Number).filter(id => id > 1000 && id < 10000 && G.S.col[id] > 0 && !seen.has(id) && G.byId.get(id));
+    const seen = seenGet(), todo = Object.keys(G.S.col).map(Number).filter(id => ((id > 1000 && id < 10000) || id > 500000) && G.S.col[id] > 0 && !seen.has(id) && G.byId.get(id));
     if (todo.length) { if (stable === true) feShow(todo); else setTimeout(() => check(true), 1800); } // erst zeigen, wenn 1,8 s lang kein anderes Fenster aufgeht
   }
   function feShow(ids) {

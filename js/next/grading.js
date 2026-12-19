@@ -170,13 +170,14 @@
         <div><b>${n > 1 ? `${fmtN(n)} Karten` : esc(G.cname(c0))}</b><small>${n > 1 ? rars : 'wird gerade geprüft …'}</small><span class="gr-bar"><i style="width:${Math.max(2, 100 - (b.ready - now()) / (mins * 600))}%"></i></span></div>
         <span class="gr-left" data-ready="${b.ready}">${left(b.ready - now())}</span></div>`;
       }).join('') : ''}
-      <div class="sec-h"><h3>Sammlung</h3><span>${groups(done).length} Karten · ${done.length} Hüllen</span></div>
+      <div class="sec-h"><h3>Sammlung</h3><span>${groups(done).length} Karten · ${done.length} Hüllen</span></div>${B.genChips ? B.genChips(B.genF(), 'data-grgf') : ''}
       ${done.length ? `<div class="gr-grid">${groups(done).map(({ best, list }) => { TILE.set(best.card, `${slab(best, 'mini')}${list.some(g => !g.seen) ? '<span class="gr-tag new">NEU</span>' : best.status === 'listed' ? '<span class="gr-tag">auf dem Markt</span>' : ''}${list.length > 1 ? `<span class="gr-cnt">×${list.length}</span>` : ''}`);
         return `<button class="gr-item lazy" type="button" data-gcard="${best.card}"></button>`; }).join('')}</div>`
         : '<p class="empty-note">Noch keine gegradeten Karten.</p>'}`;
     el.querySelectorAll('.gr-item.lazy').forEach(b => { if (tileIO) tileIO.observe(b); else { b.innerHTML = TILE.get(+b.dataset.gcard) || ''; b.classList.remove('lazy'); } });
   }
   $('#grView').addEventListener('click', e => {
+    const gf = e.target.closest('[data-grgf]'); if (gf) { SFX.play('tap'); B.setGenF(gf.dataset.grgf); renderGr(); return; }
     if (e.target.closest('#grMass')) { SFX.play('tap'); massSheet(); return; }
     const gc = e.target.closest('[data-gcard]'); if (gc) { SFX.play('tap'); openGroup(+gc.dataset.gcard); return; }
     const b = e.target.closest('[data-slab]'); if (b) openSlab('g' + b.dataset.slab);
@@ -187,6 +188,7 @@
     const m = new Map();
     done.forEach(g => { if (!m.has(g.card)) m.set(g.card, []); m.get(g.card).push(g); });
     return [...m].map(([card, list]) => { list.sort(byGrade); return { card, list, best: list[0], c: B.cardOf(card) }; })
+      .filter(x => !B.genF || B.genF() === 'all' || String(B.genOfId(x.card)) === B.genF()) // 19.12.2026: nach Gen filtern
       .filter(x => (!Q && !XF) || ((!Q || String(G.cname(x.c) || '').toLowerCase().includes(Q) || String(num(x.c)) === Q) && (XF !== 'spec' || SPEC(x.c)) && (XF !== 'dup' || x.list.length > 1)))
       .sort((a, b) => (sortMode === 'grade' ? b.best.grade - a.best.grade || b.list.length - a.list.length : 0) || cmp(a.c, b.c) || a.card - b.card);
   }

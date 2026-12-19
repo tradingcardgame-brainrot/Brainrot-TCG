@@ -24,6 +24,9 @@
     try { const d = await (await fetch('data/gens.json', { cache: 'no-store' })).json(); DATA = d.gens || []; } catch (e) { DATA = []; }
     for (const g of DATA) { g.cards = (g.cards || []).filter(c => c.name && c.img && ['art', 'cut', 'bg', 'cutL', 'cutR'].some(k => c.img[k])); const tot = g.cards.length; /* 16.12.2026: leere Vorlagen (ohne Artwork) gehören noch nicht zum Set */ g.cards.forEach(c => { c.gen = g.id; c.gtot = tot; G.byId.set(c.id, c); }); }
     window.GEN_CARDS = DATA.flatMap(g => g.cards);
+    /* 19.12.2026: First Edition von Gen-Karten (✦✦✦, Gold, Sonder-Design, 1 von 1) – ID = 500000 + Karte */
+    const GFE = new Set(['x3', 's5', 'd1', 'u1', 'u2']);
+    for (const c of window.GEN_CARDS) if (GFE.has(c.rarity) && !G.byId.has(500000 + c.id)) { const f = { ...c, id: 500000 + c.id, rarity: 'fe', baseRar: c.rarity, base: c.id, fe: true }; G.byId.set(f.id, f); (window.FE_CARDS = window.FE_CARDS || []).push(f); }
   }
   async function load() {
     try { GS = await API.get('/api/gens'); } catch (e) { if (e.status === 403) { off = true; cur = 1; } return; }
@@ -87,17 +90,19 @@
     const ob = $('#openBtn'); ob.hidden = false; ob.disabled = lock; ob.textContent = lock ? (E.crownsNeed === 1 ? '🔒 Erst eine Gen-1-Krone ziehen' : `🔒 ${E.crowns} / ${E.crownsNeed} Gen-1-Kronen`) : `${sn}-Pack kaufen · ${mio(E.buy)}`; txt = true;
     let t10 = $('#gn10'); if (!t10) { ob.insertAdjacentHTML('afterend', '<button class="btn gn10" type="button" id="gn10" hidden>10 Packs öffnen</button>'); t10 = $('#gn10'); }
     t10.hidden = lock; t10.textContent = `10 Packs kaufen · ${mio(E.buy * 10)}`;
+    let tf = $('#gnFree'); if (!tf && G.S.admin) { t10.insertAdjacentHTML('beforebegin', '<button class="btn gn10 gnfree" type="button" id="gnFree" hidden></button>'); tf = $('#gnFree'); } // 19.12.2026: geschenkte Gen-Packs
+    if (tf) { tf.hidden = lock || !(g.bonus > 0); tf.textContent = `🎁 ${g.bonus > 1 ? `${Math.min(10, g.bonus)} geschenkte Packs öffnen · ${g.bonus} übrig` : 'Geschenktes Pack öffnen'}`; }
     let t100 = $('#gn100'); if (!t100 && G.S.admin) { t10.insertAdjacentHTML('afterend', '<button class="btn gn10" type="button" id="gn100" hidden></button>'); t100 = $('#gn100'); }
     if (t100) { t100.hidden = lock || !G.S.admin; t100.textContent = `100 Packs · nur die besten 10 · ${mio(E.buy * 100)}`; }
     const cards = DATA.find(x => x.id === cur), own = cards ? cards.cards.filter(c => (G.S.col[c.id] || 0) > 0).length : 0;
     $('#stats').textContent = `Sammlung ${own} / ${g.count} · ${(G.S.pc && G.S.pc['n' + cur]) != null ? G.S.pc['n' + cur] : (g.opened || 0)} Packs geöffnet`;
   }
-  function open(n, gold) {
+  function open(n, gold, free) {
     const g = genOf(cur); if (!g) return;
-    const E = g.eco, price = E ? (gold ? E.gold : E.buy) * n : 0;
-    G.startOpen({ fetch: async () => { const r = await API.post('/api/gen/open', { gen: cur, n, ...(gold ? { gold: true } : {}) }); if (r.gens) { GS = r.gens; setTimeout(() => B.goldRefresh && B.goldRefresh(), 600); } if (r.coins != null && B.setCoins) B.setCoins(r.coins); return r; },
+    const E = g.eco, price = free ? 0 : E ? (gold ? E.gold : E.buy) * n : 0;
+    G.startOpen({ fetch: async () => { const r = await API.post('/api/gen/open', { gen: cur, n, ...(gold ? { gold: true } : {}), ...(free ? { free: true } : {}) }); if (r.gens) { GS = r.gens; setTimeout(() => B.goldRefresh && B.goldRefresh(), 600); } if (r.coins != null && B.setCoins) B.setCoins(r.coins); return r; },
       sumText: k => `${n === 100 ? `Beste 10 aus 100 ${g.name}-${gold ? 'Gold-' : ''}Packs` : n === 10 ? `10 ${g.name}-${gold ? 'Gold-' : ''}Packs` : `${g.name}-${gold ? 'Gold-' : ''}Pack`} · ${k ? `${k} neue Karte${k > 1 ? 'n' : ''}` : 'keine neuen Karten'}`,
-      ...(E && G.S.admin ? { again: { label: `Nochmal ${n}× · ${mio(price)}`, fn: () => { if (B.canPay(price)) open(n, gold); else G.toast('Nicht genug Freakcoins'); } } } : {}) }); // 19.12.2026 (Test Admin): „Nochmal“
+      ...(E && G.S.admin && !free ? { again: { label: `Nochmal ${n}× · ${mio(price)}`, fn: () => { if (B.canPay(price)) open(n, gold); else G.toast('Nicht genug Freakcoins'); } } } : {}) }); // 19.12.2026 (Test Admin): „Nochmal“
   }
 
   /* Öffnen abfangen, solange eine Gen ab 2 gewählt ist */
@@ -105,6 +110,7 @@
     if (e.target.closest('#genPick')) { e.stopPropagation(); if (GS) sheet(); return; }
     if (e.target.closest('#gn10')) { e.stopPropagation(); open(10); return; }
     if (e.target.closest('#gn100')) { e.stopPropagation(); open(100); return; }
+    if (e.target.closest('#gnFree')) { e.stopPropagation(); const g = genOf(cur); open(Math.min(10, (g && g.bonus) || 1) >= 10 ? 10 : 1, false, true); return; }
     if (!genMode()) return;
     if (e.target.closest('#openBtn') || e.target.closest('#homePack .pack')) { e.stopImmediatePropagation(); e.preventDefault(); if (!$('#openBtn').disabled && !G.opening) open(1); }
   }, true);
@@ -120,24 +126,32 @@
     let ch = $('#albGenF');
     if (!vis.length) { if (ch) ch.remove(); const x = $('#albGens'); if (x) x.remove(); return; }
     if (!ch) { $('#albChips').insertAdjacentHTML('beforebegin', '<div class="chips gn-chips" id="albGenF"></div>'); ch = $('#albGenF'); ch.addEventListener('click', e => { const b = e.target.closest('[data-gf]'); if (b) { albF = b.dataset.gf; window.ALB_AFTER(); } }); }
-    ch.innerHTML = [['all', 'Alle Gens'], ['1', 'Gen 1'], ...vis.map(d => [String(d.id), d.name])].map(([k, l]) => `<button class="chip" type="button" data-gf="${k}" aria-pressed="${k === albF}">${esc(l)}</button>`).join('');
+    ch.innerHTML = [['all', 'Alle Gens'], ['1', 'Gen 1'], ...vis.map(d => [String(d.id), `Gen ${d.id}`])].map(([k, l]) => `<button class="chip" type="button" data-gf="${k}" aria-pressed="${k === albF}">${esc(l)}</button>`).join('');
     let box = $('#albGens');
     if (!box) { (($('#albPromo')) || grid).insertAdjacentHTML('afterend', '<div id="albGens"></div>'); box = $('#albGens'); box.addEventListener('click', e => { const b = e.target.closest('[data-id]'); if (b) G.openViewer(+b.dataset.id); }); }
     const col = G.S.col || {}, sym = r => { const R = window.TCG.RAR[r]; return (R.lad === 'p' ? '◆' : R.lad === 's' ? '★' : R.lad === 'k' ? '♛' : '✦').repeat(R.n); };
     box.innerHTML = vis.filter(d => albF === 'all' || albF === String(d.id)).map(d => { const own = d.cards.filter(c => (col[c.id] || 0) > 0).length;
-      return `<div class="gn-sec" style="--gh:${HUE(d.id)}"><div class="sec-h"><h3>${esc(d.name)}</h3><span>${own} / ${d.cards.length}</span></div><div class="alb-grid">${d.cards.map(c => (col[c.id] || 0) > 0
+      /* 19.12.2026: dieselben Filter/Sortierung wie bei Gen 1 (Alle/Besitz/Fehlt/◆★✦, Suche, Sortieren) */
+      const af = window.ALB_F ? window.ALB_F() : 'all';
+      let list = d.cards.filter(c => af === 'all' || (af === 'own' ? (col[c.id] || 0) > 0 : af === 'miss' ? !((col[c.id] || 0) > 0) : c.rarity[0] === af));
+      if (window.ALB_SORT) list = window.ALB_SORT(list);
+      return `<div class="gn-sec" style="--gh:${HUE(d.id)}"><div class="sec-h"><h3>Gen ${d.id} · ${esc(d.name)}</h3><span>${own} / ${d.cards.length}</span></div><div class="alb-grid">${list.map(c => (col[c.id] || 0) > 0
         ? (window.LZ_WATCH ? `<button class="slotc lz" type="button" data-id="${c.id}" data-n="${col[c.id]}"></button>` : `<button class="slotc" type="button" data-id="${c.id}">${G.draw(c, 'mini')}${col[c.id] > 1 ? `<span class="cnt">×${col[c.id]}</span>` : ''}</button>`)
         : `<div class="slotc"><div class="miss"><span class="q">?</span><span class="mn">${String(c.no).padStart(3, '0')}</span><span class="mr">${sym(c.rarity)}</span></div></div>`).join('')}</div></div>`; }).join('');
     if (window.LZ_WATCH) window.LZ_WATCH(box);
     const gv = !!($('#grView') && !$('#grView').hidden); // 16.12.2026: Gradings offen → Album-Teile ausgeblendet lassen (vorher kam hier die normale Sammlung zurück)
     const g1 = !gv && (albF === 'all' || albF === '1');
     grid.hidden = !g1; const pr = $('#albPromo'); if (pr) pr.hidden = !g1;
-    [$('#albChips'), $('#albLad')].forEach(x => { if (x) x.hidden = !g1; }); ch.hidden = gv; box.hidden = gv;
+    const ah = $('#v-album .alb-head'); if (ah) ah.hidden = gv; const cx = $('#albChips'); if (cx) cx.hidden = gv; const lx = $('#albLad'); if (lx) lx.hidden = !g1; ch.hidden = gv; box.hidden = gv;
   };
 
   /* Für gold.js: Gen-2-Gold-Pack auf der Gold-Seite */
   G.genOpen = () => { if (!genMode()) return false; if (!$('#openBtn').disabled && !G.opening) open(1); return true; };
-  B.gen = { eco: () => (genAct() && (genOf(cur) || {}).eco) || null, cover: () => ((DATA.find(x => x.id === cur) || {}).pack) || null, name: () => (genOf(cur) || {}).name || '', id: () => cur, gold: n => open(n, true) };
+  /* 19.12.2026: Gen-Filter überall (Album, Gradings, Karten-Auswahl) – gleicher Wert wie die Album-Chips */
+  B.genOfId = id => { id = +id; const b = id > 500000 ? id - 500000 : id > 1000 && id < 10000 ? id - 1000 : id; return b > 10000 ? Math.floor(b / 10000) : 1; };
+  B.genF = () => albF; B.setGenF = v => { albF = v; if (window.ALB_AFTER) window.ALB_AFTER(); };
+  B.genChips = (val, attr = 'data-gf') => { const vis = DATA.filter(d => genOf(d.id) && d.cards.length); return vis.length ? `<div class="chips gn-chips">${[['all', 'Alle Gens'], ['1', 'Gen 1'], ...vis.map(d => [String(d.id), `Gen ${d.id}`])].map(([k, l]) => `<button class="chip" type="button" ${attr}="${k}" aria-pressed="${k === val}">${l}</button>`).join('')}</div>` : ''; };
+  B.gen = { goldFree: () => open(1, true, true), eco: () => (genAct() && (genOf(cur) || {}).eco) || null, cover: () => ((DATA.find(x => x.id === cur) || {}).pack) || null, name: () => (genOf(cur) || {}).name || '', id: () => cur, gold: n => open(n, true) };
   loadCards().then(load);
   setInterval(() => { if (!document.hidden && !off) API.get('/api/gens').then(r => { GS = r; picker(); }).catch(() => { }); }, 120000);
 })();
