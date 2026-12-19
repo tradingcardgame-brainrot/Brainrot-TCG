@@ -696,12 +696,16 @@
      Jede Zeile mit Klasse .fit wird bei Bedarf kleiner (--fk = Faktor), bis sie in ihre Breite passt. */
   const FIT_MIN = .42;
   let fitRO = null;
+  /* 19.12.2026 Leistung: erst alles zurücksetzen (nur wo nötig), dann einmal messen, dann schreiben – statt mehrfach Layout zu erzwingen */
   function fitNow(els) {
-    const list = els.filter(el => el.isConnected && el.clientWidth > 0);
-    list.forEach(el => { el.style.setProperty('--fk', 1); el.classList.remove('fit-2'); });
-    const k = list.map(el => { const w = el.clientWidth, sw = el.scrollWidth; return sw > w + .5 ? Math.max(FIT_MIN, (w / sw) * .985) : 1; });
-    list.forEach((el, i) => { el.style.setProperty('--fk', k[i].toFixed(3)); el._fw = el.clientWidth; });
-    list.forEach((el, i) => { if (k[i] <= FIT_MIN && el.scrollWidth > el.clientWidth + .5) el.classList.add('fit-2'); });
+    let list = els.filter(el => el.isConnected);
+    list.forEach(el => { if (el._fk || el._fw !== undefined) { el.style.setProperty('--fk', 1); el._fk = 0; } if (el._f2) { el.classList.remove('fit-2'); el._f2 = 0; } });
+    const b = list.map(el => parseFloat(el.style.getPropertyValue('--fk')) || 1); // Startwert (grobe Schätzung beim Zeichnen)
+    const m = list.map(el => [el.clientWidth, el.scrollWidth]);
+    const k = m.map(([w, sw], i) => w > 0 && sw > w + .5 ? Math.max(FIT_MIN, b[i] * (w / sw) * .985) : b[i]);
+    list.forEach((el, i) => { el._fw = m[i][0]; if (k[i] !== b[i]) { el.style.setProperty('--fk', k[i].toFixed(3)); el._fk = 1; } });
+    list = list.filter((el, i) => k[i] <= FIT_MIN);
+    list.forEach(el => { if (el.scrollWidth > el.clientWidth + .5) { el.classList.add('fit-2'); el._f2 = 1; } });
   }
   function fit(root = document) {
     const els = [...(root.querySelectorAll ? root.querySelectorAll('.fit') : [])];
@@ -771,8 +775,13 @@
     new MutationObserver(ms => {
       for (const m of ms) for (const n of m.addedNodes) if (n.nodeType === 1 && (n.classList.contains('d-diamond') || n.querySelector('.d-diamond'))) gemify(n);
     }).observe(document.documentElement, { childList: true, subtree: true });
+    /* 19.12.2026 Leistung: alle neuen .fit-Zeilen eines Durchgangs gemeinsam messen (vorher je Karte einzeln = viele Layout-Berechnungen) */
     new MutationObserver(ms => {
-      for (const m of ms) for (const n of m.addedNodes) if (n.nodeType === 1 && (n.classList.contains('fit') || n.querySelector('.fit'))) fit(n);
+      const els = [];
+      for (const m of ms) for (const n of m.addedNodes) if (n.nodeType === 1) { if (n.classList.contains('fit')) els.push(n); if (n.firstElementChild) els.push(...n.querySelectorAll('.fit')); }
+      if (!els.length) return;
+      if (fitRO) els.forEach(el => fitRO.observe(el));
+      fitNow([...new Set(els)]);
     }).observe(document.documentElement, { childList: true, subtree: true });
   }
   if (document.fonts && document.fonts.ready) document.fonts.ready.then(() => fit());

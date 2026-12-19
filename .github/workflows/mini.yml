@@ -1,0 +1,28 @@
+# 19.12.2026: Nach neuen Artworks automatisch die kleinen Kartenbilder (artworks/mini) und data/lqip.json erzeugen.
+# Ohne sie laden kleine Karten (Album, Listen) das große Original – das macht das Spiel auf dem Handy langsam.
+name: Kleine Kartenbilder
+on:
+  push:
+    branches: [main]
+    paths: ['artworks/**', '!artworks/mini/**']
+  workflow_dispatch:
+permissions:
+  contents: write
+concurrency: { group: mini, cancel-in-progress: false }
+jobs:
+  mini:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with: { python-version: '3.12' }
+      - run: pip install pillow
+      - run: python3 tools/mini.py
+      - name: Speichern
+        run: |
+          git config user.name "kleine-bilder-bot"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add artworks/mini data/lqip.json
+          git diff --cached --quiet && exit 0
+          git commit -m "Kleine Kartenbilder aktualisiert"
+          for i in 1 2 3; do git pull --rebase -q && git push && exit 0; sleep 5; done; exit 1

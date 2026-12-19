@@ -1362,3 +1362,9 @@ html.pf3 .L-ex .bot{-webkit-backdrop-filter:none;backdrop-filter:none;background
 .ob-one{position:absolute; z-index:8; right:7cqw; top:15cqw; padding:.8cqw 2.2cqw; border-radius:9cqw; font:900 3.4cqw/1 'Saira',sans-serif; letter-spacing:.3cqw; color:#fff;
   background:linear-gradient(135deg,#1a0003,#000); box-shadow:0 0 0 .3cqw #ff1424,0 0 2cqw .3cqw rgba(255,20,30,.8); text-shadow:0 0 .8cqw #ff1424}
 .mini .ob-one{display:none}
+
+/* 19.12.2026 Leistung: kleine Karten bekommen keine dauerhaften Grafik-Ebenen; außerhalb des Bildschirms stehen ihre Effekte still */
+.mini,.mini::before,.mini::after,.mini *,.mini *::before,.mini *::after{will-change:auto!important}
+.mini .c-spark i{animation:none!important}
+.slotc.off .card,.slotc.off .card::before,.slotc.off .card::after,.slotc.off .card *,.slotc.off .card *::before,.slotc.off .card *::after{animation:none!important}
+.mini,.mini *,.mini *::before,.mini *::after{transform-style:flat!important}

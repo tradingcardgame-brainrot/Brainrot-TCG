@@ -126,10 +126,23 @@ const AF = [['all', 'Alle'], ['own', 'Gesammelt'], ['miss', 'Fehlt'], ['p', '◆
 let albLast = '', albAt = 0;
 const albSig = () => { let n = 0, k = 0; for (const id in S.col) { n += S.col[id] | 0; k++; } return `${n}|${k}|${S.opened}|${albFilter}|${window.ALB_SIG ? ALB_SIG() : ''}`; };
 /* 17.12.2026 Leistung: Album-Karten erst zeichnen, wenn sie in die Nähe des Bildschirms kommen (seit Gen 2 sind es doppelt so viele) */
-const LZ = 'IntersectionObserver' in window ? new IntersectionObserver(es => es.forEach(e => {
-  if (!e.isIntersecting) return; const b = e.target; LZ.unobserve(b); const c = byId.get(+b.dataset.id); if (!c) return;
-  const n = +b.dataset.n || 0; b.innerHTML = draw(c, 'mini') + (n > 1 ? `<span class="cnt">×${n}</span>` : ''); b.classList.remove('lz');
-}), { rootMargin: '700px 0px' }) : null;
+/* 19.12.2026: höchstens ein paar Karten pro Bild zeichnen, damit schnelles Wischen nicht hängt */
+const lzQ = []; let lzRaf = 0;
+/* 19.12.2026: Effekte kleiner Karten nur laufen lassen, solange die Karte zu sehen ist (spart auf dem iPhone viel Grafik-Arbeit) */
+const ACT = 'IntersectionObserver' in window ? new IntersectionObserver(es => es.forEach(e => e.target.classList.toggle('off', !e.isIntersecting)), { rootMargin: '80px 0px' }) : null;
+function lzRun() {
+  lzRaf = 0; const t0 = performance.now();
+  while (lzQ.length && performance.now() - t0 < 8) {
+    const b = lzQ.shift(); if (!b.isConnected || !b.classList.contains('lz')) continue; const c = byId.get(+b.dataset.id); if (!c) continue;
+    const n = +b.dataset.n || 0; b.innerHTML = draw(c, 'mini') + (n > 1 ? `<span class="cnt">×${n}</span>` : ''); b.classList.remove('lz');
+    if (ACT) ACT.observe(b);
+  }
+  if (lzQ.length) lzRaf = requestAnimationFrame(lzRun);
+}
+const LZ = 'IntersectionObserver' in window ? new IntersectionObserver(es => {
+  es.forEach(e => { if (e.isIntersecting) { LZ.unobserve(e.target); lzQ.push(e.target); } });
+  if (lzQ.length && !lzRaf) lzRaf = requestAnimationFrame(lzRun);
+}, { rootMargin: '500px 0px' }) : null;
 function lzWatch(root) { if (LZ && root) root.querySelectorAll('.slotc.lz').forEach(b => LZ.observe(b)); }
 function renderAlbum() {
   if (window.ALB_CACHE) { albLast = albSig(); albAt = Date.now(); }

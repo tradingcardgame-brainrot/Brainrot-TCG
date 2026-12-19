@@ -67,11 +67,12 @@
   const seenGet = () => { try { return new Set(JSON.parse(localStorage.getItem('tcg.feSeen') || '[]')); } catch { return new Set(); } };
   const seenAdd = ids => { const s0 = seenGet(); ids.forEach(i => s0.add(i)); try { localStorage.setItem('tcg.feSeen', JSON.stringify([...s0])); } catch { /* egal */ } };
   let showing = false;
+  let ckT = 0; const later = (f, ms) => { clearTimeout(ckT); ckT = setTimeout(f, ms); }; // 19.12.2026: immer nur ein wartender Check (vorher stapelten sich die Wiederholungen)
   function check(stable) {
     if (showing || G.opening || !G.S || !G.S.col) return; regFE(); if (!FE.length) return;
-    if ([...document.querySelectorAll('.sheet, [role=dialog], #instBody')].some(x => !x.hidden && x.offsetParent) || !document.getElementById('op').hidden) { setTimeout(check, 1500); return; } // erst wenn kein anderes Fenster offen ist
+    if ([...document.querySelectorAll('.sheet, [role=dialog], #instBody')].some(x => !x.hidden && !x.closest('[hidden]')) || !document.getElementById('op').hidden) { later(check, 1500); return; } // erst wenn kein anderes Fenster offen ist
     const seen = seenGet(), todo = Object.keys(G.S.col).map(Number).filter(id => ((id > 1000 && id < 10000) || id > 500000) && G.S.col[id] > 0 && !seen.has(id) && G.byId.get(id));
-    if (todo.length) { if (stable === true) feShow(todo); else setTimeout(() => check(true), 1800); } // erst zeigen, wenn 1,8 s lang kein anderes Fenster aufgeht
+    if (todo.length) { if (stable === true) feShow(todo); else later(() => check(true), 1800); } // erst zeigen, wenn 1,8 s lang kein anderes Fenster aufgeht
   }
   function feShow(ids) {
     regFE(); ids = ids.filter(id => G.byId.get(id)); if (!ids.length || showing) return; showing = true;
@@ -104,7 +105,7 @@
     one();
   }
   const op = G.onPack; G.onPack = (res, src) => { op && op(res, src); };
-  const oh = G.onHome; G.onHome = () => { oh && oh(); if (!G.opening) setTimeout(check, 700); }; // zurück auf dem Startbildschirm (z. B. nach dem Pack)
+  const oh = G.onHome; G.onHome = () => { oh && oh(); if (!G.opening) later(check, 700); }; // zurück auf dem Startbildschirm (z. B. nach dem Pack)
   setTimeout(check, 4500); setTimeout(check, 9000); // beim App-Start, nachdem die Daten da sind
   B.feShow = feShow;
 })();
