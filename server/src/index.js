@@ -2671,11 +2671,14 @@ function trlNext(t) {
 }
 const TR_RANK = { 0: 1, 1: 1, 2: 2, 3: 2, 4: 3, 5: 3 }; // Angebot k → nötiger Rang
 function trForL(base, bal, t) { // Angebote passend zu Rang/Level
+  /* 21.12.2026 00:05: je Tauschrichtung 2 Angebote – kleines Paket (Schlüssel k × 2) und großes (k × 2 + 1); Tausche je Angebot wieder wie vorher */
   const bonus = 1 - .02 * (t.l - 1), cap = TRL_CAP[t.l] * t.r;
-  return base.filter(o => TR_RANK[o.k] <= t.r).map(o => {
+  return base.filter(o => TR_RANK[o.k] <= t.r).flatMap(o => {
     const buy = o.get.n === 1, pn = buy ? Math.round(o.pay.n * bonus / 1000) * 1000 : o.pay.n, gn = buy ? o.get.n : Math.round(o.get.n * (2 - bonus) / 1000) * 1000;
-    const x = Math.max(1, Math.min(cap, niceN(Math.floor((bal[o.pay.c] || 0) / pn) / 2))); // halb so viel, wie man sich leisten kann (vorher ein Viertel)
-    return { ...o, lim: o.lim * 2 + 2 * (t.l - 1), x, /* 20.12.2026 23:50: doppelt so viele Tausche */ pay: { c: o.pay.c, n: pn * x }, get: { c: o.get.c, n: gn * x } }; });
+    const aff = Math.floor((bal[o.pay.c] || 0) / pn);
+    const big = Math.max(1, Math.min(cap, niceN(aff / 2))), small = Math.max(1, Math.min(Math.max(1, Math.floor(cap / 10)), niceN(aff / 20)));
+    return [[0, small], [1, big]].map(([v, x]) => ({ ...o, k: o.k * 2 + v, size: v ? 'big' : 'small', lim: o.lim + 2 * (t.l - 1), x, pay: { c: o.pay.c, n: pn * x }, get: { c: o.get.c, n: gn * x } }));
+  });
 }
 function trOffersAll(win = trWin(), salt = 0) { // alle 6 Angebote, Kurse schwanken wie bisher; salt = Rang/Level → neues Level = neue Angebote
   const r = srand(((win + salt * 7919) * 2654435761) >>> 0); r(); r();
