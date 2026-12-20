@@ -244,6 +244,20 @@
     if (r) { SFX.play('reveal2'); G.toast(`Getauscht: ${amt(r.done.pay.c, r.done.pay.n)} gegen ${amt(r.done.get.c, r.done.get.n)}`); apply(r); } else load();
   });
   window.ECON = { trader: el => trRender(el), load };
+  B.w2 = () => (E ? E.w2 : { s: 0, g: 0, d: 0 });
+
+  /* ---------- Übersicht beim Tippen auf den Kontostand ---------- */
+  const goMarket = () => { document.querySelector('.tabs button[data-v="market"]').click(); setTimeout(() => { const t = document.querySelector('[data-top="trader"]'); if (t) t.click(); }, 60); };
+  const goAbx = () => { document.querySelector('.tabs button[data-v="home"]').click(); setTimeout(() => { const t = document.querySelector('[data-hm="a"]'); if (t) t.click(); }, 60); };
+  B.coinSheet = () => {
+    if (!E) return false;
+    const sh = B.sheet('fcSheet', ''), c = B.getCoins() || {}, v = { b: c.inf ? '∞' : fmtN(c.c), s: fmtN(E.w2.s), g: fmtN(E.w2.g), d: fmtN(E.w2.d) };
+    sh.body.innerHTML = `<div class="cw-grid">${['b', 's', 'g', 'd'].map(k => `<div class="cw c-${k}">${B.mcoin(k, 'xl')}<b>${v[k]}</b><small>${CUR[k]}</small></div>`).join('')}</div>
+      <p class="cw-rate">1 Silber = 1 Mio Bronze · 1 Gold = 1 Mio Silber · 1 Diamant = 1 Mio Gold</p>
+      <div class="cw-go"><button class="btn" type="button" data-cw="tr">Händler</button><button class="btn" type="button" data-cw="tk">Aufgaben</button><button class="btn" type="button" data-cw="ab">Auto-Öffner</button></div>`;
+    sh.body.onclick = e => { const b = e.target.closest('[data-cw]'); if (!b) return; sh.hidden = true; SFX.play('tap'); if (b.dataset.cw === 'tr') goMarket(); else if (b.dataset.cw === 'ab') goAbx(); else if (B.openTasks) B.openTasks(); };
+    sh.hidden = false; return true;
+  };
 
   (B.ready ||= []).push(() => load());
   setTimeout(() => { if (!E) load(); }, 3000);

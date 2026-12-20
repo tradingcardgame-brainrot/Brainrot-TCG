@@ -41,6 +41,7 @@
   B.canPay = canPay;
   $('#coinPill').addEventListener('click', () => {
     SFX.play('tap');
+    if (B.coinSheet && B.coinSheet()) return; // 20.12.2026: neue Übersicht (Bronze/Silber/Gold/Diamant)
     const sh = B.sheet('fcSheet', '');
     sh.body.innerHTML = `<div class="fc-hero">${B.coin('xl')}<div><h3>Freakcoins</h3><p class="fc-bal">${COINS ? (COINS.inf ? '∞ <small>Admin</small>' : fmtN(COINS.c)) : '…'}</p></div></div>
       <div class="fc-grid"><div><h4>Verdienen</h4><ul><li>+50 für jedes geöffnete Pack</li><li>Tagesaufgaben: bis 1.000 am Tag</li><li>Meilensteine: 5.000 und mehr</li><li>Clan-Aufgaben jede Woche</li><li>Karten auf dem Markt verkaufen</li></ul></div>

@@ -2193,7 +2193,8 @@ async function gradedOf(db, u) {
 }
 route('GET', '/api/grading', async ({ db, u }) => {
   beta(u, 'grading');
-  return { prices: GRADE_PRICE, odds: GRADE_ODDS, minutes: GRADE_MS / 60000, list: await gradedOf(db, u), coins: await coinsOf(db, u), now: Date.now() };
+  const silver = Object.fromEntries(Object.entries(GRADE_PRICE).map(([k, v]) => [k, toSilver(u, v)]).filter(([, v]) => v)); // 20.12.2026: ab 1 Mio in Silber
+  return { prices: GRADE_PRICE, silver, odds: GRADE_ODDS, minutes: GRADE_MS / 60000, list: await gradedOf(db, u), coins: await coinsOf(db, u), now: Date.now() };
 });
 route('POST', '/api/grading', async ({ db, u, body }) => {
   beta(u, 'grading'); await abil(db, u); // XP: Grading-Glück
