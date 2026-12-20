@@ -54,7 +54,7 @@ const draw = (c, cls = '') => {
   if (window.IMG_HOOK && v.img === c.img) img = window.IMG_HOOK(c, img, cls); // ab 1.23 (Test): kleinere Bilder + Vorschau-Platzhalter
   return T.render(c, { img, fx: v.fx, cls });
 };
-const rarName = c => `${T.DNAME[T.design(c)]} · ${T.RAR[c.rarity].label}`;
+const rarName = c => `${T.DNAME[T.design(c)]} · ${(c.fe ? (G.byId.get(c.base) || {}).lim : c.lim) > 1 && /^u/.test(c.fe ? c.baseRar : c.rarity) ? `1 von ${c.fe ? G.byId.get(c.base).lim : c.lim}` : T.RAR[c.rarity].label}`; // 20.12.2026: z. B. Playboi Carti 1 von 2
 const cname = c => c.name || `Karte ${T.pad(c.id)}`;
 const fmt = ms => { const s = Math.max(0, Math.ceil(ms / 1000)); return [Math.floor(s / 3600), Math.floor(s / 60) % 60, s % 60].map(n => String(n).padStart(2, '0')).join(':'); };
 function clipPaths() {

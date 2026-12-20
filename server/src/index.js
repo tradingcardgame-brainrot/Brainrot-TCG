@@ -534,9 +534,7 @@ async function openPacks(db, u, n, extra = [], opt = {}) {
      1 von 1 / 1 von X und Sonder-Designs (Wind, Wasser …) nur noch aus Gold- bzw. Promo-Packs */
   const np2 = on(u, 'np2');
   if (on(u, 'one') && !np2) for (const r of rolls) for (const id of [401, 402]) if (Math.random() < 1 / 500000) {
-    if (!u.admin && id === 401 && on(u, 'bh5')) { // Black Hole: 5 Exemplare (ein alter 1-von-1-Eintrag zählt mit)
-      if (!(await claimCopy(db, u, id))) continue; claimed.push(id);
-    } else if (!u.admin) { if (!(await claimCopy(db, u, id))) continue; claimed.push(id); }
+    if (!(await claimCopy(db, u, id))) continue; claimed.push(id); // 20.12.2026: auch der Admin verbraucht ein Exemplar
     r.ids[r.ids.length - 1] = id; break; // höchstens eine 1-von-1-Karte pro Pack
   }
   /* 16.12.2026 (Schlüssel 'nocrown', Test Admin): Kronen nur noch aus Gold- und Promo-Packs */
@@ -663,8 +661,7 @@ async function openGold(db, u, n, extra, opt0 = {}) {
     // höchstens ein Volltreffer pro Pack, von selten nach häufig
     if (rr < GOLD_ODDS.one + GOLD_ODDS.bh) {
       const id = rr < GOLD_ODDS.one ? 402 : 401;
-      if (!u.admin) { if (await claimCopy(db, u, id)) { claimed.push(id); r.ids[L] = id; continue; } }
-      else { r.ids[L] = id; continue; }
+      if (await claimCopy(db, u, id)) { claimed.push(id); r.ids[L] = id; continue; } // 20.12.2026: auch der Admin verbraucht ein Exemplar
     }
     if (Math.random() < GOLD_ODDS.crown) { r.ids[L] = cardOf(Math.random() < .5 ? 'k1' : 'k2'); continue; } // Galaxy oder Diamant
     if (Math.random() < GOLD_ODDS.promo) { r.ids[L] = cardOf('x4'); continue; }
@@ -728,7 +725,7 @@ async function ppRoll(db, u, guar, claimed) {
     const k = ppKind(guar);
     let id = k === 'p1' ? cardOf('p1') : k === 'promo' ? cardOf('x4') : k === 'xmas' ? cardOf('x5') : k === 'crown' ? cardOf(Math.random() < .5 ? 'k1' : 'k2')
       : k === 'des' ? (pdes.length ? any(pdes) : cardOf('x4')) : k === 'bh' ? 401 : k === 'one' ? 402 : PDES.has(PP_TRIO) ? PP_TRIO : 402;
-    if (id === 401 || id === 402 || limOf(id)) { if (!(await ppClaim(db, u, id))) continue; if (!u.admin) claimed.push(id); }
+    if (id === 401 || id === 402 || limOf(id)) { if (!(await ppClaim(db, u, id))) continue; claimed.push(id); }
     return id;
   }
   return cardOf(guar ? 'x4' : 'p1');
@@ -1894,7 +1891,7 @@ const claimLim = (db, u, id) => claimCopy(db, u, id);
    - limSync gleicht own mit dem echten Bestand ab (Sammlung, Puffer, gegradet, auf dem Markt, Clan-Lager). Wer ein Exemplar
      schnellverkauft, ins Rad gibt usw., hat es nicht mehr → own = NULL → das Exemplar ist wieder ziehbar (der nächste Zieher steht dann drauf).
    - Alte Einträge (limited/oneone, vor dem 20.12.2026) zählen weiter als vergeben. */
-const limCap = id => id === 401 ? 5 : id === 402 ? 1 : limOf(id);
+const limCap = id => id === 401 ? 5 : id === 402 ? 2 : limOf(id); // 20.12.2026: Playboi Carti 1 von 2 (wurde zweimal gezogen, beide behalten)
 const limIds = () => [401, 402, ...[...DES.keys(), ...GEN_ID.keys()].filter(id => limOf(id) > 0)];
 async function limSync(db, ids) {
   ids = ids.filter(id => limCap(id) > 0); if (!ids.length) return;
@@ -1907,7 +1904,7 @@ async function limSync(db, ids) {
       UNION ALL SELECT card, uid, 1 FROM graded WHERE card IN (${L})
       UNION ALL SELECT card, seller, 1 FROM listings WHERE card IN (${L}) AND status = 'open'
       UNION ALL SELECT card, -cid, n FROM ccol WHERE card IN (${L}) AND n > 0
-    ) x WHERE x.uid NOT IN (SELECT id FROM users WHERE admin = 1) GROUP BY x.card, x.uid HAVING SUM(x.n) > 0`)]);
+    ) x GROUP BY x.card, x.uid HAVING SUM(x.n) > 0`)]); // 20.12.2026 17:55: Admin zählt mit
   const ups = [];
   for (const id of ids) {
     const R = rows.filter(r => r.card === id); if (!R.length) continue;
@@ -1920,8 +1917,7 @@ db.prepare('UPDATE lcopy SET own = ? WHERE card = ? AND k = ?').bind(o, id, r.k)
   }
   if (ups.length) await db.batch(ups);
 }
-async function claimCopy(db, u, id) {
-  if (u.admin) return true; // Admin verbraucht keine Exemplare
+async function claimCopy(db, u, id) { // 20.12.2026 17:55: auch der Admin verbraucht ein Exemplar (vorher wurde Playboi Carti so doppelt gezogen)
   await limSync(db, [id]);
   const now = Date.now();
   let r = await db.prepare('UPDATE lcopy SET puller = ?, own = ?, t = ? WHERE card = ? AND k = (SELECT MIN(k) FROM lcopy WHERE card = ? AND own IS NULL)').bind(u.id, u.id, now, id, id).run();
@@ -1952,7 +1948,7 @@ function rollUniq(u, rolls, uq, pro) {
 async function limitRolls(db, u, rolls, claimed, alt) {
   for (const r of rolls) for (let i = 0; i < r.ids.length; i++) {
     const id = r.ids[i]; if (!limOf(id)) continue;
-    if (await claimLim(db, u, id)) { if (!u.admin) claimed.push(id); continue; }
+    if (await claimLim(db, u, id)) { claimed.push(id); continue; }
     r.ids[i] = (r.o && r.o[i] !== undefined && !limOf(r.o[i])) ? r.o[i] : alt(id);
   }
 }
@@ -2385,7 +2381,6 @@ async function slotRun(db, u, body, force) {
   if (o.fs && o.fs.type === 'turbo' && o.fs.prize !== 'none') {
     let id = o.fs.prize === 'promo' ? cardOf(Math.random() < .5 ? 'x4' : 'x5') : cardOf(Math.random() < .5 ? 'k2' : 'k1');
     if (o.fs.prize === 'crown' && Math.random() < 1 / 100000) for (const one of [401, 402]) {
-      if (u.admin) { id = one; break; }
       if (await claimCopy(db, u, one)) { id = one; o.fs.one = true; break; }
     }
     o.fs.card = id; stmts.push(...giveN(db, u.id, id));
