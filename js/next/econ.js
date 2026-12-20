@@ -325,7 +325,8 @@
       <div class="tr-bal">${['b', 's', 'g', 'd'].map(k => `<span class="cur c-${k}">${B.mcoin ? B.mcoin(k) : ''}<small>${CUR[k]}</small><b>${bal(k)}</b></span>`).join('')}</div>
       ${trLvl(T)}
       <div class="tr-list">${T.offers.map(o => { const rest = Math.max(0, o.lim - o.used); // nie negativ (z. B. nach geänderten Limits)
-        return `<div class="tr-o${rest ? '' : ' gone'}"><div class="tr-x"><span>${amt(o.pay.c, o.pay.n)}</span><i>gegen</i><span>${amt(o.get.c, o.get.n)}</span></div>
+        const UV = { b: 1, s: 1e6, g: 1e12, d: 1e18 }, dv = Math.round((o.get.n * UV[o.get.c] / (o.pay.n * UV[o.pay.c]) - 1) * 1000) / 10; // Abweichung vom Normalkurs (1 : 1 Mio)
+        return `<div class="tr-o${rest ? '' : ' gone'}"><div class="tr-x"><span>${amt(o.pay.c, o.pay.n)}</span><i>gegen</i><span>${amt(o.get.c, o.get.n)}</span><em class="tr-dv ${dv >= 0 ? 'up' : 'dn'}">${dv > 0 ? '+' : dv < 0 ? '−' : '±'}${Math.abs(dv).toLocaleString('de-DE')} %</em></div>
           <div class="tr-a"><small>${rest} von ${o.lim} übrig</small><button class="btn" type="button" data-tr="${o.k}" data-x="${o.x}" ${rest ? '' : 'disabled'}>Tauschen</button></div></div>`; }).join('')}</div>
       <p class="tr-note">Kurse ändern sich alle 6 Stunden. Die Mengen richten sich nach dem, was du gerade hast.</p></div>`;
   }
