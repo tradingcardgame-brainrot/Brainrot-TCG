@@ -19,10 +19,16 @@
     wheel: [v => `+${v} % Glücksrad-Gewinn`, 'Rad'], task: [v => `+${v} % Aufgaben-Belohnung`, 'Aufgab.'], luck: [v => `+${v} % Pack-Glück (5. Karte wird nochmal gewürfelt, die bessere zählt)`, 'Glück'],
     grade: [v => `+${v} % Chance auf einen zweiten Grading-Wurf (bessere Note zählt)`, 'Grading'], abspd: [v => `Auto-Öffner ${v} % schneller`, 'Tempo'], abq: [v => `Auto-Öffner +${v} % Qualität`, 'Qualität'],
     gluck: [v => `+${v} % Gold-Glück (Gold-Packs)`, 'Gold'], crown: [v => `+${v} % Kronen-Chance`, 'Krone'], boss: [v => `+${v} % Clan-Boss-Schaden`, 'Boss'], poker: [v => `+${v} % Poker-Gewinn`, 'Poker'],
-    gmin: [v => `Grading nie unter ${v}`, 'Note'], one: [v => `1-von-X-Chance ×${1 + v / 100}`, '1 v X'], ab: [v => `Auto-Öffner Level ${v}`, 'Öffner']
+    gmin: [v => v >= 9 ? `Perfektionist: Grading nie unter ${v}` : `Grading nie unter ${v}`, 'Note'], one: [v => `1-von-X-Chance ×${1 + v / 100}`, '1 v X'], ab: [v => `Auto-Öffner Level ${v}`, 'Öffner'],
+    /* Experte: Spezial-Fähigkeiten */
+    tribS: [() => 'Täglicher Tribut: jeden Tag 1 Silber geschenkt', 'Tribut'], tribK: [() => 'Königlicher Tribut: jeden Tag eine zufällige Kronen-Karte', 'Krone/Tag'],
+    gpack: [v => `Goldene Hand: jedes normale Pack wird mit ${v} % Chance zum Gold-Pack`, 'Gold-Hand'], nolose: [() => 'Unantastbar: im Poker verlierst du nie eine Karte', 'Schutz'],
+    instant: [() => 'Zeitdieb: einmal am Tag ist der Auto-Öffner sofort fertig', 'Zeitdieb'], clone: [() => 'Klon-Maschine: die besten 20 aus dem Auto-Öffner bekommst du doppelt', 'Klon'],
+    bonus6: [v => `Zwilling: ${v} % Chance auf eine 6. Bonuskarte (★ oder besser) in jedem Pack`, 'Zwilling']
   };
+  const SPECIAL = new Set(['tribS', 'tribK', 'gpack', 'nolose', 'instant', 'clone', 'bonus6']);
   const abTxt = ([k, v]) => (AB[k] ? AB[k][0](v) : k);
-  const abShort = ([k, v]) => [k === 'ab' ? `Lvl ${v}` : k === 'gmin' ? `≥ ${v}` : k === 'one' ? `×${1 + v / 100}` : `+${v}%`, AB[k] ? AB[k][1] : k];
+  const abShort = ([k, v]) => [k === 'ab' ? `Lvl ${v}` : k === 'gmin' ? `≥ ${v}` : k === 'one' ? `×${1 + v / 100}` : k === 'crown' && v >= 100 ? `×${1 + v / 100}` : k === 'gpack' || k === 'bonus6' ? `${v}%` : SPECIAL.has(k) ? '★' : `+${v}%`, AB[k] ? AB[k][1] : k];
   const TC = ['#8fd19e', '#7fb6e8', '#b59be0', '#e8a66f', '#e8707f'];
   /* wie der Server (xReq): Leicht/Mittel normale Karten, Schwer Promo, Profi Spezial/Design, Experte Kronen und höher – immer Note ab 9 */
   const isDes = id => (id >= 601 && id <= 699) || B.cardOf(id).rarity === 'd1';
@@ -44,6 +50,7 @@
   }
   function apply(r) {
     if (!r || !r.w2) return; const kinds = E && E.abox && E.abox.kinds; E = r; if (!E.abox.kinds && kinds) E.abox.kinds = kinds;
+    (r.daily || []).forEach((d, i) => setTimeout(() => { SFX.play('reveal3'); G.toast(d.k === 'tribS' ? 'Täglicher Tribut: +1 Silber' : `Königlicher Tribut: ${G.cname ? G.cname(B.cardOf(d.id)) : 'Kronen-Karte'} ist in deiner Sammlung`); if (d.id && G.S.col) G.S.col[d.id] = (G.S.col[d.id] || 0) + 1; }, 800 + i * 2200));
     pill(); if (r.coins) B.setCoins(r.coins); homeTabs(); if (HV && !HV.hidden && !busy) abxRender();
     if (XV && !XV.hidden) xpRender(); if (TV && TV.isConnected) trRender(TV);
   }
@@ -105,7 +112,7 @@
     if (R) {
       const K = kindOf(R.kind), fin = now >= R.ends;
       ctl = `<p class="abx-sum">${R.n} × ${esc(K ? K.name : R.kind)}${fin ? '' : ` · fertig um ${new Date(R.ends).toLocaleTimeString('de-DE', { hour: '2-digit', minute: '2-digit' })} Uhr`}</p>
-        <button class="cta" type="button" id="abxGet" ${fin ? '' : 'disabled'}>${fin ? 'Abholen' : 'Läuft …'}</button>${G.S.admin && !fin ? '<button class="btn" type="button" id="abxNow">Sofort fertig (Test)</button>' : ''}`;
+        <button class="cta" type="button" id="abxGet" ${fin ? '' : 'disabled'}>${fin ? 'Abholen' : 'Läuft …'}</button>${!fin && A.instant ? '<button class="btn prime" type="button" id="abxInst">Zeitdieb: jetzt sofort fertig (1× am Tag)</button>' : ''}${G.S.admin && !fin ? '<button class="btn" type="button" id="abxNow">Sofort fertig (Test)</button>' : ''}`;
     } else if (!A.kinds) ctl = '<p class="empty-note">Lädt …</p>';
     else {
       const ks = A.kinds; if (!SEL || !ks.some(k => k.kind === SEL && k.ok)) SEL = (ks.find(k => k.ok) || ks[0]).kind;
@@ -134,20 +141,21 @@
     if (b) { const K = kindOf(SEL); if (!canBuy(K)) { G.toast(K.s ? 'Nicht genug Silber' : 'Nicht genug Bronze'); return; }
       if (!ARM) { ARM = 1; abxRender(); setTimeout(() => { if (ARM) { ARM = 0; if (!HV.hidden && !busy) abxRender(); } }, 3000); return; }
       ARM = 0; const r = await B.act(b, () => API.post('/api/abox/fill', { kind: SEL, n: NUM })); if (r) { SFX.play('reveal2'); apply(r); } return; }
-    const g = e.target.closest('#abxGet, #abxNow'); if (g) collect(g, g.id === 'abxNow');
+    const g = e.target.closest('#abxGet, #abxNow, #abxInst'); if (g) collect(g, g.id === 'abxNow', g.id === 'abxInst');
   }
-  async function collect(btn, now) {
+  async function collect(btn, now, inst) {
     if (busy) return; busy = true; btn.disabled = true;
     try {
       let r;
-      do { r = await API.post('/api/abox/collect', now ? { now: 1 } : {}); if (!r.fin) btn.textContent = `Öffne … ${r.done} / ${r.n}`; } while (!r.fin);
+      let first = true;
+      do { r = await API.post('/api/abox/collect', now ? { now: 1 } : inst && first ? { instant: 1 } : {}); first = false; if (!r.fin) btn.textContent = `Öffne … ${r.done} / ${r.n}`; } while (!r.fin);
       if (r.col) G.S.col = r.col; if (r.me) G.setMe(r.me); if (r.pc) G.S.pc = r.pc;
       busy = false; apply(r); showTop(r);
     } catch (e) { G.toast(e.message); load(); } finally { busy = false; }
   }
   function showTop(r) {
     const sh = B.sheet('abxTop'); SFX.play('reveal3');
-    sh.body.innerHTML = `<h3>${r.n} Packs abgeholt</h3><p class="abx-info">${fmtN(r.got)} Karten sind in deiner Sammlung${r.nw ? `, ${r.nw} davon neu` : ''}. Die besten 20:</p>
+    sh.body.innerHTML = `<h3>${r.n} Packs abgeholt</h3><p class="abx-info">${fmtN(r.got)} Karten sind in deiner Sammlung${r.nw ? `, ${r.nw} davon neu` : ''}.${r.clone ? ' Klon-Maschine: die besten 20 hast du doppelt bekommen.' : ''} Die besten 20:</p>
       <div class="cs-pgrid abx-top">${r.top.map(x => `<div class="cs-pi abx-t">${G.draw(B.cardOf(x.id), 'mini')}${x.nw ? '<i class="abx-new">neu</i>' : ''}</div>`).join('')}</div>
       <button class="btn prime" type="button" data-close>Fertig</button>`;
     sh.hidden = false;

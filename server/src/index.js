@@ -152,6 +152,7 @@ const SCHEMA = [
   `CREATE TABLE IF NOT EXISTS wallet2 (uid INTEGER PRIMARY KEY, s INTEGER NOT NULL DEFAULT 0 CHECK (s >= 0), g INTEGER NOT NULL DEFAULT 0 CHECK (g >= 0), d INTEGER NOT NULL DEFAULT 0 CHECK (d >= 0))`,
   `CREATE TABLE IF NOT EXISTS tradeuse (uid INTEGER NOT NULL, win INTEGER NOT NULL, k INTEGER NOT NULL, n INTEGER NOT NULL, PRIMARY KEY (uid, win, k))`,
   `CREATE TABLE IF NOT EXISTS abox (uid INTEGER PRIMARY KEY, kind TEXT NOT NULL, lvl INTEGER NOT NULL, n INTEGER NOT NULL, done INTEGER NOT NULL DEFAULT 0, t0 INTEGER NOT NULL, per INTEGER NOT NULL, top TEXT NOT NULL DEFAULT '[]', got INTEGER NOT NULL DEFAULT 0, nw INTEGER NOT NULL DEFAULT 0)`,
+  `CREATE TABLE IF NOT EXISTS xday (uid INTEGER NOT NULL, k TEXT NOT NULL, day TEXT NOT NULL, PRIMARY KEY (uid, k))`,
   `CREATE TABLE IF NOT EXISTS xpt (uid INTEGER NOT NULL, tree INTEGER NOT NULL, lvl INTEGER NOT NULL, PRIMARY KEY (uid, tree))`,
   `CREATE TABLE IF NOT EXISTS lcopy (card INTEGER NOT NULL, k INTEGER NOT NULL, puller INTEGER NOT NULL, own INTEGER, t INTEGER NOT NULL, PRIMARY KEY (card, k))`,
   /* 15.12.2026: Promo-Pack – t = letztes Tages-Pack, n = geöffnete Tages-Packs (jedes 10. garantiert Promo), bonus = Promo-Packs aus dem Slot */
@@ -529,6 +530,7 @@ async function openPacks(db, u, n, extra = [], opt = {}) {
   if (opt.gold) return openGold(db, u, n, extra, opt);
   const rolls = [...Array(n)].map(() => roll(u));
   await abil(db, u); xpLuck(rolls, abv(u, 'luck'), () => roll(u).ids[4]); // XP: Pack-Glück (5. Slot nochmal würfeln, bessere zählt)
+  xpSpecial(u, rolls);
   const xev = on(u, 'xev');
   if (on(u, 'promo')) rolls.forEach(r => { if (Math.random() < (xev ? 10 / 8000 : 10 / 20000)) r.ids[r.ids.length - 1] = cardOf('x4'); }); // je Promo-Karte 1:20.000 pro Pack (Test Admin: 1:8.000)
   // Weihnachts-Event: Belohnungs-Packs (xboost) mit leicht erhöhter Weihnachts-Chance (je Karte 1:800 statt 1:2.500)
@@ -555,6 +557,12 @@ async function openPacks(db, u, n, extra = [], opt = {}) {
 function xpLuck(rolls, p, alt) {
   if (!(p > 0)) return;
   for (const r of rolls) { if (Math.random() >= p / 100) continue; const L = r.ids.length - 1, a = alt(); if (a && !limCap(a) && rankOf(a) > rankOf(r.ids[L])) r.ids[L] = a; }
+}
+/* Experte: „Goldene Hand“ (normales Pack wird zum Gold-Pack) und „Zwilling“ (6. Bonuskarte ★ oder besser) */
+const BONUS6 = [['s1', 30], ['x1', 22], ['s2', 18], ['s3', 12], ['x2', 8], ['s4', 6], ['s5', 3], ['x3', 1]];
+function xpSpecial(u, rolls) {
+  const gp = abv(u, 'gpack'), b6 = abv(u, 'bonus6'); if (!gp && !b6) return;
+  rolls.forEach((r, i) => { if (gp && !r.god && Math.random() < gp / 100) { rolls[i] = { ...goldRoll1(), gold: true }; } if (b6 && Math.random() < b6 / 100) rolls[i].ids.push(cardOf(weighted(BONUS6))); });
 }
 function best10(rolls) {
   const all = rolls.flatMap(r => r.ids).map((id, i) => ({ id, i, r: rankOf(id), v: cardVal(id) }));
@@ -2490,7 +2498,7 @@ route('POST', '/api/casino/poker/play', async ({ db, u, body }) => {
   }
   const result = my > bot ? 'win' : my < bot ? 'lose' : 'draw', reward = result === 'win' ? Math.round(POKER[g.lvl].reward * (1 + abv(await abil(db, u) && u, 'poker') / 100)) : 0;
   // verloren: eine der beiden Karten wird sofort zufällig abgezogen (im selben Datenbank-Schritt – nicht umgehbar durch Schließen)
-  const lost = result === 'lose' ? mine[Math.random() < .5 ? 0 : 1] : null;
+  const lost = result === 'lose' && !abv(await abil(db, u) && u, 'nolose') ? mine[Math.random() < .5 ? 0 : 1] : null; // Experte „Unantastbar“
   const back = on(u, 'pfee') && result !== 'lose' ? POKER_FEE : 0; // Einsatz zurück
   const res = { result, my, bot, b2, reward, lost };
   const stmts = [db.prepare('UPDATE poker SET status = ?, p = ?, res = ? WHERE id = ? AND status = ?').bind(lost ? 'paid' : 'done', JSON.stringify(mine), JSON.stringify(res), g.id, 'open')];
@@ -2583,9 +2591,11 @@ const XA = [
   [[['vit', 10]], [['wheel', 5]], [['vit', 10]], [['task', 25]], [['ab', 3]], [['wheel', 5]], [['vit', 10]], [['task', 25]], [['wheel', 5]], [['vit', 20]]],
   [[['luck', 3]], [['grade', 5]], [['luck', 3]], [['grade', 5]], [['ab', 4]], [['luck', 4]], [['grade', 10]], [['luck', 5]], [['grade', 10]], [['luck', 10]]],
   [[['abspd', 10]], [['gluck', 3]], [['abq', 5]], [['abspd', 10]], [['ab', 5]], [['gluck', 4]], [['abq', 5]], [['abspd', 15]], [['gluck', 5]], [['abq', 10]]],
-  [[['crown', 25]], [['boss', 15]], [['poker', 25]], [['gmin', 7]], [['ab', 6]], [['crown', 25]], [['one', 100]], [['coin', 100]], [['gmin', 8]], [['crown', 50], ['luck', 10], ['gluck', 10]]]
+  /* Experte (20.12.2026 21:25): Spezial-Fähigkeiten statt Prozente */
+  [[['crown', 100]], [['tribS', 1]], [['gpack', 10]], [['nolose', 1]], [['ab', 6], ['instant', 1]], [['one', 100]], [['clone', 1]], [['gmin', 9]], [['bonus6', 5]], [['tribK', 1], ['crown', 100]]]
 ];
-const abilOfTrees = tr => { const a = {}; XA.forEach((T, t) => T.slice(0, tr[t]).forEach(L => L.forEach(([k, v]) => { a[k] = k === 'ab' || k === 'gmin' ? Math.max(a[k] || 0, v) : (a[k] || 0) + v; }))); return a; };
+const XMAX = new Set(['ab', 'gmin', 'tribS', 'tribK', 'nolose', 'instant', 'clone']);
+const abilOfTrees = tr => { const a = {}; XA.forEach((T, t) => T.slice(0, tr[t]).forEach(L => L.forEach(([k, v]) => { a[k] = XMAX.has(k) ? Math.max(a[k] || 0, v) : (a[k] || 0) + v; }))); return a; };
 async function abil(db, u) { // nur Admin + Tester (Schlüssel 'econ2'); für alle anderen ohne Datenbank-Zugriff leer
   if (u._ab) return u._ab;
   u._ab = on(u, 'econ2') ? abilOfTrees(await xptOf(db, u.id)) : {};
@@ -2624,12 +2634,24 @@ function aboxRoll(u, kind, q) {
 const aboxOut = (b, now = Date.now()) => b ? { kind: b.kind, lvl: b.lvl, n: b.n, done: b.done, t0: b.t0, per: b.per, ends: b.t0 + b.n * b.per, ready: now >= b.t0 + b.n * b.per } : null;
 const topSort = (a, b) => rankOf(b.id) - rankOf(a.id) || cardVal(b.id) - cardVal(a.id) || b.nw - a.nw;
 
+/* Experte: Tagesgaben (Silber, Kronen-Karte) – werden beim Öffnen des Spiels gutgeschrieben, einmal pro Tag (Berlin) */
+const xDayUse = async (db, uid, k) => { const r = await db.prepare('INSERT INTO xday (uid, k, day) VALUES (?, ?, ?) ON CONFLICT (uid, k) DO UPDATE SET day = excluded.day WHERE day != excluded.day').bind(uid, k, berlinDay()).run(); return !!(r.meta && r.meta.changes); };
+const xDayFree = async (db, uid, k) => { const r = await one(db, 'SELECT day FROM xday WHERE uid = ? AND k = ?', uid, k); return !r || r.day !== berlinDay(); };
+async function xpDaily(db, u, ab) {
+  const got = [];
+  if (ab.tribS && await xDayUse(db, u.id, 'tribS')) { await run(db, 'INSERT OR IGNORE INTO wallet2 (uid) VALUES (?)', u.id); await w2Add(db, u.id, 's', 1).run(); got.push({ k: 'tribS', n: 1 }); }
+  if (ab.tribK && await xDayUse(db, u.id, 'tribK')) { const id = cardOf(Math.random() < .5 ? 'k1' : 'k2');
+    await db.batch([db.prepare('INSERT INTO col (uid, card, n) VALUES (?, ?, 1) ON CONFLICT (uid, card) DO UPDATE SET n = n + 1').bind(u.id, id), db.prepare('INSERT OR IGNORE INTO firstpull (uid, card, t) VALUES (?, ?, ?)').bind(u.id, id, Date.now())]);
+    got.push({ k: 'tribK', id }); }
+  return got;
+}
 async function econState(db, u, full = false) { // full: auch die Pack-Auswahl des Auto-Öffners (braucht mehr Abfragen)
   const now = Date.now(), win = trWin(now), [w2, coins, tr, used, b] = await Promise.all([w2Of(db, u.id), coinsOf(db, u), xptOf(db, u.id), all(db, 'SELECT k, n FROM tradeuse WHERE uid = ? AND win = ?', u.id, win), one(db, 'SELECT * FROM abox WHERE uid = ?', u.id)]);
-  const um = new Map(used.map(r => [r.k, r.n])), lvl = aboxLvl(tr), ab = abilOfTrees(tr), per = Math.round(AB.ms[lvl - 1] * (1 - Math.min(60, ab.abspd || 0) / 100)), q = Math.min(1, AB.q[lvl - 1] + (ab.abq || 0) / 100);
-  return { w2, coins, names: W2N, now,
+  const ab0 = abilOfTrees(tr), daily = (ab0.tribS || ab0.tribK) ? await xpDaily(db, u, ab0) : [], inst = ab0.instant ? await xDayFree(db, u.id, 'inst') : false;
+  const um = new Map(used.map(r => [r.k, r.n])), lvl = aboxLvl(tr), ab = ab0, per = Math.round(AB.ms[lvl - 1] * (1 - Math.min(60, ab.abspd || 0) / 100)), q = Math.min(1, AB.q[lvl - 1] + (ab.abq || 0) / 100);
+  return { w2: daily.some(d => d.k === 'tribS') ? await w2Of(db, u.id) : w2, coins, names: W2N, now, daily,
     trader: { win, ends: (win + 1) * TR_MS, offers: trFor(trOffers(win), balOf(coins, w2)).map(o => ({ ...o, used: um.get(o.k) || 0 })) },
-    abox: { lvl, cap: AB.cap[lvl - 1], per, q, levels: AB, ...(full ? { kinds: await aboxKinds(db, u) } : {}), run: aboxOut(b, now) },
+    abox: { lvl, cap: AB.cap[lvl - 1], per, q, levels: AB, instant: inst, ...(full ? { kinds: await aboxKinds(db, u) } : {}), run: aboxOut(b, now) },
     abil: ab, trees: XT.map((t, i) => ({ i, n: t.n, gmin: t.gmin, req: t.req, lvl: tr[i], rk: t.rk || null, ab: XA[i] })) };
 }
 route('GET', '/api/econ', async ({ db, u, url }) => { beta(u, 'econ2'); return econState(db, u, url.searchParams.get('full') === '1'); });
@@ -2669,8 +2691,11 @@ route('POST', '/api/abox/fill', async ({ db, u, body }) => {
 route('POST', '/api/abox/collect', async ({ db, u, body }) => {
   beta(u, 'econ2');
   const b = await one(db, 'SELECT * FROM abox WHERE uid = ?', u.id); if (!b) fail(409, 'Der Automat ist leer');
-  const now = Date.now(), quick = u.admin && body && body.now; // Admin: zum Testen sofort fertig
-  if (!quick && now < b.t0 + b.n * b.per) fail(409, 'Der Automat ist noch nicht fertig');
+  const now = Date.now(); let quick = u.admin && body && body.now; // Admin: zum Testen sofort fertig
+  if (!quick && body && body.instant && b.done === 0 && now < b.t0 + b.n * b.per) { // Experte „Zeitdieb“: 1× am Tag sofort fertig
+    if (!abilOfTrees(await xptOf(db, u.id)).instant) fail(403, 'Diese Fähigkeit hast du noch nicht');
+    if (!(await xDayUse(db, u.id, 'inst'))) fail(409, 'Heute schon benutzt'); quick = true; }
+  if (!quick && now < b.t0 + b.n * b.per && b.done === 0) fail(409, 'Der Automat ist noch nicht fertig');
   const k = Math.min(50, b.n - b.done);
   if (k > 0) {
     const c = await db.prepare('UPDATE abox SET done = done + ? WHERE uid = ? AND done = ?').bind(k, u.id, b.done).run();
@@ -2686,8 +2711,9 @@ route('POST', '/api/abox/collect', async ({ db, u, body }) => {
     b.top = JSON.stringify(top); b.got += pulls.length; b.nw += nw;
   }
   await run(db, 'DELETE FROM abox WHERE uid = ?', u.id);
-  const top = JSON.parse(b.top || '[]');
-  return { fin: true, n: b.n, kind: b.kind, top, got: b.got, nw: b.nw, col: await colOf(db, u.id), ...(await econState(db, u)) };
+  const top = JSON.parse(b.top || '[]'), clone = !!abilOfTrees(await xptOf(db, u.id)).clone; // Experte „Klon-Maschine“: die besten 20 doppelt
+  if (clone && top.length) { const m = new Map(); top.forEach(x => m.set(x.id, (m.get(x.id) || 0) + 1)); await db.batch([...m].map(([id, k]) => db.prepare('INSERT INTO col (uid, card, n) VALUES (?, ?, ?) ON CONFLICT (uid, card) DO UPDATE SET n = n + excluded.n').bind(u.id, id, k))); }
+  return { fin: true, n: b.n, kind: b.kind, top, got: b.got + (clone ? top.length : 0), nw: b.nw, clone, col: await colOf(db, u.id), ...(await econState(db, u)) };
 });
 
 route('POST', '/api/xpt', async ({ db, u, body }) => {
