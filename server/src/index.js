@@ -145,6 +145,8 @@ const SCHEMA = [
   `CREATE INDEX IF NOT EXISTS gchat_ut ON gchat (uid, t)`,
   /* 12.12.2026: begrenzte Exemplare je Karte (Black Hole 401 = 1 von 5), k = laufende Nummer */
   `CREATE TABLE IF NOT EXISTS limited (card INTEGER NOT NULL, k INTEGER NOT NULL, uid INTEGER NOT NULL, t INTEGER NOT NULL, PRIMARY KEY (card, k))`,
+  /* 20.12.2026: 1-von-X-Exemplare mit Zieher (puller, bleibt beim Verkauf) und aktuellem Besitzer (own; NULL = zurückgegeben → wieder ziehbar) */
+  `CREATE TABLE IF NOT EXISTS lcopy (card INTEGER NOT NULL, k INTEGER NOT NULL, puller INTEGER NOT NULL, own INTEGER, t INTEGER NOT NULL, PRIMARY KEY (card, k))`,
   /* 15.12.2026: Promo-Pack – t = letztes Tages-Pack, n = geöffnete Tages-Packs (jedes 10. garantiert Promo), bonus = Promo-Packs aus dem Slot */
   `CREATE TABLE IF NOT EXISTS ppack (uid INTEGER PRIMARY KEY, t INTEGER NOT NULL DEFAULT 0, n INTEGER NOT NULL DEFAULT 0, bonus INTEGER NOT NULL DEFAULT 0)`,
   `CREATE TABLE IF NOT EXISTS firstpull (uid INTEGER NOT NULL, card INTEGER NOT NULL, t INTEGER NOT NULL, PRIMARY KEY (uid, card))`,
@@ -425,6 +427,7 @@ route('GET', '/api/me', async ({ db, u }) => {
   }
   await settleMarket(db); // abgelaufene Markt-Angebote zurückgeben (betrifft nur, wer etwas gelistet hat)
   const out = { me: meOf(u), col: await colOf(db, u.id), trophies: trophies(u, await statsOf(db, u.id)), avatar: await avatarOf(db, u.id), pc: await pcOf(db, u.id) };
+  if (on(u, 'lim2')) out.limn = await limNames(db, u); // 20.12.2026 (Test Admin): wer die 1-von-X-Karten gezogen hat
   if (on(u, 'coins')) { await ensureWallet(db, u.id); await run(db, `INSERT OR IGNORE INTO taskp (uid, day, k, n) VALUES (?, ?, 'login', 1)`, u.id, berlinDay()); out.coins = await coinsOf(db, u); }
   if (on(u, 'clans')) { const c = await clanOfUser(db, u.id); out.clan = c ? { id: c.id, name: c.name } : null; }
   return out;
@@ -532,9 +535,8 @@ async function openPacks(db, u, n, extra = [], opt = {}) {
   const np2 = on(u, 'np2');
   if (on(u, 'one') && !np2) for (const r of rolls) for (const id of [401, 402]) if (Math.random() < 1 / 500000) {
     if (!u.admin && id === 401 && on(u, 'bh5')) { // Black Hole: 5 Exemplare (ein alter 1-von-1-Eintrag zählt mit)
-      const c = await db.prepare('INSERT INTO limited (card, k, uid, t) SELECT ?, COALESCE(MAX(k), 0) + 1, ?, ? FROM limited WHERE card = ? HAVING COALESCE(MAX(k), 0) + (SELECT COUNT(*) FROM oneone WHERE card = ?) < 5').bind(id, u.id, Date.now(), id, id).run();
-      if (!c.meta || !c.meta.changes) continue; claimed.push(-id);
-    } else if (!u.admin) { const c = await db.prepare('INSERT INTO oneone (card, uid, t) VALUES (?, ?, ?) ON CONFLICT (card) DO NOTHING').bind(id, u.id, Date.now()).run(); if (!c.meta || !c.meta.changes) continue; claimed.push(id); }
+      if (!(await claimCopy(db, u, id))) continue; claimed.push(id);
+    } else if (!u.admin) { if (!(await claimCopy(db, u, id))) continue; claimed.push(id); }
     r.ids[r.ids.length - 1] = id; break; // höchstens eine 1-von-1-Karte pro Pack
   }
   /* 16.12.2026 (Schlüssel 'nocrown', Test Admin): Kronen nur noch aus Gold- und Promo-Packs */
@@ -565,7 +567,7 @@ async function finishPacks(db, u, n, rolls, extra, claimed, opt) {
     bufAdd(db, u.id, [...cnt], now), // 19.12.2026: 1 Zeile statt eine pro Karte
     db.prepare(`INSERT INTO pcnt (uid, v) VALUES (?, json_object(?, ?)) ON CONFLICT (uid) DO UPDATE SET v = json_set(v, '$.' || ?, COALESCE(json_extract(v, '$.' || ?), 0) + ?)`).bind(u.id, pk, n, pk, pk, n),
     ...[...cnt.keys()].filter(id => !ever.has(id)).map(id => db.prepare('INSERT OR IGNORE INTO firstpull (uid, card, t) VALUES (?, ?, ?)').bind(u.id, id, now))
-  ]); } catch (e) { for (const id of claimed) { if (id < 0) await run(db, 'DELETE FROM limited WHERE card = ? AND uid = ? AND k = (SELECT MAX(k) FROM limited WHERE card = ? AND uid = ?)', -id, u.id, -id, u.id); else await run(db, 'DELETE FROM oneone WHERE card = ? AND uid = ?', id, u.id); } throw e; }
+  ]); } catch (e) { for (const id of claimed) await unclaimCopy(db, u, Math.abs(id)); throw e; }
   await statsOf(db, u.id);
   await run(db, 'UPDATE stats SET pulled = pulled + ? WHERE uid = ?', ids.length, u.id);
   let feNew = [];
@@ -583,6 +585,7 @@ async function finishPacks(db, u, n, rolls, extra, claimed, opt) {
   try { await bufSweepOld(db.raw || db); } catch { /* egal */ }
   if (!opt.noCount) { await xRun(db, u, 'packs', n); await xRun(db, u, 'rare', ids.filter(id => XRARE.has(RAR_OF(id))).length); }
   const out = { packs, me: meOf(u), pc: await pcOf(db, u.id), ...(feGot.length ? { fe: feGot } : {}), ...(opt.best10 ? { best10: true, of: n } : {}) };
+  if (on(u, 'lim2') && ids.some(id => limCap(id) > 0)) out.limn = await limNames(db, u); // 20.12.2026: Name des Ziehers gleich beim Aufdecken
   if (on(u, 'coins')) { // ab 1.20: +50 Freakcoins je Pack, Tagesaufgabe, Clan-Wochenaufgabe
     await ensureWallet(db, u.id);
     await db.batch([credit(db, u.id, COIN_PER_PACK * n), bumpTask(db, u.id, 'pack', n), ...await clanBump(db, u.id, 'mpacks', n)]);
@@ -660,8 +663,7 @@ async function openGold(db, u, n, extra, opt0 = {}) {
     // höchstens ein Volltreffer pro Pack, von selten nach häufig
     if (rr < GOLD_ODDS.one + GOLD_ODDS.bh) {
       const id = rr < GOLD_ODDS.one ? 402 : 401;
-      if (!u.admin && id === 401) { const c = await db.prepare('INSERT INTO limited (card, k, uid, t) SELECT ?, COALESCE(MAX(k), 0) + 1, ?, ? FROM limited WHERE card = ? HAVING COALESCE(MAX(k), 0) + (SELECT COUNT(*) FROM oneone WHERE card = ?) < 5').bind(id, u.id, Date.now(), id, id).run(); if (c.meta && c.meta.changes) { claimed.push(-id); r.ids[L] = id; continue; } }
-      else if (!u.admin) { const c = await db.prepare('INSERT INTO oneone (card, uid, t) VALUES (?, ?, ?) ON CONFLICT (card) DO NOTHING').bind(id, u.id, Date.now()).run(); if (c.meta && c.meta.changes) { claimed.push(id); r.ids[L] = id; continue; } }
+      if (!u.admin) { if (await claimCopy(db, u, id)) { claimed.push(id); r.ids[L] = id; continue; } }
       else { r.ids[L] = id; continue; }
     }
     if (Math.random() < GOLD_ODDS.crown) { r.ids[L] = cardOf(Math.random() < .5 ? 'k1' : 'k2'); continue; } // Galaxy oder Diamant
@@ -718,10 +720,7 @@ const ppKind = (guar, R = Math.random) => {
 };
 /* 1 von 1 (402) / 1 von 5 (401) / begrenzte Karten: Exemplar reservieren (Admin verbraucht keins) */
 async function ppClaim(db, u, id) {
-  if (u.admin) return true;
-  if (id === 401) { const c = await db.prepare('INSERT INTO limited (card, k, uid, t) SELECT ?, COALESCE(MAX(k), 0) + 1, ?, ? FROM limited WHERE card = ? HAVING COALESCE(MAX(k), 0) + (SELECT COUNT(*) FROM oneone WHERE card = ?) < 5').bind(id, u.id, Date.now(), id, id).run(); return !!(c.meta && c.meta.changes); }
-  if (id === 402) { const c = await db.prepare('INSERT INTO oneone (card, uid, t) VALUES (?, ?, ?) ON CONFLICT (card) DO NOTHING').bind(id, u.id, Date.now()).run(); return !!(c.meta && c.meta.changes); }
-  return limOf(id) ? claimLim(db, u, id) : true;
+  return limCap(id) ? claimCopy(db, u, id) : true;
 }
 async function ppRoll(db, u, guar, claimed) {
   const pdes = [...PDES].filter(id => id !== PP_TRIO), any = l => l[Math.floor(Math.random() * l.length)];
@@ -729,7 +728,7 @@ async function ppRoll(db, u, guar, claimed) {
     const k = ppKind(guar);
     let id = k === 'p1' ? cardOf('p1') : k === 'promo' ? cardOf('x4') : k === 'xmas' ? cardOf('x5') : k === 'crown' ? cardOf(Math.random() < .5 ? 'k1' : 'k2')
       : k === 'des' ? (pdes.length ? any(pdes) : cardOf('x4')) : k === 'bh' ? 401 : k === 'one' ? 402 : PDES.has(PP_TRIO) ? PP_TRIO : 402;
-    if (id === 401 || id === 402 || limOf(id)) { if (!(await ppClaim(db, u, id))) continue; if (!u.admin) claimed.push(id === 402 ? 402 : -id); }
+    if (id === 401 || id === 402 || limOf(id)) { if (!(await ppClaim(db, u, id))) continue; if (!u.admin) claimed.push(id); }
     return id;
   }
   return cardOf(guar ? 'x4' : 'p1');
@@ -1889,10 +1888,56 @@ const DES = new Map();
 const PP_DESIGNS = ['wind', 'meer'], PP_TRIO = 611, PDES = new Set();
 const limOf = id => { const e = DES.get(id) || GEN_ID.get(id); return e && e.lim > 0 ? Math.min(999, e.lim) : 0; };
 const UNIQ_ODDS = u => u.admin && u.test ? 1 / 200 : 1 / 500000; // Admin im Testmodus: viel öfter, zum Ausprobieren
-async function claimLim(db, u, id) {
+const claimLim = (db, u, id) => claimCopy(db, u, id);
+/* ---------- 20.12.2026: 1-von-X-Karten ----------
+   - Exemplare stehen in lcopy: puller = wer es gezogen hat (Name bleibt auch nach Verkauf), own = wer es gerade hat.
+   - limSync gleicht own mit dem echten Bestand ab (Sammlung, Puffer, gegradet, auf dem Markt, Clan-Lager). Wer ein Exemplar
+     schnellverkauft, ins Rad gibt usw., hat es nicht mehr → own = NULL → das Exemplar ist wieder ziehbar (der nächste Zieher steht dann drauf).
+   - Alte Einträge (limited/oneone, vor dem 20.12.2026) zählen weiter als vergeben. */
+const limCap = id => id === 401 ? 5 : id === 402 ? 1 : limOf(id);
+const limIds = () => [401, 402, ...[...DES.keys(), ...GEN_ID.keys()].filter(id => limOf(id) > 0)];
+async function limSync(db, ids) {
+  ids = ids.filter(id => limCap(id) > 0); if (!ids.length) return;
+  const L = ids.join(',');
+  const [rows, hold] = await Promise.all([
+    all(db, `SELECT card, k, puller, own, t FROM lcopy WHERE card IN (${L}) ORDER BY card, k`),
+    all(db, `/*nobuf*/ SELECT x.card, x.uid, SUM(x.n) AS n FROM (
+      SELECT card, uid, n FROM col WHERE card IN (${L}) AND n > 0
+      UNION ALL SELECT CAST(j.key AS INTEGER), b.uid, j.value FROM colbuf b, json_each(b.v) j WHERE CAST(j.key AS INTEGER) IN (${L})
+      UNION ALL SELECT card, uid, 1 FROM graded WHERE card IN (${L})
+      UNION ALL SELECT card, seller, 1 FROM listings WHERE card IN (${L}) AND status = 'open'
+      UNION ALL SELECT card, -cid, n FROM ccol WHERE card IN (${L}) AND n > 0
+    ) x WHERE x.uid NOT IN (SELECT id FROM users WHERE admin = 1) GROUP BY x.card, x.uid HAVING SUM(x.n) > 0`)]);
+  const ups = [];
+  for (const id of ids) {
+    const R = rows.filter(r => r.card === id); if (!R.length) continue;
+    const need = new Map(hold.filter(h => h.card === id).map(h => [h.uid, h.n])), to = new Map();
+    for (const r of R) if (r.own != null && (need.get(r.own) || 0) > 0) { to.set(r.k, r.own); need.set(r.own, need.get(r.own) - 1); } // bleibt beim Besitzer
+    for (const r of R) if (!to.has(r.k) && (need.get(r.puller) || 0) > 0) { to.set(r.k, r.puller); need.set(r.puller, need.get(r.puller) - 1); } // Zieher hat es (wieder)
+    for (const r of R) if (!to.has(r.k)) { const h = [...need].find(([, n]) => n > 0); if (h) { to.set(r.k, h[0]); need.set(h[0], h[1] - 1); } } // weitergegeben (Markt, Tausch …)
+    for (const r of R) { const o = to.has(r.k) ? to.get(r.k) : (r.own != null && Date.now() - r.t < 300000 ? r.own : null); if (o !== r.own) ups.push( // frisch gezogen (noch nicht in der Sammlung): 5 Min. geschützt
+db.prepare('UPDATE lcopy SET own = ? WHERE card = ? AND k = ?').bind(o, id, r.k)); }
+  }
+  if (ups.length) await db.batch(ups);
+}
+async function claimCopy(db, u, id) {
   if (u.admin) return true; // Admin verbraucht keine Exemplare
-  const c = await db.prepare('INSERT INTO limited (card, k, uid, t) SELECT ?, COALESCE(MAX(k), 0) + 1, ?, ? FROM limited WHERE card = ? HAVING COALESCE(MAX(k), 0) < ?').bind(id, u.id, Date.now(), id, limOf(id)).run();
-  return !!(c.meta && c.meta.changes);
+  await limSync(db, [id]);
+  const now = Date.now();
+  let r = await db.prepare('UPDATE lcopy SET puller = ?, own = ?, t = ? WHERE card = ? AND k = (SELECT MIN(k) FROM lcopy WHERE card = ? AND own IS NULL)').bind(u.id, u.id, now, id, id).run();
+  if (r.meta && r.meta.changes) return true;
+  r = await db.prepare(`INSERT INTO lcopy (card, k, puller, own, t) SELECT ?, COALESCE(MAX(k), 0) + 1, ?, ?, ? FROM lcopy WHERE card = ?
+    HAVING COUNT(*) + (SELECT COUNT(*) FROM limited WHERE card = ?) + (SELECT COUNT(*) FROM oneone WHERE card = ?) < ?`).bind(id, u.id, u.id, now, id, id, id, limCap(id)).run();
+  return !!(r.meta && r.meta.changes);
+}
+const unclaimCopy = (db, u, id) => db.prepare('UPDATE lcopy SET own = NULL WHERE card = ? AND k = (SELECT MAX(k) FROM lcopy WHERE card = ? AND own = ? AND puller = ?)').bind(id, id, u.id, u.id).run();
+if (globalThis.TEST_HOOKS) globalThis.TEST_HOOKS.lim = { claimCopy: (...a) => claimCopy(...a), limSync: (...a) => limSync(...a), limNames: (...a) => limNames(...a), reset: () => { limAt = 0; } };
+let limAt = 0;
+async function limNames(db, u) { // Namen der Zieher für die Karten (Liste je Karte; o = gehört mir)
+  if (Date.now() - limAt > 60000) { limAt = Date.now(); await limSync(db, limIds()); }
+  const rows = await all(db, 'SELECT l.card, l.k, l.own, p.name FROM lcopy l JOIN users p ON p.id = l.puller WHERE l.own IS NOT NULL ORDER BY l.card, l.k');
+  const m = {}; for (const r of rows) (m[r.card] = m[r.card] || []).push({ k: r.k, n: r.name, o: r.own === u.id ? 1 : 0 });
+  return m;
 }
 /* Promo- und mythische Design-Karten in fertige Würfe einsetzen (o = ursprüngliche Karte, falls das Limit erreicht ist) */
 function rollUniq(u, rolls, uq, pro) {
@@ -1907,7 +1952,7 @@ function rollUniq(u, rolls, uq, pro) {
 async function limitRolls(db, u, rolls, claimed, alt) {
   for (const r of rolls) for (let i = 0; i < r.ids.length; i++) {
     const id = r.ids[i]; if (!limOf(id)) continue;
-    if (await claimLim(db, u, id)) { if (!u.admin) claimed.push(-id); continue; }
+    if (await claimLim(db, u, id)) { if (!u.admin) claimed.push(id); continue; }
     r.ids[i] = (r.o && r.o[i] !== undefined && !limOf(r.o[i])) ? r.o[i] : alt(id);
   }
 }
@@ -2095,7 +2140,8 @@ const GRADE_PRICE = { p1: 10000, p2: 12500, p3: 15000, p4: 20000, s1: 25000, x1:
 const GRADE_ODDS = [[11, 1], [10, 20], [9, 60], [8, 160], [7, 220], [6, 220], [5, 170], [4, 80], [3, 40], [2, 20], [1, 9]];
 /* Promo- und Kronen-Karten: meist 8–10, selten All White Label (Promille) */
 const GRADE_ODDS_TOP = [[11, 20], [10, 230], [9, 350], [8, 400]];
-const rollGrade = (card = 0) => { const T = RAR_OF(card) === 'x4' || RAR_OF(card) === 'x5' || isCrown(card) ? GRADE_ODDS_TOP : GRADE_ODDS; let r = Math.random() * 1000; for (const [g, w] of T) if ((r -= w) < 0) return g; return 8; };
+const rollGrade0 = (card = 0) => { const T = RAR_OF(card) === 'x4' || RAR_OF(card) === 'x5' || isCrown(card) ? GRADE_ODDS_TOP : GRADE_ODDS; let r = Math.random() * 1000; for (const [g, w] of T) if ((r -= w) < 0) return g; return 8; };
+const rollGrade = (card = 0, u = null) => { const g = rollGrade0(card); return u && on(u, 'lim2') && limCap(isFE(card) ? feBase(card) : card) > 0 ? Math.max(9, g) : g; }; // 20.12.2026: 1-von-X-Karten immer mindestens 9
 function gInfo(r, now = Date.now()) {
   const done = r.status !== 'grading' || r.ready <= now;
   return { id: r.id, card: r.card, year: r.year, status: r.status === 'grading' && done ? 'done' : r.status, ready: r.ready,
@@ -2120,7 +2166,7 @@ route('POST', '/api/grading', async ({ db, u, body }) => {
   if (!have || have.n < 1) fail(409, 'Diese Karte hast du nicht');
   await pay(db, u, price, [...takeCard(db, u.id, card),
     db.prepare('INSERT INTO graded (uid, card, grade, seed, year, t, ready, price) VALUES (?, ?, ?, ?, ?, ?, ?, ?)')
-      .bind(u.id, card, rollGrade(card), Math.floor(Math.random() * 2147483647), year, now, now + GRADE_MS, u.admin ? 0 : price)],
+      .bind(u.id, card, rollGrade(card, u), Math.floor(Math.random() * 2147483647), year, now, now + GRADE_MS, u.admin ? 0 : price)],
     `Grading für diese Karte kostet ${price.toLocaleString('de-DE')} Freakcoins`);
   await xRun(db, u, 'grade', 1);
   return { ok: true, price, list: await gradedOf(db, u), coins: await coinsOf(db, u), col: await colOf(db, u.id), now: Date.now() };
@@ -2169,7 +2215,7 @@ route('POST', '/api/grading/mass', async ({ db, u, body }) => {
   }
   // Hüllen anlegen (alle Werte sind vom Server erzeugte ganze Zahlen)
   const vals = plan.items.flatMap(x => [...Array(x.k)].map(() =>
-    `(${u.id | 0}, ${x.card | 0}, ${rollGrade(x.card)}, ${Math.floor(Math.random() * 2147483647)}, ${yearOf(fps.get(x.card) || u.created)}, ${now}, ${now + GRADE_MS}, ${u.admin ? 0 : x.unit})`));
+    `(${u.id | 0}, ${x.card | 0}, ${rollGrade(x.card, u)}, ${Math.floor(Math.random() * 2147483647)}, ${yearOf(fps.get(x.card) || u.created)}, ${now}, ${now + GRADE_MS}, ${u.admin ? 0 : x.unit})`));
   for (let i = 0; i < vals.length; i += 200) stmts.push(db.prepare(`INSERT INTO graded (uid, card, grade, seed, year, t, ready, price) VALUES ${vals.slice(i, i + 200).join(',')}`));
   await pay(db, u, plan.price, stmts, `Dieses Massen-Grading kostet ${plan.price.toLocaleString('de-DE')} Freakcoins`);
   await xRun(db, u, 'grade', vals.length);
@@ -2340,10 +2386,7 @@ async function slotRun(db, u, body, force) {
     let id = o.fs.prize === 'promo' ? cardOf(Math.random() < .5 ? 'x4' : 'x5') : cardOf(Math.random() < .5 ? 'k2' : 'k1');
     if (o.fs.prize === 'crown' && Math.random() < 1 / 100000) for (const one of [401, 402]) {
       if (u.admin) { id = one; break; }
-      const c = one === 401 && on(u, 'bh5')
-        ? await db.prepare('INSERT INTO limited (card, k, uid, t) SELECT ?, COALESCE(MAX(k), 0) + 1, ?, ? FROM limited WHERE card = ? HAVING COALESCE(MAX(k), 0) + (SELECT COUNT(*) FROM oneone WHERE card = ?) < 5').bind(one, u.id, Date.now(), one, one).run()
-        : await db.prepare('INSERT INTO oneone (card, uid, t) VALUES (?, ?, ?) ON CONFLICT (card) DO NOTHING').bind(one, u.id, Date.now()).run();
-      if (c.meta && c.meta.changes) { id = one; o.fs.one = true; break; }
+      if (await claimCopy(db, u, one)) { id = one; o.fs.one = true; break; }
     }
     o.fs.card = id; stmts.push(...giveN(db, u.id, id));
   }

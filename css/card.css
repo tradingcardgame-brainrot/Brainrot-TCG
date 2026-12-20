@@ -1368,3 +1368,5 @@ html.pf3 .L-ex .bot{-webkit-backdrop-filter:none;backdrop-filter:none;background
 .mini .c-spark i{animation:none!important}
 .slotc.off .card,.slotc.off .card::before,.slotc.off .card::after,.slotc.off .card *,.slotc.off .card *::before,.slotc.off .card *::after{animation:none!important}
 .mini,.mini *,.mini *::before,.mini *::after{transform-style:flat!important}
+/* 20.12.2026: „Gezogen von NAME“ auf 1-von-X-Karten */
+.ft .il.lby{font-style:normal;font-weight:800;opacity:1;letter-spacing:.01em}

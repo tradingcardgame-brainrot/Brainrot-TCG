@@ -199,6 +199,7 @@ async function startOpen(src) {
   opening = false;
   if (res.me) setMe(res.me);
   if (res.pc) S.pc = res.pc; // 19.12.2026: geöffnete Packs je Sorte
+  if (res.limn) S.limn = res.limn; // 20.12.2026: wer die 1-von-X-Karten gezogen hat
   if (!src && window.G && G.onPcnt) G.onPcnt();
   /* mehrere Packs auf einmal (10er-Kauf): res.packs = [{ god, pulls }] */
   const packs = Array.isArray(res.packs) ? res.packs : [{ god: res.god, pulls: res.pulls }], multi = Array.isArray(res.packs) ? packs.length : 0;
