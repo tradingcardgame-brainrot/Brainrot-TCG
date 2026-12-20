@@ -448,7 +448,7 @@
     return `<div class="card d-${d} L-${L} ${opt.cls || ''}${c.fe ? ` fe fe-t${FE_T[c.baseRar] || 1}` : ''}${cc ? ` clan cc-${c.rarity}` : ''}${XD[d] || d === 'trio' ? ` dx${(opt.img || c.img || {}).cut ? ' has-cut' : ''}` : ''}${c.fa && (XD[d] || d === 'gold') ? ' fa' : ''}" data-id="${c.id}" style="--a:${t.a};--b:${t.b};--foil:${fx.foil};--gl:${fx.glitter};--par:${fx.depth}">
       ${d === 'shiny3' || d === 'gold' || d === 'rosegold' ? orbs(c.id) : ''}
       <div class="c-rot"><div class="c-face">
-        <div class="c-base"></div><div class="c-foilframe"></div>${d === 'galaxy' ? '<div class="c-gal"><i></i><b></b></div><div class="c-lat"></div>' : d === 'diamond' ? '<div class="c-pave"></div><div class="c-lat"></div>' : d === 'xmas' ? '<div class="c-xm"><i></i><b></b></div><div class="c-cane"></div><span class="xmb"></span>' : ''}${d === 'hole' ? BH : d === 'icy' ? ICY : d === 'clanult' ? CULT : ''}${cc ? CREST : ''}${crown ? `<span class="crownb${d === 'icy' ? ' iced' : ''}"></span>` : ''}${one1 ? `<span class="oneb">1 OF ${d === 'hole' && window.BH5 ? 5 : 1}</span>` : ''}
+        <div class="c-base"></div><div class="c-foilframe"></div>${d === 'galaxy' ? '<div class="c-gal"><i></i><b></b></div><div class="c-lat"></div>' : d === 'diamond' ? '<div class="c-pave"></div><div class="c-lat"></div>' : d === 'xmas' ? '<div class="c-xm"><i></i><b></b></div><div class="c-cane"></div><span class="xmb"></span>' : ''}${d === 'hole' ? BH : d === 'icy' ? ICY : d === 'clanult' ? CULT : ''}${cc ? CREST : ''}${crown ? `<span class="crownb${d === 'icy' ? ' iced' : ''}"></span>` : ''}${one1 ? `<span class="oneb">1 OF ${c.lim > 0 ? c.lim : d === 'hole' && window.BH5 ? 5 : 1}</span>` : ''}
         ${L !== 'win' ? (d === 'trio' ? trioHTML(c, img, fx) : art) : ''}${d === 'altex' ? '<div class="ring"></div>' : ''}${c.fe ? heaven(c.id, Math.min(d === 'trio' ? 1 : FE_T[c.baseRar] || 1, [0, 1, 3, 5][FXQ()])) : ''}${XD[d] ? `<div class="dx-front">${/\bmini\b/.test(opt.cls || '') ? '' : XD[d].f(c.id)}</div>${RIM}` : d === 'trio' ? RIM : ''}
         <div class="c-ui">${ui}</div>
         <div class="c-glitter"></div><div class="c-bands"></div>${spark}<div class="c-glare"></div>
@@ -641,11 +641,11 @@
   let fr = 0;
   function loop() {
     raf = 0; fr++;
-    const perf = PERF(), sleepy = SLEEPY(), eco = !!window.ECO;
+    const perf = PERF(), sleepy = SLEEPY(), eco = !!window.ECO, zzz = eco && document.documentElement.classList.contains('zz');
     for (const el of active) {
       const s = el._t;
       if (!el.isConnected) { active.delete(el); el.classList.remove('tilting'); continue; }
-      if (sleepy && !s.drag && (el._vis === false || covered(el) || !el.offsetParent)) { active.delete(el); sleeping.add(el); el.classList.remove('tilting'); continue; }
+      if ((sleepy || zzz) && !s.drag && (el._vis === false || covered(el) || !el.offsetParent)) { active.delete(el); sleeping.add(el); el.classList.remove('tilting'); continue; } // 21.12.2026: im Ruhemodus immer schlafen legen
       if (perf && !el.classList.contains('tilting')) el.classList.add('tilting');
       if (eco && s.idle && (el._home ?? (el._home = !!el.closest('#v-home')))) s.idle = false; // ECO: Startbildschirm-Packs ohne Dauer-Kippen
       if (eco && s.idle && !s.hold && !s.drag && !gyro && (fr & 1)) continue; // ECO: langsames Leerlauf-Wackeln mit 30 statt 60 Bildern/s
@@ -686,7 +686,7 @@
     const D = window.DeviceOrientationEvent; if (!D) throw new Error('none');
     if (typeof D.requestPermission === 'function') { const p = await D.requestPermission(); if (p !== 'granted') throw new Error('denied'); }
     window.addEventListener('deviceorientation', e => {
-      if (e.gamma == null) return;
+      if (e.gamma == null || document.documentElement.classList.contains('zz')) return; // 21.12.2026: im Ruhemodus (15 s ohne Berührung) kein Kippen per Bewegungssensor – Handy wurde warm
       gyro = { x: clamp(.5 + e.gamma / 50), y: clamp(.5 + (e.beta - 45) / 50) };
       document.querySelectorAll('.card.gyro').forEach(el => { if (!sleeping.has(el)) wake(el); });
     });

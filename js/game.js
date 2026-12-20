@@ -555,7 +555,7 @@ document.addEventListener('keydown', e => { if (e.key === 'Escape') document.que
 let started = false, lgMode = 'login';
 function startGame() {
   $('#login').hidden = true;
-  if (!started) { started = true; mountHomePack(); setInterval(() => { if (S && !$('#v-home').hidden && !OP) renderHome(); }, 1000); }
+  if (!started) { started = true; mountHomePack(); setInterval(() => { if (S && !$('#v-home').hidden && !OP && !document.hidden && !document.documentElement.classList.contains('zz')) renderHome(); }, 1000); } // 21.12.2026: nicht im Ruhemodus/Hintergrund
   renderHome(); if (!$('#v-album').hidden) renderAlbum();
   window.G && G.onStart && G.onStart();
   loadBeta(); // 1.10 + 1.20 seit 10.12.2026 für alle freigegeben

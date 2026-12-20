@@ -6,7 +6,9 @@
   let PR = null, LIST = [], skew = 0, view = 'album';
   const GC = B.GC = {}; // Infos zu gegradeten Karten (eigene + aus Profilen/Markt)
   const now = () => Date.now() - skew;
-  const setName = () => { const p = G.pack || {}; return (p.name || 'GEN 1').replace(/\s+-\s+/, ' · '); };
+  /* 21.12.2026: Gen-2-Karten (20001–29999, First Edition 520001+) bekommen den Namen ihrer Gen auf die Hülle, nicht den von Gen 1 */
+  const setName = id => { const b = +id > 500000 ? +id - 500000 : +id, gn = b > 20000 && b < 1e6 ? Math.floor(b / 10000) : 0;
+    if (gn > 1 && window.GEN_NAMES && window.GEN_NAMES[gn]) return window.GEN_NAMES[gn]; const p = G.pack || {}; return (p.name || 'GEN 1').replace(/\s+-\s+/, ' · '); };
   const left = ms => { const s = Math.max(0, Math.ceil(ms / 1000)); return `${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')}`; };
   const burst = (el, pal = 'gold', n = 60) => { try { const r = el.getBoundingClientRect(); FX.burst(r.left + r.width / 2, r.top + r.height / 2, { n, pal, speed: 11 }); } catch { /* egal */ } };
 
@@ -64,11 +66,11 @@
     GC[g.id] = g;
     const c = B.cardOf(g.card), awl = g.grade === 11, gr = awl ? 10 : g.grade;
     if (!g.grade) return `<div class="slab ${size} pending" data-g="${g.id}"><div class="sl-rot"><div class="sl-case"></div>
-      <div class="sl-label"><div class="sl-l1"><span class="sl-set">${esc(setName())}</span><span class="sl-name">${esc(G.cname(c))}</span><span class="sl-rar">${B.sym(c.rarity)} · #${T.pad(c.base || c.id)} · ${g.year}</span></div>
+      <div class="sl-label"><div class="sl-l1"><span class="sl-set">${esc(setName(g.card))}</span><span class="sl-name">${esc(G.cname(c))}</span><span class="sl-rar">${B.sym(c.fe ? c.baseRar : c.rarity)} · #${c.gen ? `G${c.gen}-${T.pad(c.no)}` : T.pad(c.base || c.id)} · ${g.year}</span></div>
       <div class="sl-grade"><b>?</b><small>IM GRADING</small></div></div><div class="sl-well"><div class="sl-card">${G.draw(c, 'mini')}</div><div class="sl-wait"><i></i></div></div></div></div>`;
     return `<div class="slab ${size} ${awl ? 'awl' : ''} gr-${gr}" data-g="${g.id}"><div class="sl-rot">
       ${awl ? '<div class="sl-aura"></div>' : ''}<div class="sl-case"></div>
-      <div class="sl-label"><div class="sl-l1"><span class="sl-set">${esc(setName())}</span><span class="sl-name">${esc(G.cname(c))}</span><span class="sl-rar">${B.sym(c.rarity)} · #${T.pad(c.base || c.id)} · ${g.year}</span></div>
+      <div class="sl-label"><div class="sl-l1"><span class="sl-set">${esc(setName(g.card))}</span><span class="sl-name">${esc(G.cname(c))}</span><span class="sl-rar">${B.sym(c.fe ? c.baseRar : c.rarity)} · #${c.gen ? `G${c.gen}-${T.pad(c.no)}` : T.pad(c.base || c.id)} · ${g.year}</span></div>
         <div class="sl-grade"><b>${gr}</b><small>${WORD[g.grade]}</small></div></div>
       <div class="sl-well"><div class="sl-card">${G.draw(c, size === 'mini' ? 'mini' : '')}${gr < 10 ? `<div class="sl-wear">${wear(gr, g.seed)}</div>` : ''}</div></div>
       <div class="sl-glare"></div>${awl ? '<div class="sl-prism"></div><div class="sl-stars">' + '<i></i>'.repeat(10) + '</div>' : ''}

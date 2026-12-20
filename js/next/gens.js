@@ -25,6 +25,7 @@
     window.GEN_PACK = Object.fromEntries(DATA.filter(g => g.pack).map(g => [g.id, g.pack])); // 20.12.2026: Pack-Bilder für den Auto-Öffner
     for (const g of DATA) { g.cards = (g.cards || []).filter(c => c.name && c.img && ['art', 'cut', 'bg', 'cutL', 'cutR'].some(k => c.img[k])); const tot = g.cards.length; /* 16.12.2026: leere Vorlagen (ohne Artwork) gehören noch nicht zum Set */ g.cards.forEach(c => { c.gen = g.id; c.gtot = tot; G.byId.set(c.id, c); }); }
     window.GEN_CARDS = DATA.flatMap(g => g.cards);
+    window.GEN_NAMES = Object.fromEntries(DATA.map(g => [g.id, g.name])); // 21.12.2026: Gen-Name z. B. auf Grading-Hüllen
     /* 19.12.2026: First Edition von Gen-Karten (✦✦✦, Gold, Sonder-Design, 1 von 1) – ID = 500000 + Karte */
     const GFE = new Set(['x3', 's5', 'd1', 'u1', 'u2']);
     for (const c of window.GEN_CARDS) if (GFE.has(c.rarity) && !G.byId.has(500000 + c.id)) { const f = { ...c, id: 500000 + c.id, rarity: 'fe', baseRar: c.rarity, base: c.id, fe: true }; G.byId.set(f.id, f); (window.FE_CARDS = window.FE_CARDS || []).push(f); }
@@ -117,7 +118,7 @@
     if (e.target.closest('#openBtn') || e.target.closest('#homePack .pack')) { e.stopImmediatePropagation(); e.preventDefault(); if (!$('#openBtn').disabled && !G.opening) open(1); }
   }, true);
   const oh = G.onHome; G.onHome = () => { oh && oh(); if (!off && GS) home(); };
-  setInterval(() => { if (genMode() && !document.hidden && !$('#v-home').hidden) home(); }, 1000);
+  setInterval(() => { if (genMode() && !document.hidden && !$('#v-home').hidden && !document.documentElement.classList.contains('zz')) home(); }, 1000); // 21.12.2026: nicht im Ruhemodus
 
   /* Album: alle Karten zusammen, oben nach Gen filtern */
   const prev = window.ALB_AFTER;
