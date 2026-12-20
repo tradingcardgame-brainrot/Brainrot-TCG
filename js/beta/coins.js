@@ -209,7 +209,10 @@
   const origHome = G.onHome;
   G.onHome = () => { origHome && origHome(); renderBuy(); };
   const origPack = G.onPack;
-  G.onPack = (res, src) => { origPack && origPack(res, src); if (res.coins) setTimeout(() => B.setCoins(res.coins), 900); setTimeout(loadTasks, 1200); };
+  /* 20.12.2026 23:30: Aufgaben nach dem Pack-Öffnen höchstens alle 20 s neu laden (vorher nach jedem Pack – meistgenutzte Server-Abfrage) */
+  let tkT = 0, tkW = 0;
+  const tkLater = () => { const w = Math.max(1200, 20000 - (Date.now() - tkT)); clearTimeout(tkW); tkW = setTimeout(() => { tkT = Date.now(); loadTasks(); }, w); };
+  G.onPack = (res, src) => { origPack && origPack(res, src); if (res.coins) setTimeout(() => B.setCoins(res.coins), 900); tkLater(); };
 
   /* Rote Punkte: Aufgaben, Markt, Clan */
   function badge(sel, n, cls = 'badge') {

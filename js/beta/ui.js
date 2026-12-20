@@ -137,7 +137,9 @@ window.MYTHIC_FX = (c, op) => {
     if (!first) for (const o of ch) { G.toast(`Neuer Spielhintergrund: ${o[1]} – im Profil umstellbar`); set(o[0]); }
     first = false; apply(); profRow();
   }
-  API.get('/api/pulled').then(r => { addCards(r.cards || []); apply(); profRow(); }).catch(() => {});
+  /* 20.12.2026 23:30: nur 1× am Tag beim Server nachfragen (las viele Zeilen) – neue Karten kommen ohnehin über die Sammlung (check) dazu */
+  let pT = 0; try { pT = +localStorage.getItem('tcg.pulledT') || 0; } catch { /* egal */ }
+  if (Date.now() - pT > 864e5) API.get('/api/pulled').then(r => { addCards(r.cards || []); apply(); profRow(); try { localStorage.setItem('tcg.pulledT', Date.now()); } catch { /* egal */ } }).catch(() => {});
   function profRow() {
     const pv = document.getElementById('v-profile'), body = document.getElementById('profBody'); if (!pv || !body || !body.firstElementChild) return;
     let box = document.getElementById('bgSet');

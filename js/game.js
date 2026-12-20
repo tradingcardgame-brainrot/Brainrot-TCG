@@ -645,7 +645,7 @@ window.G = {
   SFX.on = SET.sfx;
   if (!API.base) { showLogin('Server noch nicht eingerichtet (js/config.js)'); $('#lgGo').disabled = true; return; }
   if (API.token()) {
-    try { const r = await API.get('/api/me'); setMe(r.me, r.col); S.trophies = r.trophies; if (r.pc) S.pc = r.pc; startGame(); }
+    try { const r = await API.get('/api/me'); window.ME0 = { t: Date.now(), r }; setMe(r.me, r.col); S.trophies = r.trophies; if (r.pc) S.pc = r.pc; startGame(); }
     catch (e) { showLogin(e.status === 401 ? '' : e.message); }
   } else showLogin();
   if ('serviceWorker' in navigator && location.protocol === 'https:') navigator.serviceWorker.register('sw.js').catch(() => {});

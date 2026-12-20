@@ -1529,7 +1529,12 @@ function clanPacks(c, t = Date.now()) {
   return { avail: Math.max(0, slots - used), used, slots, total: CLAN_PACKS, nextIn, day: b.day };
 }
 const CT_STEPS = { cards: 100, dex: 16, packs: 60, donated: 40 };
+const CT_CACHE = new Map(); // 20.12.2026 23:30: Clan-Rating/Platz (liest alle Clan-Karten aller Clans) 3 Min. merken
 async function clanTrophies(db, c) {
+  const k = CT_CACHE.get(c.id); if (k && Date.now() - k.t < 180000) return k.v;
+  const v = await clanTrophies0(db, c); CT_CACHE.set(c.id, { t: Date.now(), v }); return v;
+}
+async function clanTrophies0(db, c) {
   const [sum, rank] = await Promise.all([
     one(db, `SELECT COALESCE(SUM(n), 0) AS n, COUNT(DISTINCT CASE WHEN n > 0 THEN ${BASE_SQL('card')} END) AS dex FROM ccol WHERE cid = ?`, c.id),
     one(db, `SELECT COUNT(*) + 1 AS r FROM clans cl WHERE ${CLAN_RATING} > (SELECT COALESCE(SUM(c.n * (${RARE_SQL})), 0) FROM ccol c WHERE c.cid = ?)`, c.id)]);
@@ -1914,7 +1919,7 @@ async function clan3Claim(db, u, body) {
     ...(card ? [db.prepare('INSERT INTO col (uid, card, n) VALUES (?, ?, 1) ON CONFLICT (uid, card) DO UPDATE SET n = n + 1').bind(u.id, card)] : []),
     ...(xp ? [db.prepare('INSERT INTO xpb (uid, n) VALUES (?, ?) ON CONFLICT (uid) DO UPDATE SET n = n + excluded.n').bind(u.id, xp)] : [])]); }
   catch { fail(409, 'Schon abgeholt'); }
-  u.bonus += packs - g2;
+  u.bonus += packs - g2; if (xp) XP_CACHE.delete(u.id); // neue XP sofort sichtbar
   return { packs: packs - g2, g2packs: g2, cpacks: cp, coins, xp, cards: card ? [card] : [], me: meOf(u), money: await coinsOf(db, u), ...(await clan3State(db, u)) };
 }
 /* Clan-Pack öffnen (Test Admin, Schlüssel cpack): 4 normale Gen-1-Karten + 1 sichere Clan-Karte (Seltenheit nach Clan-Rang) */
@@ -2352,7 +2357,12 @@ const PWHEEL = WHEEL5.map(([m, w]) => [m * 10, w]), PW_NEED = 25; // 16.12.2026 
 const goldOpened = async (db, u) => { const r = await one(db, `SELECT COALESCE(SUM(n), 0) AS c FROM gtask WHERE uid = ? AND k = 'gpack'`, u.id); return r ? r.c : 0; };
 route('GET', '/api/casino/pwheel', async ({ db, u }) => { beta(u, 'pwheel'); const have = await goldOpened(db, u); return { have, need: PW_NEED, unlocked: have >= PW_NEED || !!(u.admin && u.test), mults: PWHEEL.map(w => w[0]) }; });
 /* Test 12.12.2026: alle Karten, die man je besessen hat (für dauerhaft freigeschaltete Hintergründe) */
-route('GET', '/api/pulled', async ({ db, u }) => ({ cards: (await all(db, 'SELECT card FROM firstpull WHERE uid = ? UNION SELECT card FROM col WHERE uid = ? AND n > 0 UNION SELECT card FROM graded WHERE uid = ?', u.id, u.id, u.id)).map(r => r.card) }));
+const PULLED = new Map(); // 20.12.2026 23:30: las je Aufruf ~4.800 Zeilen → 10 Min. pro Spieler merken (die App fragt außerdem höchstens 1× am Tag)
+route('GET', '/api/pulled', async ({ db, u }) => {
+  const c = PULLED.get(u.id); if (c && Date.now() - c.t < 600000) return { cards: c.v };
+  const v = (await all(db, 'SELECT card FROM firstpull WHERE uid = ? UNION SELECT card FROM col WHERE uid = ? AND n > 0 UNION SELECT card FROM graded WHERE uid = ?', u.id, u.id, u.id)).map(r => r.card);
+  PULLED.set(u.id, { t: Date.now(), v }); if (PULLED.size > 300) PULLED.delete(PULLED.keys().next().value); return { cards: v };
+});
 route('POST', '/api/casino/wheel', async ({ db, u, body }) => {
   beta(u, 'casino');
   const prem = !!body.premium;
@@ -2898,7 +2908,15 @@ const XC = [[1, 1, 1, 2, 3, 2, 2, 2, 3, 4], [2, 2, 3, 3, 4, 3, 3, 4, 4, 6], [3, 
 const lvRew = L => ({ p1: L, g: L >= 20 ? L / 10 - 1 : 0, p2: L >= 20 ? Math.floor(L / 20) * 5 : 0 });
 const frOk = (fr, lv) => (FRAMES.find(f => f[0] === fr && f[2] <= lv) ? fr : FRAMES.filter(f => f[2] <= lv).pop()[0]); // zu hoher Rahmen → bester erlaubter
 function lvOf(xp) { let L = 1; while (L < LV_MAX && xp >= lvNeed(L + 1)) L++; return L; }
-const lvRowOf = async (db, uid) => (await one(db, `${XP_SQL} WHERE u.id = ?`, uid)) || { xp: 0, fr: '', rl: 0 };
+/* 20.12.2026 23:30: XP-Zählung (u. a. alle gegradeten Karten) las je Aufruf ~1.700 Zeilen → XP 2 Min. pro Spieler merken; Rahmen/Belohnung immer frisch (1 Zeile) */
+const XP_CACHE = new Map();
+async function lvRowOf(db, uid, fresh = false) {
+  const c = XP_CACHE.get(uid);
+  if (!fresh && c && Date.now() - c.t < 120000) { const l = await one(db, 'SELECT fr, rl FROM ulvl WHERE uid = ?', uid); return { xp: c.xp, fr: l ? l.fr : '', rl: l ? l.rl : 0 }; }
+  const r = (await one(db, `${XP_SQL} WHERE u.id = ?`, uid)) || { xp: 0, fr: '', rl: 0 };
+  XP_CACHE.set(uid, { t: Date.now(), xp: r.xp }); if (XP_CACHE.size > 500) XP_CACHE.delete(XP_CACHE.keys().next().value);
+  return r;
+}
 function lvInfo(r, tr) {
   const lv = lvOf(r.xp), spent = XC.reduce((a, c, t) => a + c.slice(0, tr[t]).reduce((x, y) => x + y, 0), 0) + (tr.u ? tr.u.size - 1 : 0) * XT_OPEN; // + 1 Punkt je freigeschaltetem Tree
   const fr = frOk(r.fr, lv), open = [];
@@ -2910,12 +2928,12 @@ function lvInfo(r, tr) {
 let LV_ALL = null;
 route('GET', '/api/levels', async ({ db, u }) => { // alle Spieler: Level + Rahmen (2 Min. gemerkt, eine Abfrage für alle)
   beta(u, 'econ2');
-  if (!LV_ALL || Date.now() - LV_ALL.t > 120000) LV_ALL = { t: Date.now(), m: Object.fromEntries((await all(db, XP_SQL)).map(r => [r.name, [lvOf(r.xp), frOk(r.fr, lvOf(r.xp))]])) };
+  if (!LV_ALL || Date.now() - LV_ALL.t > 600000) LV_ALL = { t: Date.now(), m: Object.fromEntries((await all(db, XP_SQL)).map(r => [r.name, [lvOf(r.xp), frOk(r.fr, lvOf(r.xp))]])) };
   return { L: LV_ALL.m };
 });
 route('POST', '/api/level/claim', async ({ db, u }) => {
   beta(u, 'econ2');
-  const r = await lvRowOf(db, u.id), I = lvInfo(r, await xptOf(db, u.id));
+  const r = await lvRowOf(db, u.id, true), I = lvInfo(r, await xptOf(db, u.id));
   if (!I.open.length) fail(409, 'Gerade keine Level-Belohnung offen');
   const top = I.open[I.open.length - 1].L, sum = I.open.reduce((a, x) => ({ p1: a.p1 + x.p1, g: a.g + x.g, p2: a.p2 + x.p2 }), { p1: 0, g: 0, p2: 0 });
   const q = await db.prepare('INSERT INTO ulvl (uid, rl) VALUES (?, ?) ON CONFLICT (uid) DO UPDATE SET rl = excluded.rl WHERE rl = ?').bind(u.id, top, r.rl).run();

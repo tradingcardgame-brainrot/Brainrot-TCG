@@ -12,10 +12,11 @@
   /* ============ Profilbilder (Cache aus Server-Antworten) ============ */
   const AV = {};
   const origGet = API.get;
+  function onMe(r) { if (!G.S) return; AV[G.S.name] = r.avatar || null; if ('clan' in r) G.S.clan = r.clan; if (r.limn) G.S.limn = r.limn; if (r.coins && BETA.setCoins) BETA.setCoins(r.coins); }
   API.get = async p => {
     const r = await origGet(p);
     try {
-      if (p === '/api/me' && G.S) { AV[G.S.name] = r.avatar || null; if ('clan' in r) G.S.clan = r.clan; if (r.limn) G.S.limn = r.limn; if (r.coins && BETA.setCoins) BETA.setCoins(r.coins); }
+      if (p === '/api/me') onMe(r);
       if (/^\/api\/user\/[^/]+$/.test(p) && r.name) AV[r.name] = r.avatar || null;
       if (p === '/api/friends' && r.avatars) Object.assign(AV, r.avatars);
       if (p.startsWith('/api/leaderboard')) r.rows.forEach(x => { AV[x.name] = x.avatar || null; });
@@ -295,7 +296,8 @@
   const mods = ['perf', 'pre', 'ui', 'img', 'coins', 'market', 'clan', 'grading', 'casino', 'slot', 'xmas', 'gold', 'promo', 'bgfx', 'wert', 'stats', 'gchat', 'gens', 'seen', 'econ'];
   /* 14.12.2026: alle Module gleichzeitig laden (async=false hält die Reihenfolge beim Ausführen ein) – vorher nacheinander, je eine Netzwerk-Runde pro Modul */
   let left = mods.length;
-  const done = () => { if (--left) return; API.get('/api/me').then(() => { refreshAll(); }).catch(() => {}); maybeInstallHint(); BETA.ready && BETA.ready.forEach(f => f()); requestAnimationFrame(() => requestAnimationFrame(() => window.SPLASH_DONE && window.SPLASH_DONE())); }; // Startbildschirm weg, sobald alle Module da sind und einmal gezeichnet wurde
+  /* 20.12.2026 23:30: beim Start die /api/me-Antwort vom Spiel mitbenutzen statt ein zweites Mal zu laden (liest die ganze Sammlung) */
+  const done = () => { if (--left) return; const m0 = window.ME0; if (m0 && Date.now() - m0.t < 60000) { onMe(m0.r); refreshAll(); } else API.get('/api/me').then(() => { refreshAll(); }).catch(() => {}); maybeInstallHint(); BETA.ready && BETA.ready.forEach(f => f()); requestAnimationFrame(() => requestAnimationFrame(() => window.SPLASH_DONE && window.SPLASH_DONE())); }; // Startbildschirm weg, sobald alle Module da sind und einmal gezeichnet wurde
   for (const m of mods) { const sc = document.createElement('script'); sc.src = `${base}${m}.js?${v}`; sc.async = false; sc.onload = done; sc.onerror = done; document.body.appendChild(sc); }
 })();
 
