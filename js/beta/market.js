@@ -158,7 +158,7 @@
       <div class="mk-sum"><span class="mk-sumc">${pic(l, 'mini')}</span><div><b>${esc(cname(cid(l)))}</b><small>${rarTxt(cid(l))}${gTxt(l)}</small><small>Preis: ${B.amount(l.price)} · von ${esc(l.seller)}</small></div></div>
       <label class="fldl" for="ofAmt">Dein Angebot (Freakcoins)</label>
       <div class="mk-price"><span>${B.coin()}</span><input class="inp" id="ofAmt" type="number" inputmode="numeric" min="1" max="${l.price - 1}" step="1" value="${Math.max(1, Math.round(l.price * .8))}"></div>
-      <p class="hint-s">Die Freakcoins werden reserviert, bis ${esc(l.seller)} annimmt oder ablehnt. Du kannst dein Gebot jederzeit zurückziehen. Läuft die Karte ab oder kauft sie jemand anderes, bekommst du alles zurück.</p>
+      <p class="hint-s">Coins werden reserviert · jederzeit zurückziehbar · sonst automatisch zurück</p>
       <p class="err" id="ofErr"></p>
       <button class="btn wide prime" type="button" id="ofGo">Angebot senden</button>`;
     sh.hidden = false;

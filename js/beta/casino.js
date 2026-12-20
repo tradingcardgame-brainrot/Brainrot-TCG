@@ -138,7 +138,7 @@
     const SEG = PREM ? WHEEL_SEG.map(m => m * 10) : WHEEL_SEG;
     const sum = WSEL.reduce((a, x) => a + rk(x.card), 0), n = SEG.length;
     const conic = SEG.map((m, i) => `${PREM ? (m ? PSEG_COL[i % 4][0] : '#3a2a08') : SEG_COL[m]} ${i * 360 / n}deg ${(i + 1) * 360 / n}deg`).join(',');
-    $('#csView').innerHTML = `${wmSw()}<div class="cs-head${PREM ? ' pw-head' : ''}"><h2>${PREM ? 'Premium-Rad' : 'Glücksrad'}</h2><p>Gib bis zu 3 Karten ab. Ihr Seltenheitswert (◆ = 1 … ✦✦✦ = 12${NEWC() ? ', Promo = 13' : ''}) wird zusammengezählt und mit dem Feld multipliziert, auf dem das Rad stehen bleibt.</p></div>
+    $('#csView').innerHTML = `${wmSw()}<div class="cs-head${PREM ? ' pw-head' : ''}"><h2>${PREM ? 'Premium-Rad' : 'Glücksrad'}</h2><p>Bis zu 3 Karten rein · Wert × Feld = Gewinn</p></div>
       <div class="wh-wrap${PREM ? ' prem' : ''}"><div class="wh-ptr"></div><div class="wh" id="whWheel" style="background:conic-gradient(${conic});transform:rotate(${wRot}deg)">
         ${SEG.map((m, i) => `<span class="wh-l" style="--a:${(i + .5) * 360 / n}deg">×${fmtM(m)}</span>`).join('')}<i class="wh-hub"></i></div></div>
       <div class="wh-slots">${[...Array(WMAX).keys()].map(i => WSEL[i] ? `<button type="button" class="wh-slot full" data-rm="${i}"><span class="cs-v">${rk(WSEL[i].card)}</span><span class="cs-n">×${G.S.col[WSEL[i].card] || 0}</span>${G.draw(B.cardOf(WSEL[i].card), 'mini')}</button>` : `<button type="button" class="wh-slot" data-add="1">+</button>`).join('')}</div>
@@ -187,7 +187,7 @@
   function renderGum(prizes) {
     const pos = []; for (let row = 0; row < 6; row++) { const y = 80 - row * 12.5, half = Math.sqrt(Math.max(0, 46 * 46 - (y - 50) * (y - 50))) - 9; for (let x = 50 - half; x <= 50 + half; x += 15) pos.push([x + (row % 2 ? 7 : 0) - 8.5, y - 8.5]); }
     const balls = pos.slice(0, 30).map(([x, y], i) => `<i class="gb" style="left:${x.toFixed(1)}%;top:${y.toFixed(1)}%;${ballCSS(BALLS[(i * 7) % BALLS.length], i)}"></i>`).join('');
-    $('#csView').innerHTML = `<div class="cs-head"><h2>Kaugummi-Automat</h2><p>10.000 Freakcoins pro Kugel. In jeder Kugel steckt etwas: Freakcoins, Packs oder eine Karte${NEWC() ? ' – mit viel Glück eine der 10 Promo-Karten' : ''}.</p></div>
+    $('#csView').innerHTML = `<div class="cs-head"><h2>Kaugummi-Automat</h2><p>Coins, Packs oder Karten${NEWC() ? ' · mit Glück Promo' : ''}</p></div>
       ${true ? `<div class="gm-mode"><button type="button" class="${GUMR ? '' : 'on'}" data-gm="0">Normal · 10K</button><button type="button" class="${GUMR ? 'on' : ''}" data-gm="1">Selten · ${E2() ? sAmt(1) : '100K'}</button></div>` : ''}
       <div class="gm-stage"><div class="gm-res${prizes ? ' on' : ''}" id="gmRes">${prizes ? `<div class="gm-rin">${resultHTML(prizes)}<button type="button" class="btn prime wide gm-ok" data-gmok>Weiter</button></div>` : ''}</div>
       <div class="gm${GUMR ? ' rare' : ''}" id="gmMachine"><div class="gm-top"></div><div class="gm-glass">${balls}<span class="gm-shine"></span></div>
@@ -217,7 +217,7 @@
     if (gumBusy) return;
     const price = gPrice() * n, btn = $(n === 10 ? '#gmGo10' : '#gmGo');
     if (gSil() ? !G.S.admin && B.w2().s < n : !B.canPay(price)) { G.toast(gSil() ? `Nicht genug Silber – ${n === 10 ? '10 Kugeln kosten 10' : 'eine Kugel kostet 1'} Silber` : `Nicht genug Freakcoins – ${n === 10 ? '10 Kugeln kosten' : 'eine Kugel kostet'} ${fmtN(price)}`); return; }
-    if (Date.now() - gumArm > 3000 || gumArmN !== n) { gumArm = Date.now(); gumArmN = n; renderGum(); const b2 = $(n === 10 ? '#gmGo10' : '#gmGo'); b2.innerHTML = `Sicher? ${gLbl(n)}`; b2.classList.add('armed'); SFX.play('tap'); return; }
+    if (!(gSil() ? B.small(n, 's') : B.small(price)) && (Date.now() - gumArm > 3000 || gumArmN !== n)) { gumArm = Date.now(); gumArmN = n; renderGum(); const b2 = $(n === 10 ? '#gmGo10' : '#gmGo'); b2.innerHTML = `Sicher? ${gLbl(n)}`; b2.classList.add('armed'); SFX.play('tap'); return; }
     gumArm = 0; gumBusy = true; btn.disabled = true; $('#gmRes').innerHTML = ''; $('#gmRes').classList.remove('on');
     let r; try { r = await API.post('/api/casino/gum', { n, rare: GUMR }); } catch (e) { G.toast(e.message); gumBusy = false; renderGum(); return; }
     const m = $('#gmMachine'); m.classList.add('turn'); SFX.play('tick', .6);
@@ -254,7 +254,7 @@
   function renderPoker() {
     const g = PK && PK.game;
     if (!g || (!PRES && g.status !== 'open' && g.status !== 'owed')) {
-      $('#csView').innerHTML = `<div class="cs-head"><h2>Poker</h2><p>Der Bot legt eine Karte offen hin. Du legst zwei Karten. Dann deckt der Bot seine zweite Karte auf – wer zusammen mehr Wert hat, gewinnt.</p>
+      $('#csView').innerHTML = `<div class="cs-head"><h2>Poker</h2><p>Leg 2 Karten gegen die 2 vom Bot · mehr Wert gewinnt</p>
         <details class="cs-how"><summary>So funktioniert Poker</summary><p class="cs-sub">Wert = Seltenheitswert (◆ = 1 … ✦✦✦ = 12${NEWC() ? ', Promo = 13' : ''}) × Note. Karten ohne Grading zählen × 5. ${PK && PK.stakeLim ? 'Du wählst Münze und Einsatz – gewinnst du, bekommst du den Einsatz × Faktor zurück plus Preisgeld, bei Unentschieden den Einsatz.' : 'Jedes Spiel kostet <b>5.000 Coins Einsatz</b> – gewinnst du, bekommst du ihn zurück plus Preisgeld, bei Unentschieden zurück.'} Verlierst du, ist der Einsatz weg und eine deiner beiden Karten wird zufällig abgezogen. Auch auf Einfach gewinnt der Bot manchmal.</p></details></div>
         ${PK && PK.max ? `<p class="cs-sub"><b>Heute noch ${PK.left} von ${PK.max} Spielen</b> (alle Stufen zusammen, neu ab 0 Uhr)</p>` : ''}${PK && PK.stakeLim ? stakeBox() : ''}<div class="pk-lv">${(PK ? PK.levels : []).map(l => `<button type="button" class="pk-lb lv${l.lvl}" data-lvl="${l.lvl}"${PK.max && PK.left < 1 ? ' disabled' : ''}><b>${esc(l.n)}</b>${l.x ? `<span>Sieg: Einsatz × ${String(l.x).replace('.', ',')}</span>` : `<span>Einsatz ${B.amount(5000)}</span>`}<span>${l.x ? '+ ' : 'Gewinn '}${B.amount(l.reward)}</span></button>`).join('')}</div>`;
       return;

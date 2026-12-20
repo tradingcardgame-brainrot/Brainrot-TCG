@@ -56,7 +56,7 @@
     sh.body.innerHTML = `<h3>Karten-Statistik <span class="st-live">LIVE</span></h3><p class="cs-sub st-at">Lädt …</p>
       <div class="st-bar"><div class="seg st-sort">${[['rare', 'Seltenste'], ['pulls', 'Meist gezogen'], ['few', 'Wenigste'], ['nr', 'Nummer']].map(([k, l]) => `<button type="button" data-ss="${k}" aria-pressed="${k === sort}">${l}</button>`).join('')}</div>
       <div class="seg st-filt">${[['all', 'Alle'], ['own', 'Habe ich'], ['miss', 'Fehlen']].map(([k, l]) => `<button type="button" data-sf="${k}" aria-pressed="${k === filt}">${l}</button>`).join('')}</div>${B.genChips ? B.genChips(gf, 'data-sg') : ''}</div>
-      <div class="st-list"></div><p class="hint-s">Zahlen ohne Admin-Account. „Gezogen“ wird seit 14.12.2026 genau gezählt, frühere Ziehungen sind aus dem Bestand geschätzt. Für jede Karte ab ✦✦ (Gen 2: ab ✦✦✦, Gold, Design und 1 von 1) bekommt der erste Spieler eine First-Edition-Version.</p>`;
+      <div class="st-list"></div><details class="cs-how"><summary>Info</summary><p class="hint-s">Ohne Admin · genau gezählt seit 14.12. · erster Spieler einer Karte ab ✦✦ (Gen 2 ab ✦✦✦) bekommt die First Edition</p></details>`;
     sh.hidden = false; sh.id = sh.id || 'stSheet';
     sh.body.onclick = e => {
       const s = e.target.closest('[data-ss]'), f = e.target.closest('[data-sf]'), r = e.target.closest('[data-sid]'), g = e.target.closest('[data-sg]');

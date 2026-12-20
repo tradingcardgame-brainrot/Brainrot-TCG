@@ -112,7 +112,7 @@
   const canBuy = K => (K.s ? G.S.admin || (E.w2.s >= K.s * NUM) : B.canPay(K.price * NUM));
   function abxRender() {
     if (!HV || !E) return; const A = E.abox, R = A.run, now = Date.now();
-    const info = `<p class="abx-info">Level ${A.lvl}: bis ${A.cap} Packs, ${dur(A.per)} pro Pack. ${A.lvl === 1 ? 'Zieht nur ◆-Karten.' : `Gute Karten mit ${Math.round(A.q * 100)} % der normalen Chance.`} Alle Karten kommen in deine Sammlung, beim Abholen siehst du die besten 20. Höhere Level gibt es in den XP-Trees (Profil).</p>`;
+    const info = `<p class="abx-info">Lvl ${A.lvl} · max ${A.cap} Packs · ${dur(A.per)}/Pack · ${A.lvl === 1 ? 'nur ◆' : `${Math.round(A.q * 100)} % Glück`}</p>`; // 21.12.2026: kürzer
     let ctl;
     if (R) {
       const K = kindOf(R.kind), fin = now >= R.ends;
@@ -334,14 +334,15 @@
   }
   document.addEventListener('click', async e => {
     const b = e.target.closest('[data-tr]'); if (!b || !TV || !TV.contains(b)) return;
-    if (!b.classList.contains('armed')) { b.classList.add('armed'); b.textContent = 'Sicher?'; setTimeout(() => { if (b.isConnected) { b.classList.remove('armed'); b.textContent = 'Tauschen'; } }, 3000); return; }
+    const of = E && E.trader.offers.find(o => o.k === +b.dataset.tr);
+    if (!(of && B.small && B.small(of.pay.n, of.pay.c)) && !b.classList.contains('armed')) { b.classList.add('armed'); b.textContent = 'Sicher?'; setTimeout(() => { if (b.isConnected) { b.classList.remove('armed'); b.textContent = 'Tauschen'; } }, 3000); return; }
     const r = await B.act(b, () => API.post('/api/trader', { k: +b.dataset.tr, x: +b.dataset.x }));
     if (r) { SFX.play('reveal2'); G.toast(`Getauscht: ${B.cmT(r.done.pay.n, r.done.pay.c)} gegen ${B.cmT(r.done.get.n, r.done.get.c)}`); apply(r); } else load();
   });
   const RKN = ['', 'Rang 1 · Silber', 'Rang 2 · Gold', 'Rang 3 · Diamant'];
   function trLvl(T) { // Rang + Level des Händlers, Knopf fürs nächste Level
     const L = T.lvl || { r: 0, l: 0 }, nx = T.next;
-    if (!L.r) return `<div class="tr-lv"><p>Der Händler arbeitet erst für dich, wenn du ihn kaufst. Danach tauschst du Bronze ↔ Silber, mit höherem Rang auch Gold und Diamant.</p>
+    if (!L.r) return `<div class="tr-lv"><p>Kauf den Händler – dann Bronze ↔ Silber, später Gold und Diamant</p>
       <button class="btn prime" type="button" data-trl>Händler kaufen · ${amt('b', nx.n)}</button></div>`;
     const steps = [1, 2, 3].map(r => `<div class="tr-rk${r < L.r ? ' done' : r === L.r ? ' now' : ''}"><small>${RKN[r]}</small><span>${[1, 2, 3, 4, 5].map(l => `<i class="${r < L.r || (r === L.r && l <= L.l) ? 'on' : ''}"></i>`).join('')}</span></div>`).join('');
     return `<div class="tr-lv"><div class="tr-rks">${steps}</div>

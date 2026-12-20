@@ -1878,3 +1878,5 @@ html.hm-abx #v-home>:not(#hmSeg):not(#abxView){display:none!important}
 .qdock .qd{width:38px;height:38px}
 .qdock .qd b{font-size:14px}
 main{padding-bottom:calc(146px + env(safe-area-inset-bottom))}
+.gr-info{list-style:none;padding:0;margin:8px 0;display:flex;gap:8px;flex-wrap:wrap}
+.gr-info li{background:rgba(255,255,255,.06);border-radius:10px;padding:6px 10px;font-size:13px}

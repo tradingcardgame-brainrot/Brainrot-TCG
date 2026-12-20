@@ -41,6 +41,8 @@
   B.getCoins = () => COINS;
   const canPay = n => COINS && (COINS.inf || COINS.c >= n);
   B.canPay = canPay;
+  /* 21.12.2026: kleine Beträge (≤ 5 % vom Kontostand) ohne „Sicher?“-Zwischenschritt */
+  B.small = (n, k = 'b') => { if (k === 'b') return !!COINS && (COINS.inf || n <= COINS.c * .05); const w = B.w2 ? B.w2() : {}; return n <= (w[k] || 0) * .05; };
   $('#coinPill').addEventListener('click', () => {
     SFX.play('tap');
     if (B.coinSheet && B.coinSheet()) return; // 20.12.2026: neue Übersicht (Bronze/Silber/Gold/Diamant)
@@ -68,7 +70,7 @@
       b.addEventListener('click', () => {
         if (G.opening) return;
         if (!canPay(PACK10_PRICE)) { G.toast('Nicht genug Freakcoins – 10 Packs kosten 4.500'); return; }
-        if (Date.now() - buyArm10 > 3000) { buyArm10 = Date.now(); buyArm = 0; renderBuy(); SFX.play('tap'); return; }
+        if (!B.small(PACK10_PRICE) && Date.now() - buyArm10 > 3000) { buyArm10 = Date.now(); buyArm = 0; renderBuy(); SFX.play('tap'); return; }
         buyArm10 = 0; renderBuy();
         buy10();
       });
@@ -122,7 +124,7 @@
       b.addEventListener('click', () => {
         if (G.opening) return;
         if (!canPay(PACK_PRICE)) { G.toast('Nicht genug Freakcoins – ein Pack kostet 500'); return; }
-        if (Date.now() - buyArm > 3000) { buyArm = Date.now(); buyArm10 = 0; renderBuy(); SFX.play('tap'); return; }
+        if (!B.small(PACK_PRICE) && Date.now() - buyArm > 3000) { buyArm = Date.now(); buyArm10 = 0; renderBuy(); SFX.play('tap'); return; }
         buyArm = 0; renderBuy();
         buy1();
       });

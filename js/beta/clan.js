@@ -101,12 +101,12 @@
         <div class="c2-mon lv${Math.min(8, b.lvl)}"><i class="c2-eye l"></i><i class="c2-eye r"></i><i class="c2-mouth"></i><i class="c2-horn l"></i><i class="c2-horn r"></i></div>
         <div class="c2-hp"><i style="width:${pct}%"></i><span>${fmtN(b.hp)} / ${fmtN(b.maxhp)}</span></div>
         <button class="btn wide prime c2-atk" type="button" id="c2Atk"${C2.left > 0 ? '' : ' disabled'}>${C2.left > 0 ? `⚔️ Angreifen · noch ${C2.left}× heute` : 'Heute keine Angriffe mehr'}</button>
-        <p class="c2-note">Setze eine deiner Karten ein – je seltener, desto mehr Schaden. Die Karte bleibt bei dir, ist aber diese Woche verbraucht. Besiegt ihr den Boss, kommt ein stärkerer – mit besserer Belohnung.</p>
+        <p class="c2-note">Seltenere Karte = mehr Schaden · Karte bleibt bei dir, 1× pro Woche</p>
         ${C2.rewards.map(r => `<button class="btn wide c2-rew" type="button" data-c2claim="${r.lvl}">🏆 Level ${r.lvl} besiegt! ${r.packs} Packs + ${fmtN(r.coins)} Coins abholen</button>`).join('')}
         ${C2.hits.length ? `<div class="sec-h"><h3>Schaden diese Woche</h3></div><div class="c2-list">${C2.hits.map((h, i) => `<div><span>${i + 1}. ${esc(h.name)}</span><b>${fmtN(h.dmg)}</b><small>${h.hits} Angriffe</small></div>`).join('')}</div>` : ''}
       </div>
       <div class="c2-war"><div class="sec-h"><h3>⚔️ Clan-Krieg</h3><span>noch ${tleft(w.endsIn)}</span></div>
-        <p class="c2-note">Die Clans mit dem meisten Boss-Schaden der Woche gewinnen: Platz 1: 25 Packs + 250.000 · Platz 2: 15 Packs + 150.000 · Platz 3: 10 Packs + 75.000 – für jedes Mitglied, das Schaden gemacht hat.</p>
+        <p class="c2-note">🥇 25 Packs + 250.000 · 🥈 15 + 150.000 · 🥉 10 + 75.000 – für alle mit Schaden</p>
         ${w.last.prize ? `<button class="btn wide prime c2-rew" type="button" data-c2claim="war">🥇 Letzte Woche Platz ${w.last.place}! ${w.last.prize.packs} Packs + ${fmtN(w.last.prize.coins)} Coins abholen</button>` : ''}
         <div class="c2-list war">${w.top.length ? w.top.map((x, i) => `<div class="${x.name === D.clan.name ? 'me' : ''}"><span>${['🥇', '🥈', '🥉'][i] || (i + 1) + '.'} ${esc(x.name)}</span><b>${fmtN(x.pts)}</b></div>`).join('') : '<p class="empty-note">Noch kein Clan hat diese Woche angegriffen.</p>'}</div>
         ${w.rank > 10 ? `<p class="c2-note">Dein Clan: Platz ${w.rank} · ${fmtN(w.pts)}</p>` : ''}
@@ -220,8 +220,8 @@
         <div class="c3-rk-top">${rkBadge(k.r, 'big')}<div><small>Clan-Rang ${k.r} von 10</small><h3>${esc(k.name)}</h3><span>${fmtN(k.pts)} Punkte${k.next ? ` · ${esc(k.names[k.r])} ab ${fmtN(k.next)}` : ' · höchster Rang!'}</span></div></div>
         <div class="c3-bar"><i style="width:${prog.toFixed(1)}%"></i></div>
         <div class="c3-steps">${k.names.map((n, i) => `<span class="${i + 1 === k.r ? 'on' : i + 1 < k.r ? 'ok' : ''}" style="--rc:${RK_COL[i]}" title="${esc(n)} ab ${fmtN(k.steps[i])}">${i + 1}</span>`).join('')}</div>
-        <p class="c3-warn ${k.today > 0 ? 'ok' : ''}">${k.today > 0 ? `✅ Heute schon ${fmtN(k.today)} Schaden – eure Punkte sind sicher` : '⚠️ Heute noch kein Boss-Schaden. Macht bis Mitternacht niemand Schaden, verliert der Clan 10 % seiner Punkte.'}${k.lost > 0 ? ` <b>Zuletzt verloren: −${fmtN(k.lost)}</b>` : ''}</p>
-        <p class="c2-note">Punkte gibt es nur für besiegte Boss-Level (100 × Rang × Level). Je höher der Rang, desto mehr Leben hat der Boss (×${(k.hpx ** (k.r - 1)).toFixed(1)}) – und desto besser die Belohnung (×${(1.3 ** (k.r - 1)).toFixed(1)}). Wer mehr Schaden macht, bekommt mehr.</p>
+        <p class="c3-warn ${k.today > 0 ? 'ok' : ''}">${k.today > 0 ? `✅ Heute schon ${fmtN(k.today)} Schaden – eure Punkte sind sicher` : '⚠️ Heute noch kein Schaden – sonst −10 % Punkte um Mitternacht'}${k.lost > 0 ? ` <b>Zuletzt verloren: −${fmtN(k.lost)}</b>` : ''}</p>
+        <p class="c2-note">Punkte nur für Boss-Siege · Boss-Leben ×${(k.hpx ** (k.r - 1)).toFixed(1)} · Belohnung ×${(1.3 ** (k.r - 1)).toFixed(1)} · mehr Schaden = mehr für dich</p>
       </div>
       <div class="c2-boss c3-boss">
         <div class="c2-bh"><span class="c2-lv">Level ${b.lvl}</span><h3>${esc(bossName(C2.seed))}</h3><small>Wochen-Boss · jede Woche ein anderer · noch ${tleft(C2.endsIn)}</small></div>
@@ -234,14 +234,14 @@
       </div>
       <div class="c3-week"><div class="sec-h"><h3>🎯 Wochenziel</h3><span>noch ${tleft(C2.endsIn)}</span></div>
         <p class="c3-goal ${wk.done ? 'ok' : ''}">${wk.done ? '✅ Geschafft: Boss diese Woche besiegt!' : `Besiegt den Boss mindestens einmal (${fmtN(wk.goal)} Schaden).`}</p>
-        <p class="c2-note">Geschafft? Nach der Woche bekommt jedes Mitglied, das Schaden gemacht hat, die Belohnung des besten Rangs der Woche: Packs, Coins, XP und 1 sichere Clan-Karte – je mehr Schaden du gemacht hast, desto mehr (bis zu 3×).</p>
+        <p class="c2-note">Belohnung nach der Woche: Packs, Coins, XP + Clan-Karte (bis 3× bei viel Schaden)</p>
         ${wk.last ? `<button class="btn wide prime c2-rew" type="button" data-c2claim="week">🎁 Letzte Woche geschafft (Rang ${wk.last.rank} · ${esc(wk.last.name)}): ${wk.last.packs} Packs · ${B.amount(wk.last.coins)}${wk.last.xp ? ` · ${fmtN(wk.last.xp)} XP` : ''} + Clan-Karte</button>` : ''}
       </div>
       ${true ? `<div class="c3-cpk"><div class="sec-h"><h3>📦 Clan-Packs</h3><span>${CPK ? CPK.n : 0} bereit</span></div>
-        <p class="c2-note">Gibt es für jeden besiegten Boss-Level und die Wochenbelohnung. Inhalt: 4 normale Karten + 1 sichere Clan-Karte – je höher euer Rang, desto seltener die Clan-Karte.</p>
+        <p class="c2-note">4 Karten + 1 Clan-Karte · höherer Rang = seltenere Clan-Karte</p>
         <button class="btn wide prime" type="button" id="c3Cpk"${CPK && CPK.n > 0 ? '' : ' disabled'}>${CPK && CPK.n > 0 ? `Clan-Pack öffnen · ${CPK.n} übrig` : 'Noch keine Clan-Packs'}</button></div>` : ''}
       <div class="c3-cards"><div class="sec-h"><h3>🛡️ Clan-Karten</h3><span>${have} / 16</span></div>
-        <p class="c2-note">Nur über den Boss und die Clan-Aufgaben. Auf Rang ${k.r}: ${Math.round(chance * 100)} % Chance je besiegtem Level – ${odds}.${k.r < 10 ? ' Ultra Rare gibt es nur auf Rang 10.' : ''}</p>
+        <p class="c2-note">Rang ${k.r}: ${Math.round(chance * 100)} % je Boss-Sieg – ${odds}${k.r < 10 ? ' · Ultra Rare ab Rang 10' : ''}</p>
         <div class="c3-grid">${cc.map(c => (my[c.id] || 0) > 0 ? `<button type="button" class="c3-cc" data-ccv="${c.id}">${G.draw(c, 'mini')}${my[c.id] > 1 ? `<i class="c3-n">×${my[c.id]}</i>` : ''}</button>`
           : `<div class="c3-miss t${c.rarity[1]}"><span>?</span><small>${TIER_N[+c.rarity[1] - 1]}</small></div>`).join('') || '<p class="empty-note">Kartenliste lädt …</p>'}</div>
       </div>
@@ -325,7 +325,7 @@
       <button class="btn small prime" type="button" data-inv="${i.cid}:accept">Beitreten</button><button class="btn small" type="button" data-inv="${i.cid}:decline">Ablehnen</button></div>`).join('') : '';
     const req = D.requests.length ? `<p class="hint-s">Beitrittsanfrage gesendet an: ${D.requests.map(r => `<b>${esc(r.name)}</b> <button class="linkish" type="button" data-reqc="${r.cid}">zurückziehen</button>`).join(', ')}</p>` : '';
     return `<div class="cl-hero"><div class="cl-hero-ic">${B.crest('Clan', 'lg')}</div><h3>Werde Teil eines Clans</h3>
-      <p>Sammelt gemeinsam Karten: 12 Clan-Packs am Tag, bis zu 2 Spenden pro Mitglied und Tag, Clan-Aufgaben mit Freakcoins für alle und eine eigene Rangliste.</p>
+      <p>12 Clan-Packs am Tag · Spenden · Clan-Aufgaben · Boss · Rangliste</p>
       <button class="cta" type="button" id="clCreate">Clan gründen · ${B.amount(CLAN_PRICE)}</button></div>
       ${inv}${req}
       <div class="sec-h"><h3>Clans finden</h3></div>
@@ -359,7 +359,7 @@
           <p class="muted" id="clNext">${pk.nextIn ? 'Nächstes in ' + left(pk.nextIn - (Date.now() - D._t)) : 'Morgen ab 00:00 wieder'}</p><div class="cl-dots">${dots}</div></div>
         <button class="cta" type="button" id="clPack" ${pk.avail ? '' : 'disabled'}>Öffnen</button>
       </div>
-      <p class="hint-s">Clan-Packs teilen sich alle Mitglieder: alle 2 Stunden kommt eins dazu. Die Karten landen im Clan-Inventar, nicht bei dir.</p>
+      <p class="hint-s">Für alle Mitglieder · alle 2 Std. eins · Karten gehen ins Clan-Inventar</p>
       <div class="cl-row2">
         <button class="cl-tile" type="button" id="clDonate"><span class="cl-tile-ic">🎁</span><b>Karte spenden</b><small>heute ${mine.donatedToday}/${D.donatePerDay}</small></button>
         <button class="cl-tile" type="button" id="clInv"><span class="cl-tile-ic">🗃</span><b>Clan-Inventar</b><small>${fmtN(c.cards)} Karten · ${c.dex}/${G.cards.length}</small></button>

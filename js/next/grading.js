@@ -168,7 +168,7 @@
     const el = $('#grView'); if (!el || el.hidden || $('#v-album').hidden) { clearGr(); return; }
     if (tileIO) tileIO.disconnect(); TILE.clear();
     const pend = LIST.filter(g => g.status === 'grading'), done = LIST.filter(g => g.status !== 'grading');
-    el.innerHTML = `<div class="gr-head"><h2>Gradings</h2><p>Karte im Album antippen → „Graden“. Nach ${PR ? PR.minutes : 3} Minuten kommt sie mit Note in einer Hülle zurück.</p>${PR ? `<button class="btn wide gr-mass" type="button" id="grMass">Massen-Grading <small>−10 %</small></button>` : ''}</div>
+    el.innerHTML = `<div class="gr-head"><h2>Gradings</h2><p>Album → Karte → „Graden“ · ${PR ? PR.minutes : 3} Min.</p>${PR ? `<button class="btn wide gr-mass" type="button" id="grMass">Massen-Grading <small>−10 %</small></button>` : ''}</div>
       ${pend.length ? `<div class="sec-h"><h3>Im Grading</h3><span>${fmtN(pend.length)} Karte${pend.length === 1 ? '' : 'n'}</span></div>` + batches(pend).map(b => {
         const c0 = B.cardOf(b.list[0].card), n = b.list.length, mins = PR ? PR.minutes : 3;
         const rars = n > 1 ? Object.entries(b.list.reduce((a, g) => { const r = (B.cardOf(g.card) || {}).rarity; if (r) a[r] = (a[r] || 0) + 1; return a; }, {})).sort((x, y) => RANK.indexOf(y[0]) - RANK.indexOf(x[0])).slice(0, 4).map(([r, k]) => `${B.sym(r)} ${k}`).join(' · ') : '';
@@ -355,8 +355,7 @@
     const c = B.cardOf(id), sh = B.sheet('grConfirm', ''), sv = sOf(c.fe ? c.baseRar : c.rarity);
     sh.body.innerHTML = `<h3>Karte graden</h3>
       <div class="mk-sum"><span class="mk-sumc">${G.draw(c, 'mini')}</span><div><b>${esc(G.cname(c))}</b><small>${B.sym(c.rarity)} · du hast ${G.S.col[id]}×</small><small>Kosten: ${sv ? amtS(sv) : B.amount(price)}</small></div></div>
-      <ul class="gr-info"><li>Die Karte ist <b>${PR.minutes} Minuten</b> weg und gesperrt.</li><li>Danach bekommt sie eine zufällige Note von 1 bis 10 – meistens 5 bis 8, eine 10 ist selten. Je schlechter die Note, desto abgenutzter sieht sie aus.</li>
-        <li>Ganz selten gibt es das <b class="awl-t">ALL WHITE LABEL</b>.</li><li>Gegradete Karten liegen danach in einer Hülle unter Album → Gradings und lassen sich ausstellen oder verkaufen.</li></ul>
+      <ul class="gr-info"><li>⏱ <b>${PR.minutes} Min.</b> weg</li><li>Note 1–10 · meist 5–8 · ganz selten <b class="awl-t">ALL WHITE</b></li></ul>
       ${G.S.col[id] <= 1 ? '<div class="mk-warn"><b>Das ist deine einzige Karte davon.</b> Sie fehlt danach im Album.</div>' : ''}
       <p class="err" id="grErr"></p><button class="btn wide prime" type="button" id="grGo">Für ${sv ? amtS(sv) : B.amount(price)} einschicken</button>`;
     sh.hidden = false;

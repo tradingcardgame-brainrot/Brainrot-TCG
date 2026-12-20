@@ -75,7 +75,7 @@
         <div class="sl3-auto" id="slAuto">${autoHTML()}</div>
         ${CFG.buy ? '<button class="sl3-buy" type="button" id="slBuy"><b>BONUS KAUFEN</b><small>Freispiele · Goldener Ring · Spezialspiel</small></button>' : ''}
       </div>
-      <p class="cs-note">10 Linien · ab 3 gleichen von links · Wild ersetzt alles außer Scatter · Scatter nur auf Walze 1, 3, 5 (3 = Freispiel-Rad: 4× Ring, 4× 3×3, Book-Freispiele oder Turbo-Rad mit Karten) · Ereignisse: goldener Ring, 3×3-Spin mit Spezialspiel · Symbol gedrückt halten für die Gewinne.</p></div>`;
+      <details class="cs-how"><summary>Regeln</summary><p class="cs-note">10 Linien · ab 3 gleichen von links · Wild ersetzt alles außer Scatter · 3 Scatter (Walze 1, 3, 5) = Freispiel-Rad · Symbol gedrückt halten = Gewinne</p></details></div>`;
     setTimeout(warm, 80);
   }
   /* 19.12.2026 (Test Admin): Autospin – 10 / 25 / 50 / 100 Drehungen oder endlos, Stopp jederzeit; hört auf bei zu wenig Coins oder Fehler */
