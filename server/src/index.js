@@ -154,6 +154,7 @@ const SCHEMA = [
   `CREATE TABLE IF NOT EXISTS abox (uid INTEGER PRIMARY KEY, kind TEXT NOT NULL, lvl INTEGER NOT NULL, n INTEGER NOT NULL, done INTEGER NOT NULL DEFAULT 0, t0 INTEGER NOT NULL, per INTEGER NOT NULL, top TEXT NOT NULL DEFAULT '[]', got INTEGER NOT NULL DEFAULT 0, nw INTEGER NOT NULL DEFAULT 0)`,
   `CREATE TABLE IF NOT EXISTS pstake (gid INTEGER PRIMARY KEY, c TEXT NOT NULL, n INTEGER NOT NULL)`, // 20.12.2026: Poker-Einsatz in frei wählbarer Münze
   `CREATE TABLE IF NOT EXISTS trlvl (uid INTEGER PRIMARY KEY, r INTEGER NOT NULL, l INTEGER NOT NULL)`, // 20.12.2026: Händler-Rang (1–3) und Level (1–5)
+  `CREATE TABLE IF NOT EXISTS xpb (uid INTEGER PRIMARY KEY, n INTEGER NOT NULL DEFAULT 0)`, // 20.12.2026 23:10: Extra-XP (z. B. Clan-Belohnungen)
   `CREATE TABLE IF NOT EXISTS ulvl (uid INTEGER PRIMARY KEY, rl INTEGER NOT NULL DEFAULT 0, fr TEXT NOT NULL DEFAULT '')`, // 20.12.2026: Spieler-Level – abgeholte Level-Belohnung + gewählter Rahmen
   `CREATE TABLE IF NOT EXISTS xday (uid INTEGER NOT NULL, k TEXT NOT NULL, day TEXT NOT NULL, PRIMARY KEY (uid, k))`,
   `CREATE TABLE IF NOT EXISTS xpt (uid INTEGER NOT NULL, tree INTEGER NOT NULL, lvl INTEGER NOT NULL, PRIMARY KEY (uid, tree))`,
@@ -1174,7 +1175,7 @@ const LB = {
   coins: { n: 'Freakcoins', sql: `SELECT u.id, u.name, COALESCE(w.c, 500) AS v, NULL AS sub FROM users u LEFT JOIN wallet w ON w.uid = u.id`, cond: 'u.admin = 0', need: 'coins' },
   /* 20.12.2026 (Test 'econ2'): Spieler-Level – Wert = XP (gleiche Gewichte wie XP_W weiter unten) */
   level: { n: 'Level', sql: `SELECT u.id, u.name, u.opened * 10 + u.god * 200 + COALESCE(s.sales, 0) * 30 + COALESCE(s.donated, 0) * 5 + COALESCE(t.trades, 0) * 30
-    + COALESCE((SELECT COUNT(*) FROM graded g WHERE g.uid = u.id), 0) * 20 AS v, NULL AS sub FROM users u LEFT JOIN ustat s ON s.uid = u.id LEFT JOIN stats t ON t.uid = u.id`, need: 'econ2' }
+    + COALESCE((SELECT COUNT(*) FROM graded g WHERE g.uid = u.id), 0) * 20 + COALESCE((SELECT n FROM xpb x WHERE x.uid = u.id), 0) AS v, NULL AS sub FROM users u LEFT JOIN ustat s ON s.uid = u.id LEFT JOIN stats t ON t.uid = u.id`, need: 'econ2' }
 };
 const LB_CACHE = new Map();
 route('GET', '/api/leaderboard', async ({ db, u, url }) => {
@@ -1807,6 +1808,12 @@ const C3_TIER = [null, [.3, [100, 0, 0, 0]], [.3, [100, 0, 0, 0]], [.35, [80, 20
 const CC_RAR = ['c1', 'c2', 'c3', 'c4'];
 const c3Rank = pts => C3_PTS.reduce((r, p, i) => pts >= p ? i + 1 : r, 1);
 const c3Mult = r => 1 + .25 * (r - 1);
+/* 20.12.2026 23:10: Belohnungen steigen stark mit dem Rang (× 1,3 je Rang) und mit dem eigenen Schaden-Anteil:
+   Faktor = 0,5 + Anteil × Mitglieder (Durchschnitt = 1,5, höchstens 3). Dazu XP fürs Spieler-Level. */
+const c3RM = r => 1.3 ** (r - 1);
+const c3F = (mine, total, members) => Math.min(3, .5 + (total > 0 ? mine / total : 0) * Math.max(1, members));
+const c3Kill = (lvl, r, f) => ({ packs: Math.round((3 + 2 * lvl) * c3RM(r) * f), coins: Math.round(lvl * 150000 * c3RM(r) * f), xp: Math.round(lvl * 1500 * c3RM(r) * f) });
+const c3Week = (r, f) => ({ packs: Math.round((5 + 3 * r) * f), coins: Math.round(500000 * c3RM(r) * f), xp: Math.round(5000 * c3RM(r) * f) });
 const c3Hp = (members, lvl, r) => Math.min(2 ** 50, Math.round(C3_BASE * Math.max(1, members) * C3_HPX ** (r - 1) * BOSS_GROW ** (lvl - 1)));
 const c3Test = () => !RELEASED.has('clan3');
 const c3Cid = c => c3Test() ? -c.id : c.id;
@@ -1851,10 +1858,11 @@ async function clan3State(db, u) {
     one(db, 'SELECT dmg FROM cbhit WHERE cid = ? AND wk = ? AND uid = ?', cid, pw, u.id),
     all(db, 'SELECT cr.cid, cl.name, cr.pts FROM crank cr JOIN clans cl ON cl.id = cr.cid ORDER BY cr.pts DESC, cr.cid LIMIT 10')]);
   const claimed = new Set(claimedRows.map(r => r.k));
-  const rewards = me && me.dmg > 0 ? kills.filter(k => !claimed.has(`b3:${cid}:${wk}:${k.lvl}`)).map(k => ({ lvl: k.lvl, rank: k.rank,
-    packs: Math.round((3 + 2 * k.lvl) * c3Mult(k.rank)), coins: Math.round(k.lvl * 20000 * c3Mult(k.rank)), chance: C3_TIER[k.rank][0] })) : [];
+  const tot = hits.reduce((a, h) => a + h.dmg, 0), f = me && me.dmg > 0 ? c3F(me.dmg, tot, mem.n) : 0;
+  const rewards = me && me.dmg > 0 ? kills.filter(k => !claimed.has(`b3:${cid}:${wk}:${k.lvl}`)).map(k => ({ lvl: k.lvl, rank: k.rank, f, ...c3Kill(k.lvl, k.rank, f), chance: C3_TIER[k.rank][0] })) : [];
   const pr = pbest ? pbest.best : 1;
-  const last = pk.n > 0 && phit && phit.dmg > 0 && !claimed.has(`w3:${cid}:${pw}`) ? { rank: pr, name: C3_NAMES[pr - 1], packs: 5 + 3 * pr, coins: 30000 * pr } : null;
+  const ptot = pk.n > 0 && phit && phit.dmg > 0 && !claimed.has(`w3:${cid}:${pw}`) ? await one(db, 'SELECT COALESCE(SUM(dmg), 0) AS s FROM cbhit WHERE cid = ? AND wk = ?', cid, pw) : null;
+  const last = ptot ? { rank: pr, name: C3_NAMES[pr - 1], f: c3F(phit.dmg, ptot.s, mem.n), ...c3Week(pr, c3F(phit.dmg, ptot.s, mem.n)) } : null;
   return { v: 3, test, seed: wk, members: mem.n,
     rank: { r: rank, name: C3_NAMES[rank - 1], pts: pt.pts, cur: C3_PTS[rank - 1], next: rank < 10 ? C3_PTS[rank] : null, lost: pt.lost, today: today ? today.dmg : 0,
       names: C3_NAMES, steps: C3_PTS, hpx: C3_HPX, card: C3_TIER[rank] },
@@ -1873,7 +1881,7 @@ async function clan3Hit(db, u, body) {
   const [pt, mem] = await Promise.all([c3Pts(db, cid), one(db, 'SELECT COUNT(*) AS n FROM cmembers WHERE cid = ?', c.id)]);
   const rank = c3Rank(pt.pts), b = await c3Boss(db, cid, wk, mem.n, rank), crit = Math.random() < .1;
   await abil(db, u); const dmg = Math.round((RANK[RAR_OF(card)] || 1) ** 1.6 * 2000 * (.75 + Math.random() * .5) * (crit ? 2 : 1) * g2x(u, card) * (1 + abv(u, 'boss') / 100));
-  const killed = dmg >= b.hp, gain = Math.round(dmg / 1000) + (killed ? 100 * rank * b.lvl : 0), nRank = c3Rank(pt.pts + gain);
+  const killed = dmg >= b.hp, gain = killed ? 100 * rank * b.lvl : 0, nRank = c3Rank(pt.pts + gain); // 20.12.2026 23:10: Punkte nur noch für Boss-Siege (vorher auch 1 je 1.000 Schaden → viel zu schnell)
   const stmts = [
     db.prepare(`INSERT INTO cbhit (cid, wk, uid, dmg, hits, hday, hn) VALUES (?, ?, ?, ?, 1, ?, 1) ON CONFLICT (cid, wk, uid) DO UPDATE SET dmg = dmg + excluded.dmg, hits = hits + 1, hn = CASE WHEN hday = excluded.hday THEN hn + 1 ELSE 1 END, hday = excluded.hday`).bind(cid, wk, u.id, dmg, day),
     db.prepare('INSERT INTO cbday (cid, day, dmg) VALUES (?, ?, ?) ON CONFLICT (cid, day) DO UPDATE SET dmg = dmg + excluded.dmg').bind(cid, day, dmg),
@@ -1891,8 +1899,9 @@ async function clan3Hit(db, u, body) {
 async function clan3Claim(db, u, body) {
   const st = await clan3State(db, u), c = await myClan(db, u), cid = c3Cid(c), wk = weekKey(), what = String(body && body.k || '');
   let packs = 0, coins = 0, key = '', card = 0;
-  if (what === 'week') { const l = st.week.last; if (!l) fail(409, 'Keine Wochen-Belohnung offen'); ({ packs, coins } = l); key = `w3:${cid}:${prevWeek()}`; card = c3Roll(l.rank, false); }
-  else { const rw = st.rewards.find(x => x.lvl === +what); if (!rw) fail(409, 'Keine Belohnung offen'); ({ packs, coins } = rw); key = `b3:${cid}:${wk}:${rw.lvl}`;
+  let xp = 0;
+  if (what === 'week') { const l = st.week.last; if (!l) fail(409, 'Keine Wochen-Belohnung offen'); ({ packs, coins, xp } = l); key = `w3:${cid}:${prevWeek()}`; card = c3Roll(l.rank, false); }
+  else { const rw = st.rewards.find(x => x.lvl === +what); if (!rw) fail(409, 'Keine Belohnung offen'); ({ packs, coins, xp } = rw); key = `b3:${cid}:${wk}:${rw.lvl}`;
     if (Math.random() < rw.chance) card = c3Roll(rw.rank, rw.rank >= 10); }
   await ensureWallet(db, u.id);
   /* 19.12.2026 (Test Admin): Clan-Packs (4 Karten + 1 sichere Clan-Karte nach Rang) und ab und zu Gen-2- statt Gen-1-Packs */
@@ -1902,10 +1911,11 @@ async function clan3Claim(db, u, body) {
   try { await db.batch([db.prepare('INSERT INTO cbclaim (uid, k, t) VALUES (?, ?, ?)').bind(u.id, key, Date.now()), credit(db, u.id, coins),
     db.prepare('UPDATE users SET bonus = bonus + ? WHERE id = ?').bind(packs - g2, u.id), ...(g2 ? [g2Packs(db, u, g2)] : []),
     ...(cp ? [db.prepare('INSERT INTO cpk (uid, n, rk) VALUES (?, ?, ?) ON CONFLICT (uid) DO UPDATE SET n = n + excluded.n, rk = excluded.rk').bind(u.id, cp, rk)] : []),
-    ...(card ? [db.prepare('INSERT INTO col (uid, card, n) VALUES (?, ?, 1) ON CONFLICT (uid, card) DO UPDATE SET n = n + 1').bind(u.id, card)] : [])]); }
+    ...(card ? [db.prepare('INSERT INTO col (uid, card, n) VALUES (?, ?, 1) ON CONFLICT (uid, card) DO UPDATE SET n = n + 1').bind(u.id, card)] : []),
+    ...(xp ? [db.prepare('INSERT INTO xpb (uid, n) VALUES (?, ?) ON CONFLICT (uid) DO UPDATE SET n = n + excluded.n').bind(u.id, xp)] : [])]); }
   catch { fail(409, 'Schon abgeholt'); }
   u.bonus += packs - g2;
-  return { packs: packs - g2, g2packs: g2, cpacks: cp, coins, cards: card ? [card] : [], me: meOf(u), money: await coinsOf(db, u), ...(await clan3State(db, u)) };
+  return { packs: packs - g2, g2packs: g2, cpacks: cp, coins, xp, cards: card ? [card] : [], me: meOf(u), money: await coinsOf(db, u), ...(await clan3State(db, u)) };
 }
 /* Clan-Pack öffnen (Test Admin, Schlüssel cpack): 4 normale Gen-1-Karten + 1 sichere Clan-Karte (Seltenheit nach Clan-Rang) */
 route('GET', '/api/clan/cpack', async ({ db, u }) => { beta(u, 'cpack'); const r = await one(db, 'SELECT n, rk FROM cpk WHERE uid = ?', u.id); return { n: r ? r.n : 0, rk: r ? r.rk : 1 }; });
@@ -2874,8 +2884,8 @@ const LV_MAX = 300;
 const lvNeed = L => (L <= 1 ? 0 : Math.round(0.36 * Math.pow(L - 1, 3.4) + 25 * (L - 1))); // gesamte XP für Level L (10 XP je Pack: Level 30 ≈ 3.400 Packs, Level 75 ≈ 81.000)
 const XP_W = { opened: 10, god: 200, sales: 30, trades: 30, graded: 20, donated: 5 };
 const XP_SQL = `SELECT u.id, u.name, u.opened * ${XP_W.opened} + u.god * ${XP_W.god} + COALESCE(s.sales, 0) * ${XP_W.sales} + COALESCE(s.donated, 0) * ${XP_W.donated}
-  + COALESCE(t.trades, 0) * ${XP_W.trades} + COALESCE((SELECT COUNT(*) FROM graded g WHERE g.uid = u.id), 0) * ${XP_W.graded} AS xp, COALESCE(l.fr, '') AS fr, COALESCE(l.rl, 0) AS rl
-  FROM users u LEFT JOIN ustat s ON s.uid = u.id LEFT JOIN stats t ON t.uid = u.id LEFT JOIN ulvl l ON l.uid = u.id`;
+  + COALESCE(t.trades, 0) * ${XP_W.trades} + COALESCE((SELECT COUNT(*) FROM graded g WHERE g.uid = u.id), 0) * ${XP_W.graded} + COALESCE(xb.n, 0) AS xp, COALESCE(l.fr, '') AS fr, COALESCE(l.rl, 0) AS rl
+  FROM users u LEFT JOIN ustat s ON s.uid = u.id LEFT JOIN stats t ON t.uid = u.id LEFT JOIN ulvl l ON l.uid = u.id LEFT JOIN xpb xb ON xb.uid = u.id`;
 /* Rahmen fürs Profilbild: gute Rahmen sind absichtlich sehr schwer */
 /* 20.12.2026 22:15: nur alle 25 Level ein neuer Rahmen; wer unter die Grenze fällt, bekommt automatisch wieder den besten erlaubten */
 const FRAMES = [['pappe', 'Pappe', 1], ['holz', 'Holz', 25], ['stein', 'Stein', 50], ['bronze', 'Bronze', 75], ['silber', 'Silber', 100], ['gold', 'Gold', 125],

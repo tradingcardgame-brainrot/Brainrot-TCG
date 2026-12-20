@@ -221,20 +221,20 @@
         <div class="c3-bar"><i style="width:${prog.toFixed(1)}%"></i></div>
         <div class="c3-steps">${k.names.map((n, i) => `<span class="${i + 1 === k.r ? 'on' : i + 1 < k.r ? 'ok' : ''}" style="--rc:${RK_COL[i]}" title="${esc(n)} ab ${fmtN(k.steps[i])}">${i + 1}</span>`).join('')}</div>
         <p class="c3-warn ${k.today > 0 ? 'ok' : ''}">${k.today > 0 ? `✅ Heute schon ${fmtN(k.today)} Schaden – eure Punkte sind sicher` : '⚠️ Heute noch kein Boss-Schaden. Macht bis Mitternacht niemand Schaden, verliert der Clan 10 % seiner Punkte.'}${k.lost > 0 ? ` <b>Zuletzt verloren: −${fmtN(k.lost)}</b>` : ''}</p>
-        <p class="c2-note">1 Punkt je 1.000 Schaden + Bonus für jedes besiegte Level. Je höher der Rang, desto mehr Leben hat der Boss (×${(k.hpx ** (k.r - 1)).toFixed(1)}) – und desto besser die Belohnung (×${(1 + .25 * (k.r - 1)).toFixed(2)}).</p>
+        <p class="c2-note">Punkte gibt es nur für besiegte Boss-Level (100 × Rang × Level). Je höher der Rang, desto mehr Leben hat der Boss (×${(k.hpx ** (k.r - 1)).toFixed(1)}) – und desto besser die Belohnung (×${(1.3 ** (k.r - 1)).toFixed(1)}). Wer mehr Schaden macht, bekommt mehr.</p>
       </div>
       <div class="c2-boss c3-boss">
         <div class="c2-bh"><span class="c2-lv">Level ${b.lvl}</span><h3>${esc(bossName(C2.seed))}</h3><small>Wochen-Boss · jede Woche ein anderer · noch ${tleft(C2.endsIn)}</small></div>
         <div class="c2-mon c3-mon">${bossArt(C2.seed, b.lvl, k.r)}</div>
         <div class="c2-hp"><i style="width:${pct}%"></i><span>${fmtN(b.hp)} / ${fmtN(b.maxhp)}</span></div>
         <button class="btn wide prime c2-atk" type="button" id="c2Atk"${C2.left > 0 ? '' : ' disabled'}>${C2.left > 0 ? `⚔️ Angreifen${C2.test ? '' : ` · noch ${C2.left}× heute`}` : 'Heute keine Angriffe mehr'}</button>
-        ${C2.rewards.map(r => `<button class="btn wide c2-rew" type="button" data-c2claim="${r.lvl}">🏆 Level ${r.lvl} besiegt! ${r.packs} Packs + ${fmtN(r.coins)} Coins + ${Math.round(r.chance * 100)} % Chance auf eine Clan-Karte</button>`).join('')}
+        ${C2.rewards.map(r => `<button class="btn wide c2-rew" type="button" data-c2claim="${r.lvl}">🏆 Level ${r.lvl} besiegt! ${r.packs} Packs · ${B.amount(r.coins)}${r.xp ? ` · ${fmtN(r.xp)} XP` : ''} · ${Math.round(r.chance * 100)} % Clan-Karte</button>`).join('')}
         ${C2.hits.length ? `<div class="sec-h"><h3>Schaden diese Woche</h3></div><div class="c2-list">${C2.hits.map((h, i) => `<div><span>${i + 1}. ${esc(h.name)}</span><b>${fmtN(h.dmg)}</b><small>${h.hits} Angriffe</small></div>`).join('')}</div>` : ''}
       </div>
       <div class="c3-week"><div class="sec-h"><h3>🎯 Wochenziel</h3><span>noch ${tleft(C2.endsIn)}</span></div>
         <p class="c3-goal ${wk.done ? 'ok' : ''}">${wk.done ? '✅ Geschafft: Boss diese Woche besiegt!' : `Besiegt den Boss mindestens einmal (${fmtN(wk.goal)} Schaden).`}</p>
-        <p class="c2-note">Geschafft? Nach der Woche bekommt jedes Mitglied, das Schaden gemacht hat, die Rang-Belohnung des besten Rangs der Woche: (5 + 3 × Rang) Packs + Rang × 30.000 Coins + 1 sichere Clan-Karte.</p>
-        ${wk.last ? `<button class="btn wide prime c2-rew" type="button" data-c2claim="week">🎁 Letzte Woche geschafft (Rang ${wk.last.rank} · ${esc(wk.last.name)}): ${wk.last.packs} Packs + ${fmtN(wk.last.coins)} Coins + Clan-Karte abholen</button>` : ''}
+        <p class="c2-note">Geschafft? Nach der Woche bekommt jedes Mitglied, das Schaden gemacht hat, die Belohnung des besten Rangs der Woche: Packs, Coins, XP und 1 sichere Clan-Karte – je mehr Schaden du gemacht hast, desto mehr (bis zu 3×).</p>
+        ${wk.last ? `<button class="btn wide prime c2-rew" type="button" data-c2claim="week">🎁 Letzte Woche geschafft (Rang ${wk.last.rank} · ${esc(wk.last.name)}): ${wk.last.packs} Packs · ${B.amount(wk.last.coins)}${wk.last.xp ? ` · ${fmtN(wk.last.xp)} XP` : ''} + Clan-Karte</button>` : ''}
       </div>
       ${true ? `<div class="c3-cpk"><div class="sec-h"><h3>📦 Clan-Packs</h3><span>${CPK ? CPK.n : 0} bereit</span></div>
         <p class="c2-note">Gibt es für jeden besiegten Boss-Level und die Wochenbelohnung. Inhalt: 4 normale Karten + 1 sichere Clan-Karte – je höher euer Rang, desto seltener die Clan-Karte.</p>
@@ -292,7 +292,7 @@
       try { if (k === 'kill') { G.toast('Nächster Angriff besiegt den Boss'); C2.boss.hp = 1; await API.post('/api/clan/boss/test', { nearly: 1 }); } else { C2 = await API.post('/api/clan/boss/test', body); if (k === 'decay') G.toast(C2.rank.lost ? `−${fmtN(C2.rank.lost)} Punkte (10 %)` : 'Keine Punkte zum Verlieren'); }
         c3draw(); } catch (er) { G.toast(er.message); } return; }
     const c = e.target.closest('[data-c2claim]');
-    if (c) { e.stopPropagation(); c.disabled = true; try { const r = await API.post('/api/clan/boss/claim', { k: c.dataset.c2claim }); C2 = r; if (r.me) G.setMe(r.me); if (r.money) B.setCoins(r.money); SFX.play('god'); G.toast(`+${r.packs} Packs · +${fmtN(r.coins)} Coins${r.g2packs ? ` · ${r.g2packs} Gen-2-Packs` : ''}${r.cpacks ? ` · ${r.cpacks} Clan-Packs` : ''}${r.cards && r.cards.length ? ' · Clan-Karte!' : ''}`); if (r.cpacks) cpkLoad(); if (r.cards && r.cards.length) ccShow(r.cards); (C2.v === 3 ? c3draw : c2draw)(); } catch (er) { G.toast(er.message); c.disabled = false; } }
+    if (c) { e.stopPropagation(); c.disabled = true; try { const r = await API.post('/api/clan/boss/claim', { k: c.dataset.c2claim }); C2 = r; if (r.me) G.setMe(r.me); if (r.money) B.setCoins(r.money); SFX.play('god'); G.toast(`+${r.packs} Packs · +${fmtN(r.coins)} Coins${r.xp ? ` · +${fmtN(r.xp)} XP` : ""}${r.g2packs ? ` · ${r.g2packs} Gen-2-Packs` : ''}${r.cpacks ? ` · ${r.cpacks} Clan-Packs` : ''}${r.cards && r.cards.length ? ' · Clan-Karte!' : ''}`); if (r.cpacks) cpkLoad(); if (r.cards && r.cards.length) ccShow(r.cards); (C2.v === 3 ? c3draw : c2draw)(); } catch (er) { G.toast(er.message); c.disabled = false; } }
   }, true);
 
   async function refresh() {
