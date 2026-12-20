@@ -251,7 +251,7 @@
 .d-rainbow .c-art{border-radius:4.6cqw; background:none}
 .d-rainbow .c-base,.d-rainbow .rbg{
   background:linear-gradient(125deg,#ffb3cf,#ffd6a6 14%,#fff3a3 28%,#c7f5b6 42%,#a9e8ff 56%,#c8b6ff 70%,#ffb6e8 84%,#ffb3cf);
-  background-size:280% 280%; background-position:clamp(0%, calc((var(--mx) - 50%) * 1.3 + 50%), 100%) var(--my)} /* 20.12.2026: auf 0–100 % begrenzt – darüber wiederholte sich das Muster mit sichtbarer Kante */
+  background-size:335% 335%; background-position:var(--mx) var(--my)} /* 21.12.2026: größer statt Verschiebung über 100 % – volle Bewegung ohne Kante */
 .rbg{position:absolute; inset:0}
 .d-rainbow .L{mix-blend-mode:luminosity}
 .d-rainbow .L img{filter:grayscale(1) brightness(1.3) contrast(1.15)}
@@ -277,8 +277,8 @@
   mask:linear-gradient(#000 0 0) content-box exclude, linear-gradient(#000 0 0);
   filter:drop-shadow(0 .4cqw .6cqw rgba(0,0,0,.5))}
 .d-altex .c-bands{display:block; mix-blend-mode:color-dodge;
-  background:repeating-linear-gradient(115deg, transparent 0 7%, rgba(255,120,170,.35) 9%, rgba(255,230,120,.35) 11%, rgba(120,255,190,.35) 13%, rgba(120,200,255,.35) 15%, transparent 17% 24%);
-  background-size:220% 220%; background-position:clamp(0%, calc((var(--mx) - 50%) * 1.4 + 50%), 100%) var(--my);
+  background:repeating-linear-gradient(115deg, transparent 0 5.7%, rgba(255,120,170,.35) 7.33%, rgba(255,230,120,.35) 8.96%, rgba(120,255,190,.35) 10.59%, rgba(120,200,255,.35) 12.22%, transparent 13.85% 19.56%);
+  background-size:270% 270%; background-position:var(--mx) var(--my);
   opacity:calc((.12 + var(--hyp) * .5) * var(--foil))}
 
 /* ★★★★★ Gold: massives Gold, Guilloché-Gravur, Ornamentrahmen, Relief, Glanzlichter, Goldstaub */
@@ -346,8 +346,8 @@
 .d-gold .c-spark i:nth-child(3n){--h:300 !important; background:radial-gradient(circle,#fff 0 7%,rgba(255,170,240,.85) 13%,rgba(255,120,220,0) 42%)}
 .d-gold .c-spark i:nth-child(3n+1){--h:190 !important; background:radial-gradient(circle,#fff 0 7%,rgba(160,235,255,.85) 13%,rgba(110,210,255,0) 42%)}
 .d-gold .c-bands::before{content:''; position:absolute; inset:0; mix-blend-mode:color-dodge;
-  background:repeating-linear-gradient(115deg, transparent 0 9%, rgba(255,120,190,.28) 11%, rgba(255,230,120,.28) 13%, rgba(120,255,200,.28) 15%, rgba(120,200,255,.28) 17%, rgba(190,140,255,.28) 19%, transparent 21% 30%);
-  background-size:220% 220%; background-position:clamp(0%, calc((var(--mx) - 50%) * 1.4 + 50%), 100%) var(--my);
+  background:repeating-linear-gradient(115deg, transparent 0 7.33%, rgba(255,120,190,.28) 8.96%, rgba(255,230,120,.28) 10.59%, rgba(120,255,200,.28) 12.22%, rgba(120,200,255,.28) 13.85%, rgba(190,140,255,.28) 15.48%, transparent 17.11% 24.44%);
+  background-size:270% 270%; background-position:var(--mx) var(--my); /* 21.12.2026: größeres Bild statt Verschiebung über 100 % → gleich viel Bewegung wie früher, aber ohne Kante */
   opacity:calc(var(--hyp) * .8 * var(--foil))}
 .d-gold .c-bands::after{background:linear-gradient(115deg, transparent 40%, rgba(255,160,220,.6) 46%, rgba(255,255,240,.95) 50%, rgba(140,220,255,.6) 54%, transparent 60%)}
 
@@ -370,8 +370,8 @@
 .d-shiny3 .c-foilframe{animation:flow 6s linear infinite}
 @keyframes flow{to{filter:hue-rotate(360deg)}}
 .d-shiny3 .c-bands{display:block; mix-blend-mode:color-dodge;
-  background:repeating-linear-gradient(115deg, transparent 0 4%, rgba(255,80,150,.6) 6%, rgba(255,210,90,.6) 8%, rgba(110,255,170,.6) 10%, rgba(90,200,255,.6) 12%, rgba(170,120,255,.6) 14%, transparent 16% 22%);
-  background-size:240% 240%; background-position:clamp(0%, calc((var(--mx) - 50%) * 1.6 + 50%), 100%) clamp(0%, calc((var(--my) - 50%) * 1.2 + 50%), 100%);
+  background:repeating-linear-gradient(115deg, transparent 0 2.95%, rgba(255,80,150,.6) 4.43%, rgba(255,210,90,.6) 5.91%, rgba(110,255,170,.6) 7.38%, rgba(90,200,255,.6) 8.86%, rgba(170,120,255,.6) 10.34%, transparent 11.82% 16.25%);
+  background-size:325% 325%; background-position:var(--mx) var(--my);
   opacity:calc((.32 + var(--hyp) * .6) * var(--foil))}
 .d-shiny3 .c-bands::after{content:''; position:absolute; inset:-30%;
   background:linear-gradient(115deg, transparent 40%, rgba(255,255,255,.9) 50%, transparent 60%);
