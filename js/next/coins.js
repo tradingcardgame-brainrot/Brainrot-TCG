@@ -216,6 +216,7 @@
     b.hidden = !n; b.textContent = n > 9 ? '9+' : n;
   }
   B.badge = badge;
+  let lastTk = -1;
   async function poll() {
     let s; try { s = await API.get('/api/beta/summary'); } catch { return; }
     B.setCoins(s.coins);
@@ -223,11 +224,11 @@
     badge('.tabs button[data-v="market"]', s.market, 'badge bb');
     badge('.tabs button[data-v="social"]', s.clan, 'badge bc');
     badge('#segBar [data-s="clan"]', s.clan, 'dot bd');
-    if (s.tasks && TK && $('#v-home') && !$('#v-home').hidden) loadTasks();
+    if (s.tasks !== lastTk) { lastTk = s.tasks; if (s.tasks && TK && $('#v-home') && !$('#v-home').hidden) loadTasks(); } // 20.12.2026: Aufgaben nur neu laden, wenn sich etwas geändert hat
     B.onPoll && B.onPoll(s);
   }
   B.poll = poll;
-  setInterval(() => { if (G.S && !document.hidden) poll(); }, 30000);
+  setInterval(() => { if (G.S && !document.hidden) poll(); }, 45000); // 20.12.2026: 30 → 45 s (Server entlasten)
   document.addEventListener('visibilitychange', () => { if (!document.hidden && G.S) poll(); });
   (B.ready ||= []).push(() => { poll(); loadTasks(); G.renderHome(); });
 })();

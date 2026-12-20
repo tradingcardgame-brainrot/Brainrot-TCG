@@ -315,6 +315,7 @@ function colGuard(db, uid) { // D1 hüllen: erste col-Abfrage einer Anfrage übe
     batch: async l => { if (l.some(x => x && x._sql && need(x._sql))) await flush(); return db.batch(l.map(x => (x && x._st) || x)); }, raw: db, flushCol: flush };
 }
 /* pullstat als eine JSON-Zeile (meta 'pstat') statt einer Zeile pro Karte */
+let pstatSeeded = false;
 const PSTAT_SEED = "INSERT OR IGNORE INTO meta (k, v) SELECT 'pstat', COALESCE((SELECT json_group_object(card, n) FROM pullstat), '{}')";
 let cfirstSet = null; // Karten, die schon einen „zuerst gezogen“-Eintrag haben (spart 60.000 Lese-Zugriffe am Tag)
 async function friendship(db, a, b) {
@@ -594,7 +595,8 @@ async function finishPacks(db, u, n, rolls, extra, claimed, opt) {
     await statInit(db);
     if (!cfirstSet) cfirstSet = new Set((await all(db, 'SELECT card FROM cfirst')).map(r => r.card));
     const nf = [...cnt.keys()].filter(id => !cfirstSet.has(id)); nf.forEach(id => cfirstSet.add(id));
-    await db.batch([db.prepare(PSTAT_SEED), db.prepare(`UPDATE meta SET v = ${jAdd('v', [...cnt])} WHERE k = 'pstat'`),
+    if (!pstatSeeded) { await run(db, PSTAT_SEED); pstatSeeded = true; } // 20.12.2026: nur einmal pro Isolate (las sonst jedes Mal die ganze pullstat-Tabelle)
+    await db.batch([db.prepare(`UPDATE meta SET v = ${jAdd('v', [...cnt])} WHERE k = 'pstat'`),
       ...nf.map(id => db.prepare('INSERT OR IGNORE INTO cfirst (card, uid, t) VALUES (?, ?, ?)').bind(id, u.id, now))]);
     const el = [...cnt.keys()].filter(id => feAble(id) || PDES.has(id)); // 19.12.2026: + Gen-2-✦✦✦/Gold/Design/1 von 1 // + exklusive Design-Karten aus dem Promo-Pack
     for (const id of el) { const r = await db.prepare('INSERT OR IGNORE INTO fe_first (card, uid, t) VALUES (?, ?, ?)').bind(id, u.id, now).run(); if (r.meta && r.meta.changes) { feNew.push(id); await run(db, `INSERT OR IGNORE INTO fe_info (card, n) SELECT ?, COALESCE((SELECT json_extract(v, '$."' || ? || '"') FROM meta WHERE k = 'pstat'), (SELECT n FROM pullstat WHERE card = ?), 1)`, id, id, id); FE_CACHE.t = 0; } }
@@ -697,9 +699,10 @@ async function openGold(db, u, n, extra, opt0 = {}) {
   const out = await finishPacks(db, u, n, rolls, [...extra, gBump(db, u.id, 'gpack', n), ...(hits ? [gBump(db, u.id, 'ghit', hits)] : [])], claimed, { kind: 'g1', best10: !!opt0.best10 });
   out.gold = true; return out;
 }
+const GOLD_UNL = new Set(); // 20.12.2026: wer das Gold-Pack einmal freigeschaltet hat, behält es – nicht jedes Mal neu zählen
 async function goldState(db, u) {
-  const r = await one(db, `SELECT COUNT(DISTINCT ${BASE_SQL('card')}) AS c FROM firstpull WHERE uid = ? AND card <= ${TOTAL} AND card NOT IN (${[...EXCLUDED].join(',') || 0})`, u.id);
-  const have = r ? r.c : 0;
+  let have = SET_TOTAL;
+  if (!GOLD_UNL.has(u.id)) { const r = await one(db, `SELECT COUNT(DISTINCT ${BASE_SQL('card')}) AS c FROM firstpull WHERE uid = ? AND card <= ${TOTAL} AND card NOT IN (${[...EXCLUDED].join(',') || 0})`, u.id); have = r ? r.c : 0; if (have >= SET_TOTAL) GOLD_UNL.add(u.id); }
   const wk = gWeek(), [prog, cl, fr] = await Promise.all([all(db, 'SELECT k, n FROM gtask WHERE uid = ? AND wk = ?', u.id, wk), all(db, 'SELECT task FROM gclaim WHERE uid = ? AND wk = ?', u.id, wk), one(db, 'SELECT n FROM gfree WHERE uid = ?', u.id)]);
   const P = Object.fromEntries(prog.map(r => [r.k, r.n])), C = new Set(cl.map(r => r.task)), unlocked = !!u.admin || have >= SET_TOTAL;
   /* 16.12.2026 für alle: beim allerersten Freischalten 10 Gratis-Gold-Packs – nur einmal pro Spieler (Eintrag in „once“ bleibt für immer) */
@@ -1167,6 +1170,7 @@ const LB = {
   god: { n: 'God Packs', sql: `SELECT u.id, u.name, u.god AS v, NULL AS sub FROM users u` },
   coins: { n: 'Freakcoins', sql: `SELECT u.id, u.name, COALESCE(w.c, 500) AS v, NULL AS sub FROM users u LEFT JOIN wallet w ON w.uid = u.id`, cond: 'u.admin = 0', need: 'coins' }
 };
+const LB_CACHE = new Map();
 route('GET', '/api/leaderboard', async ({ db, u, url }) => {
   beta(u, 'leaderboard');
   const cat = LB[url.searchParams.get('cat')] ? url.searchParams.get('cat') : 'cards';
@@ -1178,10 +1182,17 @@ route('GET', '/api/leaderboard', async ({ db, u, url }) => {
   const where = conds.length ? ' WHERE ' + conds.join(' AND ') : '';
   const args = friendsOnly ? [u.id, u.id, u.id, u.id] : [];
   const base = `${L.sql}${where}${grouped ? ' GROUP BY u.id' : ''}`;
-  const rows = await all(db, `${base} ORDER BY v DESC, u.created ASC LIMIT 50`, ...args);
-  const mine = await one(db, `SELECT v FROM (${base}) WHERE id = ?`, ...args, u.id);
-  const myV = mine ? mine.v : 0;
-  const ahead = await one(db, `SELECT COUNT(*) AS c FROM (${base}) WHERE v > ?`, ...args, myV);
+  let rows, myV, ahead;
+  if (!friendsOnly) { // 20.12.2026: globale Liste einmal rechnen und 2 Min. merken (vorher 3 große Abfragen pro Aufruf)
+    const c = LB_CACHE.get(cat); let ALL = c && Date.now() - c.t < 120000 ? c.rows : null;
+    if (!ALL) { ALL = await all(db, `${base} ORDER BY v DESC, u.created ASC`, ...args); LB_CACHE.set(cat, { t: Date.now(), rows: ALL }); }
+    rows = ALL.slice(0, 50); const me = ALL.find(r => r.id === u.id); myV = me ? me.v : 0; ahead = { c: ALL.filter(r => r.v > myV).length };
+  } else {
+    rows = await all(db, `${base} ORDER BY v DESC, u.created ASC LIMIT 50`, ...args);
+    const mine = await one(db, `SELECT v FROM (${base}) WHERE id = ?`, ...args, u.id);
+    myV = mine ? mine.v : 0;
+    ahead = await one(db, `SELECT COUNT(*) AS c FROM (${base}) WHERE v > ?`, ...args, myV);
+  }
   const rels = await all(db, 'SELECT a, b, ok FROM friends WHERE a = ? OR b = ?', u.id, u.id);
   const relOf = id => { if (id === u.id) return 'me'; const r = rels.find(x => x.a === id || x.b === id); return !r ? 'none' : r.ok ? 'friends' : r.a === u.id ? 'outgoing' : 'incoming'; };
   const av = await avatarsOf(db, rows.map(r => r.id));
@@ -1289,17 +1300,24 @@ route('POST', '/api/pack/buy10', async ({ db, u }) => {
 });
 
 /* ---------- Aufgaben ---------- */
-async function milestoneValues(db, u) {
+const MV_CACHE = new Map(); // uid → { t, v }
+async function milestoneValues(db, u, fresh = false) {
+  const c = MV_CACHE.get(u.id); if (!fresh && c && Date.now() - c.t < 180000) return { ...c.v, opened: u.opened, god: u.god };
+  const v = await milestoneValues0(db, u); MV_CACHE.set(u.id, { t: Date.now(), v }); if (MV_CACHE.size > 500) MV_CACHE.delete(MV_CACHE.keys().next().value); return v;
+}
+async function milestoneValues0(db, u) {
   const [st, us, dex, x3] = await Promise.all([statsOf(db, u.id), one(db, 'SELECT sales, donated FROM ustat WHERE uid = ?', u.id),
     one(db, `SELECT COUNT(DISTINCT ${BASE_SQL('card')}) AS c FROM col WHERE uid = ? AND n > 0 AND card <= ${TOTAL} /*nobuf*/`, u.id), one(db, `SELECT COUNT(*) AS c FROM col WHERE uid = ? AND n > 0 /*nobuf*/ AND (card BETWEEN ? AND ? OR card IN (${Object.keys(SPECIAL).filter(k => SPECIAL[k].rar === 'x3').join(',') || 0}))`, u.id, RANGE.x3[0], RANGE.x3[1])]);
   return { opened: u.opened, dex: dex.c, trades: st.trades, sales: us ? us.sales : 0, donated: us ? us.donated : 0, god: u.god, x3: x3.c ? 1 : 0 };
 }
-async function tasksOf(db, u) {
+async function tasksOf(db, u, fresh = false) {
   const day = berlinDay();
-  const [prog, cl] = await Promise.all([all(db, 'SELECT k, n FROM taskp WHERE uid = ? AND day = ?', u.id, day), all(db, 'SELECT k FROM claims WHERE uid = ?', u.id)]);
+  /* 20.12.2026: nur die heute relevanten Einlösungen lesen (heutige Tagesaufgaben, Clan, Meilensteine) statt alle seit Spielbeginn */
+  const [prog, cl] = await Promise.all([all(db, 'SELECT k, n FROM taskp WHERE uid = ? AND day = ?', u.id, day),
+    all(db, "SELECT k FROM claims WHERE uid = ? AND k >= ? AND k < ? UNION ALL SELECT k FROM claims WHERE uid = ? AND k >= 'c:' AND k < 'c;' UNION ALL SELECT k FROM claims WHERE uid = ? AND k >= 'm:' AND k < 'm;'", u.id, `d:${day}:`, `d:${day};`, u.id, u.id)]);
   const P = Object.fromEntries(prog.map(r => [r.k, r.n])), C = new Set(cl.map(r => r.k));
   const daily = DAILY.map(d => ({ k: d.k, n: d.n, goal: d.goal, have: Math.min(d.goal, P[d.ev] || 0), r: d.r, claimed: C.has(`d:${day}:${d.k}`) }));
-  const mv = await milestoneValues(db, u);
+  const mv = await milestoneValues(db, u, fresh);
   const miles = MILES.map(m => ({ k: m.k, n: m.n, goal: m.goal, have: Math.min(m.goal, mv[m.src] || 0), r: m.r, claimed: C.has(`m:${m.k}`) }));
   let clan = null;
   const mem = await one(db, 'SELECT * FROM cmembers WHERE uid = ?', u.id);
@@ -1316,7 +1334,7 @@ async function tasksOf(db, u) {
 route('GET', '/api/tasks', async ({ db, u }) => { beta(u, 'coins'); await ensureWallet(db, u.id); return tasksOf(db, u); });
 route('POST', '/api/tasks/claim', async ({ db, u, body }) => {
   beta(u, 'coins');
-  const k = String(body.k || ''); const t = await tasksOf(db, u);
+  const k = String(body.k || ''); const t = await tasksOf(db, u, true);
   let item, key;
   if (k.startsWith('d:')) { item = t.daily.find(x => x.k === k.slice(2)); key = `d:${t.day}:${k.slice(2)}`; }
   else if (k.startsWith('m:')) { item = t.miles.find(x => x.k === k.slice(2)); key = `m:${k.slice(2)}`; }
@@ -1970,7 +1988,9 @@ const unclaimCopy = (db, u, id) => db.prepare('UPDATE lcopy SET own = NULL WHERE
 if (globalThis.TEST_HOOKS) globalThis.TEST_HOOKS.lim = { claimCopy: (...a) => claimCopy(...a), limSync: (...a) => limSync(...a), limNames: (...a) => limNames(...a), reset: () => { limAt = 0; } };
 let limAt = 0;
 async function limNames(db, u) { // Namen der Zieher für die Karten (Liste je Karte; o = gehört mir)
-  if (Date.now() - limAt > 60000) { limAt = Date.now(); await limSync(db, limIds()); }
+  if (Date.now() - limAt > 60000) { limAt = Date.now(); // 20.12.2026: höchstens alle 10 Min. für alle Isolates zusammen abgleichen (las sonst viele Zeilen)
+    const t = Date.now(), ok = await db.prepare("INSERT INTO meta (k, v) VALUES ('limsync', ?) ON CONFLICT (k) DO UPDATE SET v = excluded.v WHERE CAST(v AS INTEGER) < ?").bind(String(t), t - 600000).run();
+    if (ok.meta && ok.meta.changes) await limSync(db, limIds()); }
   const rows = await all(db, 'SELECT l.card, l.k, l.own, p.name FROM lcopy l JOIN users p ON p.id = l.puller WHERE l.own IS NOT NULL ORDER BY l.card, l.k');
   const m = {}; for (const r of rows) (m[r.card] = m[r.card] || []).push({ k: r.k, n: r.name, o: r.own === u.id ? 1 : 0 });
   return m;
@@ -2058,8 +2078,9 @@ async function genGold(db, u, g) {
   const E = GEN_ECO[g.id], need0 = E ? goldNeed(E) : GOLD_BASE;
   const base = Object.entries(g.by).filter(([r]) => need0.has(r)).flatMap(([, l]) => l), need = base.length;
   if (!need) return { have: 0, need: 0, unlocked: !!u.admin };
+  const ck = u.id + ':' + g.id; if (GOLD_UNL.has(ck)) return { have: need, need, unlocked: true };
   const r = await one(db, `SELECT COUNT(*) AS c FROM firstpull WHERE uid = ? AND card BETWEEN ${g.id * 10000} AND ${g.id * 10000 + 9999} AND card IN (${base.join(',')})`, u.id);
-  const have = r ? r.c : 0; return { have, need, unlocked: !!u.admin || have >= need };
+  const have = r ? r.c : 0; if (have >= need) GOLD_UNL.add(ck); return { have, need, unlocked: !!u.admin || have >= need };
 }
 function genRoll(g) {
   const god = Math.random() < GOD_CHANCE;

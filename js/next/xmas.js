@@ -7,7 +7,8 @@
   const fmtD = t => new Date(t).toLocaleDateString('de-DE', { weekday: 'short', day: 'numeric', month: 'numeric', timeZone: 'Europe/Berlin' });
   const left = ms => { const d = Math.floor(ms / 864e5), h = Math.floor(ms / 36e5) % 24; return d > 0 ? `${d} Tag${d > 1 ? 'e' : ''} ${h} Std` : `${h} Std`; };
 
-  async function load() { try { ST = await API.get('/api/xmas'); } catch { ST = null; } banner(); return ST; }
+  let lastX = 0;
+  async function load() { lastX = Date.now(); try { ST = await API.get('/api/xmas'); } catch { ST = null; } banner(); return ST; }
   function banner() {
     if (!ST) return;
     if (B.dock) { // 20.12.2026: Events als runder Knopf unten links statt Banner auf der Startseite
@@ -50,10 +51,10 @@
       }
     };
   }
-  const op = G.onPack; G.onPack = (res, src) => { op && op(res, src); setTimeout(() => { document.documentElement.classList.remove('xpk'); load(); }, 600); };
+  const op = G.onPack; G.onPack = (res, src) => { op && op(res, src); setTimeout(() => { document.documentElement.classList.remove('xpk'); if (ST && (ST.active || ST.xpack) && Date.now() - lastX > 60000) load(); }, 600); } // 20.12.2026: höchstens 1× pro Minute;
   const oh = G.onHome; G.onHome = () => { oh && oh(); banner(); };
   (B.ready ||= []).push(load);
-  setInterval(() => { if (!document.hidden && !$('#v-home').hidden) load(); }, 120000);
+  setInterval(() => { if (!document.hidden && !$('#v-home').hidden && ST && (ST.active || ST.xpack)) load(); }, 300000); // 20.12.2026: 2 → 5 Min., nur während des Events
 
   /* ---------- Neuigkeiten nach dem Update (einmal pro Gerät) ---------- */
   const NEWS = '2026-12-19a';
