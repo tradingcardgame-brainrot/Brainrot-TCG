@@ -75,6 +75,7 @@
     </div></div>`;
   }
   B.slab = slab;
+  B.gradeCost = id => { if (!PR || !PR.prices) return 0; const c = B.cardOf(+id), rr = c.fe ? c.baseRar : c.rarity; return PR.prices[rr] || 10000; }; // 20.12.2026: für den Richtwert gegradeter Karten
   /* 20.12.2026: Preise ab 1 Mio kosten Silber (Server liefert PR.silver, nur Tester) */
   const sOf = r => ((PR && PR.silver) || {})[r] || 0;
   const svUnit = unit => (PR && PR.silver && Object.keys(PR.silver).length && unit >= 1e6 ? Math.round(unit / 1e6) : 0);

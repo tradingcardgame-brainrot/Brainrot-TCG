@@ -22,7 +22,9 @@
     inc: (id, grade) => Math.round(CINC[key(id)] * (isFE(id) ? 3 : 1) * (grade ? gMult(grade) : 1) * (genX(id) > 1 ? g2inc(id) : 1)), // Gen 2: wie Server (Rang + 4, mind. doppelt)
     /* 20.12.2026 22:30: Orientierung für gegradete Karten (nicht bindend): Note 1 = 1/5, 5 = Rohpreis, 10 = × 5, ALL WHITE = × 10, dazwischen gleichmäßig */
     gf: g => (g >= 11 ? 10 : g >= 5 ? 1 + (g - 5) * .8 : Math.max(1, g) * .2),
-    gval: (id, g) => Math.round(W.val(id) * W.gf(g)),
+    /* 20.12.2026 23:45: + Grading-Kosten – ab Note 8 ganz, darunter nur teilweise (Note 1 gar nicht, Note 7 ≈ 86 %) */
+    gcov: g => (g >= 8 ? 1 : Math.max(0, (g - 1) / 7)),
+    gval: (id, g) => Math.round(W.val(id) * W.gf(g) + ((window.BETA && BETA.gradeCost) ? BETA.gradeCost(id) : 0) * W.gcov(g)),
     band: id => { const v = W.val(id); return [Math.ceil(v * .75), Math.floor(v * 1.25)]; },
     // Vitrine-Eintrag: Karten-ID oder 'g<Nr>' (gegradet)
     slotInc: k => { if (!k) return 0; if (typeof k === 'string') { const g = B.GC && B.GC[+k.slice(1)]; return g ? W.inc(g.card, g.grade) : 0; } return W.inc(k); }
