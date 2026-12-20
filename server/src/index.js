@@ -2660,7 +2660,8 @@ const balOf = (coins, w2) => ({ b: coins.inf ? 1e9 : coins.c, s: w2.s, g: w2.g, 
    Rang 1: Bronze ↔ Silber · Rang 2: + Silber ↔ Gold · Rang 3: + Gold ↔ Diamant. Rang 1 kostet Silber, Rang 2 Gold, Rang 3 Diamant (bewusst teuer).
    Jedes Level: bessere Kurse (je 2 %), 1 Tausch mehr pro 6 Stunden, größere Pakete. */
 /* 20.12.2026 22:50: viel teurer – Level 5 eines Rangs kostet 1 Mio der Rang-Münze; Kaufen 1 Mio Bronze */
-const TRL_COST = [null, { c: 's', n: [0, 1000, 10000, 100000, 1000000, 2000000] }, { c: 'g', n: [0, 1000, 10000, 100000, 1000000, 2000000] }, { c: 'd', n: [0, 1000, 10000, 100000, 1000000] }]; // n[l] = Preis für den Schritt von Level l auf l+1 (bei l = 5: nächster Rang)
+/* 20.12.2026 23:40: Level günstiger (50 / 200 / 1.000 / 5.000), Rang-Aufstieg bleibt teuer (2 Mio) */
+const TRL_COST = [null, { c: 's', n: [0, 50, 200, 1000, 5000, 2000000] }, { c: 'g', n: [0, 50, 200, 1000, 5000, 2000000] }, { c: 'd', n: [0, 50, 200, 1000, 5000] }]; // n[l] = Preis für den Schritt von Level l auf l+1 (bei l = 5: nächster Rang)
 const TRL_CAP = [0, 25, 50, 100, 250, 500]; // größtes Paket (× Grundmenge) je Level, × Rang – 20.12.2026 23:35: deutlich größer (vorher 2–50)
 const trlOf = async (db, uid) => (await one(db, 'SELECT r, l FROM trlvl WHERE uid = ?', uid)) || { r: 0, l: 0 };
 function trlNext(t) {
