@@ -255,7 +255,7 @@
     const g = PK && PK.game;
     if (!g || (!PRES && g.status !== 'open' && g.status !== 'owed')) {
       $('#csView').innerHTML = `<div class="cs-head"><h2>Poker</h2><p>Der Bot legt eine Karte offen hin. Du legst zwei Karten. Dann deckt der Bot seine zweite Karte auf – wer zusammen mehr Wert hat, gewinnt.</p>
-        <p class="cs-sub">Wert = Seltenheitswert (◆ = 1 … ✦✦✦ = 12${NEWC() ? ', Promo = 13' : ''}) × Note. Karten ohne Grading zählen × 5. ${PK && PK.stakeLim ? 'Du wählst Münze und Einsatz – gewinnst du, bekommst du den Einsatz × Faktor zurück plus Preisgeld, bei Unentschieden den Einsatz.' : 'Jedes Spiel kostet <b>5.000 Coins Einsatz</b> – gewinnst du, bekommst du ihn zurück plus Preisgeld, bei Unentschieden zurück.'} Verlierst du, ist der Einsatz weg und eine deiner beiden Karten wird zufällig abgezogen. Auch auf Einfach gewinnt der Bot manchmal.</p></div>
+        <details class="cs-how"><summary>So funktioniert Poker</summary><p class="cs-sub">Wert = Seltenheitswert (◆ = 1 … ✦✦✦ = 12${NEWC() ? ', Promo = 13' : ''}) × Note. Karten ohne Grading zählen × 5. ${PK && PK.stakeLim ? 'Du wählst Münze und Einsatz – gewinnst du, bekommst du den Einsatz × Faktor zurück plus Preisgeld, bei Unentschieden den Einsatz.' : 'Jedes Spiel kostet <b>5.000 Coins Einsatz</b> – gewinnst du, bekommst du ihn zurück plus Preisgeld, bei Unentschieden zurück.'} Verlierst du, ist der Einsatz weg und eine deiner beiden Karten wird zufällig abgezogen. Auch auf Einfach gewinnt der Bot manchmal.</p></details></div>
         ${PK && PK.max ? `<p class="cs-sub"><b>Heute noch ${PK.left} von ${PK.max} Spielen</b> (alle Stufen zusammen, neu ab 0 Uhr)</p>` : ''}${PK && PK.stakeLim ? stakeBox() : ''}<div class="pk-lv">${(PK ? PK.levels : []).map(l => `<button type="button" class="pk-lb lv${l.lvl}" data-lvl="${l.lvl}"${PK.max && PK.left < 1 ? ' disabled' : ''}><b>${esc(l.n)}</b>${l.x ? `<span>Sieg: Einsatz × ${String(l.x).replace('.', ',')}</span>` : `<span>Einsatz ${B.amount(5000)}</span>`}<span>${l.x ? '+ ' : 'Gewinn '}${B.amount(l.reward)}</span></button>`).join('')}</div>`;
       return;
     }
@@ -266,7 +266,7 @@
       <div class="pk-vs">${res ? (res.result === 'win' ? `<b class="cs-win">Gewonnen! +${fmtN(res.reward)} Coins + ${res.stake ? sAmt(res.sBack, res.stake.c) : 'Einsatz zurück'}${res.g2pack ? ' + 🎁 1 Gen-2-Pack!' : ''}</b>` : res.result === 'draw' ? '<b>Unentschieden – Einsatz zurück</b>' : `<b class="cs-lose">Verloren</b>`) : 'VS'}</div>
       <div class="pk-side me"><h4>Du <b>${res ? res.my : my}</b></h4><div class="pk-row">${(res ? res.mine : [PSEL[0], PSEL[1]]).map((x, i) => res ? myCard(x, i).replace('<button', res.lost && res.lost.card === x.card && (res.lost.g || 0) === (x.g || 0) ? '<div data-lost="1"' : '<div').replace('</button>', '</div>') : myCard(x, i)).join('')}</div></div>
       ${owed ? `<div class="pk-owe"><p>Wähle die Karte, die du abgibst:</p><div class="pk-oweb">${res.mine.map((x, i) => `<button class="btn" type="button" data-pay="${i}">${esc(cname(x.card))}${x.grade ? ` · Note ${x.grade === 11 ? 'AWL' : x.grade}` : ''}</button>`).join('')}</div></div>`
-        : res ? '<button class="btn wide prime" type="button" id="pkAgain">Neues Spiel</button>'
+        : res ? `<div class="pk-again"><button class="btn wide prime" type="button" id="pkSame"${PK.max && PK.left < 1 ? ' disabled' : ''}>Nochmal ${esc(PK.levels.find(l => l.lvl === g.lvl).n)}</button><button class="btn wide" type="button" id="pkAgain">Andere Stufe</button></div>`
         : `<button class="btn wide prime" type="button" id="pkGo"${PSEL.length === 2 ? '' : ' disabled'}>${PSEL.length === 2 ? 'Aufdecken' : 'Lege 2 Karten'}</button><button class="btn wide" type="button" id="pkQuit">Aufgeben</button>`}`;
     if (res && !owed && res.result === 'win') setTimeout(() => { const el = $('#csView .pk-vs'); if (el) burst(el, 'gold', 90); }, 50);
   }
@@ -334,6 +334,7 @@
     } else if (mode === 'poker') {
       const lv = t.closest('[data-lvl]'); if (lv) { pokerStart(+lv.dataset.lvl); return; }
       if (t.closest('#pkAgain')) { PK.game = null; PRES = null; PSEL = []; renderPoker(); return; }
+      if (t.closest('#pkSame')) { const l = PK.game.lvl; PK.game = null; PRES = null; PSEL = []; pokerStart(l); return; } // 20.12.2026: gleiche Stufe direkt nochmal
       if (t.closest('#pkQuit')) { PK.game = null; PSEL = []; renderPoker(); return; }
       if (t.closest('#pkGo')) { pokerPlay(); return; }
       const pay = t.closest('[data-pay]'); if (pay) { pokerPay(+pay.dataset.pay); return; }

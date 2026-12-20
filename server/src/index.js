@@ -2661,7 +2661,7 @@ const balOf = (coins, w2) => ({ b: coins.inf ? 1e9 : coins.c, s: w2.s, g: w2.g, 
    Jedes Level: bessere Kurse (je 2 %), 1 Tausch mehr pro 6 Stunden, größere Pakete. */
 /* 20.12.2026 22:50: viel teurer – Level 5 eines Rangs kostet 1 Mio der Rang-Münze; Kaufen 1 Mio Bronze */
 /* 20.12.2026 23:40: Level günstiger (50 / 200 / 1.000 / 5.000), Rang-Aufstieg bleibt teuer (2 Mio) */
-const TRL_COST = [null, { c: 's', n: [0, 50, 200, 1000, 5000, 2000000] }, { c: 'g', n: [0, 50, 200, 1000, 5000, 2000000] }, { c: 'd', n: [0, 50, 200, 1000, 5000] }]; // n[l] = Preis für den Schritt von Level l auf l+1 (bei l = 5: nächster Rang)
+const TRL_COST = [null, { c: 's', n: [0, 50, 200, 1000, 5000, 500000] }, { c: 'g', n: [0, 50, 200, 1000, 5000, 500000] }, { c: 'd', n: [0, 50, 200, 1000, 5000] }]; // 20.12.2026 23:50: Rang-Aufstieg 500.000 // n[l] = Preis für den Schritt von Level l auf l+1 (bei l = 5: nächster Rang)
 const TRL_CAP = [0, 25, 50, 100, 250, 500]; // größtes Paket (× Grundmenge) je Level, × Rang – 20.12.2026 23:35: deutlich größer (vorher 2–50)
 const trlOf = async (db, uid) => (await one(db, 'SELECT r, l FROM trlvl WHERE uid = ?', uid)) || { r: 0, l: 0 };
 function trlNext(t) {
@@ -2675,7 +2675,7 @@ function trForL(base, bal, t) { // Angebote passend zu Rang/Level
   return base.filter(o => TR_RANK[o.k] <= t.r).map(o => {
     const buy = o.get.n === 1, pn = buy ? Math.round(o.pay.n * bonus / 1000) * 1000 : o.pay.n, gn = buy ? o.get.n : Math.round(o.get.n * (2 - bonus) / 1000) * 1000;
     const x = Math.max(1, Math.min(cap, niceN(Math.floor((bal[o.pay.c] || 0) / pn) / 2))); // halb so viel, wie man sich leisten kann (vorher ein Viertel)
-    return { ...o, lim: o.lim + 2 * (t.l - 1), x, pay: { c: o.pay.c, n: pn * x }, get: { c: o.get.c, n: gn * x } }; });
+    return { ...o, lim: o.lim * 2 + 2 * (t.l - 1), x, /* 20.12.2026 23:50: doppelt so viele Tausche */ pay: { c: o.pay.c, n: pn * x }, get: { c: o.get.c, n: gn * x } }; });
 }
 function trOffersAll(win = trWin(), salt = 0) { // alle 6 Angebote, Kurse schwanken wie bisher; salt = Rang/Level → neues Level = neue Angebote
   const r = srand(((win + salt * 7919) * 2654435761) >>> 0); r(); r();

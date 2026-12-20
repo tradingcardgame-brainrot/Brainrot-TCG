@@ -312,7 +312,9 @@
     const pct = L.next ? Math.round((L.xp - L.cur) / (L.next - L.cur) * 100) : 100;
     if (B.dock) B.dock('l', { ic: String(L.lv), p: pct, ready: L.open.length, name: 'Level ' + L.lv, fn: goLevel }); // Knopf unten links: Level + Fortschritt
   }
-  const goLevel = () => { document.querySelector('.tabs button[data-v="profile"]').click(); setTimeout(() => { const t = document.querySelector('[data-pf="x"]'); if (t) t.click(); }, 80); };
+  /* 20.12.2026: Level-Knopf unten links holt offene Belohnungen direkt ab (ein Tipp statt drei) */
+  const goLevel = () => { if (E && E.level && E.level.open.length) { const b = document.querySelector('.qd-l'); lvClaim(b); return; } goLevel0(); };
+  const goLevel0 = () => { document.querySelector('.tabs button[data-v="profile"]').click(); setTimeout(() => { const t = document.querySelector('[data-pf="x"]'); if (t) t.click(); }, 80); };
 
   /* ---------- Händler ---------- */
   let TV = null;

@@ -171,6 +171,10 @@
     sh.body.innerHTML = '<p class="loading">Lädt …</p>';
     sh.body.onclick = async e => {
       const s = e.target.closest('[data-tseg]'); if (s) { tseg = s.dataset.tseg; SFX.play('tap'); renderTasks(); return; }
+      const ca = e.target.closest('[data-claimall]');
+      if (ca) { ca.disabled = true; let r = null, n = 0; const cards = []; // 20.12.2026: alle Aufgaben mit einem Tipp
+        for (const k of ca.dataset.claimall.split(',')) { try { r = await API.post('/api/tasks/claim', { k }); n++; cards.push(...(r.cards || [])); } catch (er) { G.toast(er.message); break; } }
+        if (r) { TK = r.tasks; B.setCoins(r.coins); SFX.play('reveal2'); G.toast(`${n} Aufgaben abgeholt`); if (cards.length && B.ccShow) B.ccShow(cards); renderTasks(); taskCard(); B.poll && B.poll(); } return; }
       const c = e.target.closest('[data-claim]'); if (!c) return;
       const r = await B.act(c, () => API.post('/api/tasks/claim', { k: c.dataset.claim })); if (r && r.cards && r.cards.length && B.ccShow) B.ccShow(r.cards);
       if (r) { TK = r.tasks; B.setCoins(r.coins); SFX.play('reveal2'); try { const rc = c.getBoundingClientRect(); FX.burst(rc.left + rc.width / 2, rc.top + rc.height / 2, { n: 40, pal: 'gold', speed: 8 }); } catch { /* egal */ } renderTasks(); taskCard(); B.poll && B.poll(); }
@@ -195,8 +199,10 @@
     else if (tseg === 'miles') body = `<p class="tk-note">Große Ziele – jedes gibt es nur einmal.</p>` + TK.miles.map(t => row(t, 'm:' + t.k)).join('');
     else body = TK.clan ? `<p class="tk-note">Gemeinsam als Clan – jedes Mitglied bekommt die Belohnung. Neue Woche in ${left(TK.clan.endsIn)}.</p>` + TK.clan.list.map(t => row(t, 'c:' + t.k)).join('')
       : `<div class="clan-none"><p>Clan-Aufgaben gibt es, sobald du in einem Clan bist.</p><button class="btn prime" type="button" id="tkToClan">Zum Clan</button></div>`;
+    const ready = [...sh.ownerDocument.createRange().createContextualFragment(body).querySelectorAll('[data-claim]')].map(b => b.dataset.claim);
     sh.body.innerHTML = `<div class="rk-head"><h2>Aufgaben</h2></div>
-      <div class="seg">${segs.map(([k, n]) => `<button type="button" data-tseg="${k}" aria-selected="${k === tseg}">${n}${dot(k)}</button>`).join('')}</div>${body}`;
+      <div class="seg">${segs.map(([k, n]) => `<button type="button" data-tseg="${k}" aria-selected="${k === tseg}">${n}${dot(k)}</button>`).join('')}</div>
+      ${ready.length > 1 ? `<button class="btn wide prime tk-all" type="button" data-claimall="${ready.join(',')}">Alle ${ready.length} abholen</button>` : ''}${body}`;
     const go = $('#tkToClan'); if (go) go.onclick = () => { sh.hidden = true; B.gotoClan && B.gotoClan(); };
   }
   function dot(k) {

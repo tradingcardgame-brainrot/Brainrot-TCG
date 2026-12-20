@@ -228,6 +228,7 @@
         <div class="c2-mon c3-mon">${bossArt(C2.seed, b.lvl, k.r)}</div>
         <div class="c2-hp"><i style="width:${pct}%"></i><span>${fmtN(b.hp)} / ${fmtN(b.maxhp)}</span></div>
         <button class="btn wide prime c2-atk" type="button" id="c2Atk"${C2.left > 0 ? '' : ' disabled'}>${C2.left > 0 ? `⚔️ Angreifen${C2.test ? '' : ` · noch ${C2.left}× heute`}` : 'Heute keine Angriffe mehr'}</button>
+        ${C2.rewards.length > 1 ? `<button class="btn wide prime c2-rew" type="button" data-c2all>🏆 Alle ${C2.rewards.length} Belohnungen abholen</button>` : ''}
         ${C2.rewards.map(r => `<button class="btn wide c2-rew" type="button" data-c2claim="${r.lvl}">🏆 Level ${r.lvl} besiegt! ${r.packs} Packs · ${B.amount(r.coins)}${r.xp ? ` · ${fmtN(r.xp)} XP` : ''} · ${Math.round(r.chance * 100)} % Clan-Karte</button>`).join('')}
         ${C2.hits.length ? `<div class="sec-h"><h3>Schaden diese Woche</h3></div><div class="c2-list">${C2.hits.map((h, i) => `<div><span>${i + 1}. ${esc(h.name)}</span><b>${fmtN(h.dmg)}</b><small>${h.hits} Angriffe</small></div>`).join('')}</div>` : ''}
       </div>
@@ -291,6 +292,11 @@
     if (t && C2 && C2.test) { e.stopPropagation(); const k = t.dataset.c3t, body = k[0] === 'r' ? { pts: C2.rank.steps[+k.slice(1) - 1] } : k === 'reset' ? { reset: 1 } : k === 'decay' ? { decay: 1 } : null;
       try { if (k === 'kill') { G.toast('Nächster Angriff besiegt den Boss'); C2.boss.hp = 1; await API.post('/api/clan/boss/test', { nearly: 1 }); } else { C2 = await API.post('/api/clan/boss/test', body); if (k === 'decay') G.toast(C2.rank.lost ? `−${fmtN(C2.rank.lost)} Punkte (10 %)` : 'Keine Punkte zum Verlieren'); }
         c3draw(); } catch (er) { G.toast(er.message); } return; }
+    const ca = e.target.closest('[data-c2all]');
+    if (ca) { e.stopPropagation(); ca.disabled = true; const sum = { packs: 0, coins: 0, xp: 0, cards: [] }; let r = null; // 20.12.2026: alles mit einem Tipp
+      for (const rw of [...C2.rewards]) { try { r = await API.post('/api/clan/boss/claim', { k: String(rw.lvl) }); sum.packs += r.packs + (r.g2packs || 0); sum.coins += r.coins; sum.xp += r.xp || 0; sum.cards.push(...(r.cards || [])); } catch (er) { G.toast(er.message); break; } }
+      if (r) { C2 = r; if (r.me) G.setMe(r.me); if (r.money) B.setCoins(r.money); SFX.play('god'); G.toast(`+${sum.packs} Packs · +${fmtN(sum.coins)} Coins${sum.xp ? ` · +${fmtN(sum.xp)} XP` : ''}${sum.cards.length ? ` · ${sum.cards.length} Clan-Karte${sum.cards.length > 1 ? 'n' : ''}!` : ''}`); cpkLoad(); if (sum.cards.length) ccShow(sum.cards); (C2.v === 3 ? c3draw : c2draw)(); }
+      return; }
     const c = e.target.closest('[data-c2claim]');
     if (c) { e.stopPropagation(); c.disabled = true; try { const r = await API.post('/api/clan/boss/claim', { k: c.dataset.c2claim }); C2 = r; if (r.me) G.setMe(r.me); if (r.money) B.setCoins(r.money); SFX.play('god'); G.toast(`+${r.packs} Packs · +${fmtN(r.coins)} Coins${r.xp ? ` · +${fmtN(r.xp)} XP` : ""}${r.g2packs ? ` · ${r.g2packs} Gen-2-Packs` : ''}${r.cpacks ? ` · ${r.cpacks} Clan-Packs` : ''}${r.cards && r.cards.length ? ' · Clan-Karte!' : ''}`); if (r.cpacks) cpkLoad(); if (r.cards && r.cards.length) ccShow(r.cards); (C2.v === 3 ? c3draw : c2draw)(); } catch (er) { G.toast(er.message); c.disabled = false; } }
   }, true);
