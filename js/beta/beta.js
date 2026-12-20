@@ -15,7 +15,7 @@
   API.get = async p => {
     const r = await origGet(p);
     try {
-      if (p === '/api/me' && G.S) { AV[G.S.name] = r.avatar || null; if ('clan' in r) G.S.clan = r.clan; if (r.coins && BETA.setCoins) BETA.setCoins(r.coins); }
+      if (p === '/api/me' && G.S) { AV[G.S.name] = r.avatar || null; if ('clan' in r) G.S.clan = r.clan; if (r.limn) G.S.limn = r.limn; if (r.coins && BETA.setCoins) BETA.setCoins(r.coins); }
       if (/^\/api\/user\/[^/]+$/.test(p) && r.name) AV[r.name] = r.avatar || null;
       if (p === '/api/friends' && r.avatars) Object.assign(AV, r.avatars);
       if (p.startsWith('/api/leaderboard')) r.rows.forEach(x => { AV[x.name] = x.avatar || null; });
@@ -297,3 +297,14 @@
   const done = () => { if (--left) return; API.get('/api/me').then(() => { refreshAll(); }).catch(() => {}); maybeInstallHint(); BETA.ready && BETA.ready.forEach(f => f()); requestAnimationFrame(() => requestAnimationFrame(() => window.SPLASH_DONE && window.SPLASH_DONE())); }; // Startbildschirm weg, sobald alle Module da sind und einmal gezeichnet wurde
   for (const m of mods) { const sc = document.createElement('script'); sc.src = `${base}${m}.js?${v}`; sc.async = false; sc.onload = done; sc.onerror = done; document.body.appendChild(sc); }
 })();
+
+/* 20.12.2026 (für alle seit 14:40): 1-von-X-Karten zeigen unten „Gezogen von NAME“ – der Name bleibt, auch wenn die Karte verkauft wird.
+   Server: /api/me + Pack-Antwort liefern limn = { Karte: [{ k, n: Name, o: 1 wenn es meins ist }] } */
+window.LIM_BY = c => {
+  if (!c || c.fe || !G.S) return '';
+  const id = c.id; if (!(c.lim > 0 || id === 401 || id === 402)) return '';
+  const rows = (G.S.limn || {})[id] || [], mine = rows.find(r => r.o);
+  if (mine) return mine.n;
+  if (rows.length === 1) return rows[0].n;
+  return (G.S.col && G.S.col[id] > 0) ? G.S.name : '';
+};
