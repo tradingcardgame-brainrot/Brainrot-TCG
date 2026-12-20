@@ -2723,8 +2723,9 @@ route('POST', '/api/xpt', async ({ db, u, body }) => {
   const g = await one(db, `SELECT id, card, grade FROM graded WHERE id = ? AND uid = ? AND status = 'done' AND ready <= ?`, +body.g, u.id, Date.now());
   if (!g) fail(409, 'Diese gegradete Karte hast du nicht (oder sie ist gerade auf dem Markt)');
   if (JSON.parse(u.showcase || '[]').includes('g' + g.id)) fail(409, 'Die Karte liegt in deiner Vitrine – erst rausnehmen');
-  const gNeed = T.gl ? T.gl[lvl] : T.gmin;
-  if (!xReq(T, lvl, g.card) || g.grade < gNeed) fail(409, `Diese Karte passt nicht für ${T.n} Stufe ${lvl + 1} (${gNeed >= 11 ? 'nur ALL WHITE' : gNeed >= 10 ? 'nur Note 10' : `Note ab ${gNeed}`}${T.req === 'promo' ? ', nur Promo-Karten' : T.req === 'special' ? ', nur Spezial-/Design-Karten' : T.req === 'crown' ? ', nur Kronen oder höher' : ''})`);
+  const gNeed = T.gl ? T.gl[lvl] : T.gmin, gb = isFE(g.card) ? feBase(g.card) : g.card;
+  const gOk = g.grade >= gNeed || (gNeed >= 11 && g.grade >= 10 && ['u1', 'u2'].includes(RAR_OF(gb))); // Stufe 8–10: ALL WHITE oder 1-von-1-Karte mit 10
+  if (!xReq(T, lvl, g.card) || !gOk) fail(409, `Diese Karte passt nicht für ${T.n} Stufe ${lvl + 1} (${gNeed >= 11 ? 'nur ALL WHITE oder 1-von-1-Karte mit 10' : gNeed >= 10 ? 'nur Note 10' : `Note ab ${gNeed}`}${T.req === 'promo' ? ', nur Promo-Karten' : T.req === 'special' ? ', nur Spezial-/Design-Karten' : T.req === 'crown' ? ', nur Kronen oder höher' : ''})`);
   const st = [];
   try { await db.batch([
     db.prepare(`UPDATE graded SET status = 'lost' WHERE id = ? AND uid = ? AND status = 'done'`).bind(g.id, u.id),
