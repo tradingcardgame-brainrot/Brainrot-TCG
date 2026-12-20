@@ -11,6 +11,7 @@
   /* Test 12.12.2026: Münze im App-Icon-Stil – goldener Prägerand, Icon als Prägung in der Mitte, Glanz */
   const COIN = `<i class="fc2"><i class="fc2-rim"></i><i class="fc2-face"><img src="icons/icon-192.png" alt="" draggable="false"></i><i class="fc2-shine"></i></i>`;
   B.coin = (cls = '') => `<span class="fc ${cls}">${COIN}</span>`;
+  B.mcoin = (m, cls = '') => `<span class="fc ${cls} m-${m}">${COIN}</span>`; // 20.12.2026: Freakcoin in Bronze/Silber/Gold/Diamant
   const amount = n => `<span class="fcv">${B.coin('sm')}${fmtN(n)}</span>`;
   B.amount = amount;
 
@@ -20,7 +21,7 @@
   if (!$('#coinPill')) {
     const wrap = document.createElement('div'); wrap.className = 'ab-right';
     setBtn.parentNode.insertBefore(wrap, setBtn);
-    wrap.innerHTML = `<button class="coinpill cp2" id="coinPill" type="button" aria-label="Freakcoins"><span class="cur c-b" title="Bronze"><i></i><b id="coinN">…</b></span><span class="w2p"></span></button>`; // 20.12.2026: ohne gelbes Münz-Zeichen, alle Währungen nebeneinander
+    wrap.innerHTML = `<button class="coinpill cp2" id="coinPill" type="button" aria-label="Freakcoins"><span class="cur c-b" title="Bronze">${B.mcoin('b', 'sm')}<b id="coinN">…</b></span><span class="w2p"></span></button>`; // 20.12.2026: ohne gelbes Münz-Zeichen, alle Währungen nebeneinander
     wrap.appendChild(setBtn);
   }
   B.setCoins = c => {
@@ -141,8 +142,9 @@
   function dock() {
     let d = $('#qDock');
     if (!d) { document.body.insertAdjacentHTML('beforeend', '<div class="qdock" id="qDock"></div>'); d = $('#qDock');
-      d.addEventListener('click', e => { const b = e.target.closest('[data-dk]'); if (!b) return; SFX.play('tap'); if (b.dataset.dk === 't') openTasks(); else if (B.goldTasks) B.goldTasks(); }); }
-    d.innerHTML = ['t', 'g'].filter(k => DK[k]).map(k => { const v = DK[k]; return `<button type="button" class="qd qd-${k}${v.ready ? ' hot' : ''}" data-dk="${k}" aria-label="${k === 't' ? 'Aufgaben' : 'Gold-Aufgaben'}" style="--p:${v.p}"><b>${k === 't' ? '✓' : '★'}</b>${v.ready ? `<i>${v.ready}</i>` : ''}</button>`; }).join('');
+      d.addEventListener('click', e => { const b = e.target.closest('[data-dk]'); if (!b) return; SFX.play('tap'); const v = DK[b.dataset.dk]; if (v && v.fn) v.fn(); else if (b.dataset.dk === 't') openTasks(); else if (B.goldTasks) B.goldTasks(); }); }
+    const IC = { t: '✓', g: '★', e: '❄' }, NM = { t: 'Aufgaben', g: 'Gold-Aufgaben', e: 'Event' };
+    d.innerHTML = Object.keys(DK).filter(k => DK[k] && !DK[k].off).map(k => { const v = DK[k]; return `<button type="button" class="qd qd-${k}${v.ready ? ' hot' : ''}" data-dk="${k}" aria-label="${v.name || NM[k] || k}" style="--p:${v.p || 0}"><b>${v.ic || IC[k] || '•'}</b>${v.ready ? `<i>${v.ready}</i>` : ''}</button>`; }).join('');
   }
   B.dock = (k, v) => { DK[k] = v; dock(); };
   function taskCard() {

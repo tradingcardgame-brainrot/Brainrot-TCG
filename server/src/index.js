@@ -2562,13 +2562,21 @@ const trFor = (base, bal) => base.map(o => { const x = Math.min(1000, niceN(Math
 const balOf = (coins, w2) => ({ b: coins.inf ? 1e9 : coins.c, s: w2.s, g: w2.g, d: w2.d });
 
 /* ---------- XP-Trees ---------- */
+/* 20.12.2026 20:40: immer gegradet mit Note ab 9. Leicht/Mittel: normale Karten (unter Promo), Schwer: Promo-Karten, Profi: Spezial-/Design-Karten, Experte: Kronen oder höher */
 const XT = [
-  { n: 'Leicht', gmin: 6, rk: [2, 2, 3, 3, 3, 4, 4, 4, 5, 5] },
-  { n: 'Mittel', gmin: 7, rk: [4, 4, 5, 5, 6, 6, 7, 7, 8, 8] },
-  { n: 'Schwer', gmin: 8, rk: [7, 7, 8, 8, 9, 9, 10, 10, 11, 11] },
-  { n: 'Profi', gmin: 9, rk: [10, 10, 11, 11, 12, 12, 12, 13, 13, 13] },
-  { n: 'Experte', gmin: 9, rk: [12, 12, 13, 13, 13, 13, 14, 14, 14, 15] }
+  { n: 'Leicht', gmin: 9, req: 'rank', rk: [2, 2, 3, 3, 3, 4, 4, 4, 5, 5] },
+  { n: 'Mittel', gmin: 9, req: 'rank', rk: [5, 6, 6, 7, 7, 8, 9, 10, 11, 12] },
+  { n: 'Schwer', gmin: 9, req: 'promo' },
+  { n: 'Profi', gmin: 9, req: 'special' },
+  { n: 'Experte', gmin: 9, req: 'crown' }
 ];
+function xReq(T, lvl, card) {
+  const b = isFE(card) ? feBase(card) : card, r = RAR_OF(b);
+  if (T.req === 'promo') return (r === 'x4' || r === 'x5') && !DES.has(b);
+  if (T.req === 'special') return (DES.has(b) && r !== 'u2') || r === 'd1';
+  if (T.req === 'crown') return ['k1', 'k2', 'u1', 'u2'].includes(r);
+  const k = rankOf(b); return k >= T.rk[lvl] && k < 13;
+}
 /* 20.12.2026 20:20: statt einmaliger Belohnungen gibt jede Stufe eine dauerhafte passive Fähigkeit (Werte werden addiert) */
 const XA = [
   [[['coin', 10]], [['qs', 5]], [['coin', 10]], [['qs', 5]], [['ab', 2]], [['coin', 10]], [['qs', 5]], [['coin', 10]], [['qs', 5]], [['coin', 20]]],
@@ -2622,7 +2630,7 @@ async function econState(db, u, full = false) { // full: auch die Pack-Auswahl d
   return { w2, coins, names: W2N, now,
     trader: { win, ends: (win + 1) * TR_MS, offers: trFor(trOffers(win), balOf(coins, w2)).map(o => ({ ...o, used: um.get(o.k) || 0 })) },
     abox: { lvl, cap: AB.cap[lvl - 1], per, q, levels: AB, ...(full ? { kinds: await aboxKinds(db, u) } : {}), run: aboxOut(b, now) },
-    abil: ab, trees: XT.map((t, i) => ({ i, n: t.n, gmin: t.gmin, lvl: tr[i], rk: t.rk, ab: XA[i] })) };
+    abil: ab, trees: XT.map((t, i) => ({ i, n: t.n, gmin: t.gmin, req: t.req, lvl: tr[i], rk: t.rk || null, ab: XA[i] })) };
 }
 route('GET', '/api/econ', async ({ db, u, url }) => { beta(u, 'econ2'); return econState(db, u, url.searchParams.get('full') === '1'); });
 
@@ -2689,8 +2697,7 @@ route('POST', '/api/xpt', async ({ db, u, body }) => {
   const g = await one(db, `SELECT id, card, grade FROM graded WHERE id = ? AND uid = ? AND status = 'done' AND ready <= ?`, +body.g, u.id, Date.now());
   if (!g) fail(409, 'Diese gegradete Karte hast du nicht (oder sie ist gerade auf dem Markt)');
   if (JSON.parse(u.showcase || '[]').includes('g' + g.id)) fail(409, 'Die Karte liegt in deiner Vitrine – erst rausnehmen');
-  const rk = rankOf(isFE(g.card) ? feBase(g.card) : g.card), need = T.rk[lvl];
-  if (rk < need || Math.min(g.grade, 10) < T.gmin) fail(409, `Für Stufe ${lvl + 1} brauchst du eine gegradete Karte ab Seltenheit ${need} mit Note ab ${T.gmin}`);
+  if (!xReq(T, lvl, g.card) || g.grade < T.gmin) fail(409, `Diese Karte passt nicht für ${T.n} Stufe ${lvl + 1} (Note ab ${T.gmin}${T.req === 'promo' ? ', nur Promo-Karten' : T.req === 'special' ? ', nur Spezial-/Design-Karten' : T.req === 'crown' ? ', nur Kronen oder höher' : ''})`);
   const st = [];
   try { await db.batch([
     db.prepare(`UPDATE graded SET status = 'lost' WHERE id = ? AND uid = ? AND status = 'done'`).bind(g.id, u.id),

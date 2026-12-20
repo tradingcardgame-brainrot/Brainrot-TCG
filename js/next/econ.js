@@ -24,13 +24,23 @@
   const abTxt = ([k, v]) => (AB[k] ? AB[k][0](v) : k);
   const abShort = ([k, v]) => [k === 'ab' ? `Lvl ${v}` : k === 'gmin' ? `≥ ${v}` : k === 'one' ? `×${1 + v / 100}` : `+${v}%`, AB[k] ? AB[k][1] : k];
   const TC = ['#8fd19e', '#7fb6e8', '#b59be0', '#e8a66f', '#e8707f'];
+  /* wie der Server (xReq): Leicht/Mittel normale Karten, Schwer Promo, Profi Spezial/Design, Experte Kronen und höher – immer Note ab 9 */
+  const isDes = id => (id >= 601 && id <= 699) || B.cardOf(id).rarity === 'd1';
+  function xOk(t, lvl, g) {
+    const b = baseId(+g.card), r = B.cardOf(b).rarity; if (g.grade < t.gmin) return false;
+    if (t.req === 'promo') return (r === 'x4' || r === 'x5') && !isDes(b) && b !== 401 && b !== 402;
+    if (t.req === 'special') return isDes(b) && r !== 'u2';
+    if (t.req === 'crown') return ['k1', 'k2', 'u1', 'u2'].includes(r) || b === 401 || b === 402;
+    const k = rankOf(b); return k >= t.rk[lvl] && k < 13;
+  }
+  const reqTxt = (t, i) => (t.req === 'promo' ? 'eine gegradete Promo-Karte' : t.req === 'special' ? 'eine gegradete Spezial- oder Design-Karte' : t.req === 'crown' ? 'eine gegradete Kronen- oder 1-von-X-Karte' : `eine gegradete Karte ab ${RK[t.rk[i]]} (unter Promo)`) + `, Note ab ${t.gmin}`;
   let E = null, busy = false, ART = null;
   fetch('data/slot.json', { cache: 'no-cache' }).then(r => r.json()).then(j => { ART = j || {}; if (TV && TV.isConnected) trRender(TV); }).catch(() => { ART = {}; });
 
   /* ---------- Kontostand oben ---------- */
   function pill() {
     const w = $('#coinPill .w2p'); if (!w || !E) return;
-    w.innerHTML = ['s', 'g', 'd'].map(k => `<span class="cur c-${k}" title="${CUR[k]}"><i></i><b>${fmtN(E.w2[k])}</b></span>`).join('');
+    w.innerHTML = ['s', 'g', 'd'].map(k => `<span class="cur c-${k}" title="${CUR[k]}">${B.mcoin ? B.mcoin(k, 'sm') : '<i></i>'}<b>${fmtN(E.w2[k])}</b></span>`).join('');
   }
   function apply(r) {
     if (!r || !r.w2) return; const kinds = E && E.abox && E.abox.kinds; E = r; if (!E.abox.kinds && kinds) E.abox.kinds = kinds;
@@ -53,7 +63,6 @@
   }
   function showHome(a) {
     const hv = $('#v-home'); $('#hmSeg').querySelectorAll('[data-hm]').forEach(z => z.setAttribute('aria-selected', (z.dataset.hm === 'a') === a));
-    [...hv.children].forEach(el => { if (el.id !== 'hmSeg' && el.id !== 'abxView') el.classList.toggle('hm-off', a); });
     HV.hidden = !a; document.documentElement.classList.toggle('hm-abx', a);
     if (a) { abxRender(); if (!E.abox.kinds) load(true); }
   }
@@ -66,13 +75,24 @@
   }
   function machine() {
     const A = E.abox, R = A.run, now = Date.now(), n = R ? R.n : 0;
-    const left = R ? Math.max(0, R.n - Math.min(R.n, Math.floor((now - R.t0) / R.per))) : 0, show = Math.min(18, left);
+    const left = R ? Math.max(0, R.n - Math.min(R.n, Math.floor((now - R.t0) / R.per))) : 0;
     const p = R ? Math.min(100, (now - R.t0) / (R.ends - R.t0) * 100) : 0, fin = R && now >= R.ends;
+    /* 3 Fächer mit je 4 Spiralen – gefüllt, solange noch Packs drin sind */
+    const shelf = row => `<div class="abm-shelf">${[0, 1, 2, 3].map(c => { const i = row * 4 + c; return `<div class="abm-cell">${R && i < left ? packTile(R.kind, i) : ''}<i class="abm-coil"></i></div>`; }).join('')}</div>`;
     return `<div class="abm${R ? ' run' : ''}${fin ? ' fin' : ''}">
-      <div class="abm-top"><span class="abm-name">BOOSTER-AUTOMAT</span><span class="abm-lv">LVL ${A.lvl}</span></div>
-      <div class="abm-glass"><div class="abm-stack">${[...Array(show)].map((_, i) => packTile(R.kind, i)).join('')}</div>${R ? '' : '<span class="abm-empty">leer</span>'}${left > show ? `<span class="abm-more">+${left - show}</span>` : ''}</div>
-      <div class="abm-panel"><div class="abm-led">${R ? (fin ? 'FERTIG' : dur(R.ends - now)) : '– – : – –'}</div><div class="abm-bar"><i style="width:${p}%"></i></div><div class="abm-cnt">${R ? `${n - left} / ${n}` : `0 / ${A.cap}`}</div></div>
-      <div class="abm-slot"><i></i></div>
+      <div class="abm-head"><div class="abm-bulbs">${'<i></i>'.repeat(14)}</div><span class="abm-name">Booster-Automat</span><span class="abm-lv">Lvl ${A.lvl}</span></div>
+      <div class="abm-body">
+        <div class="abm-glass">${shelf(0)}${shelf(1)}${shelf(2)}${R ? '' : '<span class="abm-empty">leer</span>'}${left > 12 ? `<span class="abm-more">+${left - 12}</span>` : ''}<i class="abm-shine"></i></div>
+        <div class="abm-side">
+          <div class="abm-led">${R ? (fin ? 'FERTIG' : dur(R.ends - now).replace(' Std ', ':').replace(' Min', '')) : '--:--'}</div>
+          <div class="abm-cnt">${R ? `${n - left}/${n}` : `0/${A.cap}`}</div>
+          <div class="abm-coin"><i></i></div>
+          <div class="abm-keys">${'<i></i>'.repeat(6)}</div>
+          <div class="abm-btn${fin ? ' go' : ''}"></div>
+        </div>
+      </div>
+      <div class="abm-bar"><i style="width:${p}%"></i></div>
+      <div class="abm-tray${fin ? ' full' : ''}"><span>${fin ? 'Abholen' : R ? 'Öffnet …' : 'Ausgabe'}</span></div>
     </div>`;
   }
   let SEL = null, NUM = 10, ARM = 0;
@@ -164,7 +184,7 @@
       <div class="xp-stage">${treeSVG(t)}</div>
       <div class="xp-info"><div class="xp-ih"><b>${esc(t.n)} · Stufe ${i + 1}</b><span>${done ? 'freigeschaltet' : next ? 'als Nächstes' : 'gesperrt'}</span></div>
         <p>${t.ab[i].map(abTxt).join('<br>')}</p>
-        <p class="xp-req">Kosten: eine gegradete Karte ab ${RK[t.rk[i]]}, Note ab ${t.gmin}. Die Karte ist danach weg.</p>
+        <p class="xp-req">Kosten: ${reqTxt(t, i)}. Die Karte ist danach weg.</p>
         ${next ? '<button class="btn prime" type="button" data-use>Karte einsetzen</button>' : ''}</div>
       <div class="xp-sum"><h4>Deine Fähigkeiten</h4>${sum.length ? `<ul>${sum.map(a => `<li>${abTxt(a)}</li>`).join('')}</ul>` : '<p class="empty-note">Noch keine. Setz deine erste gegradete Karte im Leicht-Tree ein.</p>'}</div>`;
   }
@@ -173,12 +193,12 @@
     if (tb) { TSEL = +tb.dataset.t; NSEL = -1; SFX.play('tap'); xpRender(); return; }
     if (nd) { NSEL = +nd.dataset.n; SFX.play('tap'); xpRender(); return; }
     const u = e.target.closest('[data-use]'); if (!u) return;
-    const t = E.trees[TSEL], need = t.rk[t.lvl];
+    const t = E.trees[TSEL];
     const r = await B.act(u, () => API.get('/api/grading')); if (!r) return;
     const sc = new Set((G.S.showcase || []).map(String));
-    const ok = r.list.filter(g => g.status === 'done' && !sc.has('g' + g.id) && rankOf(g.card) >= need && Math.min(g.grade, 10) >= t.gmin).sort((a, b) => rankOf(a.card) - rankOf(b.card) || a.grade - b.grade);
+    const ok = r.list.filter(g => g.status === 'done' && !sc.has('g' + g.id) && xOk(t, t.lvl, g)).sort((a, b) => rankOf(a.card) - rankOf(b.card) || a.grade - b.grade);
     const sh = B.sheet('xptPick');
-    sh.body.innerHTML = `<h3>${esc(t.n)} · Stufe ${t.lvl + 1}</h3><p class="abx-info">${t.ab[t.lvl].map(abTxt).join(', ')}.<br>Gegradete Karte ab ${RK[need]}, Note ab ${t.gmin}. Zweimal tippen zum Einsetzen.</p>
+    sh.body.innerHTML = `<h3>${esc(t.n)} · Stufe ${t.lvl + 1}</h3><p class="abx-info">${t.ab[t.lvl].map(abTxt).join(', ')}.<br>Kosten: ${reqTxt(t, t.lvl)}. Zweimal tippen zum Einsetzen.</p>
       ${ok.length ? `<div class="xpt-pick">${ok.map(g => `<button type="button" class="xpt-g" data-g="${g.id}" data-tt="${t.i}">${B.slab ? B.slab(g, 'mini') : G.draw(B.cardOf(g.card), 'mini')}</button>`).join('')}</div>` : '<p class="empty-note">Keine passende gegradete Karte (nicht in der Vitrine, nicht auf dem Markt).</p>'}`;
     sh.hidden = false;
   }
@@ -201,7 +221,7 @@
     el.innerHTML = `<div class="tr-wrap">
       <div class="tr-stall">${img ? `<img class="tr-man" src="${esc(img)}" alt="Händler" draggable="false">` : G.S.admin ? '<div class="tr-man tr-ph">Bild im Editor:<br>Einstellungen → Händler</div>' : ''}
         <div class="tr-say"><b>Händler</b><span>Neue Ware in ${dur(T.ends - Date.now())}.</span></div><div class="tr-desk"></div></div>
-      <div class="tr-bal">${['b', 's', 'g', 'd'].map(k => `<span class="cur c-${k}"><i></i><small>${CUR[k]}</small><b>${bal(k)}</b></span>`).join('')}</div>
+      <div class="tr-bal">${['b', 's', 'g', 'd'].map(k => `<span class="cur c-${k}">${B.mcoin ? B.mcoin(k) : ''}<small>${CUR[k]}</small><b>${bal(k)}</b></span>`).join('')}</div>
       <div class="tr-list">${T.offers.map(o => { const rest = o.lim - o.used;
         return `<div class="tr-o${rest ? '' : ' gone'}"><div class="tr-x"><span>${amt(o.pay.c, o.pay.n)}</span><i>gegen</i><span>${amt(o.get.c, o.get.n)}</span></div>
           <div class="tr-a"><small>${rest} von ${o.lim} übrig</small><button class="btn" type="button" data-tr="${o.k}" data-x="${o.x}" ${rest ? '' : 'disabled'}>Tauschen</button></div></div>`; }).join('')}</div>
