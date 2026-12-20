@@ -15,9 +15,11 @@
   const isFE = id => (+id > 1000 && +id < 10000) || +id > 500000; // Gen-FE: 500000 + Karte
   const genX = id => { const b = +id > 500000 ? +id - 500000 : +id; return b > 20000 && b < 30000 ? 2 : 1; }; // Gen 2: doppelter Wert
   const gMult = g => (g >= 11 ? 20 : Math.max(1, g | 0));
+  const RNK = { p1: 1, p2: 2, p3: 3, p4: 4, s1: 5, x1: 6, s2: 7, s3: 8, x2: 9, s4: 10, s5: 11, x3: 12, x4: 13, x5: 13, d1: 13, k1: 14, k2: 14, u1: 15, u2: 15 };
+  const g2inc = id => { const b = +id > 500000 ? +id - 500000 : +id, r = RNK[(G.byId.get(b) || {}).rarity] || 1; return Math.max(2, (r + 4) / r); };
   const W = window.WERT = {
     val: id => CVAL[key(id)] * (isFE(id) ? 4 : 1) * genX(id),
-    inc: (id, grade) => CINC[key(id)] * (isFE(id) ? 3 : 1) * (grade ? gMult(grade) : 1) * genX(id), // 20.12.2026: Gen 2 auch in der Vitrine doppelt
+    inc: (id, grade) => Math.round(CINC[key(id)] * (isFE(id) ? 3 : 1) * (grade ? gMult(grade) : 1) * (genX(id) > 1 ? g2inc(id) : 1)), // Gen 2: wie Server (Rang + 4, mind. doppelt)
     band: id => { const v = W.val(id); return [Math.ceil(v * .75), Math.floor(v * 1.25)]; },
     // Vitrine-Eintrag: Karten-ID oder 'g<Nr>' (gegradet)
     slotInc: k => { if (!k) return 0; if (typeof k === 'string') { const g = B.GC && B.GC[+k.slice(1)]; return g ? W.inc(g.card, g.grade) : 0; } return W.inc(k); }

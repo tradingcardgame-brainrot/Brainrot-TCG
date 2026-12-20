@@ -193,7 +193,16 @@
     const i = NSEL >= 0 ? NSEL : Math.min(9, t.lvl), done = i < t.lvl, next = i === t.lvl;
     const sum = Object.entries(E.abil || {}).filter(([k]) => AB[k]);
     const co = t.co ? t.co[i] : 1, pts = E.level ? E.level.pts : 99;
-    XV.innerHTML = `${lvCard()}<div class="xp-tabs">${T.map(x => `<button type="button" class="xp-t${x.i === TSEL ? ' on' : ''}" data-t="${x.i}" style="--c:${TC[x.i]}"><b>${esc(x.n)}</b><small>${x.lvl}/10</small></button>`).join('')}</div>
+    const tabs = `<div class="xp-tabs">${T.map(x => `<button type="button" class="xp-t${x.i === TSEL ? ' on' : ''}${x.open === false ? ' lock' : ''}" data-t="${x.i}" style="--c:${TC[x.i]}"><b>${esc(x.n)}</b><small>${x.open === false ? '🔒' : x.lvl + '/10'}</small></button>`).join('')}</div>`;
+    if (t.open === false) { // gesperrt: Baum nicht sichtbar, nur Freischalten
+      const prev = T[t.i - 1];
+      XV.innerHTML = `${lvCard()}${tabs}<div class="xp-lock"><b>${esc(t.n)} ist gesperrt</b>
+        ${t.canOpen ? `<p>Freischalten kostet <b>${E.openCost || 1} Skillpunkt</b> und eine gegradete Karte mit <b>PSA 10</b> (die Karte ist danach weg).</p>
+          ${pts >= (E.openCost || 1) ? '<button class="btn prime" type="button" data-open>Freischalten</button>' : '<button class="btn" type="button" disabled>Kein Skillpunkt frei</button>'}`
+          : `<p>Die Trees gehen nur nacheinander: erst <b>${esc(prev.n)}</b> fertig machen (${prev.open === false ? 'gesperrt' : prev.lvl + '/10'}).</p>`}</div>`;
+      return;
+    }
+    XV.innerHTML = `${lvCard()}${tabs}
       <div class="xp-stage">${treeSVG(t)}</div>
       <div class="xp-info"><div class="xp-ih"><b>${esc(t.n)} · Stufe ${i + 1}</b><span>${done ? 'freigeschaltet' : next ? 'als Nächstes' : 'gesperrt'}</span></div>
         <p>${t.ab[i].map(abTxt).join('<br>')}</p>
@@ -206,6 +215,7 @@
     if (e.target.closest('[data-lvf]')) { SFX.play('tap'); frameSheet(); return; }
     const tb = e.target.closest('[data-t]'), nd = e.target.closest('[data-n]');
     if (tb) { TSEL = +tb.dataset.t; NSEL = -1; SFX.play('tap'); xpRender(); return; }
+    if (e.target.closest('[data-open]')) { openPick(e.target.closest('[data-open]')); return; }
     if (nd) { NSEL = +nd.dataset.n; SFX.play('tap'); xpRender(); return; }
     const u = e.target.closest('[data-use]'); if (!u) return;
     const t = E.trees[TSEL];
@@ -217,12 +227,23 @@
       ${ok.length ? `<div class="xpt-pick">${ok.map(g => `<button type="button" class="xpt-g" data-g="${g.id}" data-tt="${t.i}">${B.slab ? B.slab(g, 'mini') : G.draw(B.cardOf(g.card), 'mini')}</button>`).join('')}</div>` : '<p class="empty-note">Keine passende gegradete Karte (nicht in der Vitrine, nicht auf dem Markt).</p>'}`;
     sh.hidden = false;
   }
+  async function openPick(btn) { // PSA-10-Karte zum Freischalten wählen
+    const t = E.trees[TSEL], r = await B.act(btn, () => API.get('/api/grading')); if (!r) return;
+    const sc = new Set((G.S.showcase || []).map(String));
+    const ok = r.list.filter(g => g.status === 'done' && g.grade >= 10 && !sc.has('g' + g.id)).sort((a, b) => rankOf(a.card) - rankOf(b.card) || a.grade - b.grade);
+    const sh = B.sheet('xptPick');
+    sh.body.innerHTML = `<h3>${esc(t.n)} freischalten</h3><p class="abx-info">Kosten: ${E.openCost || 1} Skillpunkt + eine Karte mit PSA 10. Zweimal tippen.</p>
+      ${ok.length ? `<div class="xpt-pick">${ok.map(g => `<button type="button" class="xpt-g" data-g="${g.id}" data-op="${t.i}">${B.slab ? B.slab(g, 'mini') : G.draw(B.cardOf(g.card), 'mini')}</button>`).join('')}</div>` : '<p class="empty-note">Du hast keine freie Karte mit PSA 10 (nicht in der Vitrine, nicht auf dem Markt).</p>'}`;
+    sh.hidden = false;
+  }
   let PARM = null;
   document.addEventListener('click', async e => {
     const b = e.target.closest('#xptPick [data-g]'); if (!b) return;
     if (PARM !== b) { if (PARM) PARM.classList.remove('armed'); PARM = b; b.classList.add('armed'); setTimeout(() => { if (PARM === b) { b.classList.remove('armed'); PARM = null; } }, 3000); return; }
     PARM = null; b.disabled = true;
-    try { const r = await API.post('/api/xpt', { tree: +b.dataset.tt, g: +b.dataset.g });
+    try {
+      if (b.dataset.op) { const r = await API.post('/api/xpt/unlock', { tree: +b.dataset.op, g: +b.dataset.g }); $('#xptPick').hidden = true; SFX.play('reveal3'); NSEL = -1; apply(r); G.toast(`${E.trees[r.opened].n} ist frei!`); return; }
+      const r = await API.post('/api/xpt', { tree: +b.dataset.tt, g: +b.dataset.g });
       $('#xptPick').hidden = true; SFX.play('reveal3'); NSEL = -1; apply(r);
       G.toast(`${E.trees[r.tree].n} Stufe ${r.lvl}: ${r.got.map(abTxt).join(', ')}`);
     } catch (er) { b.disabled = false; G.toast(er.message); }
@@ -290,6 +311,7 @@
       <div class="tr-stall">${img ? `<img class="tr-man" src="${esc(img)}" alt="Händler" draggable="false">` : G.S.admin ? '<div class="tr-man tr-ph">Bild im Editor:<br>Einstellungen → Händler</div>' : ''}
         <div class="tr-say"><b>Händler</b><span>Neue Ware in ${dur(T.ends - Date.now())}.</span></div><div class="tr-desk"></div></div>
       <div class="tr-bal">${['b', 's', 'g', 'd'].map(k => `<span class="cur c-${k}">${B.mcoin ? B.mcoin(k) : ''}<small>${CUR[k]}</small><b>${bal(k)}</b></span>`).join('')}</div>
+      ${trLvl(T)}
       <div class="tr-list">${T.offers.map(o => { const rest = o.lim - o.used;
         return `<div class="tr-o${rest ? '' : ' gone'}"><div class="tr-x"><span>${amt(o.pay.c, o.pay.n)}</span><i>gegen</i><span>${amt(o.get.c, o.get.n)}</span></div>
           <div class="tr-a"><small>${rest} von ${o.lim} übrig</small><button class="btn" type="button" data-tr="${o.k}" data-x="${o.x}" ${rest ? '' : 'disabled'}>Tauschen</button></div></div>`; }).join('')}</div>
@@ -301,7 +323,26 @@
     const r = await B.act(b, () => API.post('/api/trader', { k: +b.dataset.tr, x: +b.dataset.x }));
     if (r) { SFX.play('reveal2'); G.toast(`Getauscht: ${amt(r.done.pay.c, r.done.pay.n)} gegen ${amt(r.done.get.c, r.done.get.n)}`); apply(r); } else load();
   });
+  const RKN = ['', 'Rang 1 · Silber', 'Rang 2 · Gold', 'Rang 3 · Diamant'];
+  function trLvl(T) { // Rang + Level des Händlers, Knopf fürs nächste Level
+    const L = T.lvl || { r: 0, l: 0 }, nx = T.next;
+    if (!L.r) return `<div class="tr-lv"><p>Der Händler arbeitet erst für dich, wenn du ihn kaufst. Danach tauschst du Bronze ↔ Silber, mit höherem Rang auch Gold und Diamant.</p>
+      <button class="btn prime" type="button" data-trl>Händler kaufen · ${amt('b', nx.n)}</button></div>`;
+    const steps = [1, 2, 3].map(r => `<div class="tr-rk${r < L.r ? ' done' : r === L.r ? ' now' : ''}"><small>${RKN[r]}</small><span>${[1, 2, 3, 4, 5].map(l => `<i class="${r < L.r || (r === L.r && l <= L.l) ? 'on' : ''}"></i>`).join('')}</span></div>`).join('');
+    return `<div class="tr-lv"><div class="tr-rks">${steps}</div>
+      ${nx ? `<button class="btn" type="button" data-trl>${nx.to.r > L.r ? `Rang ${nx.to.r} freischalten` : `Level ${nx.to.l}`} · ${amt(nx.c, nx.n)}</button><small class="tr-lvh">Jedes Level: bessere Kurse, mehr Tausche, größere Pakete</small>` : '<small class="tr-lvh">Höchster Rang erreicht</small>'}</div>`;
+  }
+  document.addEventListener('click', async e => {
+    const b = e.target.closest('[data-trl]'); if (!b || !TV || !TV.contains(b)) return;
+    if (!b.classList.contains('armed')) { b.classList.add('armed'); const t = b.innerHTML; b.textContent = 'Sicher?'; setTimeout(() => { if (b.isConnected && b.classList.contains('armed')) { b.classList.remove('armed'); b.innerHTML = t; } }, 3000); return; }
+    const r = await B.act(b, () => API.post('/api/trader/level', {}));
+    if (r) { SFX.play('reveal3'); G.toast(r.up.l === 1 ? (r.up.r === 1 ? 'Händler gekauft!' : `Händler Rang ${r.up.r}!`) : `Händler Level ${r.up.l}`); apply(r); }
+  });
   window.ECON = { trader: el => trRender(el), load };
+  B.econOn = () => !!E;
+  /* Kontostand oben ohne Neuladen: jede Antwort mit w2 (Silber/Gold/Diamant) oder coins aktualisiert die Anzeige – keine zusätzlichen Abfragen */
+  const syncBal = r => { try { if (r && r.w2 && E && typeof r.w2.s === 'number') { E.w2 = r.w2; pill(); } if (r && r.coins && typeof r.coins === 'object' && 'c' in r.coins && B.setCoins) B.setCoins(r.coins); } catch { /* egal */ } return r; };
+  const pG = API.get, pP = API.post; API.get = async (...a) => syncBal(await pG(...a)); API.post = async (...a) => syncBal(await pP(...a));
   B.w2 = () => (E ? E.w2 : { s: 0, g: 0, d: 0 });
 
   /* ---------- Übersicht beim Tippen auf den Kontostand ---------- */
