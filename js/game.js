@@ -460,7 +460,7 @@ function summary() {
     `<button class="si" type="button" data-id="${p.c.id}" style="--i:${OP.multi ? Math.min(i, 30) * .45 : i}" aria-label="${T.esc(cname(p.c))} ansehen">${draw(p.c, 'mini')}${p.isNew ? '<span class="newb">NEU</span>' : ''}</button>`).join('')}</div>`;
   const nNew = OP.pulls.filter(p => p.isNew).length;
   setInfo(`<span class="rl">${OP.src && OP.src.sumText ? OP.src.sumText(nNew) : nNew ? `${nNew} neue Karte${nNew > 1 ? 'n' : ''} im Album` : 'Keine neuen Karten diesmal'}</span>
-    <div class="sumbar"><button class="btn prime" type="button" id="doneBtn">Fertig</button>${left > 0 ? '<button class="btn" type="button" id="againBtn">Nächstes Pack</button>' : ''}${OP.src && OP.src.again ? `<button class="btn again2" type="button" id="againBtn2">${T.esc(OP.src.again.label)}</button>` : ''}</div>`);
+    <div class="sumbar"><button class="btn prime" type="button" id="doneBtn">Fertig</button>${left > 0 ? '<button class="btn" type="button" id="againBtn">Nächstes Pack</button>' : ''}${OP.src && OP.src.again ? `<button class="btn again2" type="button" id="againBtn2">${OP.src.again.html || T.esc(OP.src.again.label)}</button>` : ''}</div>`);
   if (best >= 2) SFX.play('reveal2');
 }
 function closeOpen() { const d = OP && OP.src && OP.src.done, r = OP && OP.res; op.hidden = true; stage.innerHTML = ''; OP = null; FX.clear(); renderHome(); if (!$('#v-album').hidden) renderAlbum(); if (d) d(r); }

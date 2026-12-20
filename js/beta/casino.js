@@ -4,7 +4,11 @@
 (function () {
   const B = window.BETA, $ = B.$, esc = B.esc, fmtN = B.fmtN;
   const RANK = { p1: 1, p2: 2, p3: 3, p4: 4, s1: 5, x1: 6, s2: 7, s3: 8, x2: 9, s4: 10, s5: 11, x3: 12, x4: 13, x5: 13 };
-  const rk = id => RANK[(B.cardOf(id) || {}).rarity] || 1;
+  const g2 = id => { const b = +id > 500000 ? +id - 500000 : +id; return b > 20000 && b < 30000; }; // Gen-2-Karte?
+  /* 20.12.2026 22:10: Gen 2 wie Server (g2x): Rang + 4, mindestens doppelt → ◆ = 5, ◆◆ = 6, ◆◆◆ = 7, ab ◆◆◆◆ × 2 */
+  const rk = id => { const r = RANK[(B.cardOf(id) || {}).rarity] || 1; return g2(id) ? Math.max(2 * r, r + 4) : r; };
+  const E2 = () => !!(B.econOn && B.econOn()); // Wirtschaft 2 (Silber usw.) aktiv?
+  const sAmt = (n, k = 's') => (B.cm ? B.cm(n, k) : fmtN(n)); // Zahl + Münz-Symbol
   const val = (card, grade) => rk(card) * (grade ? Math.min(grade, 11) : 5);
   const cname = id => G.cname(B.cardOf(id));
   const burst = (el, pal = 'gold', n = 70) => { try { const r = el.getBoundingClientRect(); FX.burst(r.left + r.width / 2, r.top + r.height / 2, { n, pal, speed: 11 }); } catch { /* egal */ } };
@@ -21,19 +25,20 @@
   function build() {
     if ($('#csSeg')) return;
     setTabName();
-    mv.insertAdjacentHTML('afterbegin', `<div id="csSeg"><div class="seg cs-top">${[['market', 'Markt'], ['casino', 'Casino']].map(([k, t]) => `<button type="button" data-top="${k}">${t}</button>`).join('')}</div><div class="seg cs-seg" id="csSub">${[['slot', 'Slot'], ['wheel', 'Glücksrad'], ['gum', 'Automat'], ['poker', 'Poker']].map(([k, t]) => `<button type="button" data-cs="${k}">${t}</button>`).join('')}</div></div>`);
+    mv.insertAdjacentHTML('afterbegin', `<div id="csSeg"><div class="seg cs-top">${[['market', 'Markt'], ['casino', 'Casino'], ...(window.ECON ? [['trader', 'Händler']] : [])].map(([k, t]) => `<button type="button" data-top="${k}">${t}</button>`).join('')}</div><div class="seg cs-seg" id="csSub">${[['slot', 'Slot'], ['wheel', 'Glücksrad'], ['gum', 'Automat'], ['poker', 'Poker']].map(([k, t]) => `<button type="button" data-cs="${k}">${t}</button>`).join('')}</div></div>`);
     mv.insertAdjacentHTML('beforeend', '<div id="csView" hidden></div>');
-    $('#csSeg').addEventListener('click', e => { const t = e.target.closest('[data-top]'), b = e.target.closest('[data-cs]'); const nm = t ? (t.dataset.top === 'market' ? 'market' : lastCs) : b ? b.dataset.cs : null; if (!nm || nm === mode) return; mode = nm; if (mode !== 'market') lastCs = mode; SFX.play('tap'); apply(); });
+    $('#csSeg').addEventListener('click', e => { const t = e.target.closest('[data-top]'), b = e.target.closest('[data-cs]'); const nm = t ? (t.dataset.top === 'market' ? 'market' : t.dataset.top === 'trader' ? 'trader' : lastCs) : b ? b.dataset.cs : null; if (!nm || nm === mode) return; mode = nm; if (mode !== 'market' && mode !== 'trader') lastCs = mode; SFX.play('tap'); apply(); });
     $('#csView').addEventListener('click', onClick);
   }
   function apply() {
     $('#csSeg').querySelectorAll('[data-cs]').forEach(b => b.setAttribute('aria-selected', b.dataset.cs === mode));
-    $('#csSeg').querySelectorAll('[data-top]').forEach(b => b.setAttribute('aria-selected', (b.dataset.top === 'market') === (mode === 'market')));
-    $('#csSub').hidden = mode === 'market';
+    $('#csSeg').querySelectorAll('[data-top]').forEach(b => b.setAttribute('aria-selected', b.dataset.top === (mode === 'market' || mode === 'trader' ? mode : 'casino')));
+    $('#csSub').hidden = mode === 'market' || mode === 'trader';
     [...mv.children].forEach(el => { if (el.id !== 'csSeg' && el.id !== 'csView') el.hidden = mode !== 'market'; });
     $('#csView').hidden = mode === 'market';
     if (mode !== 'slot' && window.SLOT) SLOT.stop();
     if (mode === 'slot') { if (window.SLOT) SLOT.render($('#csView')); else $('#csView').innerHTML = '<p class="empty-note">Lädt …</p>'; }
+    else if (mode === 'trader') { if (window.ECON) ECON.trader($('#csView')); }
     else if (mode === 'wheel') { if (PREM) loadPW(); else renderWheel(); } else if (mode === 'gum') renderGum(); else if (mode === 'poker') loadPoker();
     else $('#csView').innerHTML = '';
   }
@@ -177,17 +182,18 @@
   const BALLS = ['#ff4f8b', '#ffc53d', '#3ddc97', '#3cb7ff', '#8f6bff', '#ff7a45', '#ff5fd2', '#2ee6d6', '#ffd23f', '#b66dff'];
   let gumBusy = false, gumArm = 0, gumArmN = 0, GUMR = false; // GUMR: seltene Kugeln (seit 12.12.2026 für alle)
   const RGUM_PRICE = 100000, gPrice = () => (GUMR ? RGUM_PRICE : GUM_PRICE);
+  const gSil = () => GUMR && E2(), gLbl = n => (gSil() ? sAmt(n) : B.amount(gPrice() * n)); // 20.12.2026: seltene Kugel = 1 Silber
   const ballCSS = (c, i) => `--c:${c};--r:${(i * 47) % 360}deg`;
   function renderGum(prizes) {
     const pos = []; for (let row = 0; row < 6; row++) { const y = 80 - row * 12.5, half = Math.sqrt(Math.max(0, 46 * 46 - (y - 50) * (y - 50))) - 9; for (let x = 50 - half; x <= 50 + half; x += 15) pos.push([x + (row % 2 ? 7 : 0) - 8.5, y - 8.5]); }
     const balls = pos.slice(0, 30).map(([x, y], i) => `<i class="gb" style="left:${x.toFixed(1)}%;top:${y.toFixed(1)}%;${ballCSS(BALLS[(i * 7) % BALLS.length], i)}"></i>`).join('');
     $('#csView').innerHTML = `<div class="cs-head"><h2>Kaugummi-Automat</h2><p>10.000 Freakcoins pro Kugel. In jeder Kugel steckt etwas: Freakcoins, Packs oder eine Karte${NEWC() ? ' – mit viel Glück eine der 10 Promo-Karten' : ''}.</p></div>
-      ${true ? `<div class="gm-mode"><button type="button" class="${GUMR ? '' : 'on'}" data-gm="0">Normal · 10K</button><button type="button" class="${GUMR ? 'on' : ''}" data-gm="1">Selten · 100K</button></div>` : ''}
+      ${true ? `<div class="gm-mode"><button type="button" class="${GUMR ? '' : 'on'}" data-gm="0">Normal · 10K</button><button type="button" class="${GUMR ? 'on' : ''}" data-gm="1">Selten · ${E2() ? sAmt(1) : '100K'}</button></div>` : ''}
       <div class="gm-stage"><div class="gm-res${prizes ? ' on' : ''}" id="gmRes">${prizes ? `<div class="gm-rin">${resultHTML(prizes)}<button type="button" class="btn prime wide gm-ok" data-gmok>Weiter</button></div>` : ''}</div>
       <div class="gm${GUMR ? ' rare' : ''}" id="gmMachine"><div class="gm-top"></div><div class="gm-glass">${balls}<span class="gm-shine"></span></div>
         <div class="gm-body"><div class="gm-plate">GEN&nbsp;1${NEWC() ? ' · PROMO' : ''}</div><button class="gm-crank" type="button" id="gmCrank" aria-label="Kurbel drehen"><i></i></button>
-        <div class="gm-chute" id="gmChute"></div><div class="gm-coin">${GUMR ? '100K' : '10K'}</div></div><div class="gm-foot"></div></div></div>
-      <div class="gm-btns"><button class="btn prime" type="button" id="gmGo" data-n="1">1 ${GUMR ? 'seltene ' : ''}Kugel · ${B.amount(gPrice())}</button><button class="btn prime gm-ten" type="button" id="gmGo10" data-n="10">10 Kugeln · ${B.amount(gPrice() * 10)}</button></div>
+        <div class="gm-chute" id="gmChute"></div><div class="gm-coin">${GUMR ? (E2() ? '1 S' : '100K') : '10K'}</div></div><div class="gm-foot"></div></div></div>
+      <div class="gm-btns"><button class="btn prime" type="button" id="gmGo" data-n="1">1 ${GUMR ? 'seltene ' : ''}Kugel · ${gLbl(1)}</button><button class="btn prime gm-ten" type="button" id="gmGo10" data-n="10">10 Kugeln · ${gLbl(10)}</button></div>
       ${GUMR ? '<ul class="cs-odds"><li><b>Meist Minus</b> 95 % · 1.000–30.000 Coins, 2–8 Packs oder eine ★★–Gold-Karte</li><li><b>Coins</b> 2,6 % · 150.000–1,5 Mio</li><li><b>Packs</b> 1,4 % · 40–200</li><li><b>✦✦✦</b> 0,6 %</li><li><b>Promo/Weihnachten</b> 0,32 %</li><li><b>Krone</b> 0,08 %</li></ul>' : ''}${GUMR ? '' : `<ul class="cs-odds"><li><b>Coins</b> 40 % · 5.000–50.000</li><li><b>Packs</b> 30 % · 2–5</li>${NEWC() ? '<li><b>Karte</b> 29,9 %</li><li><b>Promo</b> 0,1 % · je Karte 1:10.000</li>' : '<li><b>Karte</b> 30 %</li>'}</ul>`}`;
   }
   function prizeHTML(p, small) {
@@ -210,8 +216,8 @@
   async function pull(n) {
     if (gumBusy) return;
     const price = gPrice() * n, btn = $(n === 10 ? '#gmGo10' : '#gmGo');
-    if (!B.canPay(price)) { G.toast(`Nicht genug Freakcoins – ${n === 10 ? '10 Kugeln kosten' : 'eine Kugel kostet'} ${fmtN(price)}`); return; }
-    if (Date.now() - gumArm > 3000 || gumArmN !== n) { gumArm = Date.now(); gumArmN = n; renderGum(); const b2 = $(n === 10 ? '#gmGo10' : '#gmGo'); b2.innerHTML = `Sicher? ${B.amount(price)}`; b2.classList.add('armed'); SFX.play('tap'); return; }
+    if (gSil() ? !G.S.admin && B.w2().s < n : !B.canPay(price)) { G.toast(gSil() ? `Nicht genug Silber – ${n === 10 ? '10 Kugeln kosten 10' : 'eine Kugel kostet 1'} Silber` : `Nicht genug Freakcoins – ${n === 10 ? '10 Kugeln kosten' : 'eine Kugel kostet'} ${fmtN(price)}`); return; }
+    if (Date.now() - gumArm > 3000 || gumArmN !== n) { gumArm = Date.now(); gumArmN = n; renderGum(); const b2 = $(n === 10 ? '#gmGo10' : '#gmGo'); b2.innerHTML = `Sicher? ${gLbl(n)}`; b2.classList.add('armed'); SFX.play('tap'); return; }
     gumArm = 0; gumBusy = true; btn.disabled = true; $('#gmRes').innerHTML = ''; $('#gmRes').classList.remove('on');
     let r; try { r = await API.post('/api/casino/gum', { n, rare: GUMR }); } catch (e) { G.toast(e.message); gumBusy = false; renderGum(); return; }
     const m = $('#gmMachine'); m.classList.add('turn'); SFX.play('tick', .6);
@@ -242,30 +248,49 @@
     renderPoker();
   }
   const botCard = (b, hidden) => hidden ? `<div class="pk-c back">${G.backHTML ? G.backHTML(B.cardOf(b.card || 1)) : ''}</div>`
-    : `<div class="pk-c"><span class="pk-v">${b.v}<small>${RANK[B.cardOf(b.card).rarity]} × ${b.grade ? (b.grade === 11 ? 'AWL' : 'Note ' + b.grade) : '5'}</small></span>${b.grade ? B.slab({ id: -b.card * 100 - b.grade, card: b.card, grade: b.grade, seed: b.card * 7 + b.grade, year: 2026, status: 'done' }, 'mini') : G.draw(B.cardOf(b.card), 'mini')}</div>`;
-  const myCard = (x, i) => x ? `<button type="button" class="pk-c mine" data-rm="${i}"><span class="pk-v">${val(x.card, x.grade)}<small>${RANK[B.cardOf(x.card).rarity]} × ${x.grade ? (x.grade === 11 ? 'AWL' : 'Note ' + x.grade) : '5'}</small></span>${x.g ? B.slab({ id: x.g, card: x.card, grade: x.grade, seed: (B.GC[x.g] || {}).seed || x.g, year: (B.GC[x.g] || {}).year || 2026, status: 'done' }, 'mini') : G.draw(B.cardOf(x.card), 'mini')}</button>`
+    : `<div class="pk-c"><span class="pk-v">${b.v}<small>${rk(b.card)} × ${b.grade ? (b.grade === 11 ? 'AWL' : 'Note ' + b.grade) : '5'}</small></span>${b.grade ? B.slab({ id: -b.card * 100 - b.grade, card: b.card, grade: b.grade, seed: b.card * 7 + b.grade, year: 2026, status: 'done' }, 'mini') : G.draw(B.cardOf(b.card), 'mini')}</div>`;
+  const myCard = (x, i) => x ? `<button type="button" class="pk-c mine" data-rm="${i}"><span class="pk-v">${val(x.card, x.grade)}<small>${rk(x.card)} × ${x.grade ? (x.grade === 11 ? 'AWL' : 'Note ' + x.grade) : '5'}</small></span>${x.g ? B.slab({ id: x.g, card: x.card, grade: x.grade, seed: (B.GC[x.g] || {}).seed || x.g, year: (B.GC[x.g] || {}).year || 2026, status: 'done' }, 'mini') : G.draw(B.cardOf(x.card), 'mini')}</button>`
     : `<button type="button" class="pk-c empty" data-add="1"><span>+</span><small>Karte legen</small></button>`;
   function renderPoker() {
     const g = PK && PK.game;
     if (!g || (!PRES && g.status !== 'open' && g.status !== 'owed')) {
       $('#csView').innerHTML = `<div class="cs-head"><h2>Poker</h2><p>Der Bot legt eine Karte offen hin. Du legst zwei Karten. Dann deckt der Bot seine zweite Karte auf – wer zusammen mehr Wert hat, gewinnt.</p>
-        <p class="cs-sub">Wert = Seltenheitswert (◆ = 1 … ✦✦✦ = 12${NEWC() ? ', Promo = 13' : ''}) × Note. Karten ohne Grading zählen × 5. Jedes Spiel kostet <b>5.000 Coins Einsatz</b> – gewinnst du, bekommst du ihn zurück plus Preisgeld, bei Unentschieden zurück. Verlierst du, ist der Einsatz weg und eine deiner beiden Karten wird zufällig abgezogen. Auch auf Einfach gewinnt der Bot manchmal.</p></div>
-        ${PK && PK.max ? `<p class="cs-sub"><b>Heute noch ${PK.left} von ${PK.max} Spielen</b> (alle Stufen zusammen, neu ab 0 Uhr)</p>` : ''}<div class="pk-lv">${(PK ? PK.levels : []).map(l => `<button type="button" class="pk-lb lv${l.lvl}" data-lvl="${l.lvl}"${PK.max && PK.left < 1 ? ' disabled' : ''}><b>${esc(l.n)}</b><span>Einsatz ${B.amount(5000)}</span><span>Gewinn ${B.amount(l.reward)}</span></button>`).join('')}</div>`;
+        <p class="cs-sub">Wert = Seltenheitswert (◆ = 1 … ✦✦✦ = 12${NEWC() ? ', Promo = 13' : ''}) × Note. Karten ohne Grading zählen × 5. ${PK && PK.stakeLim ? 'Du wählst Münze und Einsatz – gewinnst du, bekommst du den Einsatz × Faktor zurück plus Preisgeld, bei Unentschieden den Einsatz.' : 'Jedes Spiel kostet <b>5.000 Coins Einsatz</b> – gewinnst du, bekommst du ihn zurück plus Preisgeld, bei Unentschieden zurück.'} Verlierst du, ist der Einsatz weg und eine deiner beiden Karten wird zufällig abgezogen. Auch auf Einfach gewinnt der Bot manchmal.</p></div>
+        ${PK && PK.max ? `<p class="cs-sub"><b>Heute noch ${PK.left} von ${PK.max} Spielen</b> (alle Stufen zusammen, neu ab 0 Uhr)</p>` : ''}${PK && PK.stakeLim ? stakeBox() : ''}<div class="pk-lv">${(PK ? PK.levels : []).map(l => `<button type="button" class="pk-lb lv${l.lvl}" data-lvl="${l.lvl}"${PK.max && PK.left < 1 ? ' disabled' : ''}><b>${esc(l.n)}</b>${l.x ? `<span>Sieg: Einsatz × ${String(l.x).replace('.', ',')}</span>` : `<span>Einsatz ${B.amount(5000)}</span>`}<span>${l.x ? '+ ' : 'Gewinn '}${B.amount(l.reward)}</span></button>`).join('')}</div>`;
       return;
     }
     const my = PSEL.reduce((a, x) => a + val(x.card, x.grade), 0), res = PRES;
     const owed = g.status === 'owed';
-    $('#csView').innerHTML = `<div class="cs-head pk-h"><h2>Poker · ${esc(PK.levels.find(l => l.lvl === g.lvl).n)}</h2><span>Einsatz ${B.amount(5000)} · Gewinn ${B.amount(g.reward)}</span></div>
+    $('#csView').innerHTML = `<div class="cs-head pk-h"><h2>Poker · ${esc(PK.levels.find(l => l.lvl === g.lvl).n)}</h2><span>Einsatz ${g.stake ? sAmt(g.stake.n, g.stake.c) : B.amount(5000)} · Gewinn ${g.stake ? '× ' + String((PK.levels.find(l => l.lvl === g.lvl) || {}).x || 1).replace('.', ',') + ' + ' : ''}${B.amount(g.reward)}</span></div>
       <div class="pk-side"><h4>Bot ${res ? `<b>${res.bot}</b>` : ''}</h4><div class="pk-row">${botCard(g.b1)}${res ? `<div class="pk-flip">${botCard(res.b2)}</div>` : botCard(g.b1, true)}</div></div>
-      <div class="pk-vs">${res ? (res.result === 'win' ? `<b class="cs-win">Gewonnen! +${fmtN(res.reward)} Coins + Einsatz zurück${res.g2pack ? ' + 🎁 1 Gen-2-Pack!' : ''}</b>` : res.result === 'draw' ? '<b>Unentschieden – Einsatz zurück</b>' : `<b class="cs-lose">Verloren</b>`) : 'VS'}</div>
+      <div class="pk-vs">${res ? (res.result === 'win' ? `<b class="cs-win">Gewonnen! +${fmtN(res.reward)} Coins + ${res.stake ? sAmt(res.sBack, res.stake.c) : 'Einsatz zurück'}${res.g2pack ? ' + 🎁 1 Gen-2-Pack!' : ''}</b>` : res.result === 'draw' ? '<b>Unentschieden – Einsatz zurück</b>' : `<b class="cs-lose">Verloren</b>`) : 'VS'}</div>
       <div class="pk-side me"><h4>Du <b>${res ? res.my : my}</b></h4><div class="pk-row">${(res ? res.mine : [PSEL[0], PSEL[1]]).map((x, i) => res ? myCard(x, i).replace('<button', res.lost && res.lost.card === x.card && (res.lost.g || 0) === (x.g || 0) ? '<div data-lost="1"' : '<div').replace('</button>', '</div>') : myCard(x, i)).join('')}</div></div>
       ${owed ? `<div class="pk-owe"><p>Wähle die Karte, die du abgibst:</p><div class="pk-oweb">${res.mine.map((x, i) => `<button class="btn" type="button" data-pay="${i}">${esc(cname(x.card))}${x.grade ? ` · Note ${x.grade === 11 ? 'AWL' : x.grade}` : ''}</button>`).join('')}</div></div>`
         : res ? '<button class="btn wide prime" type="button" id="pkAgain">Neues Spiel</button>'
         : `<button class="btn wide prime" type="button" id="pkGo"${PSEL.length === 2 ? '' : ' disabled'}>${PSEL.length === 2 ? 'Aufdecken' : 'Lege 2 Karten'}</button><button class="btn wide" type="button" id="pkQuit">Aufgeben</button>`}`;
     if (res && !owed && res.result === 'win') setTimeout(() => { const el = $('#csView .pk-vs'); if (el) burst(el, 'gold', 90); }, 50);
   }
+  /* 20.12.2026 22:10 (Wirtschaft 2): Münze und Menge für den Einsatz wählen */
+  const CURN = { b: 'Bronze', s: 'Silber', g: 'Gold', d: 'Diamant' };
+  const STK = (() => { try { return JSON.parse(localStorage.getItem('pkStake')) || { c: 'b', n: 5000 }; } catch { return { c: 'b', n: 5000 }; } })();
+  const stkSave = () => { try { localStorage.setItem('pkStake', JSON.stringify(STK)); } catch { /* egal */ } };
+  const haveOf = c => (c === 'b' ? ((B.getCoins() || {}).inf ? Infinity : (B.getCoins() || {}).c || 0) : (B.w2()[c] || 0));
+  function stakeBox() {
+    const lim = PK.stakeLim[STK.c], have = haveOf(STK.c), quick = STK.c === 'b' ? [1000, 10000, 100000, 500000] : [1, 5, 10, 50];
+    return `<div class="pk-stake"><div class="pk-cur">${Object.keys(CURN).map(c => `<button type="button" class="${c === STK.c ? 'on' : ''}" data-stc="${c}">${B.mcoin ? B.mcoin(c, 'sm') : ''}${CURN[c]}</button>`).join('')}</div>
+      <div class="pk-amt"><input type="number" inputmode="numeric" id="pkN" min="${lim[0]}" max="${lim[1]}" value="${STK.n}"><span>${CURN[STK.c]} · du hast ${have === Infinity ? '∞' : fmtN(have)}</span></div>
+      <div class="pk-q">${quick.map(q => `<button type="button" data-stn="${q}">${fmtN(q)}</button>`).join('')}<button type="button" data-stn="max">Max</button></div></div>`;
+  }
+  document.addEventListener('input', e => { if (e.target.id === 'pkN') { STK.n = +e.target.value || 0; stkSave(); } });
+  document.addEventListener('click', e => {
+    const c = e.target.closest('[data-stc]'), q = e.target.closest('[data-stn]'); if (!c && !q) return;
+    if (c) { STK.c = c.dataset.stc; const lim = PK.stakeLim[STK.c]; STK.n = Math.min(lim[1], Math.max(lim[0], STK.c === 'b' ? 5000 : 1)); }
+    else { const lim = PK.stakeLim[STK.c]; STK.n = q.dataset.stn === 'max' ? Math.max(lim[0], Math.min(lim[1], haveOf(STK.c))) : +q.dataset.stn; }
+    stkSave(); SFX.play('tap'); renderPoker();
+  });
   async function pokerStart(lvl) {
-    try { const r = await API.post('/api/casino/poker/start', { lvl }); PK.game = r.game; if (r.left != null) PK.left = r.left; if (r.coins != null) B.setCoins(r.coins); PSEL = []; PRES = null; SFX.play('whoosh'); renderPoker(); }
+    if (PK.stakeLim) { const lim = PK.stakeLim[STK.c], n = Math.floor(+STK.n || 0); if (!(n >= lim[0] && n <= lim[1])) { G.toast(`Einsatz in ${CURN[STK.c]}: ${fmtN(lim[0])} bis ${fmtN(lim[1])}`); return; } }
+    try { const r = await API.post('/api/casino/poker/start', { lvl, ...(PK.stakeLim ? { stake: { c: STK.c, n: Math.floor(+STK.n) } } : {}) }); PK.game = r.game; if (r.left != null) PK.left = r.left; if (r.coins != null) B.setCoins(r.coins); PSEL = []; PRES = null; SFX.play('whoosh'); renderPoker(); }
     catch (e) { G.toast(e.message); loadPoker(); }
   }
   async function pokerPick() {

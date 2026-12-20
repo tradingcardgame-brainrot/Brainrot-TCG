@@ -75,6 +75,11 @@
     </div></div>`;
   }
   B.slab = slab;
+  /* 20.12.2026: Preise ab 1 Mio kosten Silber (Server liefert PR.silver, nur Tester) */
+  const sOf = r => ((PR && PR.silver) || {})[r] || 0;
+  const svUnit = unit => (PR && PR.silver && Object.keys(PR.silver).length && unit >= 1e6 ? Math.round(unit / 1e6) : 0);
+  const hasS = n => !n || (B.getCoins() && B.getCoins().inf) || (B.w2 && B.w2().s >= n);
+  const amtS = n => B.cm(n, 's');
   B.gOwned = id => { const g = LIST.find(x => 'g' + x.id === id); return !!(g && g.status === 'done'); };
   B.vitSlab = id => { const g = GC[+String(id).slice(1)]; return g ? slab(g, 'mini') : '<span class="sl-miss">…</span>'; };
 
@@ -227,14 +232,14 @@
     const own = () => Object.entries(G.S.col).map(([id, n]) => ({ c: B.cardOf(+id), n })).filter(x => x.c && x.n > 0 && !x.c.fe); // First Edition nur einzeln
     const rarCnt = r => own().filter(x => x.c.rarity === r).reduce((a, x) => a + x.n, 0);
     function calc() {
-      let n = 0, full = 0, price = 0, gone = 0;
+      let n = 0, full = 0, price = 0, silver = 0, gone = 0;
       own().forEach(({ c, n: have }) => {
         if (mode === 'rar' && c.rarity !== rar) return;
         const k = mode === 'dupes' || (mode === 'rar' && dupes) ? have - 1 : have; if (k <= 0) return;
-        const p = PR.prices[c.rarity] || 10000;
-        n += k; full += k * p; price += k * Math.round(p * MASS_OFF); if (k === have) gone++;
+        const p = PR.prices[c.rarity] || 10000, unit = Math.round(p * MASS_OFF), sv = svUnit(unit);
+        n += k; full += k * p; if (sv) silver += k * sv; else price += k * unit; if (k === have) gone++;
       });
-      return { n, full, price, gone };
+      return { n, full, price, silver, gone };
     }
     function render() {
       if (mode === 'rar' && !rar) rar = RARS.find(r => rarCnt(r) > 0) || null;
@@ -245,7 +250,7 @@
         ${mode === 'rar' ? `<div class="gr-rars">${RARS.filter(r => rarCnt(r) > 0).map(r => `<button type="button" data-r="${r}" aria-pressed="${r === rar}"><span>${B.sym(r)}</span><small>${rarCnt(r)}×</small></button>`).join('') || '<p class="empty-note">Keine Karten.</p>'}</div>
           <label class="row gr-dup"><span>Nur Doppelte<small>Von jeder Karte bleibt eine im Album</small></span><input type="checkbox" class="tgl" id="grDup"${dupes ? ' checked' : ''}></label>` : ''}
         <div class="gr-mtot"><div><b>${fmtN(x.n)}</b><small>Karte${x.n === 1 ? '' : 'n'}</small></div>
-          <div class="gr-mprice">${x.full ? `<s>${fmtN(x.full)}</s>` : ''}<span>${B.amount(x.price)}</span></div></div>
+          <div class="gr-mprice">${x.full && !x.silver ? `<s>${fmtN(x.full)}</s>` : ''}<span>${x.price || !x.silver ? B.amount(x.price) : ''}${x.silver ? `${x.price ? ' + ' : ''}${amtS(x.silver)}` : ''}</span></div></div>
         ${x.gone ? `<div class="mk-warn"><b>${x.gone} Karte${x.gone === 1 ? '' : 'n'} fehlen danach im Album</b> – davon hast du nur die, die eingeschickt werden.</div>` : ''}
         ${x.n > 500 ? '<div class="mk-warn">Höchstens 500 Karten auf einmal.</div>' : ''}
         <p class="gr-mnote">Alle sind ${PR.minutes} Minuten weg und kommen dann einzeln benotet in Hüllen zurück.</p>
@@ -260,6 +265,7 @@
       const x = calc();
       if (!x.n) return;
       if (!B.canPay(x.price)) { $('#grMErr').textContent = 'Nicht genug Freakcoins'; return; }
+      if (!hasS(x.silver)) { $('#grMErr').textContent = 'Nicht genug Silber'; return; }
       if (Date.now() - arm > 4000) { arm = Date.now(); SFX.play('tap'); render(); return; }
       arm = 0;
       const res = await B.act($('#grMGo'), () => API.post('/api/grading/mass', { mode, rar, dupes, expect: x.price }));
@@ -310,9 +316,9 @@
   function sellForm(g) {
     const sh = B.sheet('slabSellSheet', ''); let hours = 48;
     sh.body.innerHTML = `<h3>Gegradete Karte verkaufen</h3><div class="sl-stage sm">${slab(g, 'mini')}</div>
-      ${window.WERT ? `<p class="mk-rv">Richtwert ungegradet <b>${B.amount(WERT.val(g.card))}</b> · gegradet wählst du den Preis frei</p>` : ''}
-      <label class="fldl" for="gsPrice">Preis (Freakcoins)</label>
-      <div class="mk-price"><span>${B.coin()}</span><input class="inp" id="gsPrice" type="number" inputmode="numeric" min="1" max="1000000000000000" step="1"></div>
+      ${window.WERT ? `<p class="mk-rv">Richtwert ${g.grade === 11 ? 'ALL WHITE' : 'Note ' + g.grade} <b>${B.amount(WERT.gval ? WERT.gval(g.card, g.grade) : WERT.val(g.card))}</b> · ungegradet ${B.amount(WERT.val(g.card))} · der Preis ist frei</p>` : ''}
+      <label class="fldl" for="gsPrice">Preis</label>
+      <div class="mk-price"><span>${B.coin()}</span><input class="inp" id="gsPrice" type="number" inputmode="numeric" min="1" max="1000000000000000" step="1"${window.WERT && WERT.gval ? ` value="${WERT.gval(g.card, g.grade)}"` : ''}></div>
       <label class="fldl">Laufzeit</label>
       <div class="seg sm" id="gsDur">${[[12, '12 Std'], [24, '1 Tag'], [48, '2 Tage'], [72, '3 Tage'], [168, '7 Tage']].map(([h, t]) => `<button type="button" data-h="${h}" aria-selected="${h === hours}">${t}</button>`).join('')}</div>
       <p class="mk-net" id="gsNet"></p>
@@ -340,21 +346,21 @@
     /* 15.12.2026: „Graden“ nur, wenn die Karte aus der eigenen Sammlung geöffnet wurde – nicht im Markt, Clan, bei Freunden usw. */
     const alb = $('#v-album'), other = [...document.querySelectorAll('.sheet')].some(sh => sh !== viewer && !sh.hidden);
     if (!alb || alb.hidden || other) return;
-    const price = PR.prices[c.fe ? c.baseRar : c.rarity] || 10000; // First Edition: Preis der Grundkarte
-    $('#vMeta').insertAdjacentHTML('afterend', `<div id="grBtnRow"><button class="btn wide gr-btn" type="button" id="grBtn">Graden · ${B.amount(price)}</button></div>`);
+    const rr = c.fe ? c.baseRar : c.rarity, price = PR.prices[rr] || 10000, sv = sOf(rr); // First Edition: Preis der Grundkarte
+    $('#vMeta').insertAdjacentHTML('afterend', `<div id="grBtnRow"><button class="btn wide gr-btn" type="button" id="grBtn">Graden · ${sv ? amtS(sv) : B.amount(price)}</button></div>`);
     $('#grBtn').onclick = () => confirmGrade(id, price);
   }).observe(viewer, { attributes: true, attributeFilter: ['hidden'] });
   function confirmGrade(id, price) {
-    const c = B.cardOf(id), sh = B.sheet('grConfirm', '');
+    const c = B.cardOf(id), sh = B.sheet('grConfirm', ''), sv = sOf(c.fe ? c.baseRar : c.rarity);
     sh.body.innerHTML = `<h3>Karte graden</h3>
-      <div class="mk-sum"><span class="mk-sumc">${G.draw(c, 'mini')}</span><div><b>${esc(G.cname(c))}</b><small>${B.sym(c.rarity)} · du hast ${G.S.col[id]}×</small><small>Kosten: ${B.amount(price)}</small></div></div>
+      <div class="mk-sum"><span class="mk-sumc">${G.draw(c, 'mini')}</span><div><b>${esc(G.cname(c))}</b><small>${B.sym(c.rarity)} · du hast ${G.S.col[id]}×</small><small>Kosten: ${sv ? amtS(sv) : B.amount(price)}</small></div></div>
       <ul class="gr-info"><li>Die Karte ist <b>${PR.minutes} Minuten</b> weg und gesperrt.</li><li>Danach bekommt sie eine zufällige Note von 1 bis 10 – meistens 5 bis 8, eine 10 ist selten. Je schlechter die Note, desto abgenutzter sieht sie aus.</li>
         <li>Ganz selten gibt es das <b class="awl-t">ALL WHITE LABEL</b>.</li><li>Gegradete Karten liegen danach in einer Hülle unter Album → Gradings und lassen sich ausstellen oder verkaufen.</li></ul>
       ${G.S.col[id] <= 1 ? '<div class="mk-warn"><b>Das ist deine einzige Karte davon.</b> Sie fehlt danach im Album.</div>' : ''}
-      <p class="err" id="grErr"></p><button class="btn wide prime" type="button" id="grGo">Für ${fmtN(price)} Freakcoins einschicken</button>`;
+      <p class="err" id="grErr"></p><button class="btn wide prime" type="button" id="grGo">Für ${sv ? amtS(sv) : B.amount(price)} einschicken</button>`;
     sh.hidden = false;
     $('#grGo').onclick = async () => {
-      if (!B.canPay(price)) { $('#grErr').textContent = 'Nicht genug Freakcoins'; return; }
+      if (sv ? !hasS(sv) : !B.canPay(price)) { $('#grErr').textContent = sv ? 'Nicht genug Silber' : 'Nicht genug Freakcoins'; return; }
       const r = await B.act($('#grGo'), () => API.post('/api/grading', { card: id }));
       if (r) {
         G.S.col = r.col; B.setCoins(r.coins); LIST = r.list; skew = Date.now() - r.now; LIST.forEach(g => { GC[g.id] = g; });

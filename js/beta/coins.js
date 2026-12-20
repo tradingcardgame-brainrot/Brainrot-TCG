@@ -11,6 +11,9 @@
   /* Test 12.12.2026: Münze im App-Icon-Stil – goldener Prägerand, Icon als Prägung in der Mitte, Glanz */
   const COIN = `<i class="fc2"><i class="fc2-rim"></i><i class="fc2-face"><img src="icons/icon-192.png" alt="" draggable="false"></i><i class="fc2-shine"></i></i>`;
   B.coin = (cls = '') => `<span class="fc ${cls}">${COIN}</span>`;
+  B.mcoin = (m, cls = '') => `<span class="fc ${cls} m-${m}">${COIN}</span>`;
+  B.cmT = (n, k = 'b') => `${fmtN(n)} ${({ b: 'Bronze', s: 'Silber', g: 'Gold', d: 'Diamant' })[k]}`; // Text-Version (für Meldungen)
+  B.cm = (n, k = 'b') => `<span class="fcv">${B.mcoin(k, 'sm')}${fmtN(n)}</span>`; // 20.12.2026 22:30: Betrag = Zahl + Münz-Symbol (ohne Wort) // 20.12.2026: Freakcoin in Bronze/Silber/Gold/Diamant
   const amount = n => `<span class="fcv">${B.coin('sm')}${fmtN(n)}</span>`;
   B.amount = amount;
 
@@ -20,7 +23,7 @@
   if (!$('#coinPill')) {
     const wrap = document.createElement('div'); wrap.className = 'ab-right';
     setBtn.parentNode.insertBefore(wrap, setBtn);
-    wrap.innerHTML = `<button class="coinpill" id="coinPill" type="button" aria-label="Freakcoins">${B.coin()}<b id="coinN">…</b></button>`;
+    wrap.innerHTML = `<button class="coinpill cp2" id="coinPill" type="button" aria-label="Freakcoins"><span class="cur c-b" title="Bronze">${B.mcoin('b', 'sm')}<b id="coinN">…</b></span><span class="w2p"></span></button>`; // 20.12.2026: ohne gelbes Münz-Zeichen, alle Währungen nebeneinander
     wrap.appendChild(setBtn);
   }
   B.setCoins = c => {
@@ -40,6 +43,7 @@
   B.canPay = canPay;
   $('#coinPill').addEventListener('click', () => {
     SFX.play('tap');
+    if (B.coinSheet && B.coinSheet()) return; // 20.12.2026: neue Übersicht (Bronze/Silber/Gold/Diamant)
     const sh = B.sheet('fcSheet', '');
     sh.body.innerHTML = `<div class="fc-hero">${B.coin('xl')}<div><h3>Freakcoins</h3><p class="fc-bal">${COINS ? (COINS.inf ? '∞ <small>Admin</small>' : fmtN(COINS.c)) : '…'}</p></div></div>
       <div class="fc-grid"><div><h4>Verdienen</h4><ul><li>+50 für jedes geöffnete Pack</li><li>Tagesaufgaben: bis 1.000 am Tag</li><li>Meilensteine: 5.000 und mehr</li><li>Clan-Aufgaben jede Woche</li><li>Karten auf dem Markt verkaufen</li></ul></div>
@@ -136,14 +140,21 @@
 
   /* ---------- Aufgaben ---------- */
   let TK = null, tseg = 'daily';
+  /* 20.12.2026: Aufgaben + Gold-Aufgaben als runde Knöpfe unten links über der Leiste (statt als Karte auf der Startseite) */
+  const DK = {};
+  function dock() {
+    let d = $('#qDock');
+    if (!d) { document.body.insertAdjacentHTML('beforeend', '<div class="qdock" id="qDock"></div>'); d = $('#qDock');
+      d.addEventListener('click', e => { const b = e.target.closest('[data-dk]'); if (!b) return; SFX.play('tap'); const v = DK[b.dataset.dk]; if (v && v.fn) v.fn(); else if (b.dataset.dk === 't') openTasks(); else if (B.goldTasks) B.goldTasks(); }); }
+    const IC = { t: '✓', g: '★', e: '❄' }, NM = { t: 'Aufgaben', g: 'Gold-Aufgaben', e: 'Event' };
+    d.innerHTML = Object.keys(DK).filter(k => DK[k] && !DK[k].off).map(k => { const v = DK[k]; return `<button type="button" class="qd qd-${k}${v.ready ? ' hot' : ''}" data-dk="${k}" aria-label="${v.name || NM[k] || k}" style="--p:${v.p || 0}"><b>${v.ic || IC[k] || '•'}</b>${v.ready ? `<i>${v.ready}</i>` : ''}</button>`; }).join('');
+  }
+  B.dock = (k, v) => { DK[k] = v; dock(); };
   function taskCard() {
-    let el = $('#taskCard');
-    if (!el) {
-      $('#stats').insertAdjacentHTML('afterend', `<button class="taskcard" id="taskCard" type="button"></button>`);
-      el = $('#taskCard'); el.addEventListener('click', () => { SFX.play('tap'); openTasks(); });
-    }
-    if (!TK) { el.innerHTML = '<span class="tc-ic">✓</span><span class="tc-t">Aufgaben<small>lädt …</small></span>'; return; }
+    if (!TK) return;
     const done = TK.daily.filter(x => x.claimed).length, ready = [...TK.daily, ...TK.miles].filter(x => x.have >= x.goal && !x.claimed).length + (TK.clan ? TK.clan.list.filter(x => x.done && !x.claimed && !x.late).length : 0);
+    B.dock('t', { ready, p: Math.round(done / TK.daily.length * 100) });
+    const el = $('#taskCard'); if (!el) return;
     const earned = TK.daily.filter(x => x.claimed).reduce((a, x) => a + x.r, 0);
     el.innerHTML = `<span class="tc-ring" style="--p:${done / TK.daily.length * 100}"><b>${done}/${TK.daily.length}</b></span>
       <span class="tc-t">Aufgaben<small>Heute ${fmtN(earned)} / 1.000 verdient</small></span>
@@ -196,7 +207,7 @@
 
   /* ---------- Einhängen ---------- */
   const origHome = G.onHome;
-  G.onHome = () => { origHome && origHome(); renderBuy(); if (!$('#taskCard')) { taskCard(); } };
+  G.onHome = () => { origHome && origHome(); renderBuy(); };
   const origPack = G.onPack;
   G.onPack = (res, src) => { origPack && origPack(res, src); if (res.coins) setTimeout(() => B.setCoins(res.coins), 900); setTimeout(loadTasks, 1200); };
 

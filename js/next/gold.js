@@ -116,7 +116,7 @@
   function goldOpen(n) {
     setTimeout(load, 2500); H.classList.add('gpk');
     G.startOpen({ fetch: () => API.post('/api/gold/buy', { n }), sumText: k => `${n === 100 ? 'Beste 10 aus 100 Gold-Packs' : n === 10 ? '10 Gold-Packs' : 'Gold-Pack'} · ${k ? `${k} neue Karte${k > 1 ? 'n' : ''}` : 'keine neuen Karten'}`,
-      again: { label: `Nochmal ${n}× · ${B.cm ? B.cm(ST.price * n, 'b') : mioS(ST.price * n)}`, fn: () => { if (B.canPay(ST.price * n)) goldOpen(n); else G.toast('Nicht genug Freakcoins'); } } });
+      again: { label: `Nochmal ${n}× · ${mioS(ST.price * n)}`, html: B.cm ? `Nochmal ${n}× · ${B.cm(ST.price * n, 'b')}` : null, fn: () => { if (B.canPay(ST.price * n)) goldOpen(n); else G.toast('Nicht genug Freakcoins'); } } });
   }
   const oh = G.onHome; G.onHome = () => { oh && oh(); if (!G.opening) H.classList.remove('gpk'); if (ST) { if (!$('#gpPager')) mount(); else ctl(); } };
   load();

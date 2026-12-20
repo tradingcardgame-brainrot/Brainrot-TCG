@@ -50,7 +50,7 @@ const SWAPS_PER_DAY = 5;                     // Tausche pro Tag mit derselben Pe
 const TIERS = ['Pappe', 'Bronze', 'Silber', 'Titan', 'Gold', 'Roségold', 'Chrom', 'Rainbow', 'Shiny', 'Iced out'];
 const QUARTER = 91.3125 * 864e5;             // 3 Monate
 /* Versionen: 1.20 ist live (inkl. 1.10). Neue Funktionen gelten nur für den Admin, bis sie hier freigegeben werden. */
-const RELEASED = new Set(['flags', 'avatar', 'leaderboard', 'coins', 'market', 'clans', 'grading', 'mgrade', 'casino', 'open10', 'promo', 'xmas', 'crown', 'one', 'upset', 'pfee', 'wheel3', 'mkall', 'rgum', 'bh5', 'slot', 'xev', 'clan2', 'slot2', 'sbuy', 'gold', 'cstats', 'fe', 'gchat', 'clan3', 'gens', 'online', 'uniq', 'slot3', 'wheel4', 'wheel5', 'rawval', 'vitrine', 'tradeall', 'nocrown', 'qsell', 'np2', 'pwheel', 'p100', 'wbulk', 'g2rew', 'cpack', 'lim2']); /* 19.12.2026 18:06 für alle: 100er-Packs, Rad-Bulk, Gen-2-Belohnungen, Clan-Packs */ /* 16.12.2026 16:22 für alle: Premium-Rad ab 25 Gold-Packs */ /* 16.12.2026 11:36 für alle: normale Packs nur Promo + Weihnachten */ /* 16.12.2026 11:17 für alle: Kronen nur Gold/Promo, Schnellverkauf */ /* 16.12.2026 08:55 für alle: alle Karten handelbar */ /* 16.12.2026 für alle: Markt-Richtwerte, Vitrine-Einkommen */ /* 15.12.2026 22:05 für alle: Glücksrad seltener leer */ /* 15.12.2026 18:45 für alle (1.30): Design-Karten 601–699 in normalen Packs, Slot-Fixes (Ring-Scatter, Mega-Wilds), neue Hintergründe */ /* 14.12.2026 für alle: Gold-Pack + Gold-Aufgaben, Diamant-Kronen; 22:40 Live-Statistik + First Edition */ /* 12.12.2026 für alle: neues Glücksrad, Markt ohne Grenze, seltene Kugeln, Black Hole 1 von 5, Slot, Weihnachts-Event, Clan 2.0 */ /* 11.12.2026: neue Karten für alle außer Diamant (k2) */ // 1.10 + 1.20 am 10.12.2026, 1.23 (Casino, 10 Packs öffnen) am 11.12.2026 – Promo/Krone/Weihnachten noch nur Admin
+const RELEASED = new Set(['flags', 'avatar', 'leaderboard', 'coins', 'market', 'clans', 'grading', 'mgrade', 'casino', 'open10', 'promo', 'xmas', 'crown', 'one', 'upset', 'pfee', 'wheel3', 'mkall', 'rgum', 'bh5', 'slot', 'xev', 'clan2', 'slot2', 'sbuy', 'gold', 'cstats', 'fe', 'gchat', 'clan3', 'gens', 'online', 'uniq', 'slot3', 'wheel4', 'wheel5', 'rawval', 'vitrine', 'tradeall', 'nocrown', 'qsell', 'np2', 'pwheel', 'p100', 'wbulk', 'g2rew', 'cpack', 'lim2', 'econ2', 'g2x']); /* 20.12.2026 22:55 für alle: Wirtschaft 2 (Silber/Gold/Diamant, Händler, Auto-Öffner, XP-Trees, Spieler-Level, Poker-/Slot-Münzwahl) + Gen 2 bringt mehr */ /* 19.12.2026 18:06 für alle: 100er-Packs, Rad-Bulk, Gen-2-Belohnungen, Clan-Packs */ /* 16.12.2026 16:22 für alle: Premium-Rad ab 25 Gold-Packs */ /* 16.12.2026 11:36 für alle: normale Packs nur Promo + Weihnachten */ /* 16.12.2026 11:17 für alle: Kronen nur Gold/Promo, Schnellverkauf */ /* 16.12.2026 08:55 für alle: alle Karten handelbar */ /* 16.12.2026 für alle: Markt-Richtwerte, Vitrine-Einkommen */ /* 15.12.2026 22:05 für alle: Glücksrad seltener leer */ /* 15.12.2026 18:45 für alle (1.30): Design-Karten 601–699 in normalen Packs, Slot-Fixes (Ring-Scatter, Mega-Wilds), neue Hintergründe */ /* 14.12.2026 für alle: Gold-Pack + Gold-Aufgaben, Diamant-Kronen; 22:40 Live-Statistik + First Edition */ /* 12.12.2026 für alle: neues Glücksrad, Markt ohne Grenze, seltene Kugeln, Black Hole 1 von 5, Slot, Weihnachts-Event, Clan 2.0 */ /* 11.12.2026: neue Karten für alle außer Diamant (k2) */ // 1.10 + 1.20 am 10.12.2026, 1.23 (Casino, 10 Packs öffnen) am 11.12.2026 – Promo/Krone/Weihnachten noch nur Admin
 /* 20.12.2026: Tester sehen alle noch nicht freigegebenen Funktionen wie der Admin (ohne Admin-Rechte) */
 const TESTERS = new Set(['jonas']);
 const on = (u, f) => RELEASED.has(f) || !!u.admin || TESTERS.has(String(u.name || '').toLowerCase());
@@ -1192,18 +1192,16 @@ route('GET', '/api/leaderboard', async ({ db, u, url }) => {
   if (!friendsOnly) { // 20.12.2026: globale Liste einmal rechnen und 2 Min. merken (vorher 3 große Abfragen pro Aufruf)
     const c = LB_CACHE.get(cat); let ALL = c && Date.now() - c.t < 120000 ? c.rows : null;
     if (!ALL) { ALL = await all(db, `${base} ORDER BY v DESC, u.created ASC`, ...args); LB_CACHE.set(cat, { t: Date.now(), rows: ALL }); }
-    rows = ALL.slice(0, 50); const me = ALL.find(r => r.id === u.id); myV = me ? me.v : 0; ahead = { c: ALL.filter(r => r.v > myV).length };
-  } else {
-    rows = await all(db, `${base} ORDER BY v DESC, u.created ASC LIMIT 50`, ...args);
-    const mine = await one(db, `SELECT v FROM (${base}) WHERE id = ?`, ...args, u.id);
-    myV = mine ? mine.v : 0;
-    ahead = await one(db, `SELECT COUNT(*) AS c FROM (${base}) WHERE v > ?`, ...args, myV);
+    rows = ALL.slice(0, 100); const mi = ALL.findIndex(r => r.id === u.id); myV = mi >= 0 ? ALL[mi].v : 0; ahead = { c: mi >= 0 ? mi : ALL.length };
+  } else { // Freunde: wenige Zeilen → alle holen
+    const F = await all(db, `${base} ORDER BY v DESC, u.created ASC`, ...args);
+    rows = F.slice(0, 100); const mi = F.findIndex(r => r.id === u.id); myV = mi >= 0 ? F[mi].v : 0; ahead = { c: mi >= 0 ? mi : F.length };
   }
   const rels = await all(db, 'SELECT a, b, ok FROM friends WHERE a = ? OR b = ?', u.id, u.id);
   const relOf = id => { if (id === u.id) return 'me'; const r = rels.find(x => x.a === id || x.b === id); return !r ? 'none' : r.ok ? 'friends' : r.a === u.id ? 'outgoing' : 'incoming'; };
   const av = await avatarsOf(db, rows.map(r => r.id));
-  let rank = 0, prev = null;
-  const out = rows.map((r, i) => { if (r.v !== prev) { rank = i + 1; prev = r.v; } return { rank, name: r.name, v: r.v, sub: r.sub, rel: relOf(r.id), avatar: av[r.name] || null }; });
+  /* 20.12.2026 22:50: Platz = Position in der Liste (vorher teilten sich Gleichstände einen Platz – z. B. viele „32“) */
+  const out = rows.map((r, i) => { const rank = i + 1; return { rank, name: r.name, v: r.v, sub: r.sub, rel: relOf(r.id), avatar: av[r.name] || null }; });
   return { cat, scope: friendsOnly ? 'friends' : 'global', rows: out, me: { rank: ahead.c + 1, v: myV }, weights: cat === 'rare' ? RARE_W : undefined };
 });
 
@@ -2641,11 +2639,12 @@ const balOf = (coins, w2) => ({ b: coins.inf ? 1e9 : coins.c, s: w2.s, g: w2.g, 
 /* 20.12.2026 22:10: Händler-Level. Erst für 1.000 Bronze kaufen (= Rang 1, Level 1). Jeder Rang hat 5 Level; alle 5 kaufen → nächster Rang.
    Rang 1: Bronze ↔ Silber · Rang 2: + Silber ↔ Gold · Rang 3: + Gold ↔ Diamant. Rang 1 kostet Silber, Rang 2 Gold, Rang 3 Diamant (bewusst teuer).
    Jedes Level: bessere Kurse (je 2 %), 1 Tausch mehr pro 6 Stunden, größere Pakete. */
-const TRL_COST = [null, { c: 's', n: [0, 5, 10, 20, 40, 100] }, { c: 'g', n: [0, 2, 4, 8, 15, 30] }, { c: 'd', n: [0, 1, 2, 4, 8] }]; // n[l] = Preis für den Schritt von Level l auf l+1 (bei l = 5: nächster Rang)
+/* 20.12.2026 22:50: viel teurer – Level 5 eines Rangs kostet 1 Mio der Rang-Münze; Kaufen 1 Mio Bronze */
+const TRL_COST = [null, { c: 's', n: [0, 1000, 10000, 100000, 1000000, 2000000] }, { c: 'g', n: [0, 1000, 10000, 100000, 1000000, 2000000] }, { c: 'd', n: [0, 1000, 10000, 100000, 1000000] }]; // n[l] = Preis für den Schritt von Level l auf l+1 (bei l = 5: nächster Rang)
 const TRL_CAP = [0, 2, 5, 10, 25, 50]; // größtes Paket (× Grundmenge) je Level, × Rang
 const trlOf = async (db, uid) => (await one(db, 'SELECT r, l FROM trlvl WHERE uid = ?', uid)) || { r: 0, l: 0 };
 function trlNext(t) {
-  if (!t.r) return { c: 'b', n: 1000, to: { r: 1, l: 1 } };
+  if (!t.r) return { c: 'b', n: 1000000, to: { r: 1, l: 1 } };
   if (t.r === 3 && t.l >= 5) return null;
   const C = TRL_COST[t.r]; return { c: C.c, n: C.n[t.l], to: t.l >= 5 ? { r: t.r + 1, l: 1 } : { r: t.r, l: t.l + 1 } };
 }
@@ -2657,8 +2656,8 @@ function trForL(base, bal, t) { // Angebote passend zu Rang/Level
     const x = Math.max(1, Math.min(cap, niceN(Math.floor((bal[o.pay.c] || 0) / pn) / 4)));
     return { ...o, lim: o.lim + t.l - 1, x, pay: { c: o.pay.c, n: pn * x }, get: { c: o.get.c, n: gn * x } }; });
 }
-function trOffersAll(win = trWin()) { // alle 6 Angebote, Kurse schwanken wie bisher
-  const r = srand((win * 2654435761) >>> 0); r(); r();
+function trOffersAll(win = trWin(), salt = 0) { // alle 6 Angebote, Kurse schwanken wie bisher; salt = Rang/Level → neues Level = neue Angebote
+  const r = srand(((win + salt * 7919) * 2654435761) >>> 0); r(); r();
   return TR_T.map(t => { const rate = Math.round((t.lo + r() * (t.hi - t.lo)) / 1000) * 1000, lim = t.lim[0] + Math.floor(r() * (t.lim[1] - t.lim[0] + 1));
     return { k: t.k, pay: { c: t.pay, n: t.buy ? rate : 1 }, get: { c: t.get, n: t.buy ? 1 : rate }, lim }; });
 }
@@ -2745,7 +2744,7 @@ async function econState(db, u, full = false) { // full: auch die Pack-Auswahl d
   const ab0 = abilOfTrees(tr), daily = (ab0.tribS || ab0.tribK) ? await xpDaily(db, u, ab0) : [], inst = ab0.instant ? await xDayFree(db, u.id, 'inst') : false;
   const um = new Map(used.map(r => [r.k, r.n])), lvl = aboxLvl(tr), ab = ab0, per = Math.round(AB.ms[lvl - 1] * (1 - Math.min(60, ab.abspd || 0) / 100)), q = Math.min(1, AB.q[lvl - 1] + (ab.abq || 0) / 100);
   return { w2: daily.some(d => d.k === 'tribS') ? await w2Of(db, u.id) : w2, coins, names: W2N, now, daily,
-    trader: { win, ends: (win + 1) * TR_MS, lvl: tl, next: trlNext(tl), offers: tl.r ? trForL(trOffersAll(win), balOf(coins, w2), tl).map(o => ({ ...o, used: um.get(o.k) || 0 })) : [] },
+    trader: { win, ends: (win + 1) * TR_MS, lvl: tl, next: trlNext(tl), offers: tl.r ? trForL(trOffersAll(win, tl.r * 5 + tl.l), balOf(coins, w2), tl).map(o => ({ ...o, used: um.get(o.k) || 0 })) : [] },
     abox: { lvl, cap: AB.cap[lvl - 1], per, q, levels: AB, instant: inst, ...(full ? { kinds: await aboxKinds(db, u) } : {}), run: aboxOut(b, now) },
     abil: ab, level: lvInfo(lvRow, tr), openCost: XT_OPEN, trees: XT.map((t, i) => ({ i, n: t.n, gmin: t.gmin, gl: t.gl || null, req: t.req, lvl: tr[i], rk: t.rk || null, ab: XA[i], co: XC[i], open: tr.u.has(i), canOpen: !tr.u.has(i) && tr.u.has(i - 1) && tr[i - 1] >= 10 })) };
 }
@@ -2759,6 +2758,7 @@ route('POST', '/api/trader/level', async ({ db, u }) => { // Händler kaufen / n
   try { await db.batch([
     t.r ? db.prepare('UPDATE trlvl SET r = ?, l = ? WHERE uid = ? AND r = ? AND l = ?').bind(nx.to.r, nx.to.l, u.id, t.r, t.l) : db.prepare('INSERT INTO trlvl (uid, r, l) VALUES (?, 1, 1)').bind(u.id),
     db.prepare('INSERT INTO guard (x) SELECT 1 WHERE NOT EXISTS (SELECT 1 FROM trlvl WHERE uid = ? AND r = ? AND l = ?)').bind(u.id, nx.to.r, nx.to.l),
+    db.prepare('DELETE FROM tradeuse WHERE uid = ?').bind(u.id), // 20.12.2026 22:50: neues Level → Tausche wieder voll
     ...(pay ? [pay] : [])]); }
   catch (e) { const m = String(e && e.message); if (/x = 0/.test(m) || /UNIQUE/.test(m)) fail(409, 'Das hat sich gerade geändert – bitte nochmal'); if (/CHECK/.test(m)) fail(409, `Nicht genug ${W2N[nx.c]} – ${what}`); throw e; }
   return { ...(await econState(db, u)), up: nx.to };
@@ -2768,8 +2768,8 @@ route('GET', '/api/econ', async ({ db, u, url }) => { beta(u, 'econ2'); return e
 route('POST', '/api/trader', async ({ db, u, body }) => {
   beta(u, 'econ2');
   const win = trWin(), [coins0, w20, tl] = await Promise.all([coinsOf(db, u), w2Of(db, u.id), trlOf(db, u.id)]);
-  if (!tl.r) fail(409, 'Kauf zuerst den Händler (1.000 Bronze)');
-  const o = trForL(trOffersAll(win), balOf(coins0, w20), tl).find(x => x.k === +body.k); if (!o) fail(409, 'Dieses Angebot gibt es für deinen Rang (noch) nicht');
+  if (!tl.r) fail(409, 'Kauf zuerst den Händler (1 Mio Bronze)');
+  const o = trForL(trOffersAll(win, tl.r * 5 + tl.l), balOf(coins0, w20), tl).find(x => x.k === +body.k); if (!o) fail(409, 'Dieses Angebot gibt es für deinen Rang (noch) nicht');
   if (body.x != null && +body.x !== o.x) fail(409, 'Das Angebot hat sich gerade angepasst – bitte nochmal schauen');
   const pay = o.pay.n, get = o.get.n;
   if (o.pay.c === 'b' && !u.admin) await needCoins(db, u, pay, `Dafür brauchst du ${pay.toLocaleString('de-DE')} Bronze`);

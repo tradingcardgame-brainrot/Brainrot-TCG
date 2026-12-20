@@ -11,6 +11,11 @@
   async function load() { lastX = Date.now(); try { ST = await API.get('/api/xmas'); } catch { ST = null; } banner(); return ST; }
   function banner() {
     if (!ST) return;
+    if (B.dock) { // 20.12.2026: Events als runder Knopf unten links statt Banner auf der Startseite
+      const ready = ST.tasks.filter(t => t.unlocked && !t.claimed && t.prog >= t.goal).length + (ST.xpack ? 1 : 0);
+      B.dock('e', { ready, p: Math.round(ST.done / 8 * 100), fn: open, name: 'Weihnachts-Event', off: !ST.active && !ST.xpack });
+      const old = $('#xmBanner'); if (old) old.remove(); return;
+    }
     const anchor = $('#open10Btn') || $('#openBtn'); if (!anchor) return;
     let b = $('#xmBanner');
     if (!b) { anchor.insertAdjacentHTML('afterend', '<button type="button" class="xm-ban" id="xmBanner"></button>'); b = $('#xmBanner'); b.addEventListener('click', open); }

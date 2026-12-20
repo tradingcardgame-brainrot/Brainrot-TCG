@@ -562,11 +562,12 @@ const GEN = {
       const inner = src ? `<img src="${T.esc(src)}" alt="">` : `<span>Standard-Design</span>`;
       return `<div class="gtile" data-k="${k}"><b>${sp.n}</b><small>${sp.hint}</small>
         <div class="gprev g-${k}">${inner}${k === 'cover' ? '<i class="tearline"></i>' : ''}</div>
-        <div class="sacts"><button class="btn small" type="button" data-pick="${k}">${src && k !== 'icon' ? 'Ersetzen' : 'Datei wählen'}</button>${sp.reset && src ? `<button class="btn small" type="button" data-std="${k}">Standard</button>` : ''}</div></div>`;
+        <div class="sacts"><button class="btn small" type="button" data-pick="${k}">${src && k !== 'icon' ? 'Ersetzen' : 'Datei wählen'}</button>${k[0] === 's' ? `<button class="btn small" type="button" data-gpaste="${k}">Sticker einfügen</button>` : ''}${sp.reset && src ? `<button class="btn small" type="button" data-std="${k}">Standard</button>` : ''}</div>
+        <div class="gpaste" data-gpbox="${k}" contenteditable="true" hidden>Hier lange tippen → „Einfügen“</div></div>`;
     }).join('');
   },
   async take(file, k) {
-    if (!file || !/^image\/(png|jpe?g|webp)$/.test(file.type)) { toast('Bitte PNG, JPG oder WebP verwenden', true); return; }
+    if (!file || (file.type && !/^image\//.test(file.type))) { toast('Bitte ein Bild verwenden (PNG, JPG, WebP, HEIC oder Sticker)', true); return; } // 20.12.2026: auch HEIC/Sticker
     const url = URL.createObjectURL(file);
     try {
       const img = await loadImg(url), sp = this.SPEC[k];
@@ -606,7 +607,27 @@ let genKey = 'cover';
 $('#gnRow').addEventListener('click', e => {
   const p = e.target.closest('[data-pick]'), s = e.target.closest('[data-std]');
   if (p) { genKey = p.dataset.pick; $('#genPick').click(); }
+  const gp = e.target.closest('[data-gpaste]'); if (gp) genPaste(gp.dataset.gpaste);
   if (s) { GEN.pend[s.dataset.std] = null; GEN.setDirty(true); GEN.render(); }
+});
+/* 20.12.2026 22:50: Sticker (z. B. Händler) direkt aus der Zwischenablage – im Einstellungs-Fenster, das Einfügefeld liegt in der Kachel selbst */
+async function genPaste(k) {
+  if (navigator.clipboard && navigator.clipboard.read) {
+    try {
+      for (const it of await navigator.clipboard.read()) {
+        const ty = it.types.find(t => t.startsWith('image/')); if (!ty) continue;
+        const b = await it.getType(ty); await GEN.take(new File([b], 'sticker', { type: b.type || ty }), k); return;
+      }
+      toast('In der Zwischenablage ist kein Bild – erst Sticker bzw. Motiv kopieren', true); return;
+    } catch (e) { /* kein Zugriff → Einfügefeld */ }
+  }
+  const box = document.querySelector(`[data-gpbox="${k}"]`); if (!box) return; box.hidden = false; box.textContent = ''; box.focus();
+}
+$('#gnRow').addEventListener('paste', e => {
+  const box = e.target.closest('[data-gpbox]'); if (!box) return;
+  const f = [...((e.clipboardData && e.clipboardData.items) || [])].find(i => i.kind === 'file' && i.type.startsWith('image/'));
+  e.preventDefault(); e.stopPropagation(); box.hidden = true;
+  if (f) GEN.take(f.getAsFile(), box.dataset.gpbox); else toast('Kein Bild eingefügt – erst Sticker bzw. Motiv kopieren', true);
 });
 $('#genPick').addEventListener('change', e => { GEN.take(e.target.files[0], genKey); e.target.value = ''; });
 $('#gnRow').addEventListener('dragover', e => { const t = e.target.closest('.gtile'); if (!t) return; e.preventDefault(); t.classList.add('over'); });

@@ -22,6 +22,7 @@
   /* Karten der Gens laden und überall darstellbar machen */
   async function loadCards() {
     try { const d = await (await fetch('data/gens.json', { cache: 'no-store' })).json(); DATA = d.gens || []; } catch (e) { DATA = []; }
+    window.GEN_PACK = Object.fromEntries(DATA.filter(g => g.pack).map(g => [g.id, g.pack])); // 20.12.2026: Pack-Bilder für den Auto-Öffner
     for (const g of DATA) { g.cards = (g.cards || []).filter(c => c.name && c.img && ['art', 'cut', 'bg', 'cutL', 'cutR'].some(k => c.img[k])); const tot = g.cards.length; /* 16.12.2026: leere Vorlagen (ohne Artwork) gehören noch nicht zum Set */ g.cards.forEach(c => { c.gen = g.id; c.gtot = tot; G.byId.set(c.id, c); }); }
     window.GEN_CARDS = DATA.flatMap(g => g.cards);
     /* 19.12.2026: First Edition von Gen-Karten (✦✦✦, Gold, Sonder-Design, 1 von 1) – ID = 500000 + Karte */
@@ -83,7 +84,7 @@
   function ecoHome(g, sn) {
     const E = g.eco;
     $('#charges').innerHTML = '';
-    $('#timer').innerHTML = `<strong>${sn}-Packs kaufen</strong> · ${mio(E.buy)} Freakcoins pro Pack`;
+    $('#timer').innerHTML = `<strong>${sn}-Packs kaufen</strong> · ${B.cm(E.buy, 'b')} pro Pack`;
     $('#bonus').hidden = true;
     const lock = E.open === false; // 17.12.2026: erst 10 verschiedene Gen-1-Kronen
     if (lock) $('#timer').innerHTML = `<strong>🔒 ${sn} ist noch gesperrt</strong> · Ziehe erst ${E.crownsNeed === 1 ? 'eine Kronen-Karte' : `${E.crownsNeed} verschiedene Kronen-Karten`} aus Gen 1: <b>${E.crowns} / ${E.crownsNeed}</b>`;
@@ -100,9 +101,10 @@
   function open(n, gold, free) {
     const g = genOf(cur); if (!g) return;
     const E = g.eco, price = free ? 0 : E ? (gold ? E.gold : E.buy) * n : 0;
+    const sv = !free && E && gold && E.goldS ? E.goldS * n : 0, canP = () => (sv ? (B.getCoins() && B.getCoins().inf) || (B.w2 && B.w2().s >= sv) : B.canPay(price)); // Silber ab 1 Mio
     G.startOpen({ fetch: async () => { const r = await API.post('/api/gen/open', { gen: cur, n, ...(gold ? { gold: true } : {}), ...(free ? { free: true } : {}) }); if (r.gens) { GS = r.gens; setTimeout(() => B.goldRefresh && B.goldRefresh(), 600); } if (r.coins != null && B.setCoins) B.setCoins(r.coins); return r; },
       sumText: k => `${n === 100 ? `Beste 10 aus 100 ${g.name}-${gold ? 'Gold-' : ''}Packs` : n === 10 ? `10 ${g.name}-${gold ? 'Gold-' : ''}Packs` : `${g.name}-${gold ? 'Gold-' : ''}Pack`} · ${k ? `${k} neue Karte${k > 1 ? 'n' : ''}` : 'keine neuen Karten'}`,
-      ...(E && !free ? { again: { label: `Nochmal ${n}× · ${mio(price)}`, fn: () => { if (B.canPay(price)) { if (gold) document.documentElement.classList.add('gpk'); open(n, gold); } else G.toast('Nicht genug Freakcoins'); } } } : {}) }); /* 20.12.2026: Gold-Optik auch beim „Nochmal“ */ // 19.12.2026 (Test Admin): „Nochmal“
+      ...(E && !free ? { again: { label: `Nochmal ${n}× · ${sv ? B.cmT(sv, 's') : B.cmT(price, 'b')}`, html: `Nochmal ${n}× · ${sv ? B.cm(sv, 's') : B.cm(price, 'b')}`, fn: () => { if (canP()) { if (gold) document.documentElement.classList.add('gpk'); open(n, gold); } else G.toast('Nicht genug Freakcoins'); } } } : {}) }); /* 20.12.2026: Gold-Optik auch beim „Nochmal“ */ // 19.12.2026 (Test Admin): „Nochmal“
   }
 
   /* Öffnen abfangen, solange eine Gen ab 2 gewählt ist */

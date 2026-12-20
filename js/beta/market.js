@@ -121,7 +121,7 @@
     $('#mkInfo').innerHTML = `<div class="mk-name"><h3>${esc(cname(cid(l)))}</h3><span>Nr. ${T.pad(B.cardOf(cid(l)).base || cid(l))} · ${rarTxt(cid(l))}${gTxt(l)}</span></div>
       <div class="mk-stats">
         <div><small>Preis</small><b>${B.amount(l.price)}</b></div>
-        ${window.WERT ? `<div><small>Richtwert${l.g ? ' (ungegradet)' : ''}</small><b>${B.amount(WERT.val(cid(l)))}</b></div>` : ''}
+        ${window.WERT ? (l.g && WERT.gval ? `<div><small>Richtwert ${l.g.grade === 11 ? 'ALL WHITE' : 'Note ' + l.g.grade}</small><b>${B.amount(WERT.gval(cid(l), l.g.grade))}</b></div><div><small>Richtwert ungegradet</small><b>${B.amount(WERT.val(cid(l)))}</b></div>` : `<div><small>Richtwert</small><b>${B.amount(WERT.val(cid(l)))}</b></div>`) : ''}
         <div><small>Endet in</small><b>${left(ends)}</b></div>
         <div><small>Gebote</small><b>${l.offers || 0}${l.best ? `<i> · höchstes ${fmtN(l.best)}</i>` : ''}</b></div>
         <div><small>Verkäufer</small><b><button class="linkish" type="button" data-u="${esc(l.seller)}">${esc(l.seller)}</button></b></div>

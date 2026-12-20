@@ -220,31 +220,42 @@
     if (nd) { NSEL = +nd.dataset.n; SFX.play('tap'); xpRender(); return; }
     const u = e.target.closest('[data-use]'); if (!u) return;
     const t = E.trees[TSEL];
-    const r = await B.act(u, () => API.get('/api/grading')); if (!r) return;
+    const L0 = await gradedList(u); if (!L0) return;
     const sc = new Set((G.S.showcase || []).map(String));
-    const ok = r.list.filter(g => g.status === 'done' && !sc.has('g' + g.id) && xOk(t, t.lvl, g)).sort((a, b) => rankOf(a.card) - rankOf(b.card) || a.grade - b.grade);
+    const ok = L0.filter(g => g.status === 'done' && !sc.has('g' + g.id) && xOk(t, t.lvl, g)).sort((a, b) => rankOf(a.card) - rankOf(b.card) || a.grade - b.grade);
     const sh = B.sheet('xptPick');
     sh.body.innerHTML = `<h3>${esc(t.n)} · Stufe ${t.lvl + 1}</h3><p class="abx-info">${t.ab[t.lvl].map(abTxt).join(', ')}.<br>Kosten: ${reqTxt(t, t.lvl)}. Zweimal tippen zum Einsetzen.</p>
-      ${ok.length ? `<div class="xpt-pick">${ok.map(g => `<button type="button" class="xpt-g" data-g="${g.id}" data-tt="${t.i}">${B.slab ? B.slab(g, 'mini') : G.draw(B.cardOf(g.card), 'mini')}</button>`).join('')}</div>` : '<p class="empty-note">Keine passende gegradete Karte (nicht in der Vitrine, nicht auf dem Markt).</p>'}`;
-    sh.hidden = false;
+      ${ok.length ? '<div class="xpt-pick"></div>' : '<p class="empty-note">Keine passende gegradete Karte (nicht in der Vitrine, nicht auf dem Markt).</p>'}`;
+    sh.hidden = false; if (ok.length) fillPick(sh.body.querySelector('.xpt-pick'), ok, `data-tt="${t.i}"`);
   }
   async function openPick(btn) { // PSA-10-Karte zum Freischalten wählen
-    const t = E.trees[TSEL], r = await B.act(btn, () => API.get('/api/grading')); if (!r) return;
+    const t = E.trees[TSEL], L0 = await gradedList(btn); if (!L0) return;
     const sc = new Set((G.S.showcase || []).map(String));
-    const ok = r.list.filter(g => g.status === 'done' && g.grade >= 10 && !sc.has('g' + g.id)).sort((a, b) => rankOf(a.card) - rankOf(b.card) || a.grade - b.grade);
+    const ok = L0.filter(g => g.status === 'done' && g.grade >= 10 && !sc.has('g' + g.id)).sort((a, b) => rankOf(a.card) - rankOf(b.card) || a.grade - b.grade);
     const sh = B.sheet('xptPick');
     sh.body.innerHTML = `<h3>${esc(t.n)} freischalten</h3><p class="abx-info">Kosten: ${E.openCost || 1} Skillpunkt + eine Karte mit PSA 10. Zweimal tippen.</p>
-      ${ok.length ? `<div class="xpt-pick">${ok.map(g => `<button type="button" class="xpt-g" data-g="${g.id}" data-op="${t.i}">${B.slab ? B.slab(g, 'mini') : G.draw(B.cardOf(g.card), 'mini')}</button>`).join('')}</div>` : '<p class="empty-note">Du hast keine freie Karte mit PSA 10 (nicht in der Vitrine, nicht auf dem Markt).</p>'}`;
-    sh.hidden = false;
+      ${ok.length ? '<div class="xpt-pick"></div>' : '<p class="empty-note">Du hast keine freie Karte mit PSA 10 (nicht in der Vitrine, nicht auf dem Markt).</p>'}`;
+    sh.hidden = false; if (ok.length) fillPick(sh.body.querySelector('.xpt-pick'), ok, `data-op="${t.i}"`);
+  }
+  /* 20.12.2026 22:50: Auswahl ruckelte – Hüllen jetzt in Portionen (12 pro Bild) zeichnen, Liste aus dem Speicher wenn vorhanden */
+  async function gradedList(btn) {
+    if (B.gradedDone && B.gradedDone().length) return B.gradedDone();
+    const r = await B.act(btn, () => API.get('/api/grading')); return r ? r.list.filter(g => g.status === 'done') : null;
+  }
+  function fillPick(box, list, attrs) {
+    const run = i => { if (!box.isConnected || i >= list.length) return;
+      box.insertAdjacentHTML('beforeend', list.slice(i, i + 12).map(g => `<button type="button" class="xpt-g" data-g="${g.id}" ${attrs}>${B.slab ? B.slab(g, 'mini') : G.draw(B.cardOf(g.card), 'mini')}</button>`).join(''));
+      requestAnimationFrame(() => run(i + 12)); };
+    run(0);
   }
   let PARM = null;
   document.addEventListener('click', async e => {
-    const b = e.target.closest('#xptPick [data-g]'); if (!b) return;
+    const b = e.target.closest('#xptPick .xpt-g'); if (!b) return; // nicht [data-g]: die Hülle (slab) hat selbst data-g → sonst falscher Tree (Bug 20.12.)
     if (PARM !== b) { if (PARM) PARM.classList.remove('armed'); PARM = b; b.classList.add('armed'); setTimeout(() => { if (PARM === b) { b.classList.remove('armed'); PARM = null; } }, 3000); return; }
     PARM = null; b.disabled = true;
     try {
-      if (b.dataset.op) { const r = await API.post('/api/xpt/unlock', { tree: +b.dataset.op, g: +b.dataset.g }); $('#xptPick').hidden = true; SFX.play('reveal3'); NSEL = -1; apply(r); G.toast(`${E.trees[r.opened].n} ist frei!`); return; }
-      const r = await API.post('/api/xpt', { tree: +b.dataset.tt, g: +b.dataset.g });
+      if (b.dataset.op) { const r = await API.post('/api/xpt/unlock', { tree: +b.dataset.op, g: +b.dataset.g }); if (B.loadGrading) B.loadGrading(); $('#xptPick').hidden = true; SFX.play('reveal3'); NSEL = -1; apply(r); G.toast(`${E.trees[r.opened].n} ist frei!`); return; }
+      const r = await API.post('/api/xpt', { tree: +b.dataset.tt, g: +b.dataset.g }); if (B.loadGrading) B.loadGrading();
       $('#xptPick').hidden = true; SFX.play('reveal3'); NSEL = -1; apply(r);
       G.toast(`${E.trees[r.tree].n} Stufe ${r.lvl}: ${r.got.map(abTxt).join(', ')}`);
     } catch (er) { b.disabled = false; G.toast(er.message); }
@@ -322,7 +333,7 @@
     const b = e.target.closest('[data-tr]'); if (!b || !TV || !TV.contains(b)) return;
     if (!b.classList.contains('armed')) { b.classList.add('armed'); b.textContent = 'Sicher?'; setTimeout(() => { if (b.isConnected) { b.classList.remove('armed'); b.textContent = 'Tauschen'; } }, 3000); return; }
     const r = await B.act(b, () => API.post('/api/trader', { k: +b.dataset.tr, x: +b.dataset.x }));
-    if (r) { SFX.play('reveal2'); G.toast(`Getauscht: ${amt(r.done.pay.c, r.done.pay.n)} gegen ${amt(r.done.get.c, r.done.get.n)}`); apply(r); } else load();
+    if (r) { SFX.play('reveal2'); G.toast(`Getauscht: ${B.cmT(r.done.pay.n, r.done.pay.c)} gegen ${B.cmT(r.done.get.n, r.done.get.c)}`); apply(r); } else load();
   });
   const RKN = ['', 'Rang 1 · Silber', 'Rang 2 · Gold', 'Rang 3 · Diamant'];
   function trLvl(T) { // Rang + Level des Händlers, Knopf fürs nächste Level
