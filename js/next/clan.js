@@ -309,7 +309,7 @@
   function render(body) {
     if (D.error) { body.innerHTML = `<p class="empty-note">${esc(D.error)}</p>`; return; }
     body.innerHTML = D.clan ? inClan() : noClan();
-    if (D.clan) { const card = body.querySelector('.cl-card'); if (card) card.insertAdjacentHTML('afterend', '<div id="c2box" class="c2"><p class="loading">Boss lädt …</p></div>'); c2load(); } // Clan 2.0 (Test Admin)
+    if (D.clan) { const bp = body.querySelector('[data-cp="boss"]'); if (bp) bp.innerHTML = '<div id="c2box" class="c2"><p class="loading">Boss lädt …</p></div>'; c2load(); } // Boss jetzt im eigenen Reiter
     mountTro(body);
     body.onclick = onClick; body.onsubmit = onSubmit;
     if (D.clan) loadClanTasks(); else loadList();
@@ -334,6 +334,9 @@
       ${c.members >= r.max ? '<span class="muted">voll</span>' : reqd.has(c.id) ? '<span class="muted">angefragt</span>' : `<button class="btn small ${c.open ? 'prime' : ''}" type="button" data-join="${c.id}">${c.open ? 'Beitreten' : 'Anfragen'}</button>`}</div>`).join('')
       : `<p class="empty-note">${q ? 'Kein Clan mit diesem Namen.' : 'Noch gibt es keine Clans – gründe den ersten!'}</p>`;
   }
+  /* 20.12.2026 23:40: Clan in Reiter aufgeteilt (vorher alles auf einer Seite) */
+  const CTABS = [['home', 'Übersicht'], ['boss', 'Boss'], ['tasks', 'Aufgaben'], ['mem', 'Mitglieder']];
+  let CTAB = (() => { try { const v = localStorage.getItem('tcg.ctab'); return CTABS.some(x => x[0] === v) ? v : 'home'; } catch { return 'home'; } })();
   function inClan() {
     const c = D.clan, lead = D.role === 'leader', me = G.S.name, mine = c.members.find(m => m.name === me) || { donatedToday: 0 };
     const pk = c.packs, dots = [...Array(pk.total)].map((_, i) => `<i class="${i < pk.used ? 'used' : i < pk.slots ? 'ready' : ''}"></i>`).join('');
@@ -342,6 +345,8 @@
           <span class="pill">${c.open ? 'Offen für alle' : 'Nur mit Einladung'}</span> <span class="pill">${c.members.length}/${c.max} Mitglieder</span></div></div>
         <div class="ph-stats cl-stats"><div><b>${fmtN(c.rating)}</b><span>Rating</span></div><div><b>${fmtN(c.cards)}</b><span>Karten</span></div><div><b>${c.dex}</b><span>verschieden</span></div></div>
       </div>
+      <div class="seg cl-seg" id="clSeg">${CTABS.map(([k, n]) => `<button type="button" data-ctab="${k}" aria-selected="${k === CTAB}">${n}</button>`).join('')}</div>
+      <div class="cl-pane" data-cp="home"${CTAB === 'home' ? '' : ' hidden'}>
       <div class="cl-packs">
         <div class="cl-pk-art">${G.packHTML('cl-mini')}</div>
         <div class="cl-pk-t"><h3>Clan-Packs</h3><p><b>${pk.avail}</b> bereit · heute ${pk.used}/${pk.total} geöffnet</p>
@@ -355,9 +360,14 @@
       </div>
       <div class="sec-h"><h3>Clan-Trophäen</h3></div>
       <div class="tro-row ct-row">${c.trophies.map(t => B.clanTrophy(t, 'sm')).join('')}</div>
+      <div class="cl-season"><span>🏆</span><div><b>Saison</b><small>${esc(c.season.text)} – je nach Platz in der Clan-Rangliste gibt es dann Freakcoins.</small></div></div>
+      </div>
+      <div class="cl-pane" data-cp="boss"${CTAB === 'boss' ? '' : ' hidden'}></div>
+      <div class="cl-pane" data-cp="tasks"${CTAB === 'tasks' ? '' : ' hidden'}>
       <div class="sec-h"><h3>Clan-Aufgaben</h3><button class="linkish" type="button" id="clTasks">alle Aufgaben ›</button></div>
       <div id="clTaskBox"><p class="loading">Lädt …</p></div>
-      <div class="cl-season"><span>🏆</span><div><b>Saison</b><small>${esc(c.season.text)} – je nach Platz in der Clan-Rangliste gibt es dann Freakcoins.</small></div></div>
+      </div>
+      <div class="cl-pane" data-cp="mem"${CTAB === 'mem' ? '' : ' hidden'}>
       <div class="sec-h"><h3>Mitglieder</h3><span>${c.members.length}/${c.max}</span></div>
       ${lead && D.joinRequests && D.joinRequests.length ? `<div class="cl-reqs"><h4>Beitrittsanfragen</h4>${D.joinRequests.map(r => `<div class="li">${avatar(r.name)}<button class="li-n" type="button" data-u="${esc(r.name)}">${esc(r.name)}</button>
         <button class="btn small prime" type="button" data-req="${esc(r.name)}:accept">Aufnehmen</button><button class="btn small" type="button" data-req="${esc(r.name)}:decline">Ablehnen</button></div>`).join('')}</div>` : ''}
@@ -367,7 +377,8 @@
         ${D.invited && D.invited.length ? `<p class="hint-s">Eingeladen: ${D.invited.map(i => esc(i.name)).join(', ')}</p>` : ''}` : ''}
       <div class="sec-h"><h3>Aktivität</h3></div>
       <div class="cl-log">${c.log.length ? c.log.map(logRow).join('') : '<p class="empty-note">Noch nichts passiert.</p>'}</div>
-      <div class="cl-foot">${lead ? '<button class="btn" type="button" id="clEdit">Clan bearbeiten</button>' : ''}<button class="btn danger" type="button" id="clLeave">Clan verlassen</button></div>`;
+      <div class="cl-foot">${lead ? '<button class="btn" type="button" id="clEdit">Clan bearbeiten</button>' : ''}<button class="btn danger" type="button" id="clLeave">Clan verlassen</button></div>
+      </div>`;
   }
   function logRow(l) {
     const n = l.name ? `<b>${esc(l.name)}</b>` : 'Jemand';
@@ -390,6 +401,8 @@
   async function onClick(e) {
     const t = e.target.closest('button'); if (!t) return;
     const ds = t.dataset;
+    if (ds.ctab) { CTAB = ds.ctab; try { localStorage.setItem('tcg.ctab', CTAB); } catch { /* egal */ } SFX.play('tap');
+      t.parentNode.querySelectorAll('[data-ctab]').forEach(b => b.setAttribute('aria-selected', b === t)); document.querySelectorAll('.cl-pane').forEach(p => { p.hidden = p.dataset.cp !== CTAB; }); return; }
     if (t.id === 'clCreate') return createSheet();
     if (t.id === 'clPack') return openPack(t);
     if (t.id === 'clDonate') return donateSheet();

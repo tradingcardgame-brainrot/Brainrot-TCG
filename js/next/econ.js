@@ -117,7 +117,7 @@
     if (R) {
       const K = kindOf(R.kind), fin = now >= R.ends;
       ctl = `<p class="abx-sum">${R.n} × ${esc(K ? K.name : R.kind)}${fin ? '' : ` · fertig um ${new Date(R.ends).toLocaleTimeString('de-DE', { hour: '2-digit', minute: '2-digit' })} Uhr`}</p>
-        <button class="cta" type="button" id="abxGet" ${fin ? '' : 'disabled'}>${fin ? 'Abholen' : 'Läuft …'}</button>${!fin && A.instant ? '<button class="btn prime" type="button" id="abxInst">Zeitdieb: jetzt sofort fertig (1× am Tag)</button>' : ''}${G.S.admin && !fin ? '<button class="btn" type="button" id="abxNow">Sofort fertig (Test)</button>' : ''}`;
+        <button class="cta" type="button" id="abxGet" ${fin ? '' : 'disabled'}>${fin ? 'Abholen' : 'Läuft …'}</button>${!fin && A.instant ? '<button class="btn prime" type="button" id="abxInst">Zeitdieb: jetzt sofort fertig (1× am Tag)</button>' : ''}`; // 20.12.2026 23:35: Test-Knopf „Sofort fertig“ entfernt
     } else if (!A.kinds) ctl = '<p class="empty-note">Lädt …</p>';
     else {
       const ks = A.kinds; if (!SEL || !ks.some(k => k.kind === SEL && k.ok)) SEL = (ks.find(k => k.ok) || ks[0]).kind;
@@ -146,7 +146,7 @@
     if (b) { const K = kindOf(SEL); if (!canBuy(K)) { G.toast(K.s ? 'Nicht genug Silber' : 'Nicht genug Bronze'); return; }
       if (!ARM) { ARM = 1; abxRender(); setTimeout(() => { if (ARM) { ARM = 0; if (!HV.hidden && !busy) abxRender(); } }, 3000); return; }
       ARM = 0; const r = await B.act(b, () => API.post('/api/abox/fill', { kind: SEL, n: NUM })); if (r) { SFX.play('reveal2'); apply(r); } return; }
-    const g = e.target.closest('#abxGet, #abxNow, #abxInst'); if (g) collect(g, g.id === 'abxNow', g.id === 'abxInst');
+    const g = e.target.closest('#abxGet, #abxInst'); if (g) collect(g, false, g.id === 'abxInst');
   }
   async function collect(btn, now, inst) {
     if (busy) return; busy = true; btn.disabled = true;

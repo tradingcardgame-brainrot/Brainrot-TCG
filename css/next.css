@@ -1859,3 +1859,8 @@ html.hm-abx #v-home>:not(#hmSeg):not(#abxView){display:none!important}
 #slBet .fc{margin-right:4px;vertical-align:-3px}
 .tr-dv{font-style:normal;font-size:12px;font-weight:700;padding:2px 6px;border-radius:6px;align-self:flex-start;margin-top:2px}
 .tr-dv.up{color:#8fd19e;background:rgba(143,209,158,.12)}.tr-dv.dn{color:#e8707f;background:rgba(232,112,127,.12)}
+
+/* 20.12.2026 23:40: Clan-Reiter */
+.cl-seg{margin:12px 0 10px;position:sticky;top:0;z-index:5;backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px);background:rgba(20,20,30,.75)}
+.cl-seg button{font-size:13px;min-height:38px}
+.cl-pane[hidden]{display:none!important}

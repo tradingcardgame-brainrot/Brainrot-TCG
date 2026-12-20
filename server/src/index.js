@@ -2821,7 +2821,7 @@ route('POST', '/api/abox/fill', async ({ db, u, body }) => {
 route('POST', '/api/abox/collect', async ({ db, u, body }) => {
   beta(u, 'econ2');
   const b = await one(db, 'SELECT * FROM abox WHERE uid = ?', u.id); if (!b) fail(409, 'Der Automat ist leer');
-  const now = Date.now(); let quick = u.admin && body && body.now; // Admin: zum Testen sofort fertig
+  const now = Date.now(); let quick = false; // 20.12.2026 23:35: Admin-Test „sofort fertig“ entfernt
   if (!quick && body && body.instant && b.done === 0 && now < b.t0 + b.n * b.per) { // Experte „Zeitdieb“: 1× am Tag sofort fertig
     if (!abilOfTrees(await xptOf(db, u.id)).instant) fail(403, 'Diese Fähigkeit hast du noch nicht');
     if (!(await xDayUse(db, u.id, 'inst'))) fail(409, 'Heute schon benutzt'); quick = true; }
