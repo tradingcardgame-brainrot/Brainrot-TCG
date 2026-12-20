@@ -4,7 +4,8 @@
 (function () {
   const B = window.BETA, $ = B.$, esc = B.esc, fmtN = B.fmtN;
   const RANK = { p1: 1, p2: 2, p3: 3, p4: 4, s1: 5, x1: 6, s2: 7, s3: 8, x2: 9, s4: 10, s5: 11, x3: 12, x4: 13, x5: 13 };
-  const rk = id => RANK[(B.cardOf(id) || {}).rarity] || 1;
+  const g2 = id => { const b = +id > 500000 ? +id - 500000 : +id; return b > 20000 && b < 30000 ? 2 : 1; }; // 20.12.2026: Gen-2-Karten zählen doppelt (Rad, Poker)
+  const rk = id => (RANK[(B.cardOf(id) || {}).rarity] || 1) * g2(id);
   const val = (card, grade) => rk(card) * (grade ? Math.min(grade, 11) : 5);
   const cname = id => G.cname(B.cardOf(id));
   const burst = (el, pal = 'gold', n = 70) => { try { const r = el.getBoundingClientRect(); FX.burst(r.left + r.width / 2, r.top + r.height / 2, { n, pal, speed: 11 }); } catch { /* egal */ } };
@@ -242,8 +243,8 @@
     renderPoker();
   }
   const botCard = (b, hidden) => hidden ? `<div class="pk-c back">${G.backHTML ? G.backHTML(B.cardOf(b.card || 1)) : ''}</div>`
-    : `<div class="pk-c"><span class="pk-v">${b.v}<small>${RANK[B.cardOf(b.card).rarity]} × ${b.grade ? (b.grade === 11 ? 'AWL' : 'Note ' + b.grade) : '5'}</small></span>${b.grade ? B.slab({ id: -b.card * 100 - b.grade, card: b.card, grade: b.grade, seed: b.card * 7 + b.grade, year: 2026, status: 'done' }, 'mini') : G.draw(B.cardOf(b.card), 'mini')}</div>`;
-  const myCard = (x, i) => x ? `<button type="button" class="pk-c mine" data-rm="${i}"><span class="pk-v">${val(x.card, x.grade)}<small>${RANK[B.cardOf(x.card).rarity]} × ${x.grade ? (x.grade === 11 ? 'AWL' : 'Note ' + x.grade) : '5'}</small></span>${x.g ? B.slab({ id: x.g, card: x.card, grade: x.grade, seed: (B.GC[x.g] || {}).seed || x.g, year: (B.GC[x.g] || {}).year || 2026, status: 'done' }, 'mini') : G.draw(B.cardOf(x.card), 'mini')}</button>`
+    : `<div class="pk-c"><span class="pk-v">${b.v}<small>${rk(b.card)} × ${b.grade ? (b.grade === 11 ? 'AWL' : 'Note ' + b.grade) : '5'}</small></span>${b.grade ? B.slab({ id: -b.card * 100 - b.grade, card: b.card, grade: b.grade, seed: b.card * 7 + b.grade, year: 2026, status: 'done' }, 'mini') : G.draw(B.cardOf(b.card), 'mini')}</div>`;
+  const myCard = (x, i) => x ? `<button type="button" class="pk-c mine" data-rm="${i}"><span class="pk-v">${val(x.card, x.grade)}<small>${rk(x.card)} × ${x.grade ? (x.grade === 11 ? 'AWL' : 'Note ' + x.grade) : '5'}</small></span>${x.g ? B.slab({ id: x.g, card: x.card, grade: x.grade, seed: (B.GC[x.g] || {}).seed || x.g, year: (B.GC[x.g] || {}).year || 2026, status: 'done' }, 'mini') : G.draw(B.cardOf(x.card), 'mini')}</button>`
     : `<button type="button" class="pk-c empty" data-add="1"><span>+</span><small>Karte legen</small></button>`;
   function renderPoker() {
     const g = PK && PK.game;

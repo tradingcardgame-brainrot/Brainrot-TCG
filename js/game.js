@@ -220,6 +220,7 @@ function showPack() {
   OP.phase = 'tear';
   stage.innerHTML = packHTML(OP.src && OP.src.pack ? OP.src.pack.cls || '' : '', OP.src && OP.src.pack ? OP.src.pack : null);
   if (OP.multi) { $('#opCount').textContent = `Pack ${OP.k + 1}/${OP.multi}`; $('#opSkip').hidden = false; }
+  else if (OP.res && OP.res.best10) { $('#opCount').textContent = `Beste 10 aus ${OP.res.of || 100}`; $('#opSkip').hidden = false; } // 20.12.2026: 100er-Packs gleich überspringbar
   setInfo(`<span class="hint">${OP.multi ? `${window.OPEN_ALL ? `Alle ${OP.multi} Packs auf einmal · ` : `Pack ${OP.k + 1} von ${OP.multi} · `}` : ''}Zum Öffnen über die obere Kante wischen</span><br><button class="tearbtn" type="button" id="tearBtn">Aufreißen</button>`);
   SFX.play('whoosh');
   const pack = stage.querySelector('.pack');
@@ -465,7 +466,7 @@ function summary() {
 function closeOpen() { const d = OP && OP.src && OP.src.done, r = OP && OP.res; op.hidden = true; stage.innerHTML = ''; OP = null; FX.clear(); renderHome(); if (!$('#v-album').hidden) renderAlbum(); if (d) d(r); }
 async function skipAll() {
   if (!OP || OP.busy) return;
-  if (OP.phase === 'cards' || (V2() && (OP.phase === 'stack' || (OP.multi && OP.phase === 'tear')))) summary();
+  if (OP.phase === 'cards' || (V2() && (OP.phase === 'stack' || ((OP.multi || (OP.res && OP.res.best10)) && OP.phase === 'tear')))) summary();
 }
 
 /* Eingaben im Opening */

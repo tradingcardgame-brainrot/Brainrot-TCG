@@ -17,7 +17,7 @@
   const gMult = g => (g >= 11 ? 20 : Math.max(1, g | 0));
   const W = window.WERT = {
     val: id => CVAL[key(id)] * (isFE(id) ? 4 : 1) * genX(id),
-    inc: (id, grade) => CINC[key(id)] * (isFE(id) ? 3 : 1) * (grade ? gMult(grade) : 1),
+    inc: (id, grade) => CINC[key(id)] * (isFE(id) ? 3 : 1) * (grade ? gMult(grade) : 1) * genX(id), // 20.12.2026: Gen 2 auch in der Vitrine doppelt
     band: id => { const v = W.val(id); return [Math.ceil(v * .75), Math.floor(v * 1.25)]; },
     // Vitrine-Eintrag: Karten-ID oder 'g<Nr>' (gegradet)
     slotInc: k => { if (!k) return 0; if (typeof k === 'string') { const g = B.GC && B.GC[+k.slice(1)]; return g ? W.inc(g.card, g.grade) : 0; } return W.inc(k); }
