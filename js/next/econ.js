@@ -3,7 +3,9 @@
    - Home hat oben zwei Reiter: „Packs“ und „Auto-Öffner“ (Automat mit sichtbaren Packs)
    - Händler im Markt (Bild im Editor unter Einstellungen → „Händler“), Angebote passen sich dem Kontostand an
    - XP-Trees im Profil (eigener Reiter): je Stufe eine gegradete Karte einsetzen → dauerhafte Fähigkeit
-   Server: /api/econ (?full=1), /api/trader, /api/abox/fill, /api/abox/collect, /api/xpt (Schlüssel 'econ2') */
+   - Spieler-Level (20.12.2026 22:00): XP aus Packs, Verkäufen usw., 1 Skillpunkt pro Level, alle 10 Level Packs,
+     Rahmen ums Profilbild + Level-Zahl überall, wo Profilbilder erscheinen (Rangliste, Freunde, Clan, Chat, Profil)
+   Server: /api/econ (?full=1), /api/trader, /api/abox/fill, /api/abox/collect, /api/xpt, /api/levels, /api/level/claim, /api/level/frame (Schlüssel 'econ2') */
 (function () {
   const B = window.BETA, $ = B.$, esc = B.esc, fmtN = B.fmtN;
   const CUR = { b: 'Bronze', s: 'Silber', g: 'Gold', d: 'Diamant' };
@@ -53,7 +55,7 @@
   function apply(r) {
     if (!r || !r.w2) return; const kinds = E && E.abox && E.abox.kinds; E = r; if (!E.abox.kinds && kinds) E.abox.kinds = kinds;
     (r.daily || []).forEach((d, i) => setTimeout(() => { SFX.play('reveal3'); G.toast(d.k === 'tribS' ? 'Täglicher Tribut: +1 Silber' : `Königlicher Tribut: ${G.cname ? G.cname(B.cardOf(d.id)) : 'Kronen-Karte'} ist in deiner Sammlung`); if (d.id && G.S.col) G.S.col[d.id] = (G.S.col[d.id] || 0) + 1; }, 800 + i * 2200));
-    pill(); if (r.coins) B.setCoins(r.coins); homeTabs(); if (HV && !HV.hidden && !busy) abxRender();
+    lvUp(); pill(); if (r.coins) B.setCoins(r.coins); homeTabs(); if (HV && !HV.hidden && !busy) abxRender();
     if (XV && !XV.hidden) xpRender(); if (TV && TV.isConnected) trRender(TV);
   }
   async function load(full) { try { apply(await API.get('/api/econ' + (full ? '?full=1' : ''))); } catch { /* nicht freigegeben */ } }
@@ -190,15 +192,18 @@
     if (!XV || !E) return; const T = E.trees, t = T[TSEL];
     const i = NSEL >= 0 ? NSEL : Math.min(9, t.lvl), done = i < t.lvl, next = i === t.lvl;
     const sum = Object.entries(E.abil || {}).filter(([k]) => AB[k]);
-    XV.innerHTML = `<div class="xp-tabs">${T.map(x => `<button type="button" class="xp-t${x.i === TSEL ? ' on' : ''}" data-t="${x.i}" style="--c:${TC[x.i]}"><b>${esc(x.n)}</b><small>${x.lvl}/10</small></button>`).join('')}</div>
+    const co = t.co ? t.co[i] : 1, pts = E.level ? E.level.pts : 99;
+    XV.innerHTML = `${lvCard()}<div class="xp-tabs">${T.map(x => `<button type="button" class="xp-t${x.i === TSEL ? ' on' : ''}" data-t="${x.i}" style="--c:${TC[x.i]}"><b>${esc(x.n)}</b><small>${x.lvl}/10</small></button>`).join('')}</div>
       <div class="xp-stage">${treeSVG(t)}</div>
       <div class="xp-info"><div class="xp-ih"><b>${esc(t.n)} · Stufe ${i + 1}</b><span>${done ? 'freigeschaltet' : next ? 'als Nächstes' : 'gesperrt'}</span></div>
         <p>${t.ab[i].map(abTxt).join('<br>')}</p>
-        <p class="xp-req">Kosten: ${reqTxt(t, i)}. Die Karte ist danach weg.</p>
-        ${next ? '<button class="btn prime" type="button" data-use>Karte einsetzen</button>' : ''}</div>
+        <p class="xp-req">Kosten: <b>${co} Skillpunkt${co > 1 ? 'e' : ''}</b> + ${reqTxt(t, i)}. Die Karte ist danach weg.</p>
+        ${next ? (pts >= co ? '<button class="btn prime" type="button" data-use>Karte einsetzen</button>' : `<button class="btn" type="button" disabled>Noch ${co - Math.max(0, pts)} Skillpunkt${co - pts > 1 ? 'e' : ''} fehlen</button>`) : ''}</div>
       <div class="xp-sum"><h4>Deine Fähigkeiten</h4>${sum.length ? `<ul>${sum.map(a => `<li>${abTxt(a)}</li>`).join('')}</ul>` : '<p class="empty-note">Noch keine. Setz deine erste gegradete Karte im Leicht-Tree ein.</p>'}</div>`;
   }
   async function xpClick(e) {
+    if (e.target.closest('[data-lvc]')) { lvClaim(e.target.closest('[data-lvc]')); return; }
+    if (e.target.closest('[data-lvf]')) { SFX.play('tap'); frameSheet(); return; }
     const tb = e.target.closest('[data-t]'), nd = e.target.closest('[data-n]');
     if (tb) { TSEL = +tb.dataset.t; NSEL = -1; SFX.play('tap'); xpRender(); return; }
     if (nd) { NSEL = +nd.dataset.n; SFX.play('tap'); xpRender(); return; }
@@ -222,6 +227,59 @@
       G.toast(`${E.trees[r.tree].n} Stufe ${r.lvl}: ${r.got.map(abTxt).join(', ')}`);
     } catch (er) { b.disabled = false; G.toast(er.message); }
   });
+
+  /* ---------- Spieler-Level + Rahmen ---------- */
+  const LV = B.LV = {}; // Name → [Level, Rahmen]
+  const FRN = { pappe: 'Pappe', holz: 'Holz', stein: 'Stein', bronze: 'Bronze', silber: 'Silber', gold: 'Gold', rose: 'Roségold', platin: 'Platin', saphir: 'Saphir', diamant: 'Diamant', galaxy: 'Galaxy', obsidian: 'Obsidian', blackhole: 'Black Hole' };
+  const av0 = B.av;
+  const frameWrap = (inner, lv, fr, big) => `<span class="lvw lf-${fr}${big ? ' big' : ''}">${inner}${lv ? `<i class="lvb">${lv}</i>` : ''}</span>`;
+  B.av = (name, cls = '') => {
+    const x = LV[name]; if (!x) return av0(name, cls);
+    return frameWrap(av0(name, cls) || `<span class="av ${cls}">${esc([...name][0].toUpperCase())}</span>`, x[0], x[1], /big/.test(cls));
+  };
+  async function loadLv() {
+    try { const r = await API.get('/api/levels'); Object.assign(LV, r.L);
+      if (B.CATS && !B.CATS.some(c => c[0] === 'level')) B.CATS.push(['level', 'Level']);
+      B.refreshAll && B.refreshAll(); } catch { /* nicht freigegeben */ }
+  }
+  const rewTxt = x => [`${x.p1} Packs`, x.g ? `${x.g} Gold-Packs` : '', x.p2 ? `${x.p2} Gen-2-Packs` : ''].filter(Boolean).join(' · ');
+  function lvCard() {
+    const L = E.level; if (!L) return '';
+    const pct = L.next ? Math.min(100, (L.xp - L.cur) / (L.next - L.cur) * 100) : 100, me = G.S.name;
+    const sum = L.open.reduce((a, x) => ({ p1: a.p1 + x.p1, g: a.g + x.g, p2: a.p2 + x.p2 }), { p1: 0, g: 0, p2: 0 });
+    return `<div class="lv-card"><div class="lv-top">${frameWrap(av0(me, 'lvav') || `<span class="av lvav">${esc([...me][0].toUpperCase())}</span>`, 0, L.fr, true)}
+        <div class="lv-t"><b>Level ${L.lv}</b><small>${fmtN(L.xp)} / ${L.next ? fmtN(L.next) : 'max'} XP</small><div class="lv-bar"><i style="width:${pct.toFixed(1)}%"></i></div></div>
+        <div class="lv-pts"><b>${Math.max(0, L.pts)}</b><small>Skillpunkte</small></div></div>
+      ${L.open.length ? `<button class="btn prime lv-claim" type="button" data-lvc>Level ${L.open[L.open.length - 1].L} – abholen: ${rewTxt(sum)}</button>`
+        : L.nextRew ? `<p class="lv-nx">Level ${L.nextRew.L}: ${rewTxt(L.nextRew)}</p>` : ''}
+      <div class="lv-row"><button class="btn small" type="button" data-lvf>Rahmen: ${FRN[L.fr] || 'Pappe'}</button>
+        <span class="lv-src">Pack ${L.w.opened} · God Pack ${L.w.god} · Verkauf ${L.w.sales} · Tausch ${L.w.trades} · Grading ${L.w.graded} XP</span></div></div>`;
+  }
+  async function lvClaim(btn) {
+    const r = await B.act(btn, () => API.post('/api/level/claim', {})); if (!r) return;
+    SFX.play('reveal3'); G.toast(`Level-Belohnung: ${rewTxt(r.got)}`);
+    if (G.S) G.S.bonus = (G.S.bonus || 0) + r.got.p1; apply(r); API.get('/api/me').catch(() => {});
+  }
+  function frameSheet() {
+    const L = E.level, sh = B.sheet('frSheet'), me = G.S.name, inner = av0(me, 'big') || `<span class="av big">${esc([...me][0].toUpperCase())}</span>`;
+    sh.body.innerHTML = `<h3>Rahmen</h3><p class="abx-info">Neue Rahmen gibt es mit höherem Level. Die guten sind sehr schwer.</p>
+      <div class="fr-grid">${L.frames.map(([k, n, need]) => { const ok = L.lv >= need;
+        return `<button type="button" class="fr-it${ok ? '' : ' lock'}${k === L.fr ? ' on' : ''}" data-fr="${k}" ${ok ? '' : 'disabled'}>${frameWrap(inner, 0, k, true)}<b>${esc(n)}</b><small>${ok ? (k === L.fr ? 'aktiv' : 'frei') : 'ab Level ' + need}</small></button>`; }).join('')}</div>`;
+    sh.body.onclick = async e => { const b = e.target.closest('[data-fr]'); if (!b || b.disabled) return;
+      const r = await B.act(b, () => API.post('/api/level/frame', { fr: b.dataset.fr })); if (!r) return;
+      SFX.play('tap'); E.level.fr = r.fr; if (LV[me]) LV[me][1] = r.fr; else LV[me] = [E.level.lv, r.fr]; sh.hidden = true; xpRender(); B.refreshAll && B.refreshAll(); };
+    sh.hidden = false;
+  }
+  function lvUp() {
+    const L = E && E.level; if (!L || !G.S) return;
+    const k = 'lvSeen:' + G.S.name; let old = 0; try { old = +localStorage.getItem(k) || 0; } catch { /* egal */ }
+    if (old && L.lv > old) { SFX.play('reveal3'); G.toast(`Level ${L.lv}! +${L.lv - old} Skillpunkt${L.lv - old > 1 ? 'e' : ''}${L.open.length ? ' · Belohnung wartet im Profil' : ''}`); }
+    try { localStorage.setItem(k, L.lv); } catch { /* egal */ }
+    if (LV[G.S.name]) LV[G.S.name][0] = L.lv;
+    const pct = L.next ? Math.round((L.xp - L.cur) / (L.next - L.cur) * 100) : 100;
+    if (B.dock) B.dock('l', { ic: String(L.lv), p: pct, ready: L.open.length, name: 'Level ' + L.lv, fn: goLevel }); // Knopf unten links: Level + Fortschritt
+  }
+  const goLevel = () => { document.querySelector('.tabs button[data-v="profile"]').click(); setTimeout(() => { const t = document.querySelector('[data-pf="x"]'); if (t) t.click(); }, 80); };
 
   /* ---------- Händler ---------- */
   let TV = null;
@@ -259,7 +317,8 @@
     sh.hidden = false; return true;
   };
 
-  (B.ready ||= []).push(() => load());
+  (B.ready ||= []).push(() => { load(); loadLv(); });
+  setInterval(() => { if (!document.hidden && E) loadLv(); }, 300000); // Level der anderen alle 5 Min.
   setTimeout(() => { if (!E) load(); }, 3000);
   /* Automat-Anzeige läuft lokal weiter (keine Server-Abfragen) */
   setInterval(() => { if (document.hidden || !E) return; homeTabs(); if (HV && !HV.hidden && E.abox.run && !busy && !ARM) { const m = HV.querySelector('.abm'); if (m) m.outerHTML = machine(); } }, 5000);

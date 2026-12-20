@@ -152,6 +152,7 @@ const SCHEMA = [
   `CREATE TABLE IF NOT EXISTS wallet2 (uid INTEGER PRIMARY KEY, s INTEGER NOT NULL DEFAULT 0 CHECK (s >= 0), g INTEGER NOT NULL DEFAULT 0 CHECK (g >= 0), d INTEGER NOT NULL DEFAULT 0 CHECK (d >= 0))`,
   `CREATE TABLE IF NOT EXISTS tradeuse (uid INTEGER NOT NULL, win INTEGER NOT NULL, k INTEGER NOT NULL, n INTEGER NOT NULL, PRIMARY KEY (uid, win, k))`,
   `CREATE TABLE IF NOT EXISTS abox (uid INTEGER PRIMARY KEY, kind TEXT NOT NULL, lvl INTEGER NOT NULL, n INTEGER NOT NULL, done INTEGER NOT NULL DEFAULT 0, t0 INTEGER NOT NULL, per INTEGER NOT NULL, top TEXT NOT NULL DEFAULT '[]', got INTEGER NOT NULL DEFAULT 0, nw INTEGER NOT NULL DEFAULT 0)`,
+  `CREATE TABLE IF NOT EXISTS ulvl (uid INTEGER PRIMARY KEY, rl INTEGER NOT NULL DEFAULT 0, fr TEXT NOT NULL DEFAULT '')`, // 20.12.2026: Spieler-Level – abgeholte Level-Belohnung + gewählter Rahmen
   `CREATE TABLE IF NOT EXISTS xday (uid INTEGER NOT NULL, k TEXT NOT NULL, day TEXT NOT NULL, PRIMARY KEY (uid, k))`,
   `CREATE TABLE IF NOT EXISTS xpt (uid INTEGER NOT NULL, tree INTEGER NOT NULL, lvl INTEGER NOT NULL, PRIMARY KEY (uid, tree))`,
   `CREATE TABLE IF NOT EXISTS lcopy (card INTEGER NOT NULL, k INTEGER NOT NULL, puller INTEGER NOT NULL, own INTEGER, t INTEGER NOT NULL, PRIMARY KEY (card, k))`,
@@ -1168,7 +1169,10 @@ const LB = {
   trades: { n: 'Tausche', sql: `SELECT u.id, u.name, COALESCE(s.trades, 0) AS v, NULL AS sub FROM users u LEFT JOIN stats s ON s.uid = u.id` },
   rare: { n: 'Seltenheit', sql: `SELECT u.id, u.name, COALESCE(SUM(c.n * (${RARE_SQL})), 0) AS v, NULL AS sub FROM users u LEFT JOIN col c ON c.uid = u.id AND c.n > 0` },
   god: { n: 'God Packs', sql: `SELECT u.id, u.name, u.god AS v, NULL AS sub FROM users u` },
-  coins: { n: 'Freakcoins', sql: `SELECT u.id, u.name, COALESCE(w.c, 500) AS v, NULL AS sub FROM users u LEFT JOIN wallet w ON w.uid = u.id`, cond: 'u.admin = 0', need: 'coins' }
+  coins: { n: 'Freakcoins', sql: `SELECT u.id, u.name, COALESCE(w.c, 500) AS v, NULL AS sub FROM users u LEFT JOIN wallet w ON w.uid = u.id`, cond: 'u.admin = 0', need: 'coins' },
+  /* 20.12.2026 (Test 'econ2'): Spieler-Level – Wert = XP (gleiche Gewichte wie XP_W weiter unten) */
+  level: { n: 'Level', sql: `SELECT u.id, u.name, u.opened * 10 + u.god * 200 + COALESCE(s.sales, 0) * 30 + COALESCE(s.donated, 0) * 5 + COALESCE(t.trades, 0) * 30
+    + COALESCE((SELECT COUNT(*) FROM graded g WHERE g.uid = u.id), 0) * 20 AS v, NULL AS sub FROM users u LEFT JOIN ustat s ON s.uid = u.id LEFT JOIN stats t ON t.uid = u.id`, need: 'econ2' }
 };
 const LB_CACHE = new Map();
 route('GET', '/api/leaderboard', async ({ db, u, url }) => {
@@ -2668,13 +2672,13 @@ async function xpDaily(db, u, ab) {
   return got;
 }
 async function econState(db, u, full = false) { // full: auch die Pack-Auswahl des Auto-Öffners (braucht mehr Abfragen)
-  const now = Date.now(), win = trWin(now), [w2, coins, tr, used, b] = await Promise.all([w2Of(db, u.id), coinsOf(db, u), xptOf(db, u.id), all(db, 'SELECT k, n FROM tradeuse WHERE uid = ? AND win = ?', u.id, win), one(db, 'SELECT * FROM abox WHERE uid = ?', u.id)]);
+  const now = Date.now(), win = trWin(now), [w2, coins, tr, used, b, lvRow] = await Promise.all([w2Of(db, u.id), coinsOf(db, u), xptOf(db, u.id), all(db, 'SELECT k, n FROM tradeuse WHERE uid = ? AND win = ?', u.id, win), one(db, 'SELECT * FROM abox WHERE uid = ?', u.id), lvRowOf(db, u.id)]);
   const ab0 = abilOfTrees(tr), daily = (ab0.tribS || ab0.tribK) ? await xpDaily(db, u, ab0) : [], inst = ab0.instant ? await xDayFree(db, u.id, 'inst') : false;
   const um = new Map(used.map(r => [r.k, r.n])), lvl = aboxLvl(tr), ab = ab0, per = Math.round(AB.ms[lvl - 1] * (1 - Math.min(60, ab.abspd || 0) / 100)), q = Math.min(1, AB.q[lvl - 1] + (ab.abq || 0) / 100);
   return { w2: daily.some(d => d.k === 'tribS') ? await w2Of(db, u.id) : w2, coins, names: W2N, now, daily,
     trader: { win, ends: (win + 1) * TR_MS, offers: trFor(trOffers(win), balOf(coins, w2)).map(o => ({ ...o, used: um.get(o.k) || 0 })) },
     abox: { lvl, cap: AB.cap[lvl - 1], per, q, levels: AB, instant: inst, ...(full ? { kinds: await aboxKinds(db, u) } : {}), run: aboxOut(b, now) },
-    abil: ab, trees: XT.map((t, i) => ({ i, n: t.n, gmin: t.gmin, gl: t.gl || null, req: t.req, lvl: tr[i], rk: t.rk || null, ab: XA[i] })) };
+    abil: ab, level: lvInfo(lvRow, tr), trees: XT.map((t, i) => ({ i, n: t.n, gmin: t.gmin, gl: t.gl || null, req: t.req, lvl: tr[i], rk: t.rk || null, ab: XA[i], co: XC[i] })) };
 }
 route('GET', '/api/econ', async ({ db, u, url }) => { beta(u, 'econ2'); return econState(db, u, url.searchParams.get('full') === '1'); });
 
@@ -2742,6 +2746,8 @@ route('POST', '/api/xpt', async ({ db, u, body }) => {
   beta(u, 'econ2');
   const t = +body.tree, T = XT[t]; if (!T) fail(400, 'Diesen Tree gibt es nicht');
   const tr = await xptOf(db, u.id), lvl = tr[t]; if (lvl >= 10) fail(409, `${T.n} ist schon fertig`);
+  const LI = lvInfo(await lvRowOf(db, u.id), tr), cost = XC[t][lvl];
+  if (LI.pts < cost) fail(409, `Dafür brauchst du ${cost} Skillpunkt${cost > 1 ? 'e' : ''} – du hast ${Math.max(0, LI.pts)}. Pro Level gibt es 1 Punkt.`);
   const g = await one(db, `SELECT id, card, grade FROM graded WHERE id = ? AND uid = ? AND status = 'done' AND ready <= ?`, +body.g, u.id, Date.now());
   if (!g) fail(409, 'Diese gegradete Karte hast du nicht (oder sie ist gerade auf dem Markt)');
   if (JSON.parse(u.showcase || '[]').includes('g' + g.id)) fail(409, 'Die Karte liegt in deiner Vitrine – erst rausnehmen');
@@ -2758,6 +2764,60 @@ route('POST', '/api/xpt', async ({ db, u, body }) => {
   catch (e) { if (/x = 0/.test(String(e && e.message))) fail(409, 'Das hat sich gerade geändert – bitte nochmal'); throw e; }
   const ga = XA[t][lvl]; u._ab = null;
   return { ...(await econState(db, u)), got: ga, tree: t, lvl: lvl + 1, unlocked: (ga.find(x => x[0] === 'ab') || [0, 0])[1] };
+});
+
+/* ===== 20.12.2026 22:00: Spieler-Level (Test Admin + Tester, Schlüssel 'econ2') =====
+   XP kommen aus Zählern, die es schon gibt (keine zusätzlichen Schreibzugriffe): geöffnete Packs, God Packs, Markt-Verkäufe,
+   Tausche, gegradete Karten, Clan-Spenden. Dadurch zählen auch alle bisher gezogenen Packs. Pro Level 1 Skillpunkt. */
+const LV_MAX = 150;
+const lvNeed = L => (L <= 1 ? 0 : Math.round(0.36 * Math.pow(L - 1, 3.4) + 25 * (L - 1))); // gesamte XP für Level L (10 XP je Pack: Level 30 ≈ 3.400 Packs, Level 75 ≈ 81.000)
+const XP_W = { opened: 10, god: 200, sales: 30, trades: 30, graded: 20, donated: 5 };
+const XP_SQL = `SELECT u.id, u.name, u.opened * ${XP_W.opened} + u.god * ${XP_W.god} + COALESCE(s.sales, 0) * ${XP_W.sales} + COALESCE(s.donated, 0) * ${XP_W.donated}
+  + COALESCE(t.trades, 0) * ${XP_W.trades} + COALESCE((SELECT COUNT(*) FROM graded g WHERE g.uid = u.id), 0) * ${XP_W.graded} AS xp, COALESCE(l.fr, '') AS fr, COALESCE(l.rl, 0) AS rl
+  FROM users u LEFT JOIN ustat s ON s.uid = u.id LEFT JOIN stats t ON t.uid = u.id LEFT JOIN ulvl l ON l.uid = u.id`;
+/* Rahmen fürs Profilbild: gute Rahmen sind absichtlich sehr schwer */
+const FRAMES = [['pappe', 'Pappe', 1], ['holz', 'Holz', 5], ['stein', 'Stein', 10], ['bronze', 'Bronze', 15], ['silber', 'Silber', 22], ['gold', 'Gold', 30],
+  ['rose', 'Roségold', 40], ['platin', 'Platin', 50], ['saphir', 'Saphir', 62], ['diamant', 'Diamant', 75], ['galaxy', 'Galaxy', 90], ['obsidian', 'Obsidian', 110], ['blackhole', 'Black Hole', 130]];
+/* Skillpunkte je Stufe: normale Fähigkeiten 1, besondere (Auto-Öffner-Stufe, letzte Stufe, Experte) 2 oder mehr */
+const XC = [[1, 1, 1, 1, 2, 1, 1, 1, 1, 2], [1, 1, 1, 1, 2, 1, 1, 1, 1, 2], [1, 2, 1, 2, 2, 1, 2, 2, 2, 3], [2, 2, 2, 2, 3, 2, 2, 3, 3, 3], [3, 3, 4, 4, 5, 4, 5, 4, 5, 6]];
+/* Alle 10 Level: Packs (Gen 1), ab 20 Gratis-Goldpacks und Gen-2-Packs */
+const lvRew = L => ({ p1: L, g: L >= 20 ? L / 10 - 1 : 0, p2: L >= 20 ? Math.floor(L / 20) * 5 : 0 });
+function lvOf(xp) { let L = 1; while (L < LV_MAX && xp >= lvNeed(L + 1)) L++; return L; }
+const lvRowOf = async (db, uid) => (await one(db, `${XP_SQL} WHERE u.id = ?`, uid)) || { xp: 0, fr: '', rl: 0 };
+function lvInfo(r, tr) {
+  const lv = lvOf(r.xp), spent = XC.reduce((a, c, t) => a + c.slice(0, tr[t]).reduce((x, y) => x + y, 0), 0);
+  const fr = FRAMES.find(f => f[0] === r.fr && f[2] <= lv) ? r.fr : 'pappe', open = [];
+  for (let L = (Math.floor(r.rl / 10) + 1) * 10; L <= lv; L += 10) open.push(L);
+  const nx = (Math.floor(lv / 10) + 1) * 10;
+  return { lv, xp: r.xp, cur: lvNeed(lv), next: lv < LV_MAX ? lvNeed(lv + 1) : null, pts: lv - spent, spent, fr, frames: FRAMES, w: XP_W, max: LV_MAX,
+    open: open.map(L => ({ L, ...lvRew(L) })), nextRew: nx <= LV_MAX ? { L: nx, xp: lvNeed(nx), ...lvRew(nx) } : null };
+}
+let LV_ALL = null;
+route('GET', '/api/levels', async ({ db, u }) => { // alle Spieler: Level + Rahmen (2 Min. gemerkt, eine Abfrage für alle)
+  beta(u, 'econ2');
+  if (!LV_ALL || Date.now() - LV_ALL.t > 120000) LV_ALL = { t: Date.now(), m: Object.fromEntries((await all(db, XP_SQL)).map(r => [r.name, [lvOf(r.xp), FRAMES.find(f => f[0] === r.fr && f[2] <= lvOf(r.xp)) ? r.fr : 'pappe']])) };
+  return { L: LV_ALL.m };
+});
+route('POST', '/api/level/claim', async ({ db, u }) => {
+  beta(u, 'econ2');
+  const r = await lvRowOf(db, u.id), I = lvInfo(r, await xptOf(db, u.id));
+  if (!I.open.length) fail(409, 'Gerade keine Level-Belohnung offen');
+  const top = I.open[I.open.length - 1].L, sum = I.open.reduce((a, x) => ({ p1: a.p1 + x.p1, g: a.g + x.g, p2: a.p2 + x.p2 }), { p1: 0, g: 0, p2: 0 });
+  const q = await db.prepare('INSERT INTO ulvl (uid, rl) VALUES (?, ?) ON CONFLICT (uid) DO UPDATE SET rl = excluded.rl WHERE rl = ?').bind(u.id, top, r.rl).run();
+  if (!q.meta || !q.meta.changes) fail(409, 'Schon abgeholt');
+  await db.batch([db.prepare('UPDATE users SET bonus = bonus + ? WHERE id = ?').bind(sum.p1, u.id),
+    ...(sum.g ? [db.prepare('INSERT INTO gfree (uid, n) VALUES (?, ?) ON CONFLICT (uid) DO UPDATE SET n = n + excluded.n').bind(u.id, sum.g)] : []),
+    ...(sum.p2 ? [g2Packs(db, u, sum.p2)] : [])]);
+  u.bonus += sum.p1;
+  return { got: sum, ...(await econState(db, u)) };
+});
+route('POST', '/api/level/frame', async ({ db, u, body }) => {
+  beta(u, 'econ2');
+  const f = FRAMES.find(x => x[0] === String(body.fr || '')); if (!f) fail(400, 'Diesen Rahmen gibt es nicht');
+  const r = await lvRowOf(db, u.id); if (lvOf(r.xp) < f[2]) fail(409, `${f[1]} gibt es erst ab Level ${f[2]}`);
+  await run(db, 'INSERT INTO ulvl (uid, fr) VALUES (?, ?) ON CONFLICT (uid) DO UPDATE SET fr = excluded.fr', u.id, f[0]);
+  if (LV_ALL && LV_ALL.m[u.name]) LV_ALL.m[u.name][1] = f[0];
+  return { fr: f[0] };
 });
 
 export default {

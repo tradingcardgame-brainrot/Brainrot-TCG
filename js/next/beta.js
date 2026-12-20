@@ -124,6 +124,7 @@
 
   /* ============ Ranglisten (im Profil) ============ */
   const CATS = [['cards', 'Karten'], ['coins', 'Freakcoins'], ['packs', 'Packs'], ['trades', 'Tausche'], ['rare', 'Seltenheit'], ['god', 'God Packs']];
+  BETA.CATS = CATS; // 20.12.2026: econ.js hängt für Tester „Level“ an
   const CCATS = [['rating', 'Clan-Rating'], ['cards', 'Karten'], ['coins', 'Freakcoins']];
   let rk = { who: 'players', cat: 'cards', ccat: 'rating', scope: 'global', data: null };
   function openRank(who) {
@@ -160,7 +161,7 @@
     renderRank();
   }
   const coinV = n => `<span class="fcv">${BETA.coin ? BETA.coin('sm') : ''}${fmtN(n)}</span>`;
-  const val = (r, cat) => cat === 'cards' ? `${fmtN(r.v)}<small>${r.sub} verschieden</small>` : cat === 'rare' ? `${fmtN(r.v)}<small>Punkte</small>`
+  const val = (r, cat) => cat === 'level' ? `Lvl ${((BETA.LV || {})[r.name] || [1])[0]}<small>${fmtN(r.v)} XP</small>` : cat === 'cards' ? `${fmtN(r.v)}<small>${r.sub} verschieden</small>` : cat === 'rare' ? `${fmtN(r.v)}<small>Punkte</small>`
     : cat === 'packs' ? `${fmtN(r.v)}<small>Packs</small>` : cat === 'trades' ? `${fmtN(r.v)}<small>Tausche</small>` : cat === 'coins' ? `${coinV(r.v)}<small>Freakcoins</small>` : `${fmtN(r.v)}<small>God Packs</small>`;
   const cval = (r, cat) => cat === 'rating' ? `${fmtN(r.v)}<small>Rating</small>` : cat === 'cards' ? `${fmtN(r.v)}<small>Karten</small>` : `${coinV(r.v)}<small>Freakcoins</small>`;
   function renderRank() {
@@ -184,7 +185,7 @@
     $('#rkBody').innerHTML = (d.cat === 'rare' ? `<button class="rk-info" type="button" data-info>Wie werden Seltenheits-Punkte berechnet?</button>` : '')
       + (d.cat === 'coins' && G.S.admin ? '<p class="hint-s">Admin-Accounts (unendlich Freakcoins) stehen nicht in dieser Liste.</p>' : '')
       + (d.rows.length ? d.rows.map(row).join('') : `<p class="empty-note">${d.scope === 'friends' ? 'Noch keine Freunde in der Rangliste.' : 'Noch keine Einträge.'}</p>`)
-      + (!inList && !(d.cat === 'coins' && G.S.admin) ? `<div class="rk-row me sticky"><span class="rk-pos">${d.me.rank}</span><span class="rk-who">${BETA.av(me, '') || `<span class="av">${esc([...me][0].toUpperCase())}</span>`}<span class="rk-n">Du</span></span><span class="rk-v">${val({ v: d.me.v, sub: '–' }, d.cat)}</span></div>` : '');
+      + (!inList && !(d.cat === 'coins' && G.S.admin) ? `<div class="rk-row me sticky"><span class="rk-pos">${d.me.rank}</span><span class="rk-who">${BETA.av(me, '') || `<span class="av">${esc([...me][0].toUpperCase())}</span>`}<span class="rk-n">Du</span></span><span class="rk-v">${val({ v: d.me.v, sub: '–', name: me }, d.cat)}</span></div>` : '');
   }
   BETA.openRank = openRank;
   BETA.profExtra = () => ''; // Test 12.12.2026: Ranglisten sind jetzt im Tab „Social“

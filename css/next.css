@@ -1771,3 +1771,57 @@ html.hm-abx #v-home>:not(#hmSeg):not(#abxView){display:none!important}
 .cw b{font:800 24px/1 'Saira Condensed',sans-serif;font-variant-numeric:tabular-nums}.cw small{font-size:12px;opacity:.6}
 .cw-rate{margin:10px 0;font-size:12px;opacity:.55;text-align:center}
 .cw-go{display:grid;grid-template-columns:repeat(3,1fr);gap:6px}
+
+/* ===== 20.12.2026 22:00 (Test): Spieler-Level – Rahmen ums Profilbild + Level-Zahl ===== */
+.lvw{--fr:#a9875a;position:relative;flex:none;display:inline-grid;padding:3px;border-radius:15px;background:var(--fr);vertical-align:middle}
+.lvw.big{padding:6px;border-radius:26px}
+.lvw>.av{position:relative;z-index:1}
+.lvw .lvb{position:absolute;z-index:2;left:50%;bottom:-7px;transform:translateX(-50%);min-width:20px;height:16px;padding:0 5px;border-radius:8px;
+  background:#121022;border:1.5px solid var(--frb,#a9875a);color:#fff;font:800 10px/13px system-ui,sans-serif;font-style:normal;text-align:center;white-space:nowrap}
+.lvw.big .lvb{bottom:-9px;height:20px;min-width:28px;font-size:12px;line-height:17px;border-radius:10px}
+.lf-pappe{--fr:repeating-linear-gradient(90deg,#a9875a 0 3px,#9a7a50 3px 5px);--frb:#a9875a}
+.lf-holz{--fr:repeating-linear-gradient(170deg,#7b4f2a 0 4px,#5e3a1e 4px 6px,#8a5a32 6px 10px);--frb:#8a5a32}
+.lf-stein{--fr:radial-gradient(circle at 30% 30%,#9a9a9a 0 2px,transparent 3px) 0 0/9px 9px,linear-gradient(135deg,#6d6d6d,#8c8c8c 50%,#5a5a5a);--frb:#8c8c8c}
+.lf-bronze{--fr:linear-gradient(135deg,#6e3f1c,#d29a5e 45%,#7a4a22 70%,#c78a4e);--frb:#c78a4e}
+.lf-silber{--fr:linear-gradient(135deg,#7f8790,#f2f5f8 40%,#9aa1aa 65%,#e2e6ea);--frb:#cfd5db}
+.lf-gold{--fr:linear-gradient(135deg,#8a6512,#ffe08a 40%,#b8860b 68%,#ffd45a);--frb:#e5b83b}
+.lf-rose{--fr:linear-gradient(135deg,#8f4f59,#ffd1d6 40%,#b76e79 68%,#f3b2ba);--frb:#e39aa4}
+.lf-platin{--fr:linear-gradient(135deg,#8ea3ad,#ffffff 35%,#b9c9d1 55%,#eef6f9 75%,#90a4ae);--frb:#dfeaf0}
+.lf-saphir{--fr:linear-gradient(135deg,#071f55,#3f8cff 40%,#0b2a66 65%,#6fb0ff);--frb:#4f9bff}
+.lf-diamant{--fr:conic-gradient(from 20deg,#e9fbff,#9fe8ff,#ffffff,#b7d7ff,#f2fffd,#8fdcf5,#e9fbff);--frb:#bff1ff;box-shadow:0 0 10px rgba(160,235,255,.45)}
+.lf-galaxy{--fr:radial-gradient(circle at 25% 30%,#fff 0 1px,transparent 2px) 0 0/10px 10px,conic-gradient(from 0deg,#2a0b5e,#6a2bd6,#1b3fa8,#c24bd8,#2a0b5e);--frb:#9b6bff;box-shadow:0 0 12px rgba(140,90,255,.5)}
+.lf-obsidian{--fr:linear-gradient(135deg,#050507,#2b2236 35%,#07060a 55%,#5b3d86 80%,#050507);--frb:#7c55b8;box-shadow:0 0 12px rgba(110,70,180,.45)}
+.lf-blackhole{--fr:conic-gradient(from 0deg,#000,#ff8a1e,#000 25%,#ffd27a 40%,#000 55%,#ff5a00 75%,#000);--frb:#ff9a3c;box-shadow:0 0 14px rgba(255,140,40,.55),inset 0 0 6px #000}
+@property --fa{syntax:'<angle>';inherits:false;initial-value:0deg}
+.lf-diamant{--fr:conic-gradient(from var(--fa),#e9fbff,#9fe8ff,#ffffff,#b7d7ff,#f2fffd,#8fdcf5,#e9fbff)}
+.lf-galaxy{--fr:radial-gradient(circle at 25% 30%,#fff 0 1px,transparent 2px) 0 0/10px 10px,conic-gradient(from var(--fa),#2a0b5e,#6a2bd6,#1b3fa8,#c24bd8,#2a0b5e)}
+.lf-blackhole{--fr:conic-gradient(from var(--fa),#000,#ff8a1e,#000 25%,#ffd27a 40%,#000 55%,#ff5a00 75%,#000)}
+.lvw.big.lf-diamant,.lvw.big.lf-galaxy,.lvw.big.lf-blackhole,.lvw.big.lf-obsidian{animation:lvSpin 8s linear infinite}
+.lf-obsidian{--fr:linear-gradient(calc(135deg + var(--fa)),#050507,#2b2236 35%,#07060a 55%,#5b3d86 80%,#050507)}
+@keyframes lvSpin{to{--fa:360deg}}
+@media (prefers-reduced-motion:reduce){.lvw.big{animation:none!important}}
+.rk-who .lvw,.li .lvw{margin-bottom:4px}
+/* Level-Karte im Reiter XP-Trees */
+.lv-card{margin:4px 0 14px;padding:12px;border-radius:14px;background:#17152b;border:1px solid rgba(255,255,255,.08)}
+.lv-top{display:flex;align-items:center;gap:12px}
+.av.lvav{width:52px;height:52px;border-radius:15px;font-size:24px}
+.lv-t{flex:1;min-width:0}
+.lv-t b{display:block;font:900 24px/1 'Saira Condensed',sans-serif}
+.lv-t small{color:var(--mut);font-size:12px}
+.lv-bar{margin-top:6px;height:7px;border-radius:4px;background:rgba(255,255,255,.1);overflow:hidden}
+.lv-bar i{display:block;height:100%;background:#8fd19e;border-radius:4px}
+.lv-pts{text-align:center;min-width:64px}
+.lv-pts b{display:block;font:900 26px/1 'Saira Condensed',sans-serif;color:#8fd19e}
+.lv-pts small{font-size:11px;color:var(--mut)}
+.lv-claim{width:100%;margin-top:12px;font-size:14px;line-height:1.25;padding:10px 12px}
+.lv-nx{margin:10px 0 0;font-size:13px;color:var(--mut)}
+.lv-row{display:flex;align-items:center;gap:10px;margin-top:10px;flex-wrap:wrap}
+.lv-src{font-size:11px;color:var(--mut);flex:1;min-width:150px}
+/* Rahmen-Auswahl */
+.fr-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:14px 8px;margin-top:10px}
+.fr-it{display:flex;flex-direction:column;align-items:center;gap:6px;padding:10px 4px;border:1px solid transparent;border-radius:14px;background:none;color:inherit;cursor:pointer}
+.fr-it.on{border-color:#8fd19e;background:rgba(143,209,158,.08)}
+.fr-it.lock{opacity:.4;cursor:default}
+.fr-it b{font-size:13px;margin-top:6px}
+.fr-it small{font-size:11px;color:var(--mut)}
+.qd-l b{font-size:14px;color:#8fd19e}
