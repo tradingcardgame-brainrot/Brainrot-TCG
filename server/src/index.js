@@ -2576,7 +2576,7 @@ const XT = [
   { n: 'Mittel', gmin: 9, req: 'rank', rk: [5, 6, 6, 7, 7, 8, 9, 10, 11, 12] },
   { n: 'Schwer', gmin: 9, req: 'promo' },
   { n: 'Profi', gmin: 9, req: 'special' },
-  { n: 'Experte', gmin: 9, req: 'crown' }
+  { n: 'Experte', gmin: 10, req: 'crown', gl: [10, 10, 10, 10, 10, 10, 10, 11, 11, 11] } // 20.12.2026 21:30: nur PSA 10, ab Stufe 8 nur ALL WHITE (11)
 ];
 function xReq(T, lvl, card) {
   const b = isFE(card) ? feBase(card) : card, r = RAR_OF(b);
@@ -2652,7 +2652,7 @@ async function econState(db, u, full = false) { // full: auch die Pack-Auswahl d
   return { w2: daily.some(d => d.k === 'tribS') ? await w2Of(db, u.id) : w2, coins, names: W2N, now, daily,
     trader: { win, ends: (win + 1) * TR_MS, offers: trFor(trOffers(win), balOf(coins, w2)).map(o => ({ ...o, used: um.get(o.k) || 0 })) },
     abox: { lvl, cap: AB.cap[lvl - 1], per, q, levels: AB, instant: inst, ...(full ? { kinds: await aboxKinds(db, u) } : {}), run: aboxOut(b, now) },
-    abil: ab, trees: XT.map((t, i) => ({ i, n: t.n, gmin: t.gmin, req: t.req, lvl: tr[i], rk: t.rk || null, ab: XA[i] })) };
+    abil: ab, trees: XT.map((t, i) => ({ i, n: t.n, gmin: t.gmin, gl: t.gl || null, req: t.req, lvl: tr[i], rk: t.rk || null, ab: XA[i] })) };
 }
 route('GET', '/api/econ', async ({ db, u, url }) => { beta(u, 'econ2'); return econState(db, u, url.searchParams.get('full') === '1'); });
 
@@ -2723,7 +2723,8 @@ route('POST', '/api/xpt', async ({ db, u, body }) => {
   const g = await one(db, `SELECT id, card, grade FROM graded WHERE id = ? AND uid = ? AND status = 'done' AND ready <= ?`, +body.g, u.id, Date.now());
   if (!g) fail(409, 'Diese gegradete Karte hast du nicht (oder sie ist gerade auf dem Markt)');
   if (JSON.parse(u.showcase || '[]').includes('g' + g.id)) fail(409, 'Die Karte liegt in deiner Vitrine – erst rausnehmen');
-  if (!xReq(T, lvl, g.card) || g.grade < T.gmin) fail(409, `Diese Karte passt nicht für ${T.n} Stufe ${lvl + 1} (Note ab ${T.gmin}${T.req === 'promo' ? ', nur Promo-Karten' : T.req === 'special' ? ', nur Spezial-/Design-Karten' : T.req === 'crown' ? ', nur Kronen oder höher' : ''})`);
+  const gNeed = T.gl ? T.gl[lvl] : T.gmin;
+  if (!xReq(T, lvl, g.card) || g.grade < gNeed) fail(409, `Diese Karte passt nicht für ${T.n} Stufe ${lvl + 1} (${gNeed >= 11 ? 'nur ALL WHITE' : gNeed >= 10 ? 'nur Note 10' : `Note ab ${gNeed}`}${T.req === 'promo' ? ', nur Promo-Karten' : T.req === 'special' ? ', nur Spezial-/Design-Karten' : T.req === 'crown' ? ', nur Kronen oder höher' : ''})`);
   const st = [];
   try { await db.batch([
     db.prepare(`UPDATE graded SET status = 'lost' WHERE id = ? AND uid = ? AND status = 'done'`).bind(g.id, u.id),

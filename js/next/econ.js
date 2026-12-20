@@ -33,13 +33,15 @@
   /* wie der Server (xReq): Leicht/Mittel normale Karten, Schwer Promo, Profi Spezial/Design, Experte Kronen und höher – immer Note ab 9 */
   const isDes = id => (id >= 601 && id <= 699) || B.cardOf(id).rarity === 'd1';
   function xOk(t, lvl, g) {
-    const b = baseId(+g.card), r = B.cardOf(b).rarity; if (g.grade < t.gmin) return false;
+    const b = baseId(+g.card), r = B.cardOf(b).rarity; if (g.grade < gNeed(t, lvl)) return false;
     if (t.req === 'promo') return (r === 'x4' || r === 'x5') && !isDes(b) && b !== 401 && b !== 402;
     if (t.req === 'special') return isDes(b) && r !== 'u2';
     if (t.req === 'crown') return ['k1', 'k2', 'u1', 'u2'].includes(r) || b === 401 || b === 402;
     const k = rankOf(b); return k >= t.rk[lvl] && k < 13;
   }
-  const reqTxt = (t, i) => (t.req === 'promo' ? 'eine gegradete Promo-Karte' : t.req === 'special' ? 'eine gegradete Spezial- oder Design-Karte' : t.req === 'crown' ? 'eine gegradete Kronen- oder 1-von-X-Karte' : `eine gegradete Karte ab ${RK[t.rk[i]]} (unter Promo)`) + `, Note ab ${t.gmin}`;
+  const gNeed = (t, i) => (t.gl ? t.gl[i] : t.gmin);
+  const gTxt = (t, i) => (gNeed(t, i) >= 11 ? 'nur ALL WHITE' : gNeed(t, i) >= 10 ? 'nur Note 10' : `Note ab ${gNeed(t, i)}`);
+  const reqTxt = (t, i) => (t.req === 'promo' ? 'eine gegradete Promo-Karte' : t.req === 'special' ? 'eine gegradete Spezial- oder Design-Karte' : t.req === 'crown' ? 'eine gegradete Kronen- oder 1-von-X-Karte' : `eine gegradete Karte ab ${RK[t.rk[i]]} (unter Promo)`) + `, ${gTxt(t, i)}`;
   let E = null, busy = false, ART = null;
   fetch('data/slot.json', { cache: 'no-cache' }).then(r => r.json()).then(j => { ART = j || {}; if (TV && TV.isConnected) trRender(TV); }).catch(() => { ART = {}; });
 
