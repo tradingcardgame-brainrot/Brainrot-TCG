@@ -2661,7 +2661,7 @@ const balOf = (coins, w2) => ({ b: coins.inf ? 1e9 : coins.c, s: w2.s, g: w2.g, 
    Jedes Level: bessere Kurse (je 2 %), 1 Tausch mehr pro 6 Stunden, größere Pakete. */
 /* 20.12.2026 22:50: viel teurer – Level 5 eines Rangs kostet 1 Mio der Rang-Münze; Kaufen 1 Mio Bronze */
 const TRL_COST = [null, { c: 's', n: [0, 1000, 10000, 100000, 1000000, 2000000] }, { c: 'g', n: [0, 1000, 10000, 100000, 1000000, 2000000] }, { c: 'd', n: [0, 1000, 10000, 100000, 1000000] }]; // n[l] = Preis für den Schritt von Level l auf l+1 (bei l = 5: nächster Rang)
-const TRL_CAP = [0, 2, 5, 10, 25, 50]; // größtes Paket (× Grundmenge) je Level, × Rang
+const TRL_CAP = [0, 25, 50, 100, 250, 500]; // größtes Paket (× Grundmenge) je Level, × Rang – 20.12.2026 23:35: deutlich größer (vorher 2–50)
 const trlOf = async (db, uid) => (await one(db, 'SELECT r, l FROM trlvl WHERE uid = ?', uid)) || { r: 0, l: 0 };
 function trlNext(t) {
   if (!t.r) return { c: 'b', n: 1000000, to: { r: 1, l: 1 } };
@@ -2673,8 +2673,8 @@ function trForL(base, bal, t) { // Angebote passend zu Rang/Level
   const bonus = 1 - .02 * (t.l - 1), cap = TRL_CAP[t.l] * t.r;
   return base.filter(o => TR_RANK[o.k] <= t.r).map(o => {
     const buy = o.get.n === 1, pn = buy ? Math.round(o.pay.n * bonus / 1000) * 1000 : o.pay.n, gn = buy ? o.get.n : Math.round(o.get.n * (2 - bonus) / 1000) * 1000;
-    const x = Math.max(1, Math.min(cap, niceN(Math.floor((bal[o.pay.c] || 0) / pn) / 4)));
-    return { ...o, lim: o.lim + t.l - 1, x, pay: { c: o.pay.c, n: pn * x }, get: { c: o.get.c, n: gn * x } }; });
+    const x = Math.max(1, Math.min(cap, niceN(Math.floor((bal[o.pay.c] || 0) / pn) / 2))); // halb so viel, wie man sich leisten kann (vorher ein Viertel)
+    return { ...o, lim: o.lim + 2 * (t.l - 1), x, pay: { c: o.pay.c, n: pn * x }, get: { c: o.get.c, n: gn * x } }; });
 }
 function trOffersAll(win = trWin(), salt = 0) { // alle 6 Angebote, Kurse schwanken wie bisher; salt = Rang/Level → neues Level = neue Angebote
   const r = srand(((win + salt * 7919) * 2654435761) >>> 0); r(); r();
