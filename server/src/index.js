@@ -2459,14 +2459,21 @@ route('POST', '/api/casino/slot/buy', async ({ db, u, body }) => {
 });
 async function slotRun(db, u, body, force) {
   beta(u, 'slot');
-  const bet = +(body && body.bet); if (!SL.BETS.includes(bet)) fail(400, 'Ungültiger Einsatz');
+  /* 20.12.2026 22:30 (Test 'econ2'): Einsatz auch in Silber/Gold/Diamant (1–100). Gerechnet wird in Tausendsteln der Münze,
+     damit alle Gewinnfaktoren gleich bleiben; Ganze gehen in die Münze, der Rest in die nächstkleinere (1/1000 Silber = 1.000 Bronze). */
+  const cur = on(u, 'econ2') && ['s', 'g', 'd'].includes(body && body.cur) ? body.cur : 'b';
+  const bet = cur === 'b' ? +(body && body.bet) : +(body && body.bet) * 1000; if (!SL.BETS.includes(bet)) fail(400, 'Ungültiger Einsatz');
   const cost = force ? SLOT_BUY[force] * bet : bet;
   await ensureWallet(db, u.id);
   await xRun(db, u, 'slot', 1);
   const o = on(u, 'slot2') ? slotPlay(bet, Math.random, on(u, 'slot3') ? { ...SL2, V3: true } : SL2, force) : slotPlay(bet, Math.random, null, force); // alles (auch Ring-/3×3-Ereignis, Spezialspiel, Freispiele) wird hier vorab berechnet
   if (force) { o.bought = force; o.cost = cost; }
   const stmts = [];
-  if (!u.admin) { stmts.push(debit(db, u.id, cost)); if (o.win) stmts.push(credit(db, u.id, o.win)); } // Admin: unendlich Coins
+  if (cur !== 'b') { // Silber/Gold/Diamant
+    const low = { s: 'b', g: 's', d: 'g' }[cur], whole = Math.floor(o.win / 1000), rest = (o.win % 1000) * 1000;
+    if (!u.admin) { await run(db, 'INSERT OR IGNORE INTO wallet2 (uid) VALUES (?)', u.id); stmts.push(curPay(db, u, cur, cost / 1000)); if (whole) stmts.push(curGet(db, u, cur, whole)); if (rest) stmts.push(curGet(db, u, low, rest)); }
+    o.cur = cur;
+  } else if (!u.admin) { stmts.push(debit(db, u.id, cost)); if (o.win) stmts.push(credit(db, u.id, o.win)); } // Admin: unendlich Coins
   // Turbo-Rad: Promo-/Weihnachtskarte oder Krone; bei Krone 1:100.000 doch eine 1-von-1-Karte, wenn noch eine frei ist
   if (o.fs && o.fs.type === 'turbo' && o.fs.prize !== 'none') {
     let id = o.fs.prize === 'promo' ? cardOf(Math.random() < .5 ? 'x4' : 'x5') : cardOf(Math.random() < .5 ? 'k2' : 'k1');
@@ -2477,10 +2484,10 @@ async function slotRun(db, u, body, force) {
   }
   // 15.12.2026: Freispiel-Rad „Promo-Packs“ – 1 Pack je 1.000 Einsatz (1k → 1, 10k → 10, 100k → 100)
   if (o.fs && o.fs.type === 'ppack') { o.fs.packs = Math.max(0, Math.floor(bet / 1000)); if (o.fs.packs) stmts.push(db.prepare('INSERT INTO ppack (uid, bonus) VALUES (?, ?) ON CONFLICT (uid) DO UPDATE SET bonus = bonus + excluded.bonus').bind(u.id, o.fs.packs)); }
-  if (stmts.length) try { await db.batch(stmts); } catch { fail(409, 'Nicht genug Freakcoins'); }
+  if (stmts.length) try { await db.batch(stmts); } catch { fail(409, cur === 'b' ? 'Nicht genug Freakcoins' : `Nicht genug ${W2N[cur]}`); }
   return { ...o, coins: await coinsOf(db, u), ...(o.fs && o.fs.card ? { col: await colOf(db, u.id) } : {}) };
 }
-route('GET', '/api/casino/slot', async ({ u }) => { beta(u, 'slot'); return { bets: SL.BETS, pay: SL.PAY, lines: SL.LINES, scat: SL.SCAT, order: SL.ORDER, wheel: SL.FS_WHEEL, turbo: SL.TURBO, ...(on(u, 'sbuy') ? { buy: SLOT_BUY } : {}) }; });
+route('GET', '/api/casino/slot', async ({ u }) => { beta(u, 'slot'); return { ...(on(u, 'econ2') ? { curs: ['b', 's', 'g', 'd'] } : {}), bets: SL.BETS, pay: SL.PAY, lines: SL.LINES, scat: SL.SCAT, order: SL.ORDER, wheel: SL.FS_WHEEL, turbo: SL.TURBO, ...(on(u, 'sbuy') ? { buy: SLOT_BUY } : {}) }; });
 
 /* Poker gegen den Bot: Bot legt eine Karte offen, Spieler legt 2, Bot deckt seine 2. auf – höhere Summe gewinnt.
    Wert = Seltenheitswert × Note (ohne Grading × 5, All White Label × 11). Verlieren: eine der eigenen Karten abgeben. */

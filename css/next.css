@@ -1851,3 +1851,8 @@ html.hm-abx #v-home>:not(#hmSeg):not(#abxView){display:none!important}
 .pk-amt span{font-size:12px;color:var(--mut)}
 .pk-q{display:flex;gap:6px;margin-top:8px;flex-wrap:wrap}
 .pk-q button{padding:6px 10px;border:0;border-radius:8px;background:rgba(255,255,255,.08);color:inherit;font-size:12px;cursor:pointer}
+/* 20.12.2026 22:30: Slot – Münze für den Einsatz */
+.sl3-cur{display:flex;justify-content:center;gap:8px;margin:6px 0 2px}
+.sl3-cur button{width:40px;height:40px;border-radius:50%;border:2px solid transparent;background:rgba(255,255,255,.06);display:grid;place-items:center;cursor:pointer;padding:0}
+.sl3-cur button.on{border-color:#8fd19e;background:rgba(143,209,158,.12)}
+#slBet .fc{margin-right:4px;vertical-align:-3px}

@@ -20,6 +20,9 @@
   const W = window.WERT = {
     val: id => CVAL[key(id)] * (isFE(id) ? 4 : 1) * genX(id),
     inc: (id, grade) => Math.round(CINC[key(id)] * (isFE(id) ? 3 : 1) * (grade ? gMult(grade) : 1) * (genX(id) > 1 ? g2inc(id) : 1)), // Gen 2: wie Server (Rang + 4, mind. doppelt)
+    /* 20.12.2026 22:30: Orientierung für gegradete Karten (nicht bindend): Note 1 = 1/5, 5 = Rohpreis, 10 = × 5, ALL WHITE = × 10, dazwischen gleichmäßig */
+    gf: g => (g >= 11 ? 10 : g >= 5 ? 1 + (g - 5) * .8 : Math.max(1, g) * .2),
+    gval: (id, g) => Math.round(W.val(id) * W.gf(g)),
     band: id => { const v = W.val(id); return [Math.ceil(v * .75), Math.floor(v * 1.25)]; },
     // Vitrine-Eintrag: Karten-ID oder 'g<Nr>' (gegradet)
     slotInc: k => { if (!k) return 0; if (typeof k === 'string') { const g = B.GC && B.GC[+k.slice(1)]; return g ? W.inc(g.card, g.grade) : 0; } return W.inc(k); }

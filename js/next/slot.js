@@ -7,7 +7,14 @@
    - Spezialspiel 2: jede Zelle dreht einzeln, Wilds kleben, Streich-Zeichen streichen Symbole aus der Liste, am Ende ein Dreh
    Symbol gedrückt halten → Gewinne für den aktuellen Einsatz. Bild-Symbole A/B/C aus data/slot.json (Editor). */
 (function () {
-  const B = window.BETA, esc = B.esc, fmtN = B.fmtN;
+  const B = window.BETA, esc = B.esc, fmtN0 = B.fmtN;
+  /* 20.12.2026 22:30 (Wirtschaft 2): Einsatz in Bronze/Silber/Gold/Diamant. Intern bleibt „bet“ wie bisher (1.000–100.000);
+     bei Silber usw. sind das Tausendstel der Münze → Anzeige ÷ 1.000 mit Münz-Symbol */
+  let CUR = (() => { try { return localStorage.getItem('slCur') || 'b'; } catch { return 'b'; } })();
+  const curOk = () => (CFG && CFG.curs && CFG.curs.includes(CUR) ? CUR : 'b');
+  const fmtN = v => { const c = curOk(); if (c === 'b') return fmtN0(v); const x = v / 1000; return x.toLocaleString('de-DE', { maximumFractionDigits: x < 10 ? 3 : x < 1000 ? 2 : 0 }); };
+  const ico = () => (CFG && CFG.curs && B.mcoin ? B.mcoin(curOk(), 'sm') : '');
+  const curPay = n => { const c = curOk(); if (c === 'b') return B.canPay(n); const w = B.w2 ? B.w2() : {}; return G.S.admin || (w[c] || 0) >= n / 1000; };
   /* 16.12.2026: Der Automat lebt in einem eigenen, bleibenden Kasten (root). Wechselt man während eines Drehs den Tab
      (Home, Glücksrad …), läuft der Dreh im Hintergrund zu Ende; beim Zurückkommen wird derselbe Kasten wieder eingehängt –
      man ist genau da, wo man war. Vorher wurde alles neu gebaut, und der laufende Dreh fand seine Knöpfe nicht mehr → hing. */
@@ -60,7 +67,8 @@
           <div class="sl3-reels" id="slReels">${grid.map((col, c) => `<div class="sl3-col${c >= 1 && c <= 3 ? ' mid' : ''}" data-c="${c}"><div class="sl3-strip">${col.map(cellHTML).join('')}</div></div>`).join('')}
             <div class="sl3-fx" id="slFx"></div></div>
           <svg class="sl3-lines" id="slLines" viewBox="0 0 500 300" preserveAspectRatio="none"></svg></div>
-        <div class="sl3-meter"><div><small>GEWINN</small><b id="slWin">–</b></div><div><small>EINSATZ</small><b id="slBet">${fmtN(bet)}</b></div></div>
+        <div class="sl3-meter"><div><small>GEWINN</small><b id="slWin">–</b></div><div><small>EINSATZ</small><b id="slBet">${ico()}${fmtN(bet)}</b></div></div>
+        ${CFG.curs ? `<div class="sl3-cur">${CFG.curs.map(c => `<button type="button" class="${c === curOk() ? 'on' : ''}" data-slc="${c}">${B.mcoin(c, 'sm')}</button>`).join('')}</div>` : ''}
         <div class="sl3-ctl"><button class="sl3-b" type="button" data-bet="-1" aria-label="Einsatz runter">−</button>
           <button class="sl3-go" type="button" id="slGo" aria-label="Drehen"><span class="sl3-gr"></span><span class="sl3-gc"><svg viewBox="0 0 24 24"><path d="M20 12a8 8 0 1 1-2.34-5.66" /><path d="M20 4v5h-5" /></svg><b>SPIN</b></span><span class="sl3-gs"></span></button>
           <button class="sl3-b" type="button" data-bet="1" aria-label="Einsatz hoch">+</button></div>
@@ -77,7 +85,7 @@
   const autoUI = () => { const el = $('#slAuto'); if (el) el.innerHTML = autoHTML(); };
   function autoNext() {
     if (!auto) return;
-    if (!root || !root.isConnected || document.hidden || !B.canPay(bet)) { auto = 0; autoUI(); return; }
+    if (!root || !root.isConnected || document.hidden || !curPay(bet)) { auto = 0; autoUI(); return; }
     setTimeout(() => { if (auto && !busy && root && root.isConnected) { if (auto !== Infinity) auto--; autoUI(); spin(null, true); } }, 450);
   }
   const info = (h, cls = '') => { const el = $('#slInfo'); if (el) { el.innerHTML = h; el.className = 'sl3-info ' + cls; } };
@@ -103,7 +111,9 @@
   document.addEventListener('click', e => {
     if (!root || !root.isConnected) return;
     const b = e.target.closest('#csView [data-bet]');
-    if (b && !busy) { const L = CFG.bets, i = Math.max(0, Math.min(L.length - 1, L.indexOf(bet) + +b.dataset.bet)); bet = L[i]; SFX.play('tap'); $('#slBet').textContent = fmtN(bet); return; }
+    if (b && !busy) { const L = CFG.bets, i = Math.max(0, Math.min(L.length - 1, L.indexOf(bet) + +b.dataset.bet)); bet = L[i]; SFX.play('tap'); $('#slBet').innerHTML = ico() + fmtN(bet); return; }
+    const cb = e.target.closest('#csView [data-slc]');
+    if (cb && !busy) { CUR = cb.dataset.slc; try { localStorage.setItem('slCur', CUR); } catch { /* egal */ } SFX.play('tap'); root.querySelectorAll('[data-slc]').forEach(x => x.classList.toggle('on', x === cb)); $('#slBet').innerHTML = ico() + fmtN(bet); return; }
     const au = e.target.closest('#csView [data-auto]');
     if (au) { SFX.play('tap'); const v = au.dataset.auto; auto = v === '0' ? 0 : v === 'inf' ? Infinity : +v; autoUI(); if (auto && !busy) { if (auto !== Infinity) auto--; autoUI(); spin(null, true); } return; }
     if (e.target.closest('#slGo')) { press(); spin(); return; }
@@ -187,7 +197,7 @@
     const sh = B.sheet('slBuyS'); let arm = '';
     const draw = () => {
       sh.body.innerHTML = `<h3>Bonus kaufen</h3><p class="cs-sub">Einsatz ${fmtN(bet)} · Preis = Faktor × Einsatz. Im Schnitt bekommt man weniger zurück, als der Kauf kostet.</p>
-        <div class="sl3-bl">${BUYS.map(([k, t, d, avg]) => { const pr = CFG.buy[k] * bet; return `<button type="button" class="sl3-bo${arm === k ? ' arm' : ''}" data-buy="${k}"${B.canPay(pr) ? '' : ' disabled'}>
+        <div class="sl3-bl">${BUYS.map(([k, t, d, avg]) => { const pr = CFG.buy[k] * bet; return `<button type="button" class="sl3-bo${arm === k ? ' arm' : ''}" data-buy="${k}"${curPay(pr) ? '' : ' disabled'}>
           <span class="sl3-bi bi-${k}"></span><span class="sl3-bt"><b>${t}</b><small>${d}</small><small class="muted">Ø Gewinn ca. ${avg}× Einsatz</small></span>
           <span class="sl3-bp"><b>${arm === k ? 'Sicher?' : fmtN(pr)}</b><small>${arm === k ? 'nochmal tippen' : CFG.buy[k] + '× Einsatz'}</small></span></button>`; }).join('')}</div>`;
     };
@@ -578,12 +588,12 @@
   async function spin(buy, fromAuto) {
     if (busy || !CFG) return;
     if (!fromAuto && auto) { auto = 0; autoUI(); }
-    if (!B.canPay(buy ? CFG.buy[buy] * bet : bet)) { G.toast('Nicht genug Freakcoins'); return; }
+    if (!curPay(buy ? CFG.buy[buy] * bet : bet)) { G.toast(curOk() === 'b' ? 'Nicht genug Freakcoins' : 'Nicht genug ' + ({ s: 'Silber', g: 'Gold', d: 'Diamant' })[curOk()]); return; }
     busy = true; $('#slGo').disabled = true; $('#slGo').classList.add('spinning'); clearWins(); info(''); winTxt('…');
     fx().innerHTML = ''; $('#slCab').classList.remove('mega', 'sg2', 'fs'); root.querySelectorAll('#slPay .gone').forEach(x => x.classList.remove('gone'));
     [0, 1, 2, 3, 4].forEach(c => prep(c)); SFX.play('whoosh');
     if (buy) info(`<b>BONUS GEKAUFT</b><span>${BUYS.find(x => x[0] === buy)[1]}</span>`, 'hot');
-    let r; try { r = await API.post(buy ? '/api/casino/slot/buy' : '/api/casino/slot/spin', buy ? { bet, kind: buy } : { bet }); } catch (e) { r = { error: e.message }; }
+    let r; try { r = await API.post(buy ? '/api/casino/slot/buy' : '/api/casino/slot/spin', { bet: curOk() === 'b' ? bet : bet / 1000, ...(curOk() !== 'b' ? { cur: curOk() } : {}), ...(buy ? { kind: buy } : {}) }); } catch (e) { r = { error: e.message }; }
     if (r.error) { G.toast(r.error); auto = 0; autoUI(); await Promise.all([0, 1, 2, 3, 4].map(c => land(c, grid[c], 300, 3))); busy = false; $('#slGo').disabled = false; $('#slGo').classList.remove('spinning'); winTxt('–'); return; }
     const g = r.grid;
     if (r.ring) { fx().insertAdjacentHTML('beforeend', '<i class="sl3-ring fall" style="left:50%;top:50%"></i>'); SFX.play('whoosh'); await wait(700); SFX.play('impact'); if (navigator.vibrate) navigator.vibrate(40); }

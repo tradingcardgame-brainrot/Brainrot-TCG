@@ -8,7 +8,7 @@
   /* 20.12.2026 22:10: Gen 2 wie Server (g2x): Rang + 4, mindestens doppelt → ◆ = 5, ◆◆ = 6, ◆◆◆ = 7, ab ◆◆◆◆ × 2 */
   const rk = id => { const r = RANK[(B.cardOf(id) || {}).rarity] || 1; return g2(id) ? Math.max(2 * r, r + 4) : r; };
   const E2 = () => !!(B.econOn && B.econOn()); // Wirtschaft 2 (Silber usw.) aktiv?
-  const sAmt = (n, k = 's') => `<span class="fcv">${B.mcoin ? B.mcoin(k, 'sm') : ''}${fmtN(n)} ${({ b: 'Bronze', s: 'Silber', g: 'Gold', d: 'Diamant' })[k]}</span>`;
+  const sAmt = (n, k = 's') => (B.cm ? B.cm(n, k) : fmtN(n)); // Zahl + Münz-Symbol
   const val = (card, grade) => rk(card) * (grade ? Math.min(grade, 11) : 5);
   const cname = id => G.cname(B.cardOf(id));
   const burst = (el, pal = 'gold', n = 70) => { try { const r = el.getBoundingClientRect(); FX.burst(r.left + r.width / 2, r.top + r.height / 2, { n, pal, speed: 11 }); } catch { /* egal */ } };
@@ -188,7 +188,7 @@
     const pos = []; for (let row = 0; row < 6; row++) { const y = 80 - row * 12.5, half = Math.sqrt(Math.max(0, 46 * 46 - (y - 50) * (y - 50))) - 9; for (let x = 50 - half; x <= 50 + half; x += 15) pos.push([x + (row % 2 ? 7 : 0) - 8.5, y - 8.5]); }
     const balls = pos.slice(0, 30).map(([x, y], i) => `<i class="gb" style="left:${x.toFixed(1)}%;top:${y.toFixed(1)}%;${ballCSS(BALLS[(i * 7) % BALLS.length], i)}"></i>`).join('');
     $('#csView').innerHTML = `<div class="cs-head"><h2>Kaugummi-Automat</h2><p>10.000 Freakcoins pro Kugel. In jeder Kugel steckt etwas: Freakcoins, Packs oder eine Karte${NEWC() ? ' – mit viel Glück eine der 10 Promo-Karten' : ''}.</p></div>
-      ${true ? `<div class="gm-mode"><button type="button" class="${GUMR ? '' : 'on'}" data-gm="0">Normal · 10K</button><button type="button" class="${GUMR ? 'on' : ''}" data-gm="1">Selten · ${E2() ? '1 Silber' : '100K'}</button></div>` : ''}
+      ${true ? `<div class="gm-mode"><button type="button" class="${GUMR ? '' : 'on'}" data-gm="0">Normal · 10K</button><button type="button" class="${GUMR ? 'on' : ''}" data-gm="1">Selten · ${E2() ? sAmt(1) : '100K'}</button></div>` : ''}
       <div class="gm-stage"><div class="gm-res${prizes ? ' on' : ''}" id="gmRes">${prizes ? `<div class="gm-rin">${resultHTML(prizes)}<button type="button" class="btn prime wide gm-ok" data-gmok>Weiter</button></div>` : ''}</div>
       <div class="gm${GUMR ? ' rare' : ''}" id="gmMachine"><div class="gm-top"></div><div class="gm-glass">${balls}<span class="gm-shine"></span></div>
         <div class="gm-body"><div class="gm-plate">GEN&nbsp;1${NEWC() ? ' · PROMO' : ''}</div><button class="gm-crank" type="button" id="gmCrank" aria-label="Kurbel drehen"><i></i></button>

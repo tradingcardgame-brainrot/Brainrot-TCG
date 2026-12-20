@@ -14,7 +14,7 @@
   const baseId = id => (id > 500000 ? id - 500000 : id > 1000 && id < 10000 ? id - 1000 : id);
   const rankOf = id => RANK[B.cardOf(baseId(+id)).rarity] || 1;
   const dur = ms => { const s = Math.max(0, Math.round(ms / 1000)), h = Math.floor(s / 3600), m = Math.floor(s % 3600 / 60), x = s % 60; return h ? `${h} Std ${m} Min` : m ? `${m} Min` : `${x} s`; };
-  const amt = (c, n) => `${fmtN(n)} ${CUR[c]}`;
+  const amt = (c, n) => B.cm(n, c); // Zahl + Münz-Symbol
   /* Fähigkeiten: langer Text + Kurzform für den Knoten im Baum */
   const AB = {
     coin: [v => `+${v} % Freakcoins pro Pack`, 'Coins'], qs: [v => `+${v} % beim Schnellverkauf`, 'Verkauf'], vit: [v => `+${v} % Vitrine-Einkommen`, 'Vitrine'],
@@ -53,7 +53,8 @@
     w.innerHTML = ['s', 'g', 'd'].map(k => `<span class="cur c-${k}" title="${CUR[k]}">${B.mcoin ? B.mcoin(k, 'sm') : '<i></i>'}<b>${fmtN(E.w2[k])}</b></span>`).join('');
   }
   function apply(r) {
-    if (!r || !r.w2) return; const kinds = E && E.abox && E.abox.kinds; E = r; if (!E.abox.kinds && kinds) E.abox.kinds = kinds;
+    if (!r || !r.w2) return; if (!B._coin0) { B._coin0 = B.coin; B.coin = cls => B.mcoin('b', cls); } // Bronze-Beträge überall mit Bronze-Münze
+    const kinds = E && E.abox && E.abox.kinds; E = r; if (!E.abox.kinds && kinds) E.abox.kinds = kinds;
     (r.daily || []).forEach((d, i) => setTimeout(() => { SFX.play('reveal3'); G.toast(d.k === 'tribS' ? 'Täglicher Tribut: +1 Silber' : `Königlicher Tribut: ${G.cname ? G.cname(B.cardOf(d.id)) : 'Kronen-Karte'} ist in deiner Sammlung`); if (d.id && G.S.col) G.S.col[d.id] = (G.S.col[d.id] || 0) + 1; }, 800 + i * 2200));
     lvUp(); pill(); if (r.coins) B.setCoins(r.coins); homeTabs(); if (HV && !HV.hidden && !busy) abxRender();
     if (XV && !XV.hidden) xpRender(); if (TV && TV.isConnected) trRender(TV);
@@ -107,7 +108,7 @@
     </div>`;
   }
   let SEL = null, NUM = 10, ARM = 0;
-  const price = K => (K.s ? `${fmtN(K.s * NUM)} Silber` : `${fmtN(K.price * NUM)} Bronze`);
+  const price = K => (K.s ? B.cm(K.s * NUM, 's') : B.cm(K.price * NUM, 'b'));
   const canBuy = K => (K.s ? G.S.admin || (E.w2.s >= K.s * NUM) : B.canPay(K.price * NUM));
   function abxRender() {
     if (!HV || !E) return; const A = E.abox, R = A.run, now = Date.now();
@@ -122,7 +123,7 @@
       const ks = A.kinds; if (!SEL || !ks.some(k => k.kind === SEL && k.ok)) SEL = (ks.find(k => k.ok) || ks[0]).kind;
       const K = kindOf(SEL); NUM = Math.max(1, Math.min(A.cap, NUM | 0));
       const q = [...new Set([1, 10, Math.round(A.cap / 4), Math.round(A.cap / 2), A.cap].filter(x => x >= 1 && x <= A.cap))].sort((a, b) => a - b);
-      ctl = `<div class="abx-kinds">${ks.map(k => `<button type="button" class="abx-k${k.kind === SEL ? ' on' : ''}" data-k="${k.kind}" ${k.ok ? '' : 'disabled'}><b>${esc(k.name)}</b><small>${k.ok ? (k.s ? `${k.s} Silber` : `${fmtN(k.price)} Bronze`) : 'gesperrt'}</small></button>`).join('')}</div>
+      ctl = `<div class="abx-kinds">${ks.map(k => `<button type="button" class="abx-k${k.kind === SEL ? ' on' : ''}" data-k="${k.kind}" ${k.ok ? '' : 'disabled'}><b>${esc(k.name)}</b><small>${k.ok ? (k.s ? B.cm(k.s, 's') : B.cm(k.price, 'b')) : 'gesperrt'}</small></button>`).join('')}</div>
         <div class="abx-n"><input type="range" id="abxR" min="1" max="${A.cap}" value="${NUM}"><input class="inp" id="abxI" type="number" min="1" max="${A.cap}" value="${NUM}" inputmode="numeric"></div>
         <div class="abx-q">${q.map(x => `<button type="button" class="chip" data-q="${x}">${x}</button>`).join('')}</div>
         <p class="abx-sum">${NUM} Packs · ${dur(NUM * A.per)} · <b>${price(K)}</b></p>
@@ -312,7 +313,7 @@
         <div class="tr-say"><b>Händler</b><span>Neue Ware in ${dur(T.ends - Date.now())}.</span></div><div class="tr-desk"></div></div>
       <div class="tr-bal">${['b', 's', 'g', 'd'].map(k => `<span class="cur c-${k}">${B.mcoin ? B.mcoin(k) : ''}<small>${CUR[k]}</small><b>${bal(k)}</b></span>`).join('')}</div>
       ${trLvl(T)}
-      <div class="tr-list">${T.offers.map(o => { const rest = o.lim - o.used;
+      <div class="tr-list">${T.offers.map(o => { const rest = Math.max(0, o.lim - o.used); // nie negativ (z. B. nach geänderten Limits)
         return `<div class="tr-o${rest ? '' : ' gone'}"><div class="tr-x"><span>${amt(o.pay.c, o.pay.n)}</span><i>gegen</i><span>${amt(o.get.c, o.get.n)}</span></div>
           <div class="tr-a"><small>${rest} von ${o.lim} übrig</small><button class="btn" type="button" data-tr="${o.k}" data-x="${o.x}" ${rest ? '' : 'disabled'}>Tauschen</button></div></div>`; }).join('')}</div>
       <p class="tr-note">Kurse ändern sich alle 6 Stunden. Die Mengen richten sich nach dem, was du gerade hast.</p></div>`;

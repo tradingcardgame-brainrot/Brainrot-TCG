@@ -84,7 +84,7 @@
   function ecoHome(g, sn) {
     const E = g.eco;
     $('#charges').innerHTML = '';
-    $('#timer').innerHTML = `<strong>${sn}-Packs kaufen</strong> · ${mio(E.buy)} Freakcoins pro Pack`;
+    $('#timer').innerHTML = `<strong>${sn}-Packs kaufen</strong> · ${B.cm(E.buy, 'b')} pro Pack`;
     $('#bonus').hidden = true;
     const lock = E.open === false; // 17.12.2026: erst 10 verschiedene Gen-1-Kronen
     if (lock) $('#timer').innerHTML = `<strong>🔒 ${sn} ist noch gesperrt</strong> · Ziehe erst ${E.crownsNeed === 1 ? 'eine Kronen-Karte' : `${E.crownsNeed} verschiedene Kronen-Karten`} aus Gen 1: <b>${E.crowns} / ${E.crownsNeed}</b>`;
@@ -104,7 +104,7 @@
     const sv = !free && E && gold && E.goldS ? E.goldS * n : 0, canP = () => (sv ? (B.getCoins() && B.getCoins().inf) || (B.w2 && B.w2().s >= sv) : B.canPay(price)); // Silber ab 1 Mio
     G.startOpen({ fetch: async () => { const r = await API.post('/api/gen/open', { gen: cur, n, ...(gold ? { gold: true } : {}), ...(free ? { free: true } : {}) }); if (r.gens) { GS = r.gens; setTimeout(() => B.goldRefresh && B.goldRefresh(), 600); } if (r.coins != null && B.setCoins) B.setCoins(r.coins); return r; },
       sumText: k => `${n === 100 ? `Beste 10 aus 100 ${g.name}-${gold ? 'Gold-' : ''}Packs` : n === 10 ? `10 ${g.name}-${gold ? 'Gold-' : ''}Packs` : `${g.name}-${gold ? 'Gold-' : ''}Pack`} · ${k ? `${k} neue Karte${k > 1 ? 'n' : ''}` : 'keine neuen Karten'}`,
-      ...(E && !free ? { again: { label: `Nochmal ${n}× · ${sv ? `${sv} Silber` : mio(price)}`, fn: () => { if (canP()) { if (gold) document.documentElement.classList.add('gpk'); open(n, gold); } else G.toast('Nicht genug Freakcoins'); } } } : {}) }); /* 20.12.2026: Gold-Optik auch beim „Nochmal“ */ // 19.12.2026 (Test Admin): „Nochmal“
+      ...(E && !free ? { again: { label: `Nochmal ${n}× · ${sv ? B.cm(sv, 's') : B.cm(price, 'b')}`, fn: () => { if (canP()) { if (gold) document.documentElement.classList.add('gpk'); open(n, gold); } else G.toast('Nicht genug Freakcoins'); } } } : {}) }); /* 20.12.2026: Gold-Optik auch beim „Nochmal“ */ // 19.12.2026 (Test Admin): „Nochmal“
   }
 
   /* Öffnen abfangen, solange eine Gen ab 2 gewählt ist */

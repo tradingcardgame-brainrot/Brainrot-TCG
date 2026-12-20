@@ -9,7 +9,7 @@
   const g2 = () => !!(B.gen && B.gen.eco());
   const mioS = n => n >= 1e6 ? `${(n / 1e6).toLocaleString('de-DE')} Mio` : fmtN(n);
   /* 20.12.2026: Gen-2-Gold-Pack kostet Silber (eco.goldS vom Server, nur Tester) */
-  const gpr = (E, n) => (E.goldS ? `${fmtN(E.goldS * n)} Silber` : mioS(E.gold * n));
+  const gpr = (E, n) => (E.goldS ? B.cm(E.goldS * n, 's') : B.cm ? B.cm(E.gold * n, 'b') : mioS(E.gold * n));
   const gcan = (E, n) => (E.goldS ? (B.getCoins() && B.getCoins().inf) || (B.w2 && B.w2().s >= E.goldS * n) : B.canPay(E.gold * n));
   B.goldTasks = () => { if (ST) tasksSheet(); };
   async function load() { try { ST = await API.get('/api/gold'); } catch { ST = null; } mount(); if (ST) taskBtn(); if (ST && ST.gift) { SFX.play('god'); G.toast(`🎁 Gold-Pack freigeschaltet – ${ST.gift} Gratis-Gold-Packs geschenkt!`); } }
@@ -116,7 +116,7 @@
   function goldOpen(n) {
     setTimeout(load, 2500); H.classList.add('gpk');
     G.startOpen({ fetch: () => API.post('/api/gold/buy', { n }), sumText: k => `${n === 100 ? 'Beste 10 aus 100 Gold-Packs' : n === 10 ? '10 Gold-Packs' : 'Gold-Pack'} · ${k ? `${k} neue Karte${k > 1 ? 'n' : ''}` : 'keine neuen Karten'}`,
-      again: { label: `Nochmal ${n}× · ${mioS(ST.price * n)}`, fn: () => { if (B.canPay(ST.price * n)) goldOpen(n); else G.toast('Nicht genug Freakcoins'); } } });
+      again: { label: `Nochmal ${n}× · ${B.cm ? B.cm(ST.price * n, 'b') : mioS(ST.price * n)}`, fn: () => { if (B.canPay(ST.price * n)) goldOpen(n); else G.toast('Nicht genug Freakcoins'); } } });
   }
   const oh = G.onHome; G.onHome = () => { oh && oh(); if (!G.opening) H.classList.remove('gpk'); if (ST) { if (!$('#gpPager')) mount(); else ctl(); } };
   load();

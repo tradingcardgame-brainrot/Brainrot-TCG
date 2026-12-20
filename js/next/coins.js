@@ -11,7 +11,8 @@
   /* Test 12.12.2026: Münze im App-Icon-Stil – goldener Prägerand, Icon als Prägung in der Mitte, Glanz */
   const COIN = `<i class="fc2"><i class="fc2-rim"></i><i class="fc2-face"><img src="icons/icon-192.png" alt="" draggable="false"></i><i class="fc2-shine"></i></i>`;
   B.coin = (cls = '') => `<span class="fc ${cls}">${COIN}</span>`;
-  B.mcoin = (m, cls = '') => `<span class="fc ${cls} m-${m}">${COIN}</span>`; // 20.12.2026: Freakcoin in Bronze/Silber/Gold/Diamant
+  B.mcoin = (m, cls = '') => `<span class="fc ${cls} m-${m}">${COIN}</span>`;
+  B.cm = (n, k = 'b') => `<span class="fcv">${B.mcoin(k, 'sm')}${fmtN(n)}</span>`; // 20.12.2026 22:30: Betrag = Zahl + Münz-Symbol (ohne Wort) // 20.12.2026: Freakcoin in Bronze/Silber/Gold/Diamant
   const amount = n => `<span class="fcv">${B.coin('sm')}${fmtN(n)}</span>`;
   B.amount = amount;
 

@@ -79,7 +79,7 @@
   const sOf = r => ((PR && PR.silver) || {})[r] || 0;
   const svUnit = unit => (PR && PR.silver && Object.keys(PR.silver).length && unit >= 1e6 ? Math.round(unit / 1e6) : 0);
   const hasS = n => !n || (B.getCoins() && B.getCoins().inf) || (B.w2 && B.w2().s >= n);
-  const amtS = n => `<span class="fcv">${B.mcoin ? B.mcoin('s', 'sm') : ''}${fmtN(n)} Silber</span>`;
+  const amtS = n => B.cm(n, 's');
   B.gOwned = id => { const g = LIST.find(x => 'g' + x.id === id); return !!(g && g.status === 'done'); };
   B.vitSlab = id => { const g = GC[+String(id).slice(1)]; return g ? slab(g, 'mini') : '<span class="sl-miss">…</span>'; };
 
@@ -316,9 +316,9 @@
   function sellForm(g) {
     const sh = B.sheet('slabSellSheet', ''); let hours = 48;
     sh.body.innerHTML = `<h3>Gegradete Karte verkaufen</h3><div class="sl-stage sm">${slab(g, 'mini')}</div>
-      ${window.WERT ? `<p class="mk-rv">Richtwert ungegradet <b>${B.amount(WERT.val(g.card))}</b> · gegradet wählst du den Preis frei</p>` : ''}
-      <label class="fldl" for="gsPrice">Preis (Freakcoins)</label>
-      <div class="mk-price"><span>${B.coin()}</span><input class="inp" id="gsPrice" type="number" inputmode="numeric" min="1" max="1000000000000000" step="1"></div>
+      ${window.WERT ? `<p class="mk-rv">Richtwert ${g.grade === 11 ? 'ALL WHITE' : 'Note ' + g.grade} <b>${B.amount(WERT.gval ? WERT.gval(g.card, g.grade) : WERT.val(g.card))}</b> · ungegradet ${B.amount(WERT.val(g.card))} · der Preis ist frei</p>` : ''}
+      <label class="fldl" for="gsPrice">Preis</label>
+      <div class="mk-price"><span>${B.coin()}</span><input class="inp" id="gsPrice" type="number" inputmode="numeric" min="1" max="1000000000000000" step="1"${window.WERT && WERT.gval ? ` value="${WERT.gval(g.card, g.grade)}"` : ''}></div>
       <label class="fldl">Laufzeit</label>
       <div class="seg sm" id="gsDur">${[[12, '12 Std'], [24, '1 Tag'], [48, '2 Tage'], [72, '3 Tage'], [168, '7 Tage']].map(([h, t]) => `<button type="button" data-h="${h}" aria-selected="${h === hours}">${t}</button>`).join('')}</div>
       <p class="mk-net" id="gsNet"></p>
@@ -357,7 +357,7 @@
       <ul class="gr-info"><li>Die Karte ist <b>${PR.minutes} Minuten</b> weg und gesperrt.</li><li>Danach bekommt sie eine zufällige Note von 1 bis 10 – meistens 5 bis 8, eine 10 ist selten. Je schlechter die Note, desto abgenutzter sieht sie aus.</li>
         <li>Ganz selten gibt es das <b class="awl-t">ALL WHITE LABEL</b>.</li><li>Gegradete Karten liegen danach in einer Hülle unter Album → Gradings und lassen sich ausstellen oder verkaufen.</li></ul>
       ${G.S.col[id] <= 1 ? '<div class="mk-warn"><b>Das ist deine einzige Karte davon.</b> Sie fehlt danach im Album.</div>' : ''}
-      <p class="err" id="grErr"></p><button class="btn wide prime" type="button" id="grGo">Für ${sv ? `${sv} Silber` : `${fmtN(price)} Freakcoins`} einschicken</button>`;
+      <p class="err" id="grErr"></p><button class="btn wide prime" type="button" id="grGo">Für ${sv ? amtS(sv) : B.amount(price)} einschicken</button>`;
     sh.hidden = false;
     $('#grGo').onclick = async () => {
       if (sv ? !hasS(sv) : !B.canPay(price)) { $('#grErr').textContent = sv ? 'Nicht genug Silber' : 'Nicht genug Freakcoins'; return; }
