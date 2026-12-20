@@ -22,19 +22,20 @@
   function build() {
     if ($('#csSeg')) return;
     setTabName();
-    mv.insertAdjacentHTML('afterbegin', `<div id="csSeg"><div class="seg cs-top">${[['market', 'Markt'], ['casino', 'Casino']].map(([k, t]) => `<button type="button" data-top="${k}">${t}</button>`).join('')}</div><div class="seg cs-seg" id="csSub">${[['slot', 'Slot'], ['wheel', 'Glücksrad'], ['gum', 'Automat'], ['poker', 'Poker']].map(([k, t]) => `<button type="button" data-cs="${k}">${t}</button>`).join('')}</div></div>`);
+    mv.insertAdjacentHTML('afterbegin', `<div id="csSeg"><div class="seg cs-top">${[['market', 'Markt'], ['casino', 'Casino'], ...(window.ECON ? [['trader', 'Händler']] : [])].map(([k, t]) => `<button type="button" data-top="${k}">${t}</button>`).join('')}</div><div class="seg cs-seg" id="csSub">${[['slot', 'Slot'], ['wheel', 'Glücksrad'], ['gum', 'Automat'], ['poker', 'Poker']].map(([k, t]) => `<button type="button" data-cs="${k}">${t}</button>`).join('')}</div></div>`);
     mv.insertAdjacentHTML('beforeend', '<div id="csView" hidden></div>');
-    $('#csSeg').addEventListener('click', e => { const t = e.target.closest('[data-top]'), b = e.target.closest('[data-cs]'); const nm = t ? (t.dataset.top === 'market' ? 'market' : lastCs) : b ? b.dataset.cs : null; if (!nm || nm === mode) return; mode = nm; if (mode !== 'market') lastCs = mode; SFX.play('tap'); apply(); });
+    $('#csSeg').addEventListener('click', e => { const t = e.target.closest('[data-top]'), b = e.target.closest('[data-cs]'); const nm = t ? (t.dataset.top === 'market' ? 'market' : t.dataset.top === 'trader' ? 'trader' : lastCs) : b ? b.dataset.cs : null; if (!nm || nm === mode) return; mode = nm; if (mode !== 'market' && mode !== 'trader') lastCs = mode; SFX.play('tap'); apply(); });
     $('#csView').addEventListener('click', onClick);
   }
   function apply() {
     $('#csSeg').querySelectorAll('[data-cs]').forEach(b => b.setAttribute('aria-selected', b.dataset.cs === mode));
-    $('#csSeg').querySelectorAll('[data-top]').forEach(b => b.setAttribute('aria-selected', (b.dataset.top === 'market') === (mode === 'market')));
-    $('#csSub').hidden = mode === 'market';
+    $('#csSeg').querySelectorAll('[data-top]').forEach(b => b.setAttribute('aria-selected', b.dataset.top === (mode === 'market' || mode === 'trader' ? mode : 'casino')));
+    $('#csSub').hidden = mode === 'market' || mode === 'trader';
     [...mv.children].forEach(el => { if (el.id !== 'csSeg' && el.id !== 'csView') el.hidden = mode !== 'market'; });
     $('#csView').hidden = mode === 'market';
     if (mode !== 'slot' && window.SLOT) SLOT.stop();
     if (mode === 'slot') { if (window.SLOT) SLOT.render($('#csView')); else $('#csView').innerHTML = '<p class="empty-note">Lädt …</p>'; }
+    else if (mode === 'trader') { if (window.ECON) ECON.trader($('#csView')); }
     else if (mode === 'wheel') { if (PREM) loadPW(); else renderWheel(); } else if (mode === 'gum') renderGum(); else if (mode === 'poker') loadPoker();
     else $('#csView').innerHTML = '';
   }

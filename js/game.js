@@ -564,7 +564,7 @@ function startGame() {
 let betaLoaded = false;
 function loadBeta() {
   if (betaLoaded) return; betaLoaded = true;
-  const TESTERS = ['chrisslock']; // testen die nächste Version mit (z. B. Android-Fixes)
+  const TESTERS = ['chrisslock', 'jonas']; // 20.12.2026: jonas testet Auto-Öffner, Münzen, Händler, XP-Trees mit // testen die nächste Version mit (z. B. Android-Fixes)
   const dir = S.admin || TESTERS.includes(String(S.name).toLowerCase()) ? 'next' : 'beta'; // Admin + Tester bekommen js/next, alle anderen die freigegebene (js/beta)
   // 15.12.2026 (Admin/Tester): mit schnellem Service Worker (js/next/pre.js) ohne ?v= – der fragt per ETag nach, ob sich etwas geändert hat (meist „304“, kaum Daten)
   let fast = false; try { fast = localStorage.getItem('tcg.swfast') === '1' && !!(navigator.serviceWorker && navigator.serviceWorker.controller); } catch { /* egal */ }
