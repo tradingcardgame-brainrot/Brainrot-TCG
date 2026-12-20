@@ -528,6 +528,7 @@ route('POST', '/api/xmas/open', async ({ db, u }) => {
 async function openPacks(db, u, n, extra = [], opt = {}) {
   if (opt.gold) return openGold(db, u, n, extra, opt);
   const rolls = [...Array(n)].map(() => roll(u));
+  await abil(db, u); xpLuck(rolls, abv(u, 'luck'), () => roll(u).ids[4]); // XP: Pack-Glück (5. Slot nochmal würfeln, bessere zählt)
   const xev = on(u, 'xev');
   if (on(u, 'promo')) rolls.forEach(r => { if (Math.random() < (xev ? 10 / 8000 : 10 / 20000)) r.ids[r.ids.length - 1] = cardOf('x4'); }); // je Promo-Karte 1:20.000 pro Pack (Test Admin: 1:8.000)
   // Weihnachts-Event: Belohnungs-Packs (xboost) mit leicht erhöhter Weihnachts-Chance (je Karte 1:800 statt 1:2.500)
@@ -550,6 +551,11 @@ async function openPacks(db, u, n, extra = [], opt = {}) {
   return finishPacks(db, u, n, rolls, extra, claimed, opt);
 }
 /* 19.12.2026 (Test Admin, Schlüssel 'p100'): 100 Packs ziehen, nur die besten 10 Karten behalten (nach Seltenheit, dann Wert) – wie ein 10er-Pack aufdecken */
+/* 20.12.2026 XP-Fähigkeit „Glück“: mit p % den letzten Slot nochmal würfeln, die seltenere Karte zählt (1 von X nie) */
+function xpLuck(rolls, p, alt) {
+  if (!(p > 0)) return;
+  for (const r of rolls) { if (Math.random() >= p / 100) continue; const L = r.ids.length - 1, a = alt(); if (a && !limCap(a) && rankOf(a) > rankOf(r.ids[L])) r.ids[L] = a; }
+}
 function best10(rolls) {
   const all = rolls.flatMap(r => r.ids).map((id, i) => ({ id, i, r: rankOf(id), v: cardVal(id) }));
   const top = all.sort((a, b) => b.r - a.r || b.v - a.v || a.i - b.i).slice(0, 10).sort((a, b) => a.r - b.r || a.v - b.v);
@@ -593,8 +599,9 @@ async function finishPacks(db, u, n, rolls, extra, claimed, opt) {
   if (on(u, 'lim2') && ids.some(id => limCap(id) > 0)) out.limn = await limNames(db, u); // 20.12.2026: Name des Ziehers gleich beim Aufdecken
   if (on(u, 'coins')) { // ab 1.20: +50 Freakcoins je Pack, Tagesaufgabe, Clan-Wochenaufgabe
     await ensureWallet(db, u.id);
-    await db.batch([credit(db, u.id, COIN_PER_PACK * n), bumpTask(db, u.id, 'pack', n), ...await clanBump(db, u.id, 'mpacks', n)]);
-    out.coins = await coinsOf(db, u); out.earned = COIN_PER_PACK * n;
+    await abil(db, u); const earned = Math.round(COIN_PER_PACK * n * (1 + abv(u, 'coin') / 100)); // XP: +% Freakcoins pro Pack
+    await db.batch([credit(db, u.id, earned), bumpTask(db, u.id, 'pack', n), ...await clanBump(db, u.id, 'mpacks', n)]);
+    out.coins = await coinsOf(db, u); out.earned = earned;
   }
   if (opt.best10) { out.god = false; out.pulls = packs[0].pulls; delete out.packs; }
   return out;
@@ -662,20 +669,22 @@ route('GET', '/api/stats/cards', async ({ db, u }) => {
 /* Gold-Pack öffnen: eigene Ziehung, danach gleicher Ablauf wie normale Packs */
 async function openGold(db, u, n, extra, opt0 = {}) {
   const rolls = [...Array(n)].map(() => ({ god: false, ids: [...Array(5)].map(() => cardOf(pick(GOLD_SLOT))) }));
+  await abil(db, u); const kx = 1 + abv(u, 'crown') / 100, ox = 1 + abv(u, 'one') / 100; // XP: Kronen- und 1-von-X-Chance
   const claimed = [];
   for (const r of rolls) {
     const L = r.ids.length - 1, rr = Math.random();
     // höchstens ein Volltreffer pro Pack, von selten nach häufig
-    if (rr < GOLD_ODDS.one + GOLD_ODDS.bh) {
-      const id = rr < GOLD_ODDS.one ? 402 : 401;
+    if (rr < (GOLD_ODDS.one + GOLD_ODDS.bh) * ox) {
+      const id = rr < GOLD_ODDS.one * ox ? 402 : 401;
       if (await claimCopy(db, u, id)) { claimed.push(id); r.ids[L] = id; continue; } // 20.12.2026: auch der Admin verbraucht ein Exemplar
     }
-    if (Math.random() < GOLD_ODDS.crown) { r.ids[L] = cardOf(Math.random() < .5 ? 'k1' : 'k2'); continue; } // Galaxy oder Diamant
+    if (Math.random() < GOLD_ODDS.crown * kx) { r.ids[L] = cardOf(Math.random() < .5 ? 'k1' : 'k2'); continue; } // Galaxy oder Diamant
     if (Math.random() < GOLD_ODDS.promo) { r.ids[L] = cardOf('x4'); continue; }
     if (Math.random() < GOLD_ODDS.xmas) { r.ids[L] = cardOf('x5'); continue; }
     if (Math.random() < GOLD_ODDS.x3) { r.ids[L] = cardOf('x3'); continue; }
     if (Math.random() < GOLD_ODDS.gold) r.ids[L] = cardOf('s5');
   }
+  xpLuck(rolls, abv(u, 'gluck'), () => goldRoll1().ids[4]); // XP: Gold-Glück
   const hits = rolls.flatMap(r => r.ids).filter(id => ['x3', 's5', 'x4', 'x5'].includes(RAR_OF(id)) || isCrown(id)).length;
   const out = await finishPacks(db, u, n, rolls, [...extra, gBump(db, u.id, 'gpack', n), ...(hits ? [gBump(db, u.id, 'ghit', hits)] : [])], claimed, { kind: 'g1', best10: !!opt0.best10 });
   out.gold = true; return out;
@@ -807,7 +816,8 @@ async function vitRate(db, u, sc) { // aktuelles Einkommen der Vitrine (nur Kart
   const gIds = sc.filter(id => typeof id === 'string' && /^g\d+$/.test(id)).map(id => +id.slice(1));
   const gr = gIds.length ? new Map((await all(db, `SELECT id, card, grade FROM graded WHERE uid = ? AND status = 'done' AND id IN (${gIds.join(',')})`, u.id)).map(r => ['g' + r.id, r])) : new Map();
   const items = sc.map(k => { if (typeof k === 'string') { const g = gr.get(k); return g ? { k, inc: cardInc(g.card, g.grade, u) } : null; } return k && col[k] > 0 && cardOk(k) ? { k, inc: cardInc(k, 0, u) } : null; });
-  return { rate: items.reduce((a, x) => a + (x ? x.inc : 0), 0), items: items.map(x => (x ? x.inc : 0)) };
+  await abil(db, u); const vm = 1 + abv(u, 'vit') / 100; // XP: +% Vitrine
+  return { rate: Math.round(items.reduce((a, x) => a + (x ? x.inc : 0), 0) * vm), items: items.map(x => (x ? Math.round(x.inc * vm) : 0)) };
 }
 async function vitState(db, u, now = Date.now()) {
   const cur = await vitRate(db, u);
@@ -829,7 +839,7 @@ route('POST', '/api/quicksell', async ({ db, u, body }) => {
   const have = await one(db, 'SELECT n FROM col WHERE uid = ? AND card = ?', u.id, card);
   if (!have || have.n < n) fail(409, 'So viele hast du nicht');
   if (have.n - n < 1 && JSON.parse(u.showcase || '[]').includes(card)) fail(409, 'Die Karte liegt in deiner Vitrine – erst rausnehmen');
-  const each = Math.max(1, Math.floor(cardVal(card) / 100)), got = each * n;
+  await abil(db, u); const each = Math.max(1, Math.floor(cardVal(card) / 100 * (1 + abv(u, 'qs') / 100))), got = each * n; // XP: +% Schnellverkauf
   await ensureWallet(db, u.id);
   await db.batch([
     db.prepare('INSERT INTO guard (x) SELECT 1 WHERE NOT EXISTS (SELECT 1 FROM col WHERE uid = ? AND card = ? AND n >= ?)').bind(u.id, card, n),
@@ -1227,6 +1237,21 @@ async function pay(db, u, n, stmts, what = 'Nicht genug Freakcoins') {
   if (!u.admin) stmts.unshift(debit(db, u.id, n));
   try { await db.batch(stmts); } catch (e) { if (lowCoins(e)) fail(409, what); fail(409, 'Das ging gerade nicht – bitte noch mal versuchen'); }
 }
+/* 20.12.2026 (Schlüssel 'econ2'): Preise ab 1 Mio Bronze kosten Silber (1 Silber = 1 Mio Bronze) */
+const SILVER = 1000000;
+const toSilver = (u, unit) => (on(u, 'econ2') && unit >= SILVER ? Math.round(unit / SILVER) : 0);
+async function silverStmt(db, u, sv, what) { // prüft das Silber und gibt die Abbuchung zurück (Admin zahlt nichts)
+  if (!sv || u.admin) return null;
+  await run(db, 'INSERT OR IGNORE INTO wallet2 (uid) VALUES (?)', u.id);
+  const w = await one(db, 'SELECT s FROM wallet2 WHERE uid = ?', u.id);
+  if (!w || w.s < sv) fail(409, `${what} – dafür brauchst du ${sv} Silber`);
+  return db.prepare('UPDATE wallet2 SET s = s - ? WHERE uid = ?').bind(sv, u.id);
+}
+async function payS(db, u, b, sv, stmts, what) { // Bronze und/oder Silber
+  const ss = await silverStmt(db, u, sv, what); if (ss) stmts.unshift(ss);
+  if (b) return pay(db, u, b, stmts, what);
+  try { await db.batch(stmts); } catch (e) { if (/CHECK/.test(String(e && e.message))) fail(409, 'Nicht genug Silber'); fail(409, 'Das ging gerade nicht – bitte noch mal versuchen'); }
+}
 const ustat = (db, uid, col, n = 1) => db.prepare(`INSERT INTO ustat (uid, ${col}) VALUES (?, ?) ON CONFLICT (uid) DO UPDATE SET ${col} = ${col} + excluded.${col}`).bind(uid, n);
 const bumpTask = (db, uid, ev, n = 1) => db.prepare('INSERT INTO taskp (uid, day, k, n) VALUES (?, ?, ?, ?) ON CONFLICT (uid, day, k) DO UPDATE SET n = n + excluded.n').bind(uid, berlinDay(), ev, n);
 
@@ -1294,7 +1319,7 @@ route('POST', '/api/tasks/claim', async ({ db, u, body }) => {
   if (item.packs) u.bonus += item.packs; // Clan 2.0: Wochenaufgaben geben zusätzlich Packs
   let ccard = 0; // Clan 3: jede erledigte Clan-Wochenaufgabe – 35 % Chance auf eine Clan-Karte (Seltenheit nach Clan-Rang, nie Ultra Rare)
   if (k.startsWith('c:') && on(u, 'clan3') && Math.random() < .35) { const c = await myClan(db, u); ccard = c3Roll(c3Rank((await c3Pts(db, c3Cid(c))).pts), false); }
-  try { await db.batch([db.prepare('INSERT INTO claims (uid, k, t) VALUES (?, ?, ?)').bind(u.id, key, Date.now()), credit(db, u.id, item.r), ...(item.packs ? [db.prepare('UPDATE users SET bonus = bonus + ? WHERE id = ?').bind(item.packs, u.id)] : []),
+  try { await db.batch([db.prepare('INSERT INTO claims (uid, k, t) VALUES (?, ?, ?)').bind(u.id, key, Date.now()), credit(db, u.id, Math.round(item.r * (1 + abv(await abil(db, u) && u, 'task') / 100))), ...(item.packs ? [db.prepare('UPDATE users SET bonus = bonus + ? WHERE id = ?').bind(item.packs, u.id)] : []),
     ...(ccard ? [db.prepare('INSERT INTO col (uid, card, n) VALUES (?, ?, 1) ON CONFLICT (uid, card) DO UPDATE SET n = n + 1').bind(u.id, ccard)] : [])]); }
   catch { fail(409, 'Schon abgeholt'); }
   return { ok: true, reward: item.r, cards: ccard ? [ccard] : [], coins: await coinsOf(db, u), tasks: await tasksOf(db, u) };
@@ -1817,7 +1842,7 @@ async function clan3Hit(db, u, body) {
   if (!test && (!r.meta || !r.meta.changes)) fail(409, 'Diese Karte hast du diese Woche schon eingesetzt');
   const [pt, mem] = await Promise.all([c3Pts(db, cid), one(db, 'SELECT COUNT(*) AS n FROM cmembers WHERE cid = ?', c.id)]);
   const rank = c3Rank(pt.pts), b = await c3Boss(db, cid, wk, mem.n, rank), crit = Math.random() < .1;
-  const dmg = Math.round((RANK[RAR_OF(card)] || 1) ** 1.6 * 2000 * (.75 + Math.random() * .5) * (crit ? 2 : 1) * g2x(u, card));
+  await abil(db, u); const dmg = Math.round((RANK[RAR_OF(card)] || 1) ** 1.6 * 2000 * (.75 + Math.random() * .5) * (crit ? 2 : 1) * g2x(u, card) * (1 + abv(u, 'boss') / 100));
   const killed = dmg >= b.hp, gain = Math.round(dmg / 1000) + (killed ? 100 * rank * b.lvl : 0), nRank = c3Rank(pt.pts + gain);
   const stmts = [
     db.prepare(`INSERT INTO cbhit (cid, wk, uid, dmg, hits, hday, hn) VALUES (?, ?, ?, ?, 1, ?, 1) ON CONFLICT (cid, wk, uid) DO UPDATE SET dmg = dmg + excluded.dmg, hits = hits + 1, hn = CASE WHEN hday = excluded.hday THEN hn + 1 ELSE 1 END, hday = excluded.hday`).bind(cid, wk, u.id, dmg, day),
@@ -2048,7 +2073,7 @@ async function genPacks(db, u, gid) {
 async function gensState(db, u) {
   const out = [];
   for (const g of GEN_BY.values()) if (genSee(u, g)) { const E = GEN_ECO[g.id];
-    out.push({ id: g.id, name: g.name, sub: g.sub, live: g.live, count: g.count, ...(await genPacks(db, u, g.id)), ...(E ? { eco: { buy: E.buy, gold: E.gold, gfree: on(u, 'g2rew') ? (((await one(db, 'SELECT n FROM gfreeg WHERE uid = ? AND gen = ?', u.id, g.id)) || {}).n || 0) : 0, ...(await genGold(db, u, g)), ...(E.crowns ? { crowns: await crownsHad(db, u), crownsNeed: E.crowns, open: !!u.admin || (await crownsHad(db, u)) >= E.crowns } : { open: true }) } } : {}) }); }
+    out.push({ id: g.id, name: g.name, sub: g.sub, live: g.live, count: g.count, ...(await genPacks(db, u, g.id)), ...(E ? { eco: { buy: E.buy, gold: E.gold, goldS: toSilver(u, E.gold), buyS: toSilver(u, E.buy), gfree: on(u, 'g2rew') ? (((await one(db, 'SELECT n FROM gfreeg WHERE uid = ? AND gen = ?', u.id, g.id)) || {}).n || 0) : 0, ...(await genGold(db, u, g)), ...(E.crowns ? { crowns: await crownsHad(db, u), crownsNeed: E.crowns, open: !!u.admin || (await crownsHad(db, u)) >= E.crowns } : { open: true }) } } : {}) }); }
   return { gens: out.sort((a, b) => a.id - b.id), period: PERIOD, max: MAXP };
 }
 route('GET', '/api/gens', async ({ db, u }) => { beta(u, 'gens'); return gensState(db, u); });
@@ -2082,17 +2107,20 @@ async function genBuy(db, u, g, E, gold, n, free = false) {
   if (free) { beta(u, 'g2rew');
     if (gold) { const r = await one(db, 'SELECT n FROM gfreeg WHERE uid = ? AND gen = ?', u.id, g.id); if (!r || r.n < 1) fail(409, 'Kein Gratis-Gold-Pack übrig'); n = 1; use = db.prepare('INSERT INTO guard (x) SELECT 1 WHERE NOT EXISTS (SELECT 1 FROM gfreeg WHERE uid = ? AND gen = ? AND n >= 1)').bind(u.id, g.id); }
     else { const st = await genPacks(db, u, g.id); n = Math.min(n, st.bonus); if (n < 1) fail(409, 'Keine geschenkten Packs übrig'); use = db.prepare('INSERT INTO guard (x) SELECT 1 WHERE NOT EXISTS (SELECT 1 FROM gpacks WHERE uid = ? AND gen = ? AND bonus >= ?)').bind(u.id, g.id, n); } }
-  const cost = free ? 0 : (gold ? E.gold : E.buy) * n, what = `${n === 10 ? `10 ${gold ? 'Gold-' : ''}Packs kosten` : `Ein ${gold ? 'Gold-' : ''}Pack kostet`} ${cost.toLocaleString('de-DE')} Freakcoins`;
+  const unit = gold ? E.gold : E.buy, sv = free ? 0 : toSilver(u, unit) * n; // ab 1 Mio: Silber
+  const cost = free || sv ? 0 : unit * n, what = `${n > 1 ? `${n} ${gold ? 'Gold-' : ''}Packs kosten` : `Ein ${gold ? 'Gold-' : ''}Pack kostet`} ${sv ? `${sv} Silber` : `${cost.toLocaleString('de-DE')} Freakcoins`}`;
   if (!u.admin && cost) await needCoins(db, u, cost, what);
+  const svSt = await silverStmt(db, u, sv, what);
   const rolls = [...Array(n)].map(() => ecoRoll(g, E, gold)), claimed = [];
+  await abil(db, u); xpLuck(rolls, abv(u, gold ? 'gluck' : 'luck'), () => { const r = ecoRoll(g, E, gold); return r.ids[r.ids.length - 1]; }); // XP: Glück
   await limitRolls(db, u, rolls, claimed, id => { const l = (g.by[RAR_OF(id)] || []).filter(x => !limOf(x)); return l.length ? l[Math.floor(Math.random() * l.length)] : ecoPick(g, E.N); });
   await genPacks(db, u, g.id);
   const extra = [...(use ? [use, gold ? db.prepare('UPDATE gfreeg SET n = n - 1 WHERE uid = ? AND gen = ?').bind(u.id, g.id) : db.prepare('UPDATE gpacks SET bonus = bonus - ? WHERE uid = ? AND gen = ?').bind(n, u.id, g.id)] : []),
-    db.prepare('UPDATE gpacks SET opened = opened + ? WHERE uid = ? AND gen = ?').bind(n, u.id, g.id), ...(u.admin || !cost ? [] : [debit(db, u.id, cost)]), ...(gold ? [gBump(db, u.id, 'gpack', n)] : [])];
-  let r; try { r = await finishPacks(db, u, n, rolls, extra, claimed, { kind: (gold ? 'g' : 'n') + g.id, best10: n === 100 }); } catch (e) { if (lowCoins(e)) fail(409, what); throw e; }
+    db.prepare('UPDATE gpacks SET opened = opened + ? WHERE uid = ? AND gen = ?').bind(n, u.id, g.id), ...(u.admin || !cost ? [] : [debit(db, u.id, cost)]), ...(svSt ? [svSt] : []), ...(gold ? [gBump(db, u.id, 'gpack', n)] : [])];
+  let r; try { r = await finishPacks(db, u, n, rolls, extra, claimed, { kind: (gold ? 'g' : 'n') + g.id, best10: n === 100 }); } catch (e) { if (lowCoins(e) || /CHECK/.test(String(e && e.message))) fail(409, what); throw e; }
   const gs = await gensState(db, u), coins = await coinsOf(db, u);
-  if (n === 1) { const { god, pulls } = r.packs[0]; delete r.packs; return { god, pulls, ...r, gens: gs, coins, paid: u.admin ? 0 : cost }; }
-  return { ...r, gens: gs, coins, paid: u.admin ? 0 : cost };
+  if (n === 1) { const { god, pulls } = r.packs[0]; delete r.packs; return { god, pulls, ...r, gens: gs, coins, paid: u.admin ? 0 : cost, ...(sv ? { silver: sv } : {}) }; }
+  return { ...r, gens: gs, coins, paid: u.admin ? 0 : cost, ...(sv ? { silver: sv } : {}) };
 }
 /* Admin: Bonus-Packs einer Gen schenken (zum Testen) */
 route('POST', '/api/gen/bonus', async ({ db, u, body }) => {
@@ -2144,7 +2172,7 @@ const GRADE_ODDS = [[11, 1], [10, 20], [9, 60], [8, 160], [7, 220], [6, 220], [5
 /* Promo- und Kronen-Karten: meist 8–10, selten All White Label (Promille) */
 const GRADE_ODDS_TOP = [[11, 20], [10, 230], [9, 350], [8, 400]];
 const rollGrade0 = (card = 0) => { const T = RAR_OF(card) === 'x4' || RAR_OF(card) === 'x5' || isCrown(card) ? GRADE_ODDS_TOP : GRADE_ODDS; let r = Math.random() * 1000; for (const [g, w] of T) if ((r -= w) < 0) return g; return 8; };
-const rollGrade = (card = 0, u = null) => { const g = rollGrade0(card); return u && on(u, 'lim2') && limCap(isFE(card) ? feBase(card) : card) > 0 ? Math.max(9, g) : g; }; // 20.12.2026: 1-von-X-Karten immer mindestens 9
+const rollGrade = (card = 0, u = null) => { let g = rollGrade0(card); if (u && Math.random() < abv(u, 'grade') / 100) g = Math.max(g, rollGrade0(card)); g = Math.max(g, abv(u, 'gmin')); return u && on(u, 'lim2') && limCap(isFE(card) ? feBase(card) : card) > 0 ? Math.max(9, g) : g; }; // 20.12.2026: 1-von-X-Karten immer mindestens 9
 function gInfo(r, now = Date.now()) {
   const done = r.status !== 'grading' || r.ready <= now;
   return { id: r.id, card: r.card, year: r.year, status: r.status === 'grading' && done ? 'done' : r.status, ready: r.ready,
@@ -2160,19 +2188,20 @@ route('GET', '/api/grading', async ({ db, u }) => {
   return { prices: GRADE_PRICE, odds: GRADE_ODDS, minutes: GRADE_MS / 60000, list: await gradedOf(db, u), coins: await coinsOf(db, u), now: Date.now() };
 });
 route('POST', '/api/grading', async ({ db, u, body }) => {
-  beta(u, 'grading');
+  beta(u, 'grading'); await abil(db, u); // XP: Grading-Glück
   const card = body.card; if (!cardOk(card)) fail(400, 'Ungültige Karte');
   const price = GRADE_PRICE[RAR_OF(isFE(card) ? feBase(card) : card)] || 10000, now = Date.now(); // First Edition: Preis der Grundkarte, Noten wie Kronen (8–10, selten ALL WHITE)
   const fp = await one(db, 'SELECT t FROM firstpull WHERE uid = ? AND card = ?', u.id, card);
   const year = +new Date(fp ? fp.t : u.created).toLocaleDateString('sv-SE', { timeZone: 'Europe/Berlin' }).slice(0, 4);
   const have = await one(db, 'SELECT n FROM col WHERE uid = ? AND card = ?', u.id, card);
   if (!have || have.n < 1) fail(409, 'Diese Karte hast du nicht');
-  await pay(db, u, price, [...takeCard(db, u.id, card),
+  const sv = toSilver(u, price);
+  await payS(db, u, sv ? 0 : price, sv, [...takeCard(db, u.id, card),
     db.prepare('INSERT INTO graded (uid, card, grade, seed, year, t, ready, price) VALUES (?, ?, ?, ?, ?, ?, ?, ?)')
       .bind(u.id, card, rollGrade(card, u), Math.floor(Math.random() * 2147483647), year, now, now + GRADE_MS, u.admin ? 0 : price)],
-    `Grading für diese Karte kostet ${price.toLocaleString('de-DE')} Freakcoins`);
+    sv ? `Grading für diese Karte kostet ${sv} Silber` : `Grading für diese Karte kostet ${price.toLocaleString('de-DE')} Freakcoins`);
   await xRun(db, u, 'grade', 1);
-  return { ok: true, price, list: await gradedOf(db, u), coins: await coinsOf(db, u), col: await colOf(db, u.id), now: Date.now() };
+  return { ok: true, price, ...(sv ? { silver: sv } : {}), list: await gradedOf(db, u), coins: await coinsOf(db, u), col: await colOf(db, u.id), now: Date.now() };
 });
 route('POST', '/api/grading/seen', async ({ db, u, body }) => {
   beta(u, 'grading');
@@ -2200,7 +2229,7 @@ async function massPlan(db, u, body) {
   return { items, n, price, full, gone: items.filter(x => rows.find(r => r.card === x.card).n === x.k).length };
 }
 route('POST', '/api/grading/mass', async ({ db, u, body }) => {
-  beta(u, 'mgrade'); beta(u, 'grading');
+  beta(u, 'mgrade'); beta(u, 'grading'); await abil(db, u); // XP: Grading-Glück
   const plan = await massPlan(db, u, body);
   const info = { n: plan.n, price: plan.price, full: plan.full, gone: plan.gone, max: MASS_MAX };
   if (body.preview) return info;
@@ -2220,7 +2249,8 @@ route('POST', '/api/grading/mass', async ({ db, u, body }) => {
   const vals = plan.items.flatMap(x => [...Array(x.k)].map(() =>
     `(${u.id | 0}, ${x.card | 0}, ${rollGrade(x.card, u)}, ${Math.floor(Math.random() * 2147483647)}, ${yearOf(fps.get(x.card) || u.created)}, ${now}, ${now + GRADE_MS}, ${u.admin ? 0 : x.unit})`));
   for (let i = 0; i < vals.length; i += 200) stmts.push(db.prepare(`INSERT INTO graded (uid, card, grade, seed, year, t, ready, price) VALUES ${vals.slice(i, i + 200).join(',')}`));
-  await pay(db, u, plan.price, stmts, `Dieses Massen-Grading kostet ${plan.price.toLocaleString('de-DE')} Freakcoins`);
+  const svM = plan.items.reduce((a, x) => a + x.k * toSilver(u, x.unit), 0), bM = plan.items.reduce((a, x) => a + (toSilver(u, x.unit) ? 0 : x.k * x.unit), 0);
+  await payS(db, u, bM, svM, stmts, `Dieses Massen-Grading kostet ${bM.toLocaleString('de-DE')} Freakcoins${svM ? ` + ${svM} Silber` : ''}`);
   await xRun(db, u, 'grade', vals.length);
   return { ok: true, ...info, list: await gradedOf(db, u), coins: await coinsOf(db, u), col: await colOf(db, u.id), now: Date.now() };
 });
@@ -2287,7 +2317,7 @@ route('POST', '/api/casino/wheel', async ({ db, u, body }) => {
     const rows = (await all(db, 'SELECT card, n FROM col WHERE uid = ? AND n > 1', u.id)).filter(r => cardOk(r.card) && !isFE(r.card) && RAR_OF(r.card) === body.bulk);
     if (!rows.length) fail(409, 'Davon hast du keine doppelten Karten');
     const k = rows.reduce((a, r) => a + r.n - 1, 0), sum = rows.reduce((a, r) => a + (r.n - 1) * rankOf(r.card) * g2x(u, r.card), 0);
-    const WL = prem ? PWHEEL : on(u, 'wheel5') ? WHEEL5 : WHEEL3, mult = weighted(WL), win = sum * mult;
+    await abil(db, u); const WL = prem ? PWHEEL : on(u, 'wheel5') ? WHEEL5 : WHEEL3, mult = weighted(WL), win = Math.round(sum * mult * (1 + abv(u, 'wheel') / 100));
     await ensureWallet(db, u.id);
     const stmts = [db.prepare(`UPDATE col SET n = n - CASE card ${rows.map(r => `WHEN ${r.card | 0} THEN ${(r.n - 1) | 0}`).join(' ')} END WHERE uid = ? AND card IN (${rows.map(r => r.card | 0).join(',')})`).bind(u.id)];
     if (win > 0) stmts.push(credit(db, u.id, win));
@@ -2299,7 +2329,7 @@ route('POST', '/api/casino/wheel', async ({ db, u, body }) => {
   if (ids.length < 1 || ids.length > maxN || !ids.every(cardOk)) fail(400, `Wähle 1 bis ${maxN} Karten`);
   ids.forEach(noCrown);
   const cnt = new Map(); ids.forEach(id => cnt.set(id, (cnt.get(id) || 0) + 1));
-  const WL = prem ? PWHEEL : on(u, 'wheel5') ? WHEEL5 : on(u, 'wheel4') ? WHEEL4 : w3 ? WHEEL3 : WHEEL, sum = ids.reduce((a, id) => a + rankOf(id) * g2x(u, id), 0), mult = weighted(WL), win = sum * mult;
+  const WL = prem ? PWHEEL : on(u, 'wheel5') ? WHEEL5 : on(u, 'wheel4') ? WHEEL4 : w3 ? WHEEL3 : WHEEL, sum = ids.reduce((a, id) => a + rankOf(id) * g2x(u, id), 0), mult = weighted(WL), win = Math.round(sum * mult * (1 + abv(await abil(db, u) && u, 'wheel') / 100));
   await ensureWallet(db, u.id);
   const stmts = [...cnt].flatMap(([id, k]) => takeN(db, u.id, id, k));
   if (win > 0) stmts.push(credit(db, u.id, win));
@@ -2458,7 +2488,7 @@ route('POST', '/api/casino/poker/play', async ({ db, u, body }) => {
   if (on(u, 'upset') && my > bot && Math.random() < [0, .10, .14, .18, .22][g.lvl]) {
     for (let i = 0; i < 40; i++) { const L = POKER[Math.min(4, g.lvl + 1 + (i >> 3))], c = botCard(L, u); if (b1.v + c.v > my) { b2 = c; bot = b1.v + c.v; break; } }
   }
-  const result = my > bot ? 'win' : my < bot ? 'lose' : 'draw', reward = result === 'win' ? POKER[g.lvl].reward : 0;
+  const result = my > bot ? 'win' : my < bot ? 'lose' : 'draw', reward = result === 'win' ? Math.round(POKER[g.lvl].reward * (1 + abv(await abil(db, u) && u, 'poker') / 100)) : 0;
   // verloren: eine der beiden Karten wird sofort zufällig abgezogen (im selben Datenbank-Schritt – nicht umgehbar durch Schließen)
   const lost = result === 'lose' ? mine[Math.random() < .5 ? 0 : 1] : null;
   const back = on(u, 'pfee') && result !== 'lose' ? POKER_FEE : 0; // Einsatz zurück
@@ -2525,6 +2555,11 @@ function trOffers(win = trWin()) {
   return [0, 1, ...extra].map(k => { const t = TR_T[k], rate = Math.round((t.lo + r() * (t.hi - t.lo)) / 1000) * 1000, lim = t.lim[0] + Math.floor(r() * (t.lim[1] - t.lim[0] + 1));
     return { k, pay: { c: t.pay, n: t.buy ? rate : 1 }, get: { c: t.get, n: t.buy ? 1 : rate }, lim }; });
 }
+/* Angebote an den eigenen Kontostand anpassen: Paketgröße ≈ ein Viertel von dem, was man sich leisten kann (1, 2, 5, 10, 20 …) */
+const niceN = x => { if (x < 1) return 1; const p = 10 ** Math.floor(Math.log10(x)), m = x / p; return (m >= 5 ? 5 : m >= 2 ? 2 : 1) * p; };
+const trFor = (base, bal) => base.map(o => { const x = Math.min(1000, niceN(Math.floor((bal[o.pay.c] || 0) / o.pay.n) / 4));
+  return { ...o, x, pay: { c: o.pay.c, n: o.pay.n * x }, get: { c: o.get.c, n: o.get.n * x } }; });
+const balOf = (coins, w2) => ({ b: coins.inf ? 1e9 : coins.c, s: w2.s, g: w2.g, d: w2.d });
 
 /* ---------- XP-Trees ---------- */
 const XT = [
@@ -2534,24 +2569,32 @@ const XT = [
   { n: 'Profi', gmin: 9, rk: [10, 10, 11, 11, 12, 12, 12, 13, 13, 13] },
   { n: 'Experte', gmin: 9, rk: [12, 12, 13, 13, 13, 13, 14, 14, 14, 15] }
 ];
-const b_ = n => ['b', n], s_ = n => ['s', n], g_ = n => ['g', n], d_ = n => ['d', n], p1_ = n => ['gp1', n], p2_ = n => ['gp2', n], ab_ = n => ['ab', n];
-const XR = [
-  [[b_(20000)], [b_(30000)], [b_(40000)], [b_(60000)], [ab_(2), b_(80000)], [b_(100000)], [p1_(1)], [b_(150000)], [b_(200000)], [s_(1), p1_(2)]],
-  [[b_(100000)], [b_(150000)], [s_(1)], [b_(250000)], [ab_(3), s_(1)], [b_(400000)], [p1_(3)], [s_(2)], [b_(750000)], [s_(5), p2_(1)]],
-  [[b_(500000)], [s_(2)], [b_(1000000)], [p2_(1)], [ab_(4), s_(3)], [b_(2000000)], [s_(5)], [p2_(2)], [s_(8)], [s_(25), p2_(3)]],
-  [[b_(2000000)], [s_(10)], [p2_(3)], [s_(20)], [ab_(5), s_(30)], [b_(10000000)], [s_(50)], [p2_(5)], [s_(100)], [g_(1)]],
-  [[s_(100)], [b_(25000000)], [s_(250)], [p2_(10)], [g_(1)], [s_(1000)], [g_(2)], [p2_(25)], [g_(5)], [d_(1)]]
+/* 20.12.2026 20:20: statt einmaliger Belohnungen gibt jede Stufe eine dauerhafte passive Fähigkeit (Werte werden addiert) */
+const XA = [
+  [[['coin', 10]], [['qs', 5]], [['coin', 10]], [['qs', 5]], [['ab', 2]], [['coin', 10]], [['qs', 5]], [['coin', 10]], [['qs', 5]], [['coin', 20]]],
+  [[['vit', 10]], [['wheel', 5]], [['vit', 10]], [['task', 25]], [['ab', 3]], [['wheel', 5]], [['vit', 10]], [['task', 25]], [['wheel', 5]], [['vit', 20]]],
+  [[['luck', 3]], [['grade', 5]], [['luck', 3]], [['grade', 5]], [['ab', 4]], [['luck', 4]], [['grade', 10]], [['luck', 5]], [['grade', 10]], [['luck', 10]]],
+  [[['abspd', 10]], [['gluck', 3]], [['abq', 5]], [['abspd', 10]], [['ab', 5]], [['gluck', 4]], [['abq', 5]], [['abspd', 15]], [['gluck', 5]], [['abq', 10]]],
+  [[['crown', 25]], [['boss', 15]], [['poker', 25]], [['gmin', 7]], [['ab', 6]], [['crown', 25]], [['one', 100]], [['coin', 100]], [['gmin', 8]], [['crown', 50], ['luck', 10], ['gluck', 10]]]
 ];
+const abilOfTrees = tr => { const a = {}; XA.forEach((T, t) => T.slice(0, tr[t]).forEach(L => L.forEach(([k, v]) => { a[k] = k === 'ab' || k === 'gmin' ? Math.max(a[k] || 0, v) : (a[k] || 0) + v; }))); return a; };
+async function abil(db, u) { // nur Admin + Tester (Schlüssel 'econ2'); für alle anderen ohne Datenbank-Zugriff leer
+  if (u._ab) return u._ab;
+  u._ab = on(u, 'econ2') ? abilOfTrees(await xptOf(db, u.id)) : {};
+  return u._ab;
+}
+const abv = (u, k) => (u && u._ab && u._ab[k]) || 0;
 const xptOf = async (db, uid) => { const m = [0, 0, 0, 0, 0]; for (const r of await all(db, 'SELECT tree, lvl FROM xpt WHERE uid = ?', uid)) if (r.tree >= 0 && r.tree < 5) m[r.tree] = r.lvl; return m; };
 
 /* ---------- Auto-Öffner ---------- */
-const AB = { cap: [10, 50, 150, 400, 1000], ms: [600000, 216000, 120000, 67500, 36000], q: [0, .12, .25, .38, .5] };
-const aboxLvl = tr => 1 + [0, 1, 2, 3].filter(t => tr[t] >= 5).length; // Level 2–5: Leicht/Mittel/Schwer/Profi bis Stufe 5
+const AB = { cap: [10, 50, 150, 400, 1000, 2000], ms: [600000, 216000, 120000, 67500, 36000, 18000], q: [0, .12, .25, .38, .5, .75] };
+const aboxLvl = tr => Math.max(1, abilOfTrees(tr).ab || 1); // Level 2–5: Leicht/Mittel/Schwer/Profi Stufe 5, Level 6: Experte Stufe 5
 async function aboxKinds(db, u) {
   const L = [{ kind: 'n1', name: 'Gen 1 · Pack', price: PACK10_PRICE / 10, ok: true }, { kind: 'g1', name: 'Gen 1 · Gold-Pack', price: GOLD_PRICE, ok: (await goldState(db, u)).unlocked }];
+  L.forEach(k => { k.s = toSilver(u, k.price); });
   for (const g of GEN_BY.values()) { const E = GEN_ECO[g.id]; if (!E || !genSee(u, g)) continue;
     const cr = !E.crowns || u.admin || (await crownsHad(db, u)) >= E.crowns;
-    L.push({ kind: 'n' + g.id, name: `Gen ${g.id} · Pack`, price: E.buy, ok: cr }, { kind: 'g' + g.id, name: `Gen ${g.id} · Gold-Pack`, price: E.gold, ok: cr && (await genGold(db, u, g)).unlocked }); }
+    L.push({ kind: 'n' + g.id, name: `Gen ${g.id} · Pack`, price: E.buy, s: toSilver(u, E.buy), ok: cr }, { kind: 'g' + g.id, name: `Gen ${g.id} · Gold-Pack`, price: E.gold, s: toSilver(u, E.gold), ok: cr && (await genGold(db, u, g)).unlocked }); }
   return L;
 }
 function goldRoll1() {
@@ -2573,26 +2616,27 @@ function aboxRoll(u, kind, q) {
 const aboxOut = (b, now = Date.now()) => b ? { kind: b.kind, lvl: b.lvl, n: b.n, done: b.done, t0: b.t0, per: b.per, ends: b.t0 + b.n * b.per, ready: now >= b.t0 + b.n * b.per } : null;
 const topSort = (a, b) => rankOf(b.id) - rankOf(a.id) || cardVal(b.id) - cardVal(a.id) || b.nw - a.nw;
 
-async function econState(db, u) {
+async function econState(db, u, full = false) { // full: auch die Pack-Auswahl des Auto-Öffners (braucht mehr Abfragen)
   const now = Date.now(), win = trWin(now), [w2, coins, tr, used, b] = await Promise.all([w2Of(db, u.id), coinsOf(db, u), xptOf(db, u.id), all(db, 'SELECT k, n FROM tradeuse WHERE uid = ? AND win = ?', u.id, win), one(db, 'SELECT * FROM abox WHERE uid = ?', u.id)]);
-  const um = new Map(used.map(r => [r.k, r.n])), lvl = aboxLvl(tr);
+  const um = new Map(used.map(r => [r.k, r.n])), lvl = aboxLvl(tr), ab = abilOfTrees(tr), per = Math.round(AB.ms[lvl - 1] * (1 - Math.min(60, ab.abspd || 0) / 100)), q = Math.min(1, AB.q[lvl - 1] + (ab.abq || 0) / 100);
   return { w2, coins, names: W2N, now,
-    trader: { win, ends: (win + 1) * TR_MS, offers: trOffers(win).map(o => ({ ...o, used: um.get(o.k) || 0 })) },
-    abox: { lvl, cap: AB.cap[lvl - 1], per: AB.ms[lvl - 1], q: AB.q[lvl - 1], levels: AB, kinds: await aboxKinds(db, u), run: aboxOut(b, now) },
-    trees: XT.map((t, i) => ({ i, n: t.n, gmin: t.gmin, lvl: tr[i], rk: t.rk, rew: XR[i] })) };
+    trader: { win, ends: (win + 1) * TR_MS, offers: trFor(trOffers(win), balOf(coins, w2)).map(o => ({ ...o, used: um.get(o.k) || 0 })) },
+    abox: { lvl, cap: AB.cap[lvl - 1], per, q, levels: AB, ...(full ? { kinds: await aboxKinds(db, u) } : {}), run: aboxOut(b, now) },
+    abil: ab, trees: XT.map((t, i) => ({ i, n: t.n, gmin: t.gmin, lvl: tr[i], rk: t.rk, ab: XA[i] })) };
 }
-route('GET', '/api/econ', async ({ db, u }) => { beta(u, 'econ2'); return econState(db, u); });
+route('GET', '/api/econ', async ({ db, u, url }) => { beta(u, 'econ2'); return econState(db, u, url.searchParams.get('full') === '1'); });
 
 route('POST', '/api/trader', async ({ db, u, body }) => {
   beta(u, 'econ2');
-  const win = trWin(), o = trOffers(win).find(x => x.k === +body.k); if (!o) fail(409, 'Dieses Angebot gibt es nicht mehr – die Angebote haben gewechselt');
-  const n = Math.max(1, Math.min(1000, +body.n | 0 || 1));
-  const pay = o.pay.n * n, get = o.get.n * n;
+  const win = trWin(), [coins0, w20] = await Promise.all([coinsOf(db, u), w2Of(db, u.id)]);
+  const o = trFor(trOffers(win), balOf(coins0, w20)).find(x => x.k === +body.k); if (!o) fail(409, 'Dieses Angebot gibt es nicht mehr – die Angebote haben gewechselt');
+  if (body.x != null && +body.x !== o.x) fail(409, 'Das Angebot hat sich gerade angepasst – bitte nochmal schauen');
+  const pay = o.pay.n, get = o.get.n;
   if (o.pay.c === 'b' && !u.admin) await needCoins(db, u, pay, `Dafür brauchst du ${pay.toLocaleString('de-DE')} Bronze`);
   await ensureWallet(db, u.id); await run(db, 'INSERT OR IGNORE INTO wallet2 (uid) VALUES (?)', u.id);
   const p = curPay(db, u, o.pay.c, pay);
   try { await db.batch([
-    db.prepare('INSERT INTO tradeuse (uid, win, k, n) VALUES (?, ?, ?, ?) ON CONFLICT (uid, win, k) DO UPDATE SET n = n + excluded.n').bind(u.id, win, o.k, n),
+    db.prepare('INSERT INTO tradeuse (uid, win, k, n) VALUES (?, ?, ?, 1) ON CONFLICT (uid, win, k) DO UPDATE SET n = n + 1').bind(u.id, win, o.k),
     db.prepare('INSERT INTO guard (x) SELECT 1 WHERE (SELECT n FROM tradeuse WHERE uid = ? AND win = ? AND k = ?) > ?').bind(u.id, win, o.k, o.lim),
     ...(p ? [p] : []), curGet(db, u, o.get.c, get)]); }
   catch (e) { const m = String(e && e.message); if (/CHECK/.test(m)) fail(409, /x = 0/.test(m) ? 'So oft geht dieses Angebot in diesem Zeitraum nicht mehr' : `Nicht genug ${W2N[o.pay.c]}`); throw e; }
@@ -2601,17 +2645,17 @@ route('POST', '/api/trader', async ({ db, u, body }) => {
 
 route('POST', '/api/abox/fill', async ({ db, u, body }) => {
   beta(u, 'econ2');
-  const st = await econState(db, u), A = st.abox;
+  const st = await econState(db, u, true), A = st.abox;
   if (A.run) fail(409, 'Im Automaten liegen noch Packs – erst abholen');
   const k = A.kinds.find(x => x.kind === String(body.kind)); if (!k) fail(400, 'Dieses Pack gibt es nicht'); if (!k.ok) fail(403, 'Dieses Pack hast du noch nicht freigeschaltet');
-  const n = Math.max(1, Math.min(A.cap, +body.n | 0)), cost = k.price * n, what = `${n} × ${k.name} kosten ${cost.toLocaleString('de-DE')} Freakcoins`;
-  if (!u.admin) await needCoins(db, u, cost, what);
-  await ensureWallet(db, u.id);
-  try { await db.batch([...(u.admin ? [] : [debit(db, u.id, cost)]),
+  const n = Math.max(1, Math.min(A.cap, +body.n | 0)), sv = k.s * n, cost = sv ? 0 : k.price * n, what = `${n} × ${k.name} kosten ${sv ? `${sv} Silber` : `${cost.toLocaleString('de-DE')} Freakcoins`}`;
+  if (!u.admin && cost) await needCoins(db, u, cost, what);
+  await ensureWallet(db, u.id); const svSt = await silverStmt(db, u, sv, what);
+  try { await db.batch([...(u.admin || !cost ? [] : [debit(db, u.id, cost)]), ...(svSt ? [svSt] : []),
     db.prepare('INSERT INTO abox (uid, kind, lvl, n, done, t0, per, top, got, nw) VALUES (?, ?, ?, ?, 0, ?, ?, ?, 0, 0)').bind(u.id, k.kind, A.lvl, n, Date.now(), A.per, '[]'),
     ustat(db, u.id, 'bought', n)]); }
-  catch (e) { if (lowCoins(e)) fail(409, what); if (/UNIQUE|PRIMARY/.test(String(e && e.message))) fail(409, 'Im Automaten liegen noch Packs'); throw e; }
-  return { ...(await econState(db, u)), paid: cost };
+  catch (e) { if (lowCoins(e) || /CHECK/.test(String(e && e.message))) fail(409, what); if (/UNIQUE|PRIMARY/.test(String(e && e.message))) fail(409, 'Im Automaten liegen noch Packs'); throw e; }
+  return { ...(await econState(db, u, true)), paid: cost, silver: sv };
 });
 
 route('POST', '/api/abox/collect', async ({ db, u, body }) => {
@@ -2623,7 +2667,8 @@ route('POST', '/api/abox/collect', async ({ db, u, body }) => {
   if (k > 0) {
     const c = await db.prepare('UPDATE abox SET done = done + ? WHERE uid = ? AND done = ?').bind(k, u.id, b.done).run();
     if (!c.meta || !c.meta.changes) fail(409, 'Wird schon geöffnet – kurz warten');
-    const rolls = [...Array(k)].map(() => aboxRoll(u, b.kind, AB.q[b.lvl - 1] ?? 0));
+    const tq = Math.min(1, (AB.q[b.lvl - 1] ?? 0) + abv({ _ab: abilOfTrees(await xptOf(db, u.id)) }, 'abq') / 100);
+    const rolls = [...Array(k)].map(() => aboxRoll(u, b.kind, tq));
     let r; try { r = await finishPacks(db, u, k, rolls, [], [], { kind: b.kind }); }
     catch (e) { await run(db, 'UPDATE abox SET done = done - ? WHERE uid = ?', k, u.id); throw e; }
     const pulls = r.packs.flatMap(p => p.pulls), nw = pulls.filter(p => p.isNew).length;
@@ -2646,13 +2691,7 @@ route('POST', '/api/xpt', async ({ db, u, body }) => {
   if (JSON.parse(u.showcase || '[]').includes('g' + g.id)) fail(409, 'Die Karte liegt in deiner Vitrine – erst rausnehmen');
   const rk = rankOf(isFE(g.card) ? feBase(g.card) : g.card), need = T.rk[lvl];
   if (rk < need || Math.min(g.grade, 10) < T.gmin) fail(409, `Für Stufe ${lvl + 1} brauchst du eine gegradete Karte ab Seltenheit ${need} mit Note ab ${T.gmin}`);
-  await ensureWallet(db, u.id); await run(db, 'INSERT OR IGNORE INTO wallet2 (uid) VALUES (?)', u.id);
-  const rew = XR[t][lvl], st = [];
-  for (const [k, n] of rew) {
-    if (k === 'b') st.push(credit(db, u.id, n)); else if (k === 's' || k === 'g' || k === 'd') st.push(w2Add(db, u.id, k, n));
-    else if (k === 'gp1') st.push(db.prepare('INSERT INTO gfree (uid, n) VALUES (?, ?) ON CONFLICT (uid) DO UPDATE SET n = n + excluded.n').bind(u.id, n));
-    else if (k === 'gp2') st.push(db.prepare('INSERT INTO gfreeg (uid, gen, n) VALUES (?, 2, ?) ON CONFLICT (uid, gen) DO UPDATE SET n = n + excluded.n').bind(u.id, n));
-  }
+  const st = [];
   try { await db.batch([
     db.prepare(`UPDATE graded SET status = 'lost' WHERE id = ? AND uid = ? AND status = 'done'`).bind(g.id, u.id),
     db.prepare('INSERT INTO guard (x) SELECT 1 WHERE NOT EXISTS (SELECT 1 FROM graded WHERE id = ? AND uid = ? AND status = ?)').bind(g.id, u.id, 'lost'),
@@ -2660,7 +2699,8 @@ route('POST', '/api/xpt', async ({ db, u, body }) => {
     db.prepare('INSERT INTO guard (x) SELECT 1 WHERE (SELECT lvl FROM xpt WHERE uid = ? AND tree = ?) != ?').bind(u.id, t, lvl + 1),
     ...st]); }
   catch (e) { if (/x = 0/.test(String(e && e.message))) fail(409, 'Das hat sich gerade geändert – bitte nochmal'); throw e; }
-  return { ...(await econState(db, u)), rew, tree: t, lvl: lvl + 1, unlocked: rew.find(x => x[0] === 'ab') ? rew.find(x => x[0] === 'ab')[1] : 0 };
+  const ga = XA[t][lvl]; u._ab = null;
+  return { ...(await econState(db, u)), got: ga, tree: t, lvl: lvl + 1, unlocked: (ga.find(x => x[0] === 'ab') || [0, 0])[1] };
 });
 
 export default {

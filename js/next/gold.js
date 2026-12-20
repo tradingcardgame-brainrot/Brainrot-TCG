@@ -8,7 +8,8 @@
   /* 16.12.2026: Gen 2 gewählt → Gold-Seite = Gen-2-Gold-Pack, kein Promo-Pack (Seite −1 gesperrt). Daten aus gens.js (B.gen) */
   const g2 = () => !!(B.gen && B.gen.eco());
   const mioS = n => n >= 1e6 ? `${(n / 1e6).toLocaleString('de-DE')} Mio` : fmtN(n);
-  async function load() { try { ST = await API.get('/api/gold'); } catch { ST = null; } mount(); if (ST && ST.gift) { SFX.play('god'); G.toast(`🎁 Gold-Pack freigeschaltet – ${ST.gift} Gratis-Gold-Packs geschenkt!`); } }
+  B.goldTasks = () => { if (ST) tasksSheet(); };
+  async function load() { try { ST = await API.get('/api/gold'); } catch { ST = null; } mount(); if (ST) taskBtn(); if (ST && ST.gift) { SFX.play('god'); G.toast(`🎁 Gold-Pack freigeschaltet – ${ST.gift} Gratis-Gold-Packs geschenkt!`); } }
   function mount() {
     const spot = $('#v-home .pack-spot'); if (!ST || !spot || !$('#homePack')) return;
     if (!$('#gpPager')) {
@@ -78,6 +79,7 @@
   }
   function taskBtn() {
     const ready = ST.unlocked ? ST.tasks.filter(t => t.have >= t.goal && !t.claimed).length : 0, done = ST.tasks.filter(t => t.claimed).length;
+    if (B.dock) B.dock('g', { ready, p: Math.round(done / Math.max(1, ST.tasks.length) * 100) }); // 20.12.2026: Gold-Aufgaben als Knopf unten links
     return `<button type="button" class="gp-tk${ready ? ' hot' : ''}" data-gtasks><span class="gp-tki">★</span><span><b>Gold-Aufgaben</b><small>${ST.unlocked ? `${done}/${ST.tasks.length} diese Woche · Belohnung: Gratis-Gold-Packs` : 'Mit vollem Set freischalten'}</small></span>${ready ? `<i>${ready} abholen</i>` : '<em>›</em>'}</button>`;
   }
   const left = ms => { const d = Math.floor(ms / 864e5), h = Math.floor(ms / 36e5) % 24; return d ? `${d} T ${h} Std` : `${h} Std`; };

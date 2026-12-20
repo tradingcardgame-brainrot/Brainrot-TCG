@@ -1,162 +1,224 @@
 /* 20.12.2026 (Test: Admin + jonas) – Wirtschaft 2
-   - Freakcoins heißen jetzt Bronze; dazu Silber, Gold, Diamant (oben rechts neben dem Kontostand)
-   - Händler im Markt: alle 6 Std neue Angebote, schwankende Kurse, Menge begrenzt
-   - Auto-Booster-Öffner (Home): Packs kaufen + einlegen, nach Ablauf abholen, beste 20 Karten sehen (alle Karten kommen in die Sammlung)
-   - 5 XP-Trees (Leicht … Experte): je Stufe eine gegradete Karte einsetzen (ist danach weg) → Belohnungen, Stufe 5 schaltet Öffner-Level frei
-   Server: /api/econ, /api/trader, /api/abox/fill, /api/abox/collect, /api/xpt (Schlüssel 'econ2') */
+   - Kontostand oben: Bronze (die bisherigen Freakcoins), Silber, Gold, Diamant
+   - Home hat oben zwei Reiter: „Packs“ und „Auto-Öffner“ (Automat mit sichtbaren Packs)
+   - Händler im Markt (Bild im Editor unter Einstellungen → „Händler“), Angebote passen sich dem Kontostand an
+   - XP-Trees im Profil (eigener Reiter): je Stufe eine gegradete Karte einsetzen → dauerhafte Fähigkeit
+   Server: /api/econ (?full=1), /api/trader, /api/abox/fill, /api/abox/collect, /api/xpt (Schlüssel 'econ2') */
 (function () {
   const B = window.BETA, $ = B.$, esc = B.esc, fmtN = B.fmtN;
-  const CUR = { b: { n: 'Bronze', ic: '🟤' }, s: { n: 'Silber', ic: '⚪' }, g: { n: 'Gold', ic: '🟡' }, d: { n: 'Diamant', ic: '💎' } };
-  const RK = ['', '◆', '◆◆', '◆◆◆', '◆◆◆◆', '★', 'Shiny ✦', '★★', '★★★', '✦✦', '★★★★', '★★★★★', '✦✦✦', 'Promo / Design', 'Krone', '1 von X'];
+  const CUR = { b: 'Bronze', s: 'Silber', g: 'Gold', d: 'Diamant' };
+  const RK = ['', '◆', '◆◆', '◆◆◆', '◆◆◆◆', '★', 'Shiny ✦', '★★', '★★★', '✦✦', '★★★★', '★★★★★', '✦✦✦', 'Promo/Design', 'Krone', '1 von X'];
   const RANK = { p1: 1, p2: 2, p3: 3, p4: 4, s1: 5, x1: 6, s2: 7, s3: 8, x2: 9, s4: 10, s5: 11, x3: 12, x4: 13, x5: 13, d1: 13, k1: 14, k2: 14, u1: 15, u2: 15, c1: 8, c2: 11, c3: 12, c4: 15 };
   const baseId = id => (id > 500000 ? id - 500000 : id > 1000 && id < 10000 ? id - 1000 : id);
-  const rankOf = id => { const c = B.cardOf(baseId(+id)); return RANK[c.rarity] || 1; };
-  const dur = ms => { const s = Math.max(0, Math.round(ms / 1000)), h = Math.floor(s / 3600), m = Math.floor(s % 3600 / 60), x = s % 60; return h ? `${h} Std ${m} Min` : m ? `${m} Min${m < 10 && x ? ` ${x} s` : ''}` : `${x} s`; };
-  const curTxt = (c, n) => `${fmtN(n)} ${CUR[c].n}`;
-  const rewTxt = r => r.map(([k, n]) => k === 'ab' ? `🤖 Auto-Öffner Level ${n}` : k === 'gp1' ? `${n}× Gold-Pack Gen 1` : k === 'gp2' ? `${n}× Gold-Pack Gen 2` : `${CUR[k].ic} ${curTxt(k, n)}`).join(' + ');
-  let E = null, busy = false;
+  const rankOf = id => RANK[B.cardOf(baseId(+id)).rarity] || 1;
+  const dur = ms => { const s = Math.max(0, Math.round(ms / 1000)), h = Math.floor(s / 3600), m = Math.floor(s % 3600 / 60), x = s % 60; return h ? `${h} Std ${m} Min` : m ? `${m} Min` : `${x} s`; };
+  const amt = (c, n) => `${fmtN(n)} ${CUR[c]}`;
+  /* Fähigkeiten: langer Text + Kurzform für den Knoten im Baum */
+  const AB = {
+    coin: [v => `+${v} % Freakcoins pro Pack`, 'Coins'], qs: [v => `+${v} % beim Schnellverkauf`, 'Verkauf'], vit: [v => `+${v} % Vitrine-Einkommen`, 'Vitrine'],
+    wheel: [v => `+${v} % Glücksrad-Gewinn`, 'Rad'], task: [v => `+${v} % Aufgaben-Belohnung`, 'Aufgab.'], luck: [v => `+${v} % Pack-Glück (5. Karte wird nochmal gewürfelt, die bessere zählt)`, 'Glück'],
+    grade: [v => `+${v} % Chance auf einen zweiten Grading-Wurf (bessere Note zählt)`, 'Grading'], abspd: [v => `Auto-Öffner ${v} % schneller`, 'Tempo'], abq: [v => `Auto-Öffner +${v} % Qualität`, 'Qualität'],
+    gluck: [v => `+${v} % Gold-Glück (Gold-Packs)`, 'Gold'], crown: [v => `+${v} % Kronen-Chance`, 'Krone'], boss: [v => `+${v} % Clan-Boss-Schaden`, 'Boss'], poker: [v => `+${v} % Poker-Gewinn`, 'Poker'],
+    gmin: [v => `Grading nie unter ${v}`, 'Note'], one: [v => `1-von-X-Chance ×${1 + v / 100}`, '1 v X'], ab: [v => `Auto-Öffner Level ${v}`, 'Öffner']
+  };
+  const abTxt = ([k, v]) => (AB[k] ? AB[k][0](v) : k);
+  const abShort = ([k, v]) => [k === 'ab' ? `Lvl ${v}` : k === 'gmin' ? `≥ ${v}` : k === 'one' ? `×${1 + v / 100}` : `+${v}%`, AB[k] ? AB[k][1] : k];
+  const TC = ['#8fd19e', '#7fb6e8', '#b59be0', '#e8a66f', '#e8707f'];
+  let E = null, busy = false, ART = null;
+  fetch('data/slot.json', { cache: 'no-cache' }).then(r => r.json()).then(j => { ART = j || {}; if (TV && TV.isConnected) trRender(TV); }).catch(() => { ART = {}; });
 
-  /* ---------- Kontostand: Silber/Gold/Diamant neben den Bronze-Freakcoins ---------- */
+  /* ---------- Kontostand oben ---------- */
   function pill() {
-    const p = $('#coinPill'); if (!p || !E) return;
-    p.title = 'Bronze-Freakcoins';
-    let w = p.querySelector('.w2p'); if (!w) { p.insertAdjacentHTML('beforeend', '<span class="w2p"></span>'); w = p.querySelector('.w2p'); }
-    w.innerHTML = ['s', 'g', 'd'].filter(k => E.w2[k] > 0).map(k => `<i class="w2c w2-${k}">${fmtN(E.w2[k])}</i>`).join('');
+    const w = $('#coinPill .w2p'); if (!w || !E) return;
+    w.innerHTML = ['s', 'g', 'd'].map(k => `<span class="cur c-${k}" title="${CUR[k]}"><i></i><b>${fmtN(E.w2[k])}</b></span>`).join('');
   }
-  function apply(r) { if (!r || !r.w2) return; E = r; pill(); if (r.coins) B.setCoins(r.coins); card(); const a = $('#abxSheet'), x = $('#xptSheet'); if (a && !a.hidden) abxRender(); if (x && !x.hidden) xptRender(); if (TV && TV.isConnected) trRender(TV); }
-  async function load() { try { apply(await API.get('/api/econ')); } catch { /* nicht freigegeben */ } }
-
-  /* ---------- Home: Karte für Auto-Öffner + XP-Trees ---------- */
-  function card() {
-    if (!E || !$('#v-home')) return;
-    let el = $('#abxCard');
-    if (!el) { const after = $('#taskCard') || $('#stats'); if (!after) return; after.insertAdjacentHTML('afterend', '<div class="abx-row" id="abxCard"><button class="taskcard abx-c" type="button" data-abx></button><button class="taskcard abx-x" type="button" data-xpt></button></div>'); el = $('#abxCard'); }
-    const A = E.abox, R = A.run, now = Date.now() + (E._skew || 0);
-    const p = R ? Math.min(100, Math.round((now - R.t0) / (R.ends - R.t0) * 100)) : 0;
-    el.querySelector('[data-abx]').classList.toggle('hot', !!(R && now >= R.ends));
-    el.querySelector('[data-abx]').innerHTML = `<span class="tc-ring" style="--p:${p}"><b>🤖</b></span><span class="tc-t">Auto-Öffner · Lvl ${A.lvl}<small>${R ? (now >= R.ends ? `Fertig – ${R.n} Packs abholen` : `${R.n} Packs · noch ${dur(R.ends - now)}`) : `Leer · bis ${A.cap} Packs`}</small></span>`;
-    const done = E.trees.reduce((a, t) => a + t.lvl, 0);
-    el.querySelector('[data-xpt]').innerHTML = `<span class="tc-ring" style="--p:${Math.round(done / 50 * 100)}"><b>🌳</b></span><span class="tc-t">XP-Trees<small>${done} / 50 Stufen</small></span>`;
+  function apply(r) {
+    if (!r || !r.w2) return; const kinds = E && E.abox && E.abox.kinds; E = r; if (!E.abox.kinds && kinds) E.abox.kinds = kinds;
+    pill(); if (r.coins) B.setCoins(r.coins); homeTabs(); if (HV && !HV.hidden && !busy) abxRender();
+    if (XV && !XV.hidden) xpRender(); if (TV && TV.isConnected) trRender(TV);
   }
-  document.addEventListener('click', e => {
-    if (e.target.closest('#abxCard [data-abx]')) { SFX.play('tap'); abxOpen(); }
-    else if (e.target.closest('#abxCard [data-xpt]')) { SFX.play('tap'); xptOpen(); }
-  });
+  async function load(full) { try { apply(await API.get('/api/econ' + (full ? '?full=1' : ''))); } catch { /* nicht freigegeben */ } }
 
-  /* ---------- Auto-Öffner ---------- */
-  let SEL = null, NUM = 10, ARM = 0;
-  function abxOpen() { const sh = B.sheet('abxSheet'); sh.hidden = false; abxRender(); load(); }
-  function abxRender() {
-    const sh = B.sheet('abxSheet'); if (!E) { sh.body.innerHTML = '<p class="empty-note">Lädt …</p>'; return; }
-    const A = E.abox, R = A.run, now = Date.now(), L = A.levels;
-    const lvRow = `<div class="abx-lv">${[1, 2, 3, 4, 5].map(l => `<span class="${l === A.lvl ? 'on' : l < A.lvl ? 'ok' : ''}"><b>Lvl ${l}</b><small>${L.cap[l - 1]} Packs · ${l === 1 ? 'nur ◆' : `${Math.round(L.q[l - 1] * 100)} %`}</small></span>`).join('')}</div>`;
-    const info = `<p class="abx-info">Level ${A.lvl}: bis <b>${A.cap} Packs</b>, ${dur(A.per)} pro Pack (voll: ${dur(A.cap * A.per)}). ${A.lvl === 1 ? 'Zieht <b>nur ◆-Karten</b>.' : `Gute Karten kommen mit <b>${Math.round(A.q * 100)} %</b> der normalen Chance.`} Alle Karten landen in deiner Sammlung – beim Abholen siehst du die besten 20.${A.lvl < 5 ? ` <br>Nächstes Level: ${['Leicht', 'Mittel', 'Schwer', 'Profi'][A.lvl - 1]}-Tree auf Stufe 5.` : ''}</p>`;
-    if (R) {
-      const p = Math.min(100, (now - R.t0) / (R.ends - R.t0) * 100), k = (A.kinds.find(x => x.kind === R.kind) || {}).name || R.kind;
-      sh.body.innerHTML = `<h3>🤖 Auto-Öffner</h3>${lvRow}<div class="abx-run"><b>${R.n} × ${esc(k)}</b><div class="abx-bar"><i style="width:${p}%"></i></div>
-        <p>${now >= R.ends ? 'Fertig!' : `Noch ${dur(R.ends - now)} (fertig um ${new Date(R.ends).toLocaleTimeString('de-DE', { hour: '2-digit', minute: '2-digit' })} Uhr)`}${R.done ? ` · ${R.done} schon geöffnet` : ''}</p>
-        <button class="btn prime" type="button" id="abxGet" ${now >= R.ends ? '' : 'disabled'}>Abholen</button>${G.S.admin ? '<button class="btn" type="button" id="abxNow">Sofort fertig (Test)</button>' : ''}</div>`;
-      return;
+  /* ---------- Home: Reiter „Packs“ | „Auto-Öffner“ ---------- */
+  let HV = null;
+  function homeTabs() {
+    const hv = $('#v-home'); if (!hv || !E) return;
+    if (!$('#hmSeg')) {
+      hv.insertAdjacentHTML('afterbegin', '<div class="seg hm-seg" id="hmSeg"><button type="button" data-hm="p" aria-selected="true">Packs</button><button type="button" data-hm="a" aria-selected="false">Auto-Öffner<i class="dot" id="hmDot" hidden></i></button></div>');
+      hv.insertAdjacentHTML('beforeend', '<div id="abxView" hidden></div>'); HV = $('#abxView');
+      $('#hmSeg').addEventListener('click', e => { const b = e.target.closest('[data-hm]'); if (!b) return; SFX.play('tap'); showHome(b.dataset.hm === 'a'); });
+      HV.addEventListener('click', abxClick); HV.addEventListener('input', abxInput);
     }
-    const ks = A.kinds; if (!SEL || !ks.some(k => k.kind === SEL && k.ok)) SEL = (ks.find(k => k.ok) || ks[0]).kind;
-    const K = ks.find(k => k.kind === SEL); NUM = Math.max(1, Math.min(A.cap, NUM | 0)); const cost = K.price * NUM, can = B.canPay(cost);
-    sh.body.innerHTML = `<h3>🤖 Auto-Öffner</h3>${lvRow}${info}
-      <h4>Pack aussuchen</h4><div class="abx-kinds">${ks.map(k => `<button type="button" class="abx-k${k.kind === SEL ? ' on' : ''}" data-k="${k.kind}" ${k.ok ? '' : 'disabled'}><b>${esc(k.name)}</b><small>${k.ok ? `${fmtN(k.price)} je Pack` : 'noch gesperrt'}</small></button>`).join('')}</div>
-      <h4>Wie viele?</h4><div class="abx-n"><input type="range" id="abxR" min="1" max="${A.cap}" value="${NUM}"><input class="inp" id="abxI" type="number" min="1" max="${A.cap}" value="${NUM}" inputmode="numeric"></div>
-      <div class="abx-q">${[...new Set([1, 10, Math.round(A.cap / 4), Math.round(A.cap / 2), A.cap].filter(x => x >= 1 && x <= A.cap))].sort((a, b) => a - b).map(x => `<button type="button" class="chip" data-q="${x}">${x}</button>`).join('')}</div>
-      <p class="abx-sum">${NUM} × ${esc(K.name)} · Dauer ${dur(NUM * A.per)} · <b>${fmtN(cost)} Bronze</b></p>
-      <button class="cta${can ? '' : ' poor'}${ARM ? ' armed' : ''}" type="button" id="abxBuy">${ARM ? `Sicher? ${fmtN(cost)} bezahlen` : 'Kaufen & einlegen'}</button>`;
+    const R = E.abox.run; $('#hmDot').hidden = !(R && Date.now() >= R.ends);
   }
-  document.addEventListener('input', e => {
-    if (e.target.id === 'abxR' || e.target.id === 'abxI') { NUM = +e.target.value || 1; ARM = 0; const o = $(e.target.id === 'abxR' ? '#abxI' : '#abxR'); if (o) o.value = NUM; const s = $('#abxSheet .abx-sum'), A = E.abox, K = A.kinds.find(k => k.kind === SEL); if (s && K) s.innerHTML = `${NUM} × ${esc(K.name)} · Dauer ${dur(NUM * A.per)} · <b>${fmtN(K.price * NUM)} Bronze</b>`; const b = $('#abxBuy'); if (b) { b.textContent = 'Kaufen & einlegen'; b.classList.remove('armed'); b.classList.toggle('poor', !B.canPay(K.price * NUM)); } }
-  });
-  document.addEventListener('click', async e => {
-    const sh = e.target.closest('#abxSheet'); if (!sh) return;
+  function showHome(a) {
+    const hv = $('#v-home'); $('#hmSeg').querySelectorAll('[data-hm]').forEach(z => z.setAttribute('aria-selected', (z.dataset.hm === 'a') === a));
+    [...hv.children].forEach(el => { if (el.id !== 'hmSeg' && el.id !== 'abxView') el.classList.toggle('hm-off', a); });
+    HV.hidden = !a; document.documentElement.classList.toggle('hm-abx', a);
+    if (a) { abxRender(); if (!E.abox.kinds) load(true); }
+  }
+
+  /* Der Automat: Glasfenster mit den eingelegten Packs, Anzeige, Ausgabe-Schacht */
+  const kindOf = kd => (E.abox.kinds || []).find(x => x.kind === kd);
+  function packTile(kd, i) {
+    const gold = kd[0] === 'g', gid = +kd.slice(1), cov = gid === 1 ? (G.pack && G.pack.cover) : (window.GEN_PACK && window.GEN_PACK[gid]) || '';
+    return `<i class="mp${gold ? ' gold' : ''}" style="--i:${i}${cov ? `;background-image:url('${esc(cov)}')` : ''}"></i>`;
+  }
+  function machine() {
+    const A = E.abox, R = A.run, now = Date.now(), n = R ? R.n : 0;
+    const left = R ? Math.max(0, R.n - Math.min(R.n, Math.floor((now - R.t0) / R.per))) : 0, show = Math.min(18, left);
+    const p = R ? Math.min(100, (now - R.t0) / (R.ends - R.t0) * 100) : 0, fin = R && now >= R.ends;
+    return `<div class="abm${R ? ' run' : ''}${fin ? ' fin' : ''}">
+      <div class="abm-top"><span class="abm-name">BOOSTER-AUTOMAT</span><span class="abm-lv">LVL ${A.lvl}</span></div>
+      <div class="abm-glass"><div class="abm-stack">${[...Array(show)].map((_, i) => packTile(R.kind, i)).join('')}</div>${R ? '' : '<span class="abm-empty">leer</span>'}${left > show ? `<span class="abm-more">+${left - show}</span>` : ''}</div>
+      <div class="abm-panel"><div class="abm-led">${R ? (fin ? 'FERTIG' : dur(R.ends - now)) : '– – : – –'}</div><div class="abm-bar"><i style="width:${p}%"></i></div><div class="abm-cnt">${R ? `${n - left} / ${n}` : `0 / ${A.cap}`}</div></div>
+      <div class="abm-slot"><i></i></div>
+    </div>`;
+  }
+  let SEL = null, NUM = 10, ARM = 0;
+  const price = K => (K.s ? `${fmtN(K.s * NUM)} Silber` : `${fmtN(K.price * NUM)} Bronze`);
+  const canBuy = K => (K.s ? G.S.admin || (E.w2.s >= K.s * NUM) : B.canPay(K.price * NUM));
+  function abxRender() {
+    if (!HV || !E) return; const A = E.abox, R = A.run, now = Date.now();
+    const info = `<p class="abx-info">Level ${A.lvl}: bis ${A.cap} Packs, ${dur(A.per)} pro Pack. ${A.lvl === 1 ? 'Zieht nur ◆-Karten.' : `Gute Karten mit ${Math.round(A.q * 100)} % der normalen Chance.`} Alle Karten kommen in deine Sammlung, beim Abholen siehst du die besten 20. Höhere Level gibt es in den XP-Trees (Profil).</p>`;
+    let ctl;
+    if (R) {
+      const K = kindOf(R.kind), fin = now >= R.ends;
+      ctl = `<p class="abx-sum">${R.n} × ${esc(K ? K.name : R.kind)}${fin ? '' : ` · fertig um ${new Date(R.ends).toLocaleTimeString('de-DE', { hour: '2-digit', minute: '2-digit' })} Uhr`}</p>
+        <button class="cta" type="button" id="abxGet" ${fin ? '' : 'disabled'}>${fin ? 'Abholen' : 'Läuft …'}</button>${G.S.admin && !fin ? '<button class="btn" type="button" id="abxNow">Sofort fertig (Test)</button>' : ''}`;
+    } else if (!A.kinds) ctl = '<p class="empty-note">Lädt …</p>';
+    else {
+      const ks = A.kinds; if (!SEL || !ks.some(k => k.kind === SEL && k.ok)) SEL = (ks.find(k => k.ok) || ks[0]).kind;
+      const K = kindOf(SEL); NUM = Math.max(1, Math.min(A.cap, NUM | 0));
+      const q = [...new Set([1, 10, Math.round(A.cap / 4), Math.round(A.cap / 2), A.cap].filter(x => x >= 1 && x <= A.cap))].sort((a, b) => a - b);
+      ctl = `<div class="abx-kinds">${ks.map(k => `<button type="button" class="abx-k${k.kind === SEL ? ' on' : ''}" data-k="${k.kind}" ${k.ok ? '' : 'disabled'}><b>${esc(k.name)}</b><small>${k.ok ? (k.s ? `${k.s} Silber` : `${fmtN(k.price)} Bronze`) : 'gesperrt'}</small></button>`).join('')}</div>
+        <div class="abx-n"><input type="range" id="abxR" min="1" max="${A.cap}" value="${NUM}"><input class="inp" id="abxI" type="number" min="1" max="${A.cap}" value="${NUM}" inputmode="numeric"></div>
+        <div class="abx-q">${q.map(x => `<button type="button" class="chip" data-q="${x}">${x}</button>`).join('')}</div>
+        <p class="abx-sum">${NUM} Packs · ${dur(NUM * A.per)} · <b>${price(K)}</b></p>
+        <button class="cta${canBuy(K) ? '' : ' poor'}${ARM ? ' armed' : ''}" type="button" id="abxBuy">${ARM ? `Sicher? ${price(K)} bezahlen` : 'Kaufen und einlegen'}</button>`;
+    }
+    HV.innerHTML = `${machine()}<div class="abx-ctl">${ctl}</div>${info}`;
+  }
+  function abxInput(e) {
+    if (e.target.id !== 'abxR' && e.target.id !== 'abxI') return;
+    NUM = +e.target.value || 1; ARM = 0; const o = $(e.target.id === 'abxR' ? '#abxI' : '#abxR'); if (o) o.value = NUM;
+    const A = E.abox, K = kindOf(SEL), s = HV.querySelector('.abx-sum'), b = $('#abxBuy'); if (!K) return;
+    if (s) s.innerHTML = `${NUM} Packs · ${dur(NUM * A.per)} · <b>${price(K)}</b>`;
+    if (b) { b.textContent = 'Kaufen und einlegen'; b.classList.remove('armed'); b.classList.toggle('poor', !canBuy(K)); }
+  }
+  async function abxClick(e) {
     const k = e.target.closest('[data-k]'), q = e.target.closest('[data-q]');
     if (k) { SEL = k.dataset.k; ARM = 0; SFX.play('tap'); abxRender(); return; }
     if (q) { NUM = +q.dataset.q; ARM = 0; abxRender(); return; }
     const b = e.target.closest('#abxBuy');
-    if (b) { const K = E.abox.kinds.find(x => x.kind === SEL); if (!B.canPay(K.price * NUM)) { G.toast('Nicht genug Bronze-Freakcoins'); return; }
-      if (!ARM) { ARM = 1; abxRender(); setTimeout(() => { if (ARM) { ARM = 0; if (!sh.hidden) abxRender(); } }, 3000); return; }
-      ARM = 0; const r = await B.act(b, () => API.post('/api/abox/fill', { kind: SEL, n: NUM })); if (r) { SFX.play('reveal2'); G.toast(`${NUM} Packs liegen im Automaten`); apply(r); } return; }
+    if (b) { const K = kindOf(SEL); if (!canBuy(K)) { G.toast(K.s ? 'Nicht genug Silber' : 'Nicht genug Bronze'); return; }
+      if (!ARM) { ARM = 1; abxRender(); setTimeout(() => { if (ARM) { ARM = 0; if (!HV.hidden && !busy) abxRender(); } }, 3000); return; }
+      ARM = 0; const r = await B.act(b, () => API.post('/api/abox/fill', { kind: SEL, n: NUM })); if (r) { SFX.play('reveal2'); apply(r); } return; }
     const g = e.target.closest('#abxGet, #abxNow'); if (g) collect(g, g.id === 'abxNow');
-  });
+  }
   async function collect(btn, now) {
     if (busy) return; busy = true; btn.disabled = true;
     try {
-      let r; const R = E.abox.run;
-      do { r = await API.post('/api/abox/collect', now ? { now: 1 } : {}); if (!r.fin) { btn.textContent = `Öffne … ${r.done} / ${r.n}`; if (r.coins) B.setCoins(r.coins); } } while (!r.fin);
-      if (r.col) G.S.col = r.col; if (r.me) G.setMe(r.me); if (r.pc) G.S.pc = r.pc; G.renderHome && G.renderHome();
-      apply(r); showTop(r, R);
-    } catch (e) { G.toast(e.message); load(); }
-    finally { busy = false; }
+      let r;
+      do { r = await API.post('/api/abox/collect', now ? { now: 1 } : {}); if (!r.fin) btn.textContent = `Öffne … ${r.done} / ${r.n}`; } while (!r.fin);
+      if (r.col) G.S.col = r.col; if (r.me) G.setMe(r.me); if (r.pc) G.S.pc = r.pc;
+      busy = false; apply(r); showTop(r);
+    } catch (e) { G.toast(e.message); load(); } finally { busy = false; }
   }
-  function showTop(r, R) {
-    const sh = B.sheet('abxSheet');
-    SFX.play('reveal4');
-    sh.body.innerHTML = `<h3>🤖 Abgeholt: ${r.n} Packs</h3><p class="abx-info">${fmtN(r.got)} Karten sind jetzt in deiner Sammlung${r.nw ? `, davon <b>${r.nw} neu</b>` : ''}. Die besten 20:</p>
-      <div class="cs-pgrid abx-top">${r.top.map(x => `<div class="cs-pi abx-t">${G.draw(B.cardOf(x.id), 'mini')}${x.nw ? '<i class="abx-new">NEU</i>' : ''}</div>`).join('')}</div>
+  function showTop(r) {
+    const sh = B.sheet('abxTop'); SFX.play('reveal3');
+    sh.body.innerHTML = `<h3>${r.n} Packs abgeholt</h3><p class="abx-info">${fmtN(r.got)} Karten sind in deiner Sammlung${r.nw ? `, ${r.nw} davon neu` : ''}. Die besten 20:</p>
+      <div class="cs-pgrid abx-top">${r.top.map(x => `<div class="cs-pi abx-t">${G.draw(B.cardOf(x.id), 'mini')}${x.nw ? '<i class="abx-new">neu</i>' : ''}</div>`).join('')}</div>
       <button class="btn prime" type="button" data-close>Fertig</button>`;
-    try { const b = sh.querySelector('.abx-top').getBoundingClientRect(); FX.burst(b.left + b.width / 2, b.top + 60, { n: 60, pal: 'gold', speed: 10 }); } catch { /* egal */ }
+    sh.hidden = false;
   }
 
-  /* ---------- XP-Trees ---------- */
-  function xptOpen() { const sh = B.sheet('xptSheet'); sh.hidden = false; xptRender(); load(); }
-  function xptRender() {
-    const sh = B.sheet('xptSheet'); if (!E) { sh.body.innerHTML = '<p class="empty-note">Lädt …</p>'; return; }
-    sh.body.innerHTML = `<h3>🌳 XP-Trees</h3><p class="abx-info">Pro Stufe setzt du eine gegradete Karte ein – sie ist danach weg. Je höher die Stufe und je schwerer der Tree, desto seltener muss die Karte sein und desto größer die Belohnung. Stufe 5 in Leicht, Mittel, Schwer und Profi schaltet je ein neues Auto-Öffner-Level frei.</p>
-      ${E.trees.map(t => { const fin = t.lvl >= 10, need = t.rk[t.lvl];
-        return `<div class="xpt t${t.i}"><div class="xpt-h"><b>${esc(t.n)}</b><span>Stufe ${t.lvl} / 10</span></div>
-          <div class="xpt-steps">${t.rk.map((r, i) => `<i class="${i < t.lvl ? 'ok' : i === t.lvl ? 'nx' : ''}${(i === 4 && t.i < 4) ? ' ab' : ''}" title="Stufe ${i + 1}: ab ${RK[r]}"></i>`).join('')}</div>
-          ${fin ? '<p class="xpt-r">Fertig! 🎉</p>' : `<p class="xpt-r">Nächste Stufe: gegradete Karte <b>ab ${RK[need]}</b>, Note ab <b>${t.gmin}</b><br>Belohnung: <b>${rewTxt(t.rew[t.lvl])}</b></p>
-          <button class="btn prime" type="button" data-xt="${t.i}">Karte einsetzen</button>`}</div>`; }).join('')}`;
+  /* ---------- Profil: Reiter „XP-Trees“ ---------- */
+  let XV = null, TSEL = 0, NSEL = -1;
+  function pfTabs() {
+    const pv = $('#v-profile'), body = $('#profBody'); if (!pv || !body || $('#pfSeg') || !E) return;
+    pv.insertAdjacentHTML('afterbegin', '<div class="seg pf-seg" id="pfSeg"><button type="button" data-pf="p" aria-selected="true">Profil</button><button type="button" data-pf="x" aria-selected="false">XP-Trees</button></div>');
+    body.insertAdjacentHTML('afterend', '<div id="xpView" hidden></div>'); XV = $('#xpView');
+    $('#pfSeg').addEventListener('click', e => { const b = e.target.closest('[data-pf]'); if (!b) return; SFX.play('tap'); const x = b.dataset.pf === 'x';
+      $('#pfSeg').querySelectorAll('[data-pf]').forEach(z => z.setAttribute('aria-selected', z === b)); body.hidden = x; XV.hidden = !x; if (x) { xpRender(); load(); } });
+    XV.addEventListener('click', xpClick);
   }
-  let GR = null;
-  document.addEventListener('click', async e => {
-    const x = e.target.closest('#xptSheet [data-xt]'); if (!x) return;
-    const t = E.trees[+x.dataset.xt], need = t.rk[t.lvl];
-    const r = await B.act(x, () => API.get('/api/grading')); if (!r) return; GR = r.list;
+  /* Knoten: unten Stamm, Äste abwechselnd links/rechts, Stufe 5 und 10 auf dem Stamm */
+  const POS = [[150, 452], [78, 405], [222, 360], [82, 312], [150, 268], [220, 222], [80, 178], [222, 134], [96, 92], [150, 46]];
+  function treeSVG(t) {
+    const nx = t.lvl, topY = nx ? POS[nx - 1][1] : 492;
+    const branch = (p, i) => { const [x, y] = p; if (x === 150) return ''; const by = y + 30; return `<path class="br${i < nx ? ' on' : ''}" d="M150 ${by + 12} Q ${(150 + x) / 2} ${by + 6} ${x} ${y}"/>`; };
+    const node = (p, i) => { const [x, y] = p, st = i < nx ? 'on' : i === nx ? 'nx' : 'off', [v, k] = abShort(t.ab[i][0]), big = i === 4 || i === 9;
+      return `<g class="nd ${st}${NSEL === i ? ' sel' : ''}" data-n="${i}" transform="translate(${x} ${y})"><circle r="${big ? 25 : 21}"/>${t.ab[i].length > 1 ? `<circle class="ring2" r="${big ? 29 : 25}"/>` : ''}<text class="v" y="-1">${esc(v)}</text><text class="k" y="10">${esc(k)}</text></g>`; };
+    return `<svg class="xtree" viewBox="0 0 300 500" style="--c:${TC[t.i]}" role="img" aria-label="${esc(t.n)}-Tree">
+      <path class="ground" d="M30 494 Q150 476 270 494"/>
+      <path class="trunk" d="M140 494 C 143 420, 147 300, 150 46 C 153 300, 157 420, 160 494 Z"/>
+      ${nx ? `<path class="sap" d="M150 494 L150 ${topY}"/>` : ''}
+      ${POS.map(branch).join('')}${POS.map(node).join('')}</svg>`;
+  }
+  function xpRender() {
+    if (!XV || !E) return; const T = E.trees, t = T[TSEL];
+    const i = NSEL >= 0 ? NSEL : Math.min(9, t.lvl), done = i < t.lvl, next = i === t.lvl;
+    const sum = Object.entries(E.abil || {}).filter(([k]) => AB[k]);
+    XV.innerHTML = `<div class="xp-tabs">${T.map(x => `<button type="button" class="xp-t${x.i === TSEL ? ' on' : ''}" data-t="${x.i}" style="--c:${TC[x.i]}"><b>${esc(x.n)}</b><small>${x.lvl}/10</small></button>`).join('')}</div>
+      <div class="xp-stage">${treeSVG(t)}</div>
+      <div class="xp-info"><div class="xp-ih"><b>${esc(t.n)} · Stufe ${i + 1}</b><span>${done ? 'freigeschaltet' : next ? 'als Nächstes' : 'gesperrt'}</span></div>
+        <p>${t.ab[i].map(abTxt).join('<br>')}</p>
+        <p class="xp-req">Kosten: eine gegradete Karte ab ${RK[t.rk[i]]}, Note ab ${t.gmin}. Die Karte ist danach weg.</p>
+        ${next ? '<button class="btn prime" type="button" data-use>Karte einsetzen</button>' : ''}</div>
+      <div class="xp-sum"><h4>Deine Fähigkeiten</h4>${sum.length ? `<ul>${sum.map(a => `<li>${abTxt(a)}</li>`).join('')}</ul>` : '<p class="empty-note">Noch keine. Setz deine erste gegradete Karte im Leicht-Tree ein.</p>'}</div>`;
+  }
+  async function xpClick(e) {
+    const tb = e.target.closest('[data-t]'), nd = e.target.closest('[data-n]');
+    if (tb) { TSEL = +tb.dataset.t; NSEL = -1; SFX.play('tap'); xpRender(); return; }
+    if (nd) { NSEL = +nd.dataset.n; SFX.play('tap'); xpRender(); return; }
+    const u = e.target.closest('[data-use]'); if (!u) return;
+    const t = E.trees[TSEL], need = t.rk[t.lvl];
+    const r = await B.act(u, () => API.get('/api/grading')); if (!r) return;
     const sc = new Set((G.S.showcase || []).map(String));
     const ok = r.list.filter(g => g.status === 'done' && !sc.has('g' + g.id) && rankOf(g.card) >= need && Math.min(g.grade, 10) >= t.gmin).sort((a, b) => rankOf(a.card) - rankOf(b.card) || a.grade - b.grade);
     const sh = B.sheet('xptPick');
-    sh.body.innerHTML = `<h3>${esc(t.n)} · Stufe ${t.lvl + 1}</h3><p class="abx-info">Gegradete Karte ab ${RK[need]}, Note ab ${t.gmin}. Belohnung: <b>${rewTxt(t.rew[t.lvl])}</b>.<br>Die Karte ist danach weg.</p>
-      ${ok.length ? `<div class="xpt-pick">${ok.map(g => `<button type="button" class="xpt-g" data-g="${g.id}" data-t="${t.i}">${B.slab ? B.slab(g, 'mini') : G.draw(B.cardOf(g.card), 'mini')}</button>`).join('')}</div>` : '<p class="empty-note">Du hast gerade keine passende gegradete Karte (nicht in der Vitrine, nicht auf dem Markt).</p>'}`;
+    sh.body.innerHTML = `<h3>${esc(t.n)} · Stufe ${t.lvl + 1}</h3><p class="abx-info">${t.ab[t.lvl].map(abTxt).join(', ')}.<br>Gegradete Karte ab ${RK[need]}, Note ab ${t.gmin}. Zweimal tippen zum Einsetzen.</p>
+      ${ok.length ? `<div class="xpt-pick">${ok.map(g => `<button type="button" class="xpt-g" data-g="${g.id}" data-tt="${t.i}">${B.slab ? B.slab(g, 'mini') : G.draw(B.cardOf(g.card), 'mini')}</button>`).join('')}</div>` : '<p class="empty-note">Keine passende gegradete Karte (nicht in der Vitrine, nicht auf dem Markt).</p>'}`;
     sh.hidden = false;
-  });
+  }
   let PARM = null;
   document.addEventListener('click', async e => {
     const b = e.target.closest('#xptPick [data-g]'); if (!b) return;
-    if (PARM !== b) { if (PARM) PARM.classList.remove('armed'); PARM = b; b.classList.add('armed'); G.toast('Nochmal tippen zum Einsetzen'); setTimeout(() => { if (PARM === b) { b.classList.remove('armed'); PARM = null; } }, 3000); return; }
+    if (PARM !== b) { if (PARM) PARM.classList.remove('armed'); PARM = b; b.classList.add('armed'); setTimeout(() => { if (PARM === b) { b.classList.remove('armed'); PARM = null; } }, 3000); return; }
     PARM = null; b.disabled = true;
-    try { const r = await API.post('/api/xpt', { tree: +b.dataset.t, g: +b.dataset.g });
-      $('#xptPick').hidden = true; SFX.play('reveal4'); apply(r);
-      G.toast(`${E.trees[r.tree].n} Stufe ${r.lvl}! ${rewTxt(r.rew)}`); if (r.unlocked) setTimeout(() => G.toast(`🤖 Auto-Öffner Level ${r.unlocked} freigeschaltet!`), 1800);
-      try { FX.burst(innerWidth / 2, innerHeight / 2, { n: 90, pal: 'gold', speed: 13 }); } catch { /* egal */ }
+    try { const r = await API.post('/api/xpt', { tree: +b.dataset.tt, g: +b.dataset.g });
+      $('#xptPick').hidden = true; SFX.play('reveal3'); NSEL = -1; apply(r);
+      G.toast(`${E.trees[r.tree].n} Stufe ${r.lvl}: ${r.got.map(abTxt).join(', ')}`);
     } catch (er) { b.disabled = false; G.toast(er.message); }
   });
 
-  /* ---------- Händler (im Markt, oben „Händler“) ---------- */
+  /* ---------- Händler ---------- */
   let TV = null;
   function trRender(el) {
     TV = el; if (!E) { el.innerHTML = '<p class="empty-note">Lädt …</p>'; load(); return; }
-    const T = E.trader, left = T.ends - Date.now();
-    el.innerHTML = `<div class="tr-wrap"><div class="tr-head"><h3>🧔 Händler</h3><p>Neue Angebote in ${dur(left)}</p></div>
-      <div class="tr-bal">${['b', 's', 'g', 'd'].map(k => `<span class="w2b w2-${k}"><small>${CUR[k].n}</small><b>${k === 'b' ? (B.getCoins() && B.getCoins().inf ? '∞' : fmtN((B.getCoins() || {}).c)) : fmtN(E.w2[k])}</b></span>`).join('')}</div>
-      <p class="tr-note">1 Silber ≈ 1 Mio Bronze · 1 Gold ≈ 1 Mio Silber · 1 Diamant ≈ 1 Mio Gold – die Kurse schwanken, jedes Angebot gibt es nur ein paar Mal.</p>
+    const T = E.trader, img = ART && ART.H && ART.H.img, bal = k => (k === 'b' ? (B.getCoins() && B.getCoins().inf ? '∞' : fmtN((B.getCoins() || {}).c)) : fmtN(E.w2[k]));
+    el.innerHTML = `<div class="tr-wrap">
+      <div class="tr-stall">${img ? `<img class="tr-man" src="${esc(img)}" alt="Händler" draggable="false">` : G.S.admin ? '<div class="tr-man tr-ph">Bild im Editor:<br>Einstellungen → Händler</div>' : ''}
+        <div class="tr-say"><b>Händler</b><span>Neue Ware in ${dur(T.ends - Date.now())}.</span></div><div class="tr-desk"></div></div>
+      <div class="tr-bal">${['b', 's', 'g', 'd'].map(k => `<span class="cur c-${k}"><i></i><small>${CUR[k]}</small><b>${bal(k)}</b></span>`).join('')}</div>
       <div class="tr-list">${T.offers.map(o => { const rest = o.lim - o.used;
-        return `<div class="tr-o${rest ? '' : ' gone'}"><div class="tr-x"><span class="w2-${o.pay.c}">${curTxt(o.pay.c, o.pay.n)}</span><i>→</i><span class="w2-${o.get.c}">${curTxt(o.get.c, o.get.n)}</span></div>
-          <div class="tr-a"><small>noch ${rest} / ${o.lim}</small><button class="btn prime" type="button" data-tr="${o.k}" ${rest ? '' : 'disabled'}>Tauschen</button></div></div>`; }).join('')}</div></div>`;
+        return `<div class="tr-o${rest ? '' : ' gone'}"><div class="tr-x"><span>${amt(o.pay.c, o.pay.n)}</span><i>gegen</i><span>${amt(o.get.c, o.get.n)}</span></div>
+          <div class="tr-a"><small>${rest} von ${o.lim} übrig</small><button class="btn" type="button" data-tr="${o.k}" data-x="${o.x}" ${rest ? '' : 'disabled'}>Tauschen</button></div></div>`; }).join('')}</div>
+      <p class="tr-note">Kurse ändern sich alle 6 Stunden. Die Mengen richten sich nach dem, was du gerade hast.</p></div>`;
   }
   document.addEventListener('click', async e => {
     const b = e.target.closest('[data-tr]'); if (!b || !TV || !TV.contains(b)) return;
     if (!b.classList.contains('armed')) { b.classList.add('armed'); b.textContent = 'Sicher?'; setTimeout(() => { if (b.isConnected) { b.classList.remove('armed'); b.textContent = 'Tauschen'; } }, 3000); return; }
-    const r = await B.act(b, () => API.post('/api/trader', { k: +b.dataset.tr, n: 1 }));
-    if (r) { SFX.play('reveal2'); G.toast(`Getauscht: ${curTxt(r.done.pay.c, r.done.pay.n)} → ${curTxt(r.done.get.c, r.done.get.n)}`); apply(r); }
+    const r = await B.act(b, () => API.post('/api/trader', { k: +b.dataset.tr, x: +b.dataset.x }));
+    if (r) { SFX.play('reveal2'); G.toast(`Getauscht: ${amt(r.done.pay.c, r.done.pay.n)} gegen ${amt(r.done.get.c, r.done.get.n)}`); apply(r); } else load();
   });
   window.ECON = { trader: el => trRender(el), load };
 
-  (B.ready ||= []).push(load);
-  setTimeout(load, 2500);
-  setInterval(() => { if (!document.hidden && E) { card(); const a = $('#abxSheet'); if (a && !a.hidden && E.abox.run && !busy) abxRender(); } }, 15000);
-  const oh = G.onHome; G.onHome = () => { oh && oh(); card(); };
+  (B.ready ||= []).push(() => load());
+  setTimeout(() => { if (!E) load(); }, 3000);
+  /* Automat-Anzeige läuft lokal weiter (keine Server-Abfragen) */
+  setInterval(() => { if (document.hidden || !E) return; homeTabs(); if (HV && !HV.hidden && E.abox.run && !busy && !ARM) { const m = HV.querySelector('.abm'); if (m) m.outerHTML = machine(); } }, 5000);
+  const ov = G.onView; G.onView = v => { ov && ov(v); if (v === 'profile') pfTabs(); };
+  new MutationObserver(() => { if (E && !$('#pfSeg') && $('#profBody') && $('#profBody').firstElementChild) pfTabs(); }).observe(document.getElementById('profBody'), { childList: true });
 })();

@@ -20,7 +20,7 @@
   if (!$('#coinPill')) {
     const wrap = document.createElement('div'); wrap.className = 'ab-right';
     setBtn.parentNode.insertBefore(wrap, setBtn);
-    wrap.innerHTML = `<button class="coinpill" id="coinPill" type="button" aria-label="Freakcoins">${B.coin()}<b id="coinN">…</b></button>`;
+    wrap.innerHTML = `<button class="coinpill cp2" id="coinPill" type="button" aria-label="Freakcoins"><span class="cur c-b" title="Bronze"><i></i><b id="coinN">…</b></span><span class="w2p"></span></button>`; // 20.12.2026: ohne gelbes Münz-Zeichen, alle Währungen nebeneinander
     wrap.appendChild(setBtn);
   }
   B.setCoins = c => {
@@ -136,14 +136,20 @@
 
   /* ---------- Aufgaben ---------- */
   let TK = null, tseg = 'daily';
+  /* 20.12.2026: Aufgaben + Gold-Aufgaben als runde Knöpfe unten links über der Leiste (statt als Karte auf der Startseite) */
+  const DK = {};
+  function dock() {
+    let d = $('#qDock');
+    if (!d) { document.body.insertAdjacentHTML('beforeend', '<div class="qdock" id="qDock"></div>'); d = $('#qDock');
+      d.addEventListener('click', e => { const b = e.target.closest('[data-dk]'); if (!b) return; SFX.play('tap'); if (b.dataset.dk === 't') openTasks(); else if (B.goldTasks) B.goldTasks(); }); }
+    d.innerHTML = ['t', 'g'].filter(k => DK[k]).map(k => { const v = DK[k]; return `<button type="button" class="qd qd-${k}${v.ready ? ' hot' : ''}" data-dk="${k}" aria-label="${k === 't' ? 'Aufgaben' : 'Gold-Aufgaben'}" style="--p:${v.p}"><b>${k === 't' ? '✓' : '★'}</b>${v.ready ? `<i>${v.ready}</i>` : ''}</button>`; }).join('');
+  }
+  B.dock = (k, v) => { DK[k] = v; dock(); };
   function taskCard() {
-    let el = $('#taskCard');
-    if (!el) {
-      $('#stats').insertAdjacentHTML('afterend', `<button class="taskcard" id="taskCard" type="button"></button>`);
-      el = $('#taskCard'); el.addEventListener('click', () => { SFX.play('tap'); openTasks(); });
-    }
-    if (!TK) { el.innerHTML = '<span class="tc-ic">✓</span><span class="tc-t">Aufgaben<small>lädt …</small></span>'; return; }
+    if (!TK) return;
     const done = TK.daily.filter(x => x.claimed).length, ready = [...TK.daily, ...TK.miles].filter(x => x.have >= x.goal && !x.claimed).length + (TK.clan ? TK.clan.list.filter(x => x.done && !x.claimed && !x.late).length : 0);
+    B.dock('t', { ready, p: Math.round(done / TK.daily.length * 100) });
+    const el = $('#taskCard'); if (!el) return;
     const earned = TK.daily.filter(x => x.claimed).reduce((a, x) => a + x.r, 0);
     el.innerHTML = `<span class="tc-ring" style="--p:${done / TK.daily.length * 100}"><b>${done}/${TK.daily.length}</b></span>
       <span class="tc-t">Aufgaben<small>Heute ${fmtN(earned)} / 1.000 verdient</small></span>
@@ -196,7 +202,7 @@
 
   /* ---------- Einhängen ---------- */
   const origHome = G.onHome;
-  G.onHome = () => { origHome && origHome(); renderBuy(); if (!$('#taskCard')) { taskCard(); } };
+  G.onHome = () => { origHome && origHome(); renderBuy(); };
   const origPack = G.onPack;
   G.onPack = (res, src) => { origPack && origPack(res, src); if (res.coins) setTimeout(() => B.setCoins(res.coins), 900); setTimeout(loadTasks, 1200); };
 
