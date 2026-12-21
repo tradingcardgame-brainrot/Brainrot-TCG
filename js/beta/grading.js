@@ -106,10 +106,11 @@
   }
   B.loadGrading = load;
   function badge() { const n = LIST.filter(g => g.status === 'done' && !g.seen).length; const el = $('#albSeg [data-av="graded"] .cnt'); if (el) { el.hidden = !n; el.textContent = n; } }
+  let lastLoad = 0;
   setInterval(() => {
     const pend = LIST.filter(g => g.status === 'grading');
     if (!pend.length) return;
-    if (pend.some(g => g.ready <= now())) load();
+    if (pend.some(g => g.ready <= now())) { if (Date.now() - lastLoad > 6000) { lastLoad = Date.now(); load(); } } // 21.12.2026: höchstens alle 6 s (Uhr-Abweichung → sonst jede Sekunde)
     else document.querySelectorAll('[data-ready]').forEach(el => { const r = +el.dataset.ready; el.textContent = left(r - now()); const p = el.closest('.gr-pend'), bar = p && p.querySelector('.gr-bar i'); if (bar) bar.style.width = Math.max(2, 100 - (r - now()) / (PR.minutes * 600)) + '%'; });
   }, 1000);
 
@@ -431,5 +432,5 @@
   }
 
   (B.ready ||= []).push(() => { load(); });
-  setInterval(() => { if (!document.hidden && LIST.some(g => g.status === 'grading')) load(); }, 20000);
+  // 21.12.2026: zweite Abfrage alle 20 s entfernt – die Sekunden-Uhr oben lädt ohnehin, sobald eine Karte fertig ist (las je Aufruf bis zu 1.000 Zeilen)
 })();

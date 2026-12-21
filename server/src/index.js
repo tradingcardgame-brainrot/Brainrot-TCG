@@ -2008,7 +2008,7 @@ if (globalThis.TEST_HOOKS) globalThis.TEST_HOOKS.lim = { claimCopy: (...a) => cl
 let limAt = 0;
 async function limNames(db, u) { // Namen der Zieher für die Karten (Liste je Karte; o = gehört mir)
   if (Date.now() - limAt > 60000) { limAt = Date.now(); // 20.12.2026: höchstens alle 10 Min. für alle Isolates zusammen abgleichen (las sonst viele Zeilen)
-    const t = Date.now(), ok = await db.prepare("INSERT INTO meta (k, v) VALUES ('limsync', ?) ON CONFLICT (k) DO UPDATE SET v = excluded.v WHERE CAST(v AS INTEGER) < ?").bind(String(t), t - 600000).run();
+    const t = Date.now(), ok = await db.prepare("INSERT INTO meta (k, v) VALUES ('limsync', ?) ON CONFLICT (k) DO UPDATE SET v = excluded.v WHERE CAST(v AS INTEGER) < ?").bind(String(t), t - 1800000).run();
     if (ok.meta && ok.meta.changes) await limSync(db, limIds()); }
   const rows = await all(db, 'SELECT l.card, l.k, l.own, p.name FROM lcopy l JOIN users p ON p.id = l.puller WHERE l.own IS NOT NULL ORDER BY l.card, l.k');
   const m = {}; for (const r of rows) (m[r.card] = m[r.card] || []).push({ k: r.k, n: r.name, o: r.own === u.id ? 1 : 0 });
@@ -2932,7 +2932,13 @@ function lvInfo(r, tr) {
 let LV_ALL = null;
 route('GET', '/api/levels', async ({ db, u }) => { // alle Spieler: Level + Rahmen (2 Min. gemerkt, eine Abfrage für alle)
   beta(u, 'econ2');
-  if (!LV_ALL || Date.now() - LV_ALL.t > 600000) LV_ALL = { t: Date.now(), m: Object.fromEntries((await all(db, XP_SQL)).map(r => [r.name, [lvOf(r.xp), frOk(r.fr, lvOf(r.xp))]])) };
+  /* 21.12.2026: über alle Server-Instanzen gemerkt (meta, 1 Zeile) – vorher rechnete jede Instanz neu (~2.800 Zeilen je Mal) */
+  if (!LV_ALL || Date.now() - LV_ALL.t > 600000) {
+    const m = await one(db, "SELECT v FROM meta WHERE k = 'lvall'"); let c = null; try { c = m && JSON.parse(m.v); } catch { c = null; }
+    if (c && Date.now() - c.t < 600000) LV_ALL = c;
+    else { LV_ALL = { t: Date.now(), m: Object.fromEntries((await all(db, XP_SQL)).map(r => [r.name, [lvOf(r.xp), frOk(r.fr, lvOf(r.xp))]])) };
+      await run(db, "INSERT INTO meta (k, v) VALUES ('lvall', ?) ON CONFLICT (k) DO UPDATE SET v = excluded.v", JSON.stringify(LV_ALL)); }
+  }
   return { L: LV_ALL.m };
 });
 route('POST', '/api/level/claim', async ({ db, u }) => {
