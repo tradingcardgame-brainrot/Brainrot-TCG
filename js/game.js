@@ -204,7 +204,7 @@ async function startOpen(src) {
   /* mehrere Packs auf einmal (10er-Kauf): res.packs = [{ god, pulls }] */
   const packs = Array.isArray(res.packs) ? res.packs : [{ god: res.god, pulls: res.pulls }], multi = Array.isArray(res.packs) ? packs.length : 0;
   const pulls = packs.flatMap((pk, k) => pk.pulls.map((p, j) => ({ c: byId.get(p.id) || { id: p.id, rarity: 'p1', name: '', img: {} }, isNew: p.isNew, k, j, n: pk.pulls.length, god: !!pk.god })));
-  if (!(src && src.noCol)) pulls.forEach(p => { S.col[p.c.id] = (S.col[p.c.id] || 0) + 1; });
+  if (!(src && src.noCol)) { if (res.add) for (const id in res.add) S.col[id] = (S.col[id] || 0) + res.add[id]; else pulls.forEach(p => { S.col[p.c.id] = (S.col[p.c.id] || 0) + 1; }); } // 21.12.2026: 1000er – alle Karten
   OP = { god: multi ? false : res.god, multi, packs, gods: packs.filter(p => p.god).length, pulls, i: 0, phase: 'tear', src, res };
   window.G && G.onPack && G.onPack(res, src);
   op.hidden = false; op.className = 'op' + (OP.god ? ' god' : '') + (multi ? ' multi' : '');
@@ -529,6 +529,11 @@ $('#optTest').addEventListener('change', async e => {
   const want = e.target.checked;
   try { setMe((await API.post('/api/settings', { test: want })).me); renderHome(); toast(want ? 'Testmodus an' : 'Testmodus aus'); }
   catch (err) { e.target.checked = !want; toast(err.message); }
+});
+$('#optBronze') && $('#optBronze').addEventListener('click', async e => { // 21.12.2026: Admin – kein unendliches Geld mehr
+  const b = e.currentTarget; if (b.disabled) return; b.disabled = true;
+  try { const r = await API.post('/api/admin/bronze', {}); if (window.BETA && BETA.setCoins) BETA.setCoins(r.coins); toast('+1.000.000.000 Bronze'); }
+  catch (err) { toast(err.message); } finally { b.disabled = false; }
 });
 $('#optDemo').addEventListener('change', e => { SET.demo = e.target.checked; saveSet(); renderHome(); renderAlbum(); });
 $('#optGyro').addEventListener('click', async () => {

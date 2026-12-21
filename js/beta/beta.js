@@ -19,7 +19,7 @@
       if (p === '/api/me') onMe(r);
       if (/^\/api\/user\/[^/]+$/.test(p) && r.name) AV[r.name] = r.avatar || null;
       if (p === '/api/friends' && r.avatars) Object.assign(AV, r.avatars);
-      if (p.startsWith('/api/leaderboard')) r.rows.forEach(x => { AV[x.name] = x.avatar || null; });
+      if (p.startsWith('/api/leaderboard')) [...r.rows, ...(r.adm || [])].forEach(x => { AV[x.name] = x.avatar || null; });
       if (p === '/api/clan' && r.clan) r.clan.members.forEach(m => { AV[m.name] = m.avatar || null; });
     } catch { /* egal */ }
     return r;
@@ -62,7 +62,8 @@
       else tOp = setTimeout(() => { if (!opEl.hidden) document.documentElement.classList.add('op-open'); }, 450); // erst wenn das Opening ganz eingeblendet ist
     }).observe(opEl, { attributes: true, attributeFilter: ['hidden'] });
   }
-  const BETA = window.BETA = { VERSION, av: (name, cls) => avImg(AV[name], cls, name), AV, act, esc, fmtN, sym, cardOf, sheet, $ };
+  const BETA = window.BETA = { VERSION, vip: () => !!(G.S && (G.S.admin || String(G.S.name || '').toLowerCase() === 'jonas')), // 21.12.2026: Admin + Jonas
+ av: (name, cls) => avImg(AV[name], cls, name), AV, act, esc, fmtN, sym, cardOf, sheet, $ };
 
   /* ============ Einmaliger Hinweis: Als App installieren ============ */
   const ua = navigator.userAgent;
@@ -184,9 +185,9 @@
     };
     const inList = d.rows.some(r => r.name === me);
     $('#rkBody').innerHTML = (d.cat === 'rare' ? `<button class="rk-info" type="button" data-info>Wie werden Seltenheits-Punkte berechnet?</button>` : '')
-      + (d.cat === 'coins' && G.S.admin ? '<p class="hint-s">Admin-Accounts (unendlich Freakcoins) stehen nicht in dieser Liste.</p>' : '')
+      + (d.adm && d.adm.length ? `<div class="rk-adm"><div class="rk-adm-h">Admin-Rangliste</div>${d.adm.map(r => `<div class="rk-row ${r.rel === 'me' ? 'me' : ''}"><span class="rk-pos">${r.rank}</span><button class="rk-who" type="button" data-u="${esc(r.name)}">${(BETA.av(r.name, '') || `<span class="av">${esc([...r.name][0].toUpperCase())}</span>`)}<span class="rk-n">${esc(r.name)}</span></button><span class="rk-v">${val(r, d.cat)}</span></div>`).join('')}</div>` : '') // 21.12.2026
       + (d.rows.length ? d.rows.map(row).join('') : `<p class="empty-note">${d.scope === 'friends' ? 'Noch keine Freunde in der Rangliste.' : 'Noch keine Einträge.'}</p>`)
-      + (!inList && !(d.cat === 'coins' && G.S.admin) ? `<div class="rk-row me sticky"><span class="rk-pos">${d.me.rank}</span><span class="rk-who">${BETA.av(me, '') || `<span class="av">${esc([...me][0].toUpperCase())}</span>`}<span class="rk-n">Du</span></span><span class="rk-v">${val({ v: d.me.v, sub: '–', name: me }, d.cat)}</span></div>` : '');
+      + (!inList && !d.vip ? `<div class="rk-row me sticky"><span class="rk-pos">${d.me.rank}</span><span class="rk-who">${BETA.av(me, '') || `<span class="av">${esc([...me][0].toUpperCase())}</span>`}<span class="rk-n">Du</span></span><span class="rk-v">${val({ v: d.me.v, sub: '–', name: me }, d.cat)}</span></div>` : '');
   }
   BETA.openRank = openRank;
   BETA.profExtra = () => ''; // Test 12.12.2026: Ranglisten sind jetzt im Tab „Social“

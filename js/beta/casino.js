@@ -3,10 +3,10 @@
    Server: /api/casino/* (Schlüssel „casino“), Promo/Weihnachten/Krone in Packs (Schlüssel „promo“, „xmas“, „crown“). */
 (function () {
   const B = window.BETA, $ = B.$, esc = B.esc, fmtN = B.fmtN;
-  const RANK = { p1: 1, p2: 2, p3: 3, p4: 4, s1: 5, x1: 6, s2: 7, s3: 8, x2: 9, s4: 10, s5: 11, x3: 12, x4: 13, x5: 13 };
+  const RANK = { p1: 1, p2: 2, p3: 3, p4: 4, s1: 5, x1: 6, s2: 7, s3: 8, s4: 9, x2: 10, s5: 11, x3: 12, x5: 13, x4: 14, d1: 15, sp: 16, k1: 18, k2: 18, u1: 20, u2: 20 }; // 21.12.2026: neue Reihenfolge wie Server
   const g2 = id => { const b = +id > 500000 ? +id - 500000 : +id; return b > 20000 && b < 30000; }; // Gen-2-Karte?
   /* 20.12.2026 22:10: Gen 2 wie Server (g2x): Rang + 4, mindestens doppelt → ◆ = 5, ◆◆ = 6, ◆◆◆ = 7, ab ◆◆◆◆ × 2 */
-  const rk = id => { const r = RANK[(B.cardOf(id) || {}).rarity] || 1; return g2(id) ? Math.max(2 * r, r + 4) : r; };
+  const rk = id => { const c = B.cardOf(id) || {}; let r = c.lim > 0 ? 20 : RANK[c.rarity] || 1; if (c.rarity === 'd1' && g2(id)) r = RANK.sp; return g2(id) ? Math.max(2 * r, r + 4) : r; };
   const E2 = () => !!(B.econOn && B.econOn()); // Wirtschaft 2 (Silber usw.) aktiv?
   const sAmt = (n, k = 's') => (B.cm ? B.cm(n, k) : fmtN(n)); // Zahl + Münz-Symbol
   const val = (card, grade) => rk(card) * (grade ? Math.min(grade, 11) : 5);
@@ -267,7 +267,7 @@
       <div class="pk-side me"><h4>Du <b>${res ? res.my : my}</b></h4><div class="pk-row">${(res ? res.mine : [PSEL[0], PSEL[1]]).map((x, i) => res ? myCard(x, i).replace('<button', res.lost && res.lost.card === x.card && (res.lost.g || 0) === (x.g || 0) ? '<div data-lost="1"' : '<div').replace('</button>', '</div>') : myCard(x, i)).join('')}</div></div>
       ${owed ? `<div class="pk-owe"><p>Wähle die Karte, die du abgibst:</p><div class="pk-oweb">${res.mine.map((x, i) => `<button class="btn" type="button" data-pay="${i}">${esc(cname(x.card))}${x.grade ? ` · Note ${x.grade === 11 ? 'AWL' : x.grade}` : ''}</button>`).join('')}</div></div>`
         : res ? `<div class="pk-again"><button class="btn wide prime" type="button" id="pkSame"${PK.max && PK.left < 1 ? ' disabled' : ''}>Nochmal ${esc(PK.levels.find(l => l.lvl === g.lvl).n)}</button><button class="btn wide" type="button" id="pkAgain">Andere Stufe</button></div>`
-        : `<button class="btn wide prime" type="button" id="pkGo"${PSEL.length === 2 ? '' : ' disabled'}>${PSEL.length === 2 ? 'Aufdecken' : 'Lege 2 Karten'}</button><button class="btn wide" type="button" id="pkQuit">Aufgeben</button>`}`;
+        : `<button class="btn wide prime" type="button" id="pkGo"${PSEL.length === 2 ? '' : ' disabled'}>${PSEL.length === 2 ? 'Aufdecken' : 'Lege 2 Karten'}</button>${pkLaid(g.id) ? '' : '<button class="btn wide" type="button" id="pkQuit">Aufgeben</button>'}`}`;
     if (res && !owed && res.result === 'win') setTimeout(() => { const el = $('#csView .pk-vs'); if (el) burst(el, 'gold', 90); }, 50);
   }
   /* 20.12.2026 22:10 (Wirtschaft 2): Münze und Menge für den Einsatz wählen */
@@ -288,6 +288,8 @@
     else { const lim = PK.stakeLim[STK.c]; STK.n = q.dataset.stn === 'max' ? Math.max(lim[0], Math.min(lim[1], haveOf(STK.c))) : +q.dataset.stn; }
     stkSave(); SFX.play('tap'); renderPoker();
   });
+  /* 21.12.2026: Aufgeben nur, solange noch keine Karte gelegt wurde (gilt auch nach Neuladen) */
+  const pkLaid = id => { if (PSEL.length) { try { localStorage.setItem('pkLaid', String(id)); } catch { /* egal */ } return true; } try { return localStorage.getItem('pkLaid') === String(id); } catch { return false; } };
   async function pokerStart(lvl) {
     if (PK.stakeLim) { const lim = PK.stakeLim[STK.c], n = Math.floor(+STK.n || 0); if (!(n >= lim[0] && n <= lim[1])) { G.toast(`Einsatz in ${CURN[STK.c]}: ${fmtN(lim[0])} bis ${fmtN(lim[1])}`); return; } }
     try { const r = await API.post('/api/casino/poker/start', { lvl, ...(PK.stakeLim ? { stake: { c: STK.c, n: Math.floor(+STK.n) } } : {}) }); PK.game = r.game; if (r.left != null) PK.left = r.left; if (r.coins != null) B.setCoins(r.coins); PSEL = []; PRES = null; SFX.play('whoosh'); renderPoker(); }

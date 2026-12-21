@@ -105,6 +105,18 @@
   const buy1 = () => G.startOpen({ fetch: () => API.post('/api/pack/buy'), sumText: n => `Gekauftes Pack · ${nw(n)}`, again: { label: `Nochmal 1× · ${amount(PACK_PRICE)}`, fn: buy1 } });
   const buy10 = () => G.startOpen({ fetch: () => API.post('/api/pack/buy10'), sumText: n => `10 gekaufte Packs · ${nw(n)}`, again: { label: `Nochmal 10× · ${amount(PACK10_PRICE)}`, fn: buy10 } });
   const buy100 = () => G.startOpen({ fetch: () => API.post('/api/pack/buy100'), sumText: n => `Beste 10 aus 100 Packs · ${nw(n)}`, again: { label: `Nochmal 100× · ${amount(PACK10_PRICE * 10)}`, fn: buy100 } });
+  /* 21.12.2026: 1000 Packs (Admin + Jonas) – normaler Einzelpreis × 1000, beste 10 werden gezeigt, alle Karten bleiben */
+  const buy1000 = () => G.startOpen({ fetch: () => API.post('/api/pack/buy100', { n: 1000 }), sumText: n => `Beste 10 aus 1000 Packs · alle Karten behalten · ${nw(n)}`, again: { label: `Nochmal 1000× · ${amount(PACK_PRICE * 1000)}`, fn: buy1000 } });
+  let buyArm1000 = 0;
+  function renderBuy1000() {
+    const b100 = $('#buy100Btn'); if (!b100 || !G.S) return;
+    let b = $('#buy1000Btn');
+    if (!b) { b100.insertAdjacentHTML('afterend', '<button class="cta buy ten b100" id="buy1000Btn" type="button" hidden></button>'); b = $('#buy1000Btn');
+      b.addEventListener('click', () => { if (G.opening) return; if (!canPay(PACK_PRICE * 1000)) { G.toast('Nicht genug Freakcoins'); return; }
+        if (Date.now() - buyArm1000 > 3000) { buyArm1000 = Date.now(); renderBuy1000(); SFX.play('tap'); setTimeout(renderBuy1000, 3050); return; } buyArm1000 = 0; renderBuy1000(); buy1000(); }); }
+    b.hidden = b100.hidden || !B.vip();
+    const armed = Date.now() - buyArm1000 < 3000; b.innerHTML = armed ? `Sicher? ${amount(PACK_PRICE * 1000)} bezahlen` : `1000 Packs · alle behalten · ${amount(PACK_PRICE * 1000)}`; b.classList.toggle('armed', armed);
+  }
   let buyArm100 = 0;
   function renderBuy100() {
     const b10 = $('#buy10Btn'); if (!b10 || !G.S) return;
@@ -114,6 +126,7 @@
         if (Date.now() - buyArm100 > 3000) { buyArm100 = Date.now(); renderBuy100(); SFX.play('tap'); return; } buyArm100 = 0; renderBuy100(); buy100(); }); }
     b.hidden = b10.hidden;
     const armed = Date.now() - buyArm100 < 3000; b.innerHTML = armed ? `Sicher? ${amount(PACK10_PRICE * 10)} bezahlen` : `100 Packs · nur die besten 10 · ${amount(PACK10_PRICE * 10)}`; b.classList.toggle('armed', armed);
+    renderBuy1000();
   }
   function renderBuy1() {
     const hv = $('#v-home'); if (!hv || !G.S) return;

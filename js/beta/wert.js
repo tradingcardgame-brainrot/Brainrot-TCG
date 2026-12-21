@@ -7,16 +7,16 @@
   const B = window.BETA, $ = s => document.querySelector(s), esc = s => String(s).replace(/[&<>"]/g, ch => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[ch]);
   const CVAL = { p1: 2000, p2: 4000, p3: 7000, p4: 12000, s1: 20000, s2: 30000, s3: 45000, s4: 65000, s5: 90000, x1: 25000, x2: 50000, x3: 150000,
     x4: 200000, x5: 250000, k1: 350000, k2: 350000, sp: 500000, c1: 40000, c2: 100000, c3: 200000, c4: 400000, u1: 1500000, u2: 2500000 };
-  const CINC = { p1: 20, p2: 40, p3: 60, p4: 100, s1: 150, s2: 200, s3: 300, s4: 400, s5: 600, x1: 180, x2: 320, x3: 1000,
-    x4: 3000, x5: 4000, k1: 6000, k2: 6000, sp: 10000, c1: 500, c2: 1500, c3: 3000, c4: 8000, u1: 50000, u2: 50000 };
+  const CINC = { p1: 20, p2: 40, p3: 60, p4: 100, s1: 150, s2: 200, s3: 300, s4: 400, s5: 600, x1: 180, x2: 450, x3: 1000,
+    x4: 4000, x5: 3000, k1: 40000, k2: 40000, sp: 10000, c1: 500, c2: 1500, c3: 3000, c4: 8000, u1: 300000, u2: 300000 }; // 21.12.2026
   const card = id => G.byId.get(+id);
   const key = id => { const c = card(id); if (!c) return 'p1'; const b = c.fe ? card(c.base) || c : c, bid = b.base && !b.special ? b.base : b.id;
     if (bid >= 601 && bid <= 699) return +b.lim === 1 ? 'u2' : 'sp'; const r = c.fe ? c.baseRar : b.rarity; return CVAL[r] ? r : (r === 'd1' ? 'sp' : 'p1'); };
   const isFE = id => (+id > 1000 && +id < 10000) || +id > 500000; // Gen-FE: 500000 + Karte
   const genX = id => { const b = +id > 500000 ? +id - 500000 : +id; return b > 20000 && b < 30000 ? 2 : 1; }; // Gen 2: doppelter Wert
   const gMult = g => (g >= 11 ? 20 : Math.max(1, g | 0));
-  const RNK = { p1: 1, p2: 2, p3: 3, p4: 4, s1: 5, x1: 6, s2: 7, s3: 8, x2: 9, s4: 10, s5: 11, x3: 12, x4: 13, x5: 13, d1: 13, k1: 14, k2: 14, u1: 15, u2: 15 };
-  const g2inc = id => { const b = +id > 500000 ? +id - 500000 : +id, r = RNK[(G.byId.get(b) || {}).rarity] || 1; return Math.max(2, (r + 4) / r); };
+  const RNK = { p1: 1, p2: 2, p3: 3, p4: 4, s1: 5, x1: 6, s2: 7, s3: 8, s4: 9, x2: 10, s5: 11, x3: 12, x5: 13, x4: 14, d1: 15, sp: 16, k1: 18, k2: 18, u1: 20, u2: 20 };
+  const g2inc = id => { const b = +id > 500000 ? +id - 500000 : +id, c = G.byId.get(b) || {}, r = c.lim > 0 ? 20 : c.rarity === 'd1' ? RNK.sp : RNK[c.rarity] || 1; return Math.max(3, (r + 8) / r); }; // 21.12.2026: wie Server g2v
   const W = window.WERT = {
     val: id => CVAL[key(id)] * (isFE(id) ? 4 : 1) * genX(id),
     inc: (id, grade) => Math.round(CINC[key(id)] * (isFE(id) ? 3 : 1) * (grade ? gMult(grade) : 1) * (genX(id) > 1 ? g2inc(id) : 1)), // Gen 2: wie Server (Rang + 4, mind. doppelt)
@@ -50,7 +50,7 @@
     if (!r) return;
     Object.assign(V, r, { at: Date.now(), ok: true });
     if (r.coins !== undefined && B.setCoins) B.setCoins(r.coins);
-    if (r.got > 0) { G.toast(`+${fmt(r.got)} Freakcoins aus deiner Vitrine`); try { SFX.play('reveal2'); } catch { /* egal */ } }
+    if (r.got > 0 || r.gotS > 0) { G.toast(`Vitrine: ${[r.gotS ? `+${fmt(r.gotS)} Silber` : '', r.got > 0 ? `+${fmt(r.got)} Bronze` : ''].filter(Boolean).join(' · ')}`); try { SFX.play('reveal2'); } catch { /* egal */ } } // 21.12.2026: Silber-Karten zahlen Silber
     paint();
   }
   // Startseite: auffällige Leiste mit laufendem Zähler

@@ -1869,3 +1869,7 @@ html.hm-abx #v-home>:not(#hmSeg):not(#abxView){display:none!important}
 main{padding-bottom:calc(146px + env(safe-area-inset-bottom))}
 .gr-info{list-style:none;padding:0;margin:8px 0;display:flex;gap:8px;flex-wrap:wrap}
 .gr-info li{background:rgba(255,255,255,.06);border-radius:10px;padding:6px 10px;font-size:13px}
+
+/* 21.12.2026: Admin-Rangliste über der normalen Liste */
+.rk-adm { margin: 0 0 12px; padding: 6px 8px 2px; border: 1px solid rgba(255, 212, 59, .35); border-radius: 12px; background: rgba(255, 212, 59, .06); }
+.rk-adm-h { font-size: 12px; font-weight: 800; letter-spacing: .06em; text-transform: uppercase; color: #ffd43b; margin: 2px 4px 4px; }

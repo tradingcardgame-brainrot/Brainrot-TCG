@@ -63,6 +63,7 @@
   /* Startbildschirm: Anzeige der gewählten Gen */
   const genAct = () => !off && cur > 1 && !!genOf(cur); // Gen ≥ 2 gewählt (egal welche Pack-Seite)
   const genMode = () => !off && cur > 1 && !!genOf(cur) && !(window.GP && GP.page && GP.page() !== 0);
+  let arm1k = 0; // 21.12.2026: „Sicher?“ für 1000 Packs
   function home() {
     picker(); cover();
     const hp = $('#homePack'); if (hp) { hp.classList.toggle('gn-on', genMode()); let t = hp.querySelector('.gn-tag'); if (!t) { hp.insertAdjacentHTML('beforeend', '<span class="gn-tag"></span>'); t = hp.querySelector('.gn-tag'); } const g = genOf(cur); t.textContent = g ? g.name : ''; t.style.setProperty('--gh', HUE(cur)); }
@@ -96,6 +97,8 @@
     if (tf) { tf.hidden = lock || !(g.bonus > 0); tf.textContent = `🎁 ${g.bonus > 1 ? `${Math.min(10, g.bonus)} geschenkte Packs öffnen · ${g.bonus} übrig` : 'Geschenktes Pack öffnen'}`; }
     let t100 = $('#gn100'); if (!t100) { t10.insertAdjacentHTML('afterend', '<button class="btn gn10" type="button" id="gn100" hidden></button>'); t100 = $('#gn100'); }
     if (t100) { t100.hidden = lock; t100.textContent = `100 Packs · nur die besten 10 · ${mio(E.buy * 100)}`; }
+    let t1k = $('#gn1000'); if (!t1k && t100) { t100.insertAdjacentHTML('afterend', '<button class="btn gn10" type="button" id="gn1000" hidden></button>'); t1k = $('#gn1000'); } // 21.12.2026: Admin + Jonas
+    if (t1k) { t1k.hidden = lock || !B.vip(); t1k.textContent = Date.now() - arm1k < 3000 ? `Sicher? ${mio(E.buy * 1000)} bezahlen` : `1000 Packs · alle behalten · ${mio(E.buy * 1000)}`; }
     const cards = DATA.find(x => x.id === cur), own = cards ? cards.cards.filter(c => (G.S.col[c.id] || 0) > 0).length : 0;
     $('#stats').textContent = `Sammlung ${own} / ${g.count} · ${(G.S.pc && G.S.pc['n' + cur]) != null ? G.S.pc['n' + cur] : (g.opened || 0)} Packs geöffnet`;
   }
@@ -104,7 +107,7 @@
     const E = g.eco, price = free ? 0 : E ? (gold ? E.gold : E.buy) * n : 0;
     const sv = !free && E && gold && E.goldS ? E.goldS * n : 0, canP = () => (sv ? (B.getCoins() && B.getCoins().inf) || (B.w2 && B.w2().s >= sv) : B.canPay(price)); // Silber ab 1 Mio
     G.startOpen({ fetch: async () => { const r = await API.post('/api/gen/open', { gen: cur, n, ...(gold ? { gold: true } : {}), ...(free ? { free: true } : {}) }); if (r.gens) { GS = r.gens; setTimeout(() => B.goldRefresh && B.goldRefresh(), 600); } if (r.coins != null && B.setCoins) B.setCoins(r.coins); return r; },
-      sumText: k => `${n === 100 ? `Beste 10 aus 100 ${g.name}-${gold ? 'Gold-' : ''}Packs` : n === 10 ? `10 ${g.name}-${gold ? 'Gold-' : ''}Packs` : `${g.name}-${gold ? 'Gold-' : ''}Pack`} · ${k ? `${k} neue Karte${k > 1 ? 'n' : ''}` : 'keine neuen Karten'}`,
+      sumText: k => `${n === 1000 ? `Beste 10 aus 1000 ${g.name}-${gold ? 'Gold-' : ''}Packs (alle behalten)` : n === 100 ? `Beste 10 aus 100 ${g.name}-${gold ? 'Gold-' : ''}Packs` : n === 10 ? `10 ${g.name}-${gold ? 'Gold-' : ''}Packs` : `${g.name}-${gold ? 'Gold-' : ''}Pack`} · ${k ? `${k} neue Karte${k > 1 ? 'n' : ''}` : 'keine neuen Karten'}`,
       ...(E && !free ? { again: { label: `Nochmal ${n}× · ${sv ? B.cmT(sv, 's') : B.cmT(price, 'b')}`, html: `Nochmal ${n}× · ${sv ? B.cm(sv, 's') : B.cm(price, 'b')}`, fn: () => { if (canP()) { if (gold) document.documentElement.classList.add('gpk'); open(n, gold); } else G.toast('Nicht genug Freakcoins'); } } } : {}) }); /* 20.12.2026: Gold-Optik auch beim „Nochmal“ */ // 19.12.2026 (Test Admin): „Nochmal“
   }
 
@@ -113,6 +116,7 @@
     if (e.target.closest('#genPick')) { e.stopPropagation(); if (GS) sheet(); return; }
     if (e.target.closest('#gn10')) { e.stopPropagation(); open(10); return; }
     if (e.target.closest('#gn100')) { e.stopPropagation(); open(100); return; }
+    if (e.target.closest('#gn1000')) { e.stopPropagation(); if (G.opening) return; if (Date.now() - arm1k > 3000) { arm1k = Date.now(); SFX.play('tap'); home(); setTimeout(home, 3050); return; } arm1k = 0; open(1000); return; }
     if (e.target.closest('#gnFree')) { e.stopPropagation(); const g = genOf(cur); open(Math.min(10, (g && g.bonus) || 1) >= 10 ? 10 : 1, false, true); return; }
     if (!genMode()) return;
     if (e.target.closest('#openBtn') || e.target.closest('#homePack .pack')) { e.stopImmediatePropagation(); e.preventDefault(); if (!$('#openBtn').disabled && !G.opening) open(1); }
