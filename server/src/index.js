@@ -634,6 +634,11 @@ function xpSpecial(u, rolls) {
   const gp = abv(u, 'gpack'), b6 = abv(u, 'bonus6'); if (!gp && !b6) return;
   rolls.forEach((r, i) => { if (gp && !r.god && Math.random() < gp / 100) { rolls[i] = { ...goldRoll1(), gold: true }; } if (b6 && Math.random() < b6 / 100) rolls[i].ids.push(cardOf(weighted(BONUS6))); });
 }
+/* 1000er-Packs (Admin + Jonas): Karten seltener als Promo (Roségold) – Spezial, Kronen, 1 von X, Black Hole … – werden zu einer häufigen Karte derselben Gen */
+function keepCap(rolls) {
+  const low = id => { const b = isFE(id) ? feBase(id) : id, g = GEN_ID.get(b), l = g && GEN_BY.get(g.gen) && GEN_BY.get(g.gen).by.p1; return l && l.length ? l[Math.floor(Math.random() * l.length)] : cardOf('p1'); };
+  for (const r of rolls) r.ids = r.ids.map(id => (rankOf(id) > RANK.x4 ? low(id) : id));
+}
 function best10(rolls) {
   const all = rolls.flatMap(r => r.ids).map((id, i) => ({ id, i, r: rankOf(id), v: cardVal(id) }));
   const top = all.sort((a, b) => b.r - a.r || b.v - a.v || a.i - b.i).slice(0, 10).sort((a, b) => a.r - b.r || a.v - b.v);
@@ -643,6 +648,7 @@ const cbX = (u, n, ids) => { const out = [], rare = ids.filter(id => XRARE.has(R
   for (const [k, v] of [['packs', n], ['rare', rare]]) { if (v <= 0) continue; if (xa) out.push([`x.${k}`, v]); if (ga && GT_KEYS.has(k)) out.push([`g.${wk}.${k}`, v]); } return out; };
 async function finishPacks(db, u, n, rolls, extra, claimed, opt) {
   if (opt.best10) rolls = best10(rolls);
+  if (opt.keep) keepCap(rolls); // 21.12.2026: 1000er nur zum Geld machen – nichts seltener als Promo (Roségold)
   const top = opt.keep ? best10(rolls)[0].ids : null; // 21.12.2026: 1000er (Admin + Jonas) – alle Karten behalten, nur die besten 10 zeigen
   if (opt.forceX5) rolls[0].ids[rolls[0].ids.length - 1] = cardOf('x5'); // Weihnachts-Pack: garantierte Weihnachtskarte
   /* 21.12.2026: nur die gezogenen Karten in der Sammlung nachsehen statt der ganzen Sammlung (las je Pack bis zu ~470 Zeilen → größter Leser) */

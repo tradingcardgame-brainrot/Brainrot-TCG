@@ -98,7 +98,7 @@
     let t100 = $('#gn100'); if (!t100) { t10.insertAdjacentHTML('afterend', '<button class="btn gn10" type="button" id="gn100" hidden></button>'); t100 = $('#gn100'); }
     if (t100) { t100.hidden = lock; t100.textContent = `100 Packs · nur die besten 10 · ${mio(E.buy * 100)}`; }
     let t1k = $('#gn1000'); if (!t1k && t100) { t100.insertAdjacentHTML('afterend', '<button class="btn gn10" type="button" id="gn1000" hidden></button>'); t1k = $('#gn1000'); } // 21.12.2026: Admin + Jonas
-    if (t1k) { t1k.hidden = lock || !B.vip(); t1k.textContent = Date.now() - arm1k < 3000 ? `Sicher? ${mio(E.buy * 1000)} bezahlen` : `1000 Packs · alle behalten · ${mio(E.buy * 1000)}`; }
+    if (t1k) { t1k.hidden = lock || !B.vip(); t1k.textContent = Date.now() - arm1k < 3000 ? `Sicher? ${mio(E.buy * 1000)} bezahlen` : `1000 Packs · max. Promo · ${mio(E.buy * 1000)}`; }
     const cards = DATA.find(x => x.id === cur), own = cards ? cards.cards.filter(c => (G.S.col[c.id] || 0) > 0).length : 0;
     $('#stats').textContent = `Sammlung ${own} / ${g.count} · ${(G.S.pc && G.S.pc['n' + cur]) != null ? G.S.pc['n' + cur] : (g.opened || 0)} Packs geöffnet`;
   }
