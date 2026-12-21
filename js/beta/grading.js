@@ -366,7 +366,7 @@
       if (sv ? !hasS(sv) : !B.canPay(price)) { $('#grErr').textContent = sv ? 'Nicht genug Silber' : 'Nicht genug Freakcoins'; return; }
       const r = await B.act($('#grGo'), () => API.post('/api/grading', { card: id }));
       if (r) {
-        G.S.col = r.col; B.setCoins(r.coins); LIST = r.list; skew = Date.now() - r.now; LIST.forEach(g => { GC[g.id] = g; });
+        G.S.col = r.col; B.setCoins(r.coins); LIST = r.list || (LIST ? [...(r.add || []), ...LIST] : null); skew = Date.now() - r.now; if (LIST) LIST.forEach(g => { GC[g.id] = g; }); else load(); // 21.12.2026: Server schickt nur die neue Hülle
         sh.hidden = true; viewer.hidden = true; G.toast(`Eingeschickt – fertig in ${PR.minutes} Minuten`); SFX.play('whoosh');
         if (!$('#v-album').hidden) G.renderAlbum(); renderGr(); badge();
       }

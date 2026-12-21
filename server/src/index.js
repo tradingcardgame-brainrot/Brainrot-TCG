@@ -286,6 +286,13 @@ async function userByName(db, name) {
   if (!u) fail(404, `Spieler „${String(name || '').slice(0, 20)}“ gibt es nicht`);
   return u;
 }
+/* 21.12.2026: Neue Apps (?cd=1) bekommen nach Aktionen nur die Änderung der Sammlung (cd = Karte → ±Anzahl) statt der ganzen Sammlung (las jedes Mal ~350 Zeilen) */
+const colRet = async (db, u, d) => { if (u._cd && d) { const o = {}; for (const [k, v] of d) if (v) o[k] = (o[k] || 0) + v; return { cd: o }; } return { col: await colOf(db, u.id) }; };
+async function ownedSet(db, uid, ids) { // nur diese Karten nachsehen (inkl. Puffer)
+  ids = [...new Set(ids)].filter(Number.isInteger); if (!ids.length) return new Set();
+  const [rows, b] = await Promise.all([all(db, `SELECT card, n FROM col WHERE uid = ? AND card IN (${ids.join(',')}) /*nobuf*/`, uid), bufOf(db, uid)]);
+  const o = new Set(rows.filter(r => r.n > 0).map(r => r.card)); for (const k in b) if (b[k] > 0) o.add(+k); return o;
+}
 async function colOf(db, uid) {
   const [rows, b] = await Promise.all([all(db, 'SELECT card, n FROM col WHERE uid = ? AND n > 0 /*nobuf*/', uid), bufOf(db, uid)]);
   const o = {}; rows.forEach(r => { o[r.card] = r.n; }); for (const k in b) if (b[k]) o[k] = (o[k] || 0) + b[k]; return o;
@@ -685,7 +692,7 @@ async function finishPacks(db, u, n, rolls, extra, claimed, opt) {
     for (const id of el) { const r = await db.prepare('INSERT OR IGNORE INTO fe_first (card, uid, t) VALUES (?, ?, ?)').bind(id, u.id, now).run(); if (r.meta && r.meta.changes) { feNew.push(id); await run(db, `INSERT OR IGNORE INTO fe_info (card, n) SELECT ?, COALESCE((SELECT json_extract(v, '$."' || ? || '"') FROM meta WHERE k = 'pstat'), (SELECT n FROM pullstat WHERE card = ?), 1)`, id, id, id); FE_CACHE.t = 0; } }
   }
   const feGot = feNew.length ? await giveFE(db, u) : [];
-  if (buf && Object.keys(buf).length > 260) await colFlush(db.raw || db, u.id); // großer Puffer → gleich übertragen
+  if (buf && Object.keys(buf).length > (opt.keep ? 1500 : 260)) await colFlush(db.raw || db, u.id); // großer Puffer → gleich übertragen (1000er: im Puffer lassen, sonst ~300 Zeilen je Kauf)
   try { await bufSweepOld(db.raw || db); } catch { /* egal */ }
   // Event-/Gold-Zähler „packs“/„rare“ jetzt im Zähler-Puffer (cbX)
   const out = { packs, me: meOf(u), pc: await pcOf(db, u.id), ...(feGot.length ? { fe: feGot } : {}), ...(opt.best10 || opt.keep ? { best10: true, of: n } : {}) };
@@ -2346,7 +2353,8 @@ route('POST', '/api/grading', async ({ db, u, body }) => {
       .bind(u.id, card, rollGrade(card, u), Math.floor(Math.random() * 2147483647), year, now, now + GRADE_MS, FREE(u) ? 0 : price)],
     sv ? `Grading für diese Karte kostet ${sv} Silber` : `Grading für diese Karte kostet ${price.toLocaleString('de-DE')} Freakcoins`);
   await xRun(db, u, 'grade', 1);
-  return { ok: true, price, ...(sv ? { silver: sv } : {}), list: await gradedOf(db, u), coins: await coinsOf(db, u), col: await colOf(db, u.id), now: Date.now() };
+  const nr = u._cd ? await one(db, 'SELECT * FROM graded WHERE uid = ? ORDER BY id DESC LIMIT 1', u.id) : null; // 21.12.2026: neue Apps – nur die neue Hülle statt der ganzen Liste
+  return { ok: true, price, ...(sv ? { silver: sv } : {}), ...(nr ? { add: [gInfo(nr, Date.now())] } : { list: await gradedOf(db, u) }), coins: await coinsOf(db, u), ...(await colRet(db, u, [[card, -1]])), now: Date.now() };
 });
 route('POST', '/api/grading/seen', async ({ db, u, body }) => {
   beta(u, 'grading');
@@ -2397,7 +2405,7 @@ route('POST', '/api/grading/mass', async ({ db, u, body }) => {
   const svM = plan.items.reduce((a, x) => a + x.k * toSilver(u, x.unit), 0), bM = plan.items.reduce((a, x) => a + (toSilver(u, x.unit) ? 0 : x.k * x.unit), 0);
   await payS(db, u, bM, svM, stmts, `Dieses Massen-Grading kostet ${bM.toLocaleString('de-DE')} Freakcoins${svM ? ` + ${svM} Silber` : ''}`);
   await xRun(db, u, 'grade', vals.length);
-  return { ok: true, ...info, list: await gradedOf(db, u), coins: await coinsOf(db, u), col: await colOf(db, u.id), now: Date.now() };
+  return { ok: true, ...info, list: await gradedOf(db, u), coins: await coinsOf(db, u), ...(await colRet(db, u, plan.items.map(x => [x.card, -x.k]))), now: Date.now() };
 });
 async function listGraded(db, u, body) {
   beta(u, 'grading');
@@ -2478,7 +2486,7 @@ route('POST', '/api/casino/wheel', async ({ db, u, body }) => {
     const stmts = [db.prepare(`UPDATE col SET n = n - CASE card ${rows.map(r => `WHEN ${r.card | 0} THEN ${(r.n - 1) | 0}`).join(' ')} END WHERE uid = ? AND card IN (${rows.map(r => r.card | 0).join(',')})`).bind(u.id)];
     if (win > 0) stmts.push(credit(db, u.id, win));
     await batchOr(db, stmts, 'Die Karten haben sich gerade geändert – bitte nochmal');
-    return { mult, sum, win, k, slot: WL.findIndex(w => w[0] === mult), coins: await coinsOf(db, u), col: await colOf(db, u.id) };
+    return { mult, sum, win, k, slot: WL.findIndex(w => w[0] === mult), coins: await coinsOf(db, u), ...(await colRet(db, u, rows.map(r => [r.card, -(r.n - 1)]))) };
   }
   const ids = Array.isArray(body.cards) ? body.cards : []; if (prem) { beta(u, 'pwheel'); if (!(u.admin && u.test) && await goldOpened(db, u) < PW_NEED) fail(403, `Das Premium-Rad schaltest du nach ${PW_NEED} geöffneten Gold-Packs frei`); }
   const w3 = on(u, 'wheel3') || prem, maxN = w3 ? 3 : 5;
@@ -2490,7 +2498,7 @@ route('POST', '/api/casino/wheel', async ({ db, u, body }) => {
   const stmts = [...cnt].flatMap(([id, k]) => takeN(db, u.id, id, k));
   if (win > 0) stmts.push(credit(db, u.id, win));
   await batchOr(db, stmts, 'Diese Karten hast du nicht (mehr)');
-  return { mult, sum, win, slot: WL.findIndex(w => w[0] === mult), coins: await coinsOf(db, u), col: await colOf(db, u.id) };
+  return { mult, sum, win, slot: WL.findIndex(w => w[0] === mult), coins: await coinsOf(db, u), ...(await colRet(db, u, [...cnt].map(([id, k]) => [id, -k]))) };
 });
 
 /* Kaugummi-Automat: 10.000 pro Zug. 40 % Coins (5.000–50.000), 30 % 2–5 Packs, 29,9 % eine Karte (öfter ★/✦), 0,1 % Promo (je Karte 1:10.000) */
@@ -2532,7 +2540,7 @@ route('POST', '/api/casino/gum', async ({ db, u, body }) => {
   const n = body && +body.n === 10 ? 10 : 1, rare = !!(body && body.rare) && on(u, 'rgum'), svG = rare && on(u, 'econ2') ? n : 0, price = svG ? 0 : (rare ? RGUM_PRICE : GUM_PRICE) * n;
   const gumS = svG ? await silverStmt(db, u, svG, n > 1 ? '10 seltene Kugeln kosten 10 Silber' : 'Eine seltene Kugel kostet 1 Silber') : null;
   if (!svG) await needCoins(db, u, price, rare ? `${n > 1 ? '10 seltene Kugeln kosten 1.000.000' : 'Eine seltene Kugel kostet 100.000'} Freakcoins` : n > 1 ? '10 Züge kosten 100.000 Freakcoins' : 'Ein Zug kostet 10.000 Freakcoins');
-  const have = new Set((await all(db, 'SELECT card FROM col WHERE uid = ? AND n > 0', u.id)).map(r => r.card));
+  const cardP = []; // 21.12.2026: „neu?“ erst am Ende nur für die gewonnenen Karten nachsehen (vorher ganze Sammlung gelesen)
   const stmts = FREE(u) ? [] : gumS ? [gumS] : svG ? [] : [debit(db, u.id, price)], prizes = [];
   let coins = 0, packs = 0;
   for (let i = 0; i < n; i++) {
@@ -2540,7 +2548,7 @@ route('POST', '/api/casino/gum', async ({ db, u, body }) => {
     let prize;
     if (rare) { prizes.push(svG ? rarePrizeS() : rarePrize(u)); const p = prizes[prizes.length - 1];
       if (p.kind === 'coins') coins += p.n; if (p.kind === 'packs') packs += p.n;
-      if (p.kind === 'card') { p.isNew = !have.has(p.id); have.add(p.id); stmts.push(...giveN(db, u.id, p.id)); }
+      if (p.kind === 'card') { cardP.push(p); stmts.push(...giveN(db, u.id, p.id)); }
       continue; }
     /* 19.12.2026 (Test Admin, g2rew): selten ein Gratis-Gold-Pack (Gen 1 ca. 1:250, Gen 2 sehr selten ca. 1:4.000), Packs ab und zu als Gen-2-Packs */
     const g2r = on(u, 'g2rew') && GEN_BY.get(2) && genSee(u, GEN_BY.get(2)), rg = Math.random();
@@ -2554,14 +2562,15 @@ route('POST', '/api/casino/gum', async ({ db, u, body }) => {
     if (prize.kind === 'coins') coins += prize.n;
     if (prize.kind === 'packs' && g2r && Math.random() < .06) { prize.gen = 2; stmts.push(g2Packs(db, u, prize.n)); }
     else if (prize.kind === 'packs') packs += prize.n;
-    if (prize.kind === 'card') { prize.isNew = !have.has(prize.id); have.add(prize.id); stmts.push(...giveN(db, u.id, prize.id)); }
+    if (prize.kind === 'card') { cardP.push(prize); stmts.push(...giveN(db, u.id, prize.id)); }
     prizes.push(prize);
   }
+  if (cardP.length) { const have = await ownedSet(db, u.id, cardP.map(p => p.id)); for (const p of cardP) { p.isNew = !have.has(p.id); have.add(p.id); } }
   if (coins) stmts.push(credit(db, u.id, coins));
   if (packs) { u.bonus += packs; stmts.push(db.prepare('UPDATE users SET bonus = ? WHERE id = ?').bind(u.bonus, u.id)); }
   try { await db.batch(stmts); } catch (e) { if (svG && /CHECK/.test(String(e && e.message))) fail(409, 'Nicht genug Silber'); if (lowCoins(e)) fail(409, 'Nicht genug Freakcoins'); fail(409, 'Das ging gerade nicht – bitte noch mal versuchen'); }
   await xRun(db, u, 'gum', n);
-  return { prize: prizes[0], prizes, coins: await coinsOf(db, u), me: meOf(u), col: await colOf(db, u.id) };
+  return { prize: prizes[0], prizes, coins: await coinsOf(db, u), me: meOf(u), ...(await colRet(db, u, cardP.map(p => [p.id, 1]))) };
 });
 
 /* ============ Slot (Test Admin, Schlüssel 'slot', 12.12.2026) ============
@@ -3106,7 +3115,7 @@ export default {
           if (txt.length > 20000) fail(413, 'Anfrage zu groß');
           try { body = txt ? JSON.parse(txt) : {}; } catch { fail(400, 'Ungültige Daten'); }
         }
-        const u = r.open ? null : await auth(db, req);
+        const u = r.open ? null : await auth(db, req); if (u) u._cd = url.searchParams.has('cd');
         if (u && !u.admin) await guardLimits(db, u, req.method, url.pathname);
         if (u && u.admin && !ADM_OK.has(u.id)) { await admMoney(db, u); ADM_OK.add(u.id); } // 21.12.2026: Admin-Startgeld einmalig
         const out = await r.fn({ db: u ? colGuard(db, u.id) : db, env, req, url, body, u, p: m.groups || {} });

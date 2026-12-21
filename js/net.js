@@ -23,7 +23,7 @@
     let r;
     const started = () => !!(window.G && G.S);
     try {
-      r = await fetch(base + path, {
+      r = await fetch(base + path + (path.includes('?') ? '&' : '?') + 'cd=1', { // 21.12.2026: cd=1 → Server schickt nur Sammlungs-Änderungen
         method, cache: 'no-store',
         headers: { 'Content-Type': 'application/json', ...(get(TK) ? { Authorization: 'Bearer ' + get(TK) } : {}) },
         body: body === undefined ? undefined : JSON.stringify(body)
@@ -33,6 +33,7 @@
       const e = new Error('Keine Verbindung zum Server – Internet prüfen'); e.status = 0; throw e; }
     let j = {}; try { j = await r.json(); } catch { /* leer */ }
     if (r.ok) fails = 0;
+    if (r.ok && j && j.cd && !j.col && window.G && G.S && G.S.col) { const c = G.S.col; for (const k in j.cd) { const v = (c[k] || 0) + j.cd[k]; if (v > 0) c[k] = v; else delete c[k]; } j.col = c; } // Änderung einrechnen – alter Code nutzt weiter r.col
     if (r.status === 503 || (r.status >= 500 && (!started() || ++fails >= 3))) down('Server gerade down', 'Der Server ist für heute überlastet oder wird gerade repariert. Sobald er wieder läuft, geht es hier automatisch weiter.');
     if (r.status === 429 && !started() && /Neustarts/.test(j.error || '')) down('Kurze Pause', 'Die App wurde sehr oft neu gestartet. Warte ein paar Minuten, dann geht es weiter.');
     if (!r.ok) {
