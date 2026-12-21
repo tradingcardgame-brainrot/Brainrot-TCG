@@ -238,6 +238,19 @@
     sh.hidden = false; if (ok.length) fillPick(sh.body.querySelector('.xpt-pick'), ok, `data-op="${t.i}"`);
   }
   /* 20.12.2026 22:50: Auswahl ruckelte – Hüllen jetzt in Portionen (12 pro Bild) zeichnen, Liste aus dem Speicher wenn vorhanden */
+  /* 21.12.2026 (Test): Promo (Roségold) oder höher mit PSA 10 abgeben → alle Tausche wieder voll – gleiche Rangfolge wie der Server */
+  const RK2 = { p1: 1, p2: 2, p3: 3, p4: 4, s1: 5, x1: 6, s2: 7, s3: 8, s4: 9, x2: 10, s5: 11, x3: 12, x5: 13, x4: 14, d1: 15, sp: 16, k1: 18, k2: 18, u1: 20, u2: 20, c1: 8, c2: 11, c3: 12, c4: 15 };
+  const rk2 = id => { const c = B.cardOf(baseId(+id)) || {}; if (c.lim > 0) return 20; return c.rarity === 'd1' && +baseId(+id) > 20000 ? RK2.sp : RK2[c.rarity] || 1; };
+  async function openReset(btn) {
+    const L0 = await gradedList(btn); if (!L0) return;
+    const sc = new Set((G.S.showcase || []).map(String));
+    const ok = L0.filter(g => g.status === 'done' && g.grade >= 10 && !sc.has('g' + g.id) && rk2(g.card) >= RK2.x4).sort((a, b) => rk2(a.card) - rk2(b.card) || a.grade - b.grade);
+    const sh = B.sheet('xptPick');
+    sh.body.innerHTML = `<h3>Tausche zurücksetzen</h3><p class="abx-info">Gib eine Promo-Karte oder seltener mit PSA 10 ab – danach sind alle Tausche beim Händler wieder voll. Zweimal tippen.</p>
+      ${ok.length ? '<div class="xpt-pick"></div>' : '<p class="empty-note">Keine passende Karte: Promo oder seltener, PSA 10, nicht in der Vitrine, nicht auf dem Markt.</p>'}`;
+    sh.hidden = false; if (ok.length) fillPick(sh.body.querySelector('.xpt-pick'), ok, 'data-rs="1"');
+  }
+  document.addEventListener('click', e => { const b = e.target.closest('[data-trr]'); if (!b || !TV || !TV.contains(b)) return; SFX.play('tap'); openReset(b); });
   async function gradedList(btn) {
     if (B.gradedDone && B.gradedDone().length) return B.gradedDone();
     const r = await B.act(btn, () => API.get('/api/grading')); return r ? r.list.filter(g => g.status === 'done') : null;
@@ -254,6 +267,7 @@
     if (PARM !== b) { if (PARM) PARM.classList.remove('armed'); PARM = b; b.classList.add('armed'); setTimeout(() => { if (PARM === b) { b.classList.remove('armed'); PARM = null; } }, 3000); return; }
     PARM = null; b.disabled = true;
     try {
+      if (b.dataset.rs) { const r = await API.post('/api/trader/reset', { g: +b.dataset.g }); if (B.loadGrading) B.loadGrading(); $('#xptPick').hidden = true; SFX.play('reveal3'); apply(r); G.toast('Alle Tausche sind wieder voll'); return; }
       if (b.dataset.op) { const r = await API.post('/api/xpt/unlock', { tree: +b.dataset.op, g: +b.dataset.g }); if (B.loadGrading) B.loadGrading(); $('#xptPick').hidden = true; SFX.play('reveal3'); NSEL = -1; apply(r); G.toast(`${E.trees[r.opened].n} ist frei!`); return; }
       const r = await API.post('/api/xpt', { tree: +b.dataset.tt, g: +b.dataset.g }); if (B.loadGrading) B.loadGrading();
       $('#xptPick').hidden = true; SFX.play('reveal3'); NSEL = -1; apply(r);
@@ -346,6 +360,7 @@
       <button class="btn prime" type="button" data-trl>Händler kaufen · ${amt('b', nx.n)}</button></div>`;
     const steps = [1, 2, 3].map(r => `<div class="tr-rk${r < L.r ? ' done' : r === L.r ? ' now' : ''}"><small>${RKN[r]}</small><span>${[1, 2, 3, 4, 5].map(l => `<i class="${r < L.r || (r === L.r && l <= L.l) ? 'on' : ''}"></i>`).join('')}</span></div>`).join('');
     return `<div class="tr-lv"><div class="tr-rks">${steps}</div>
+      ${T.reset && L.r ? '<button class="btn tr-rst" type="button" data-trr>Alle Tausche zurücksetzen<small>Abgabe: Promo oder seltener mit PSA 10</small></button>' : ''}
       ${nx ? `<button class="btn" type="button" data-trl>${nx.to.r > L.r ? `Rang ${nx.to.r} freischalten` : `Level ${nx.to.l}`} · ${amt(nx.c, nx.n)}</button><small class="tr-lvh">Jedes Level: bessere Kurse, mehr Tausche, größere Pakete</small>` : '<small class="tr-lvh">Höchster Rang erreicht</small>'}</div>`;
   }
   document.addEventListener('click', async e => {

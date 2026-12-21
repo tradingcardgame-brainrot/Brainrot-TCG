@@ -2871,7 +2871,7 @@ async function econState(db, u, full = false) { // full: auch die Pack-Auswahl d
   const ab0 = abilOfTrees(tr), daily = (ab0.tribS || ab0.tribK) ? await xpDaily(db, u, ab0) : [], inst = ab0.instant ? await xDayFree(db, u.id, 'inst') : false;
   const um = new Map(used.map(r => [r.k, r.n])), lvl = aboxLvl(tr), ab = ab0, per = Math.round(AB.ms[lvl - 1] * (1 - Math.min(60, ab.abspd || 0) / 100)), q = Math.min(1, AB.q[lvl - 1] + (ab.abq || 0) / 100);
   return { w2: daily.some(d => d.k === 'tribS') ? await w2Of(db, u.id) : w2, coins, names: W2N, now, daily,
-    trader: { win, ends: (win + 1) * TR_MS, lvl: tl, next: trlNext(tl), offers: tl.r ? trForL(trOffersAll(win, tl.r * 5 + tl.l), balOf(coins, w2), tl).map(o => ({ ...o, used: um.get(o.k) || 0 })) : [] },
+    trader: { win, ends: (win + 1) * TR_MS, lvl: tl, next: trlNext(tl), reset: on(u, 'trreset'), offers: tl.r ? trForL(trOffersAll(win, tl.r * 5 + tl.l), balOf(coins, w2), tl).map(o => ({ ...o, used: um.get(o.k) || 0 })) : [] },
     abox: { lvl, cap: AB.cap[lvl - 1], per, q, levels: AB, instant: inst, ...(full ? { kinds: await aboxKinds(db, u) } : {}), run: aboxOut(b, now) },
     abil: ab, level: lvInfo(lvRow, tr), openCost: XT_OPEN, trees: XT.map((t, i) => ({ i, n: t.n, gmin: t.gmin, gl: t.gl || null, req: t.req, lvl: tr[i], rk: t.rk || null, ab: XA[i], co: XC[i], open: tr.u.has(i), canOpen: !tr.u.has(i) && tr.u.has(i - 1) && tr[i - 1] >= 10 })) };
 }
@@ -2889,6 +2889,21 @@ route('POST', '/api/trader/level', async ({ db, u }) => { // Händler kaufen / n
     ...(pay ? [pay] : [])]); }
   catch (e) { const m = String(e && e.message); if (/x = 0/.test(m) || /UNIQUE/.test(m)) fail(409, 'Das hat sich gerade geändert – bitte nochmal'); if (/CHECK/.test(m)) fail(409, `Nicht genug ${W2N[nx.c]} – ${what}`); throw e; }
   return { ...(await econState(db, u)), up: nx.to };
+});
+/* 21.12.2026 (Test Admin + Tester, Schlüssel 'trreset'): Promo (Roségold) oder höher mit PSA 10 beim Händler abgeben → alle Tausche wieder voll */
+route('POST', '/api/trader/reset', async ({ db, u, body }) => {
+  beta(u, 'econ2'); beta(u, 'trreset');
+  const t = await trlOf(db, u.id); if (!t.r) fail(409, 'Kauf zuerst den Händler');
+  const g = await one(db, `SELECT id, card, grade FROM graded WHERE id = ? AND uid = ? AND status = 'done' AND ready <= ?`, +(body && body.g), u.id, Date.now());
+  if (!g || g.grade < 10) fail(409, 'Dafür brauchst du eine gegradete Karte mit PSA 10');
+  if (rankOf(g.card) < RANK.x4) fail(409, 'Nur Promo-Karten (Roségold) oder seltener');
+  if (JSON.parse(u.showcase || '[]').includes('g' + g.id)) fail(409, 'Die Karte liegt in deiner Vitrine – erst rausnehmen');
+  try { await db.batch([
+    db.prepare(`UPDATE graded SET status = 'lost' WHERE id = ? AND uid = ? AND status = 'done'`).bind(g.id, u.id),
+    db.prepare('INSERT INTO guard (x) SELECT 1 WHERE NOT EXISTS (SELECT 1 FROM graded WHERE id = ? AND uid = ? AND status = ?)').bind(g.id, u.id, 'lost'),
+    db.prepare('DELETE FROM tradeuse WHERE uid = ?').bind(u.id)]); }
+  catch (e) { if (/x = 0/.test(String(e && e.message))) fail(409, 'Das hat sich gerade geändert – bitte nochmal'); throw e; }
+  return { ...(await econState(db, u)), reset: true };
 });
 route('GET', '/api/econ', async ({ db, u, url }) => { beta(u, 'econ2'); return econState(db, u, url.searchParams.get('full') === '1'); });
 
