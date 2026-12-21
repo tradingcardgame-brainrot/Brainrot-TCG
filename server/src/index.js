@@ -154,6 +154,7 @@ const SCHEMA = [
   `CREATE TABLE IF NOT EXISTS abox (uid INTEGER PRIMARY KEY, kind TEXT NOT NULL, lvl INTEGER NOT NULL, n INTEGER NOT NULL, done INTEGER NOT NULL DEFAULT 0, t0 INTEGER NOT NULL, per INTEGER NOT NULL, top TEXT NOT NULL DEFAULT '[]', got INTEGER NOT NULL DEFAULT 0, nw INTEGER NOT NULL DEFAULT 0)`,
   `CREATE TABLE IF NOT EXISTS pstake (gid INTEGER PRIMARY KEY, c TEXT NOT NULL, n INTEGER NOT NULL)`, // 20.12.2026: Poker-Einsatz in frei wählbarer Münze
   `CREATE TABLE IF NOT EXISTS trlvl (uid INTEGER PRIMARY KEY, r INTEGER NOT NULL, l INTEGER NOT NULL)`, // 20.12.2026: Händler-Rang (1–3) und Level (1–5)
+  `CREATE TABLE IF NOT EXISTS ulim (uid INTEGER NOT NULL, day TEXT NOT NULL, n INTEGER NOT NULL DEFAULT 0, PRIMARY KEY (uid, day))`, // 21.12.2026: Aktionen je Spieler und Tag (Schutz vor Server-Überlastung)
   `CREATE TABLE IF NOT EXISTS xpb (uid INTEGER PRIMARY KEY, n INTEGER NOT NULL DEFAULT 0)`, // 20.12.2026 23:10: Extra-XP (z. B. Clan-Belohnungen)
   `CREATE TABLE IF NOT EXISTS ulvl (uid INTEGER PRIMARY KEY, rl INTEGER NOT NULL DEFAULT 0, fr TEXT NOT NULL DEFAULT '')`, // 20.12.2026: Spieler-Level – abgeholte Level-Belohnung + gewählter Rahmen
   `CREATE TABLE IF NOT EXISTS xday (uid INTEGER NOT NULL, k TEXT NOT NULL, day TEXT NOT NULL, PRIMARY KEY (uid, k))`,
@@ -385,6 +386,22 @@ function trophies(u, st, now = Date.now()) {
 }
 
 /* ---------- Routen ---------- */
+/* ===== 21.12.2026: Schutz vor Server-Überlastung (Gratis-Tarif: 5 Mio gelesene / 100.000 geschriebene Zeilen pro Tag für alle zusammen) =====
+   - Tageslimit je Account: höchstens DAY_ACTIONS Aktionen (POST) pro Tag (Berliner Tag). Ein 100er-Pack zählt als eine Aktion.
+   - Neustart-Bremse: höchstens 40 App-Starts (/api/me) pro Stunde und Server-Instanz – bremst Absturz-/Neulade-Schleifen. */
+const DAY_ACTIONS = 1500;
+const ME_HITS = new Map();
+async function guardLimits(db, u, method, path) {
+  if (method === 'POST') {
+    const r = await db.prepare('INSERT INTO ulim (uid, day, n) VALUES (?, ?, 1) ON CONFLICT (uid, day) DO UPDATE SET n = n + 1 RETURNING n').bind(u.id, berlinDay()).first();
+    if (r && r.n > DAY_ACTIONS) fail(429, `Tageslimit erreicht (${DAY_ACTIONS.toLocaleString('de-DE')} Aktionen) – ab Mitternacht geht es weiter. Schützt den Server für alle.`);
+    if (r && r.n === 1) { const old = await one(db, 'SELECT COUNT(*) AS c FROM ulim WHERE day < ?', berlinDay()); if (old && old.c) await run(db, 'DELETE FROM ulim WHERE day < ?', berlinDay()); }
+  } else if (path === '/api/me') {
+    const h = Math.floor(Date.now() / 3600000), k = u.id, e = ME_HITS.get(k);
+    if (!e || e.h !== h) ME_HITS.set(k, { h, n: 1 }); else if (++e.n > 40) fail(429, 'Zu viele Neustarts – bitte ein paar Minuten warten');
+    if (ME_HITS.size > 1000) ME_HITS.clear();
+  }
+}
 const routes = [];
 const route = (method, path, fn, open = false) => routes.push({ method, re: new RegExp('^' + path.replace(/:(\w+)/g, '(?<$1>[^/]+)') + '$'), fn, open });
 
@@ -428,6 +445,7 @@ route('POST', '/api/logout', async ({ db, req }) => {
   return { ok: true };
 }, true);
 
+route('GET', '/api/health', async ({ db }) => { await one(db, 'SELECT 1 AS x'); return { ok: true }; }, true); // 21.12.2026: für den „Server down“-Bildschirm
 route('GET', '/api/me', async ({ db, u }) => {
   tick(u, Date.now());
   if (on(u, 'fe')) await giveFE(db, u); // First-Edition-Karten nachreichen (Admin: alle einmal) – die App zeigt neue beim Start
@@ -576,10 +594,12 @@ function best10(rolls) {
 }
 async function finishPacks(db, u, n, rolls, extra, claimed, opt) {
   if (opt.best10) rolls = best10(rolls);
-  const [have, buf] = await Promise.all([all(db, 'SELECT card, n FROM col WHERE uid = ? /*nobuf*/', u.id), bufOf(db, u.id)]);
+  if (opt.forceX5) rolls[0].ids[rolls[0].ids.length - 1] = cardOf('x5'); // Weihnachts-Pack: garantierte Weihnachtskarte
+  /* 21.12.2026: nur die gezogenen Karten in der Sammlung nachsehen statt der ganzen Sammlung (las je Pack bis zu ~470 Zeilen → größter Leser) */
+  const uniq = [...new Set(rolls.flatMap(r => r.ids))].filter(Number.isInteger);
+  const [have, buf] = await Promise.all([uniq.length ? all(db, `SELECT card, n FROM col WHERE uid = ? AND card IN (${uniq.join(',')}) /*nobuf*/`, u.id) : [], bufOf(db, u.id)]);
   const owned = new Set(have.filter(r => r.n > 0).map(r => r.card)), ever = new Set(have.map(r => r.card));
   for (const k in buf) if (buf[k] > 0) { owned.add(+k); ever.add(+k); }
-  if (opt.forceX5) rolls[0].ids[rolls[0].ids.length - 1] = cardOf('x5'); // Weihnachts-Pack: garantierte Weihnachtskarte
   const packs = rolls.map(({ god, ids }) => ({ god, pulls: ids.map(id => { const isNew = !owned.has(id); owned.add(id); return { id, isNew }; }) }));
   const ids = rolls.flatMap(r => r.ids), cnt = new Map();
   ids.forEach(id => cnt.set(id, (cnt.get(id) || 0) + 1));
@@ -2983,6 +3003,7 @@ export default {
           try { body = txt ? JSON.parse(txt) : {}; } catch { fail(400, 'Ungültige Daten'); }
         }
         const u = r.open ? null : await auth(db, req);
+        if (u && !u.admin) await guardLimits(db, u, req.method, url.pathname);
         const out = await r.fn({ db: u ? colGuard(db, u.id) : db, env, req, url, body, u, p: m.groups || {} });
         if (u && u._w2 && out && typeof out === 'object' && !out.w2) out.w2 = await w2Of(db, u.id); // 20.12.2026: Silber/Gold/Diamant oben sofort aktuell (nur wenn sich etwas geändert hat)
         return json(200, out, h);
@@ -2992,6 +3013,7 @@ export default {
     } catch (e) {
       if (e instanceof Fail) return json(e.status, { error: e.message }, h);
       console.error(e);
+      if (!/constraint/i.test(String(e && e.message)) && /D1_|SQLITE_BUSY|limit|exceed|overload|unavailable|timeout|Network connection lost/i.test(String(e && e.message))) return json(503, { error: 'Server gerade down', down: 1 }, h); // 21.12.2026: Datenbank nicht erreichbar/Grenze erreicht
       return json(500, { error: 'Serverfehler' }, h);
     }
   }
