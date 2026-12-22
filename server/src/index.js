@@ -159,6 +159,7 @@ const SCHEMA = [
   `CREATE TABLE IF NOT EXISTS pstake (gid INTEGER PRIMARY KEY, c TEXT NOT NULL, n INTEGER NOT NULL)`, // 20.12.2026: Poker-Einsatz in frei wählbarer Münze
   `CREATE TABLE IF NOT EXISTS trlvl (uid INTEGER PRIMARY KEY, r INTEGER NOT NULL, l INTEGER NOT NULL)`, // 20.12.2026: Händler-Rang (1–3) und Level (1–5)
   `CREATE TABLE IF NOT EXISTS ulim (uid INTEGER NOT NULL, day TEXT NOT NULL, n INTEGER NOT NULL DEFAULT 0, PRIMARY KEY (uid, day))`, // 21.12.2026: Aktionen je Spieler und Tag (Schutz vor Server-Überlastung)
+  `CREATE TABLE IF NOT EXISTS gcnt (uid INTEGER PRIMARY KEY, n INTEGER NOT NULL DEFAULT 0, id INTEGER NOT NULL DEFAULT 0)`, // 22.12.2026: Zwischenstand der gegradeten Karten (n bis Nummer id) – XP zählt nur noch die neuen dazu
   `CREATE TABLE IF NOT EXISTS scd (uid INTEGER PRIMARY KEY, until INTEGER NOT NULL)`, // 21.12.2026: Slot – Sperre bis die Bonus-Animation vorbei ist
   `CREATE TABLE IF NOT EXISTS xpb (uid INTEGER PRIMARY KEY, n INTEGER NOT NULL DEFAULT 0)`, // 20.12.2026 23:10: Extra-XP (z. B. Clan-Belohnungen)
   `CREATE TABLE IF NOT EXISTS ulvl (uid INTEGER PRIMARY KEY, rl INTEGER NOT NULL DEFAULT 0, fr TEXT NOT NULL DEFAULT '')`, // 20.12.2026: Spieler-Level – abgeholte Level-Belohnung + gewählter Rahmen
@@ -271,6 +272,10 @@ const all = async (db, sql, ...a) => (await db.prepare(sql).bind(...a).all()).re
 const run = (db, sql, ...a) => db.prepare(sql).bind(...a).run();
 async function ensureSchema(db) {
   if (schemaReady) return;
+  /* 22.12.2026: Tabellen nur anlegen, wenn sich die Liste geändert hat (vorher ~130 Befehle bei jedem Kaltstart → langsamer erster Aufruf) */
+  let h = 5381; for (const q of SCHEMA) for (let i = 0; i < q.length; i++) h = (h * 33 ^ q.charCodeAt(i)) >>> 0;
+  const ver = `${SCHEMA.length}.${h}`;
+  try { const v = await db.prepare("SELECT v FROM meta WHERE k = 'schemav'").first(); if (v && v.v === ver) { schemaReady = true; return; } } catch { /* Tabelle fehlt noch */ }
   await db.batch(SCHEMA.map(s => db.prepare(s)));
   const fx = await db.prepare("INSERT OR IGNORE INTO meta (k, v) VALUES ('fpfill', ?)").bind(String(Date.now())).run(); // 19.12.2026: Gold-Freischaltung liest nur noch firstpull
   if (fx.meta && fx.meta.changes) await db.prepare('INSERT OR IGNORE INTO firstpull (uid, card, t) SELECT uid, card, 0 FROM col WHERE n > 0').run();
@@ -279,6 +284,7 @@ async function ensureSchema(db) {
     SELECT u.id, json_object('n1', MAX(0, u.opened - COALESCE(gg.g, 0) - COALESCE(p.n, 0) - COALESCE(q.opened, 0)), 'g1', COALESCE(gg.g, 0), 'p1', COALESCE(p.n, 0), 'n2', COALESCE(q.opened, 0))
     FROM users u LEFT JOIN (SELECT uid, SUM(n) AS g FROM gtask WHERE k = 'gpack' GROUP BY uid) gg ON gg.uid = u.id
     LEFT JOIN ppack p ON p.uid = u.id LEFT JOIN gpacks q ON q.uid = u.id AND q.gen = 2`).run();
+  await db.prepare("INSERT INTO meta (k, v) VALUES ('schemav', ?) ON CONFLICT (k) DO UPDATE SET v = excluded.v").bind(ver).run();
   schemaReady = true;
 }
 async function userByName(db, name) {
@@ -323,6 +329,7 @@ async function cbFlush(db, uid) {
     else if (a === 'p') st.push(db.prepare(`INSERT INTO pcnt (uid, v) VALUES (?, json_object(?, ?)) ON CONFLICT (uid) DO UPDATE SET v = json_set(v, '$.' || ?, COALESCE(json_extract(v, '$.' || ?), 0) + ?)`).bind(uid, b, n, b, b, n));
     else if (a === 'x') st.push(xBumpSt(db, uid, b, n));
     else if (a === 'g') st.push(db.prepare('INSERT INTO gtask (uid, wk, k, n) VALUES (?, ?, ?, ?) ON CONFLICT (uid, wk, k) DO UPDATE SET n = n + excluded.n').bind(uid, +b, c, n));
+    else if (a === 'w') { const [, cid, wk, ck] = k.split('.'); if (CWEEK.find(x => x.k === ck)) st.push(cweekStmt(db, +cid, ck, n, wk)); }
     else if (a === 't') st.push(db.prepare('INSERT INTO taskp (uid, day, k, n) VALUES (?, ?, ?, ?) ON CONFLICT (uid, day, k) DO UPDATE SET n = n + excluded.n').bind(uid, b, c, n));
   }
   if (!m.length) { await run(db, 'DELETE FROM cbuf WHERE uid = ?', uid); return 0; }
@@ -332,9 +339,10 @@ async function cbFlush(db, uid) {
 }
 const pcOf = async (db, uid) => { const [r, b] = await Promise.all([db.prepare('SELECT v FROM pcnt WHERE uid = ?').bind(uid).first(), cbOf(db, uid)]); let o = {}; try { o = r ? JSON.parse(r.v) : {}; } catch { o = {}; }
   const add = cbPick(b, 'p.'); for (const k in add) o[k] = (o[k] || 0) + add[k]; return o; };
-async function colFlush(db, uid) {
+async function colFlush(db, uid, only = null) { // only = nur diese Karten übertragen (22.12.2026)
   const r = await db.prepare('SELECT v FROM colbuf WHERE uid = ?').bind(uid).first(); if (!r) return 0;
   let m; try { m = Object.entries(JSON.parse(r.v)).filter(([id, k]) => +id > 0 && +k > 0).map(([id, k]) => [+id, +k]); } catch { m = []; }
+  if (only) { m = m.filter(([id]) => only.has(id)); if (!m.length) return 0; }
   const st = [];
   for (let i = 0; i < m.length; i += 80) { const part = m.slice(i, i + 80);
     st.push(...part.map(([id, k]) => db.prepare('INSERT INTO col (uid, card, n) VALUES (?, ?, ?) ON CONFLICT (uid, card) DO UPDATE SET n = n + excluded.n').bind(uid, id, k)),
@@ -345,19 +353,34 @@ async function colFlush(db, uid) {
 let bufSweep = 0;
 async function bufSweepOld(db) { // Puffer, die länger als 20 Min. liegen, in col übertragen (Bestenlisten bleiben aktuell)
   if (Date.now() - bufSweep < 300000) return; bufSweep = Date.now();
-  const old = await all(db, 'SELECT uid FROM colbuf WHERE t < ? LIMIT 5', Date.now() - 1200000);
+  const old = await all(db, 'SELECT uid FROM colbuf WHERE t < ? LIMIT 5', Date.now() - 7200000); // 22.12.2026: 2 Std. statt 20 Min. – mehrfach gezogene Karten werden zusammengefasst
   for (const r of old) await colFlush(db, r.uid);
   for (const r of await all(db, 'SELECT uid FROM cbuf WHERE t < ? LIMIT 5', Date.now() - 1200000)) await cbFlush(db, r.uid); // 21.12.2026: Zähler-Puffer
 }
+/* 22.12.2026: gegradete Karten zählen las je Aufruf alle Hüllen des Spielers (bis ~1.700 Zeilen, größter Leser am 21.12.) → Zwischenstand gcnt + nur die neueren */
+const GNEW = '(SELECT COUNT(*) FROM graded g WHERE g.uid = u.id AND g.id > COALESCE((SELECT id FROM gcnt gc WHERE gc.uid = u.id), 0))';
+const GCNT = `(COALESCE((SELECT n FROM gcnt gc WHERE gc.uid = u.id), 0) + ${GNEW})`;
 const COL_RE = /\b(?:FROM|INTO|UPDATE|JOIN)\s+col\b/i;
+/* 22.12.2026: Abfragen, die genau EINE Karte betreffen (Verkauf, Grading, Rad, Tausch …) übertragen nur noch diese Karte statt des ganzen Puffers
+   (vorher schrieb jede solche Aktion bis zu ~300 Zeilen). Rückgabe: Stelle der Karten-Nummer in den gebundenen Werten. */
+const COL_ONE = [[/^\s*SELECT n FROM col WHERE uid = \? AND card = \?\s*$/, 1], [/^\s*INSERT INTO guard \(x\) SELECT 1 WHERE NOT EXISTS \(SELECT 1 FROM col WHERE uid = \? AND card = \? AND n >= (?:1|\?)\)\s*$/, 1],
+  [/^\s*UPDATE col SET n = n - 1 WHERE uid = \? AND card = \?\s*$/, 1], [/^\s*UPDATE col SET n = n - \? WHERE uid = \? AND card = \?\s*$/, 2], [/^\s*DELETE FROM col WHERE uid = \? AND card = \? AND n <= 0\s*$/, 1]];
+const COL_IN = /^\s*UPDATE col SET n = n - CASE card (?:WHEN \d+ THEN \d+ ?)+ ?END WHERE uid = \? AND card IN \(([\d,]+)\)\s*$/;
+const colCard = (sql, a) => { const m = COL_IN.exec(sql); if (m) return m[1].split(',').map(Number); for (const [re, i] of COL_ONE) if (re.test(sql)) return Number.isInteger(a[i]) ? [a[i]] : null; return null; };
 function colGuard(db, uid) { // D1 hüllen: erste col-Abfrage einer Anfrage überträgt vorher den Puffer des Spielers
-  let fp = null; const flush = () => fp || (fp = colFlush(db, uid));
-  const need = sql => { const r = COL_RE.test(sql) && !sql.includes('/*nobuf*/') && !/^\s*INSERT INTO col\b/i.test(sql); /* reines Hinzufügen braucht keinen Übertrag */ if (r && !fp && globalThis.COLDBG) console.log('col-Übertrag durch:', sql.slice(0, 100)); return r; };
-  const wrap = (st, sql) => ({ _st: st, _sql: sql, bind: (...a) => wrap(st.bind(...a), sql),
-    first: async c => { if (need(sql)) await flush(); return st.first(c); }, all: async () => { if (need(sql)) await flush(); return st.all(); },
-    run: async () => { if (need(sql)) await flush(); return st.run(); }, raw: async o => { if (need(sql)) await flush(); return st.raw(o); } });
+  let full = null; const part = new Set();
+  const flush = () => full || (full = colFlush(db, uid));
+  const need = sql => COL_RE.test(sql) && !sql.includes('/*nobuf*/') && !/^\s*INSERT INTO col\b/i.test(sql); // reines Hinzufügen braucht keinen Übertrag
+  const pre = async l => { // l = [[sql, werte], …]
+    if (full) return full; const ids = [];
+    for (const [sql, a] of l) if (need(sql)) { const c = colCard(sql, a); if (c === null) { if (globalThis.COLDBG) console.log('col-Übertrag durch:', sql.slice(0, 100)); return flush(); } ids.push(...c); }
+    const nw = [...new Set(ids)].filter(c => !part.has(c)); if (nw.length) { nw.forEach(c => part.add(c)); await colFlush(db, uid, new Set(nw)); }
+  };
+  const wrap = (st, sql, a = []) => ({ _st: st, _sql: sql, _a: a, bind: (...v) => wrap(st.bind(...v), sql, v),
+    first: async c => { await pre([[sql, a]]); return st.first(c); }, all: async () => { await pre([[sql, a]]); return st.all(); },
+    run: async () => { await pre([[sql, a]]); return st.run(); }, raw: async o => { await pre([[sql, a]]); return st.raw(o); } });
   return { prepare: sql => wrap(db.prepare(sql), sql), exec: q => db.exec(q), dump: () => db.dump(),
-    batch: async l => { if (l.some(x => x && x._sql && need(x._sql))) await flush(); return db.batch(l.map(x => (x && x._st) || x)); }, raw: db, flushCol: flush };
+    batch: async l => { await pre(l.filter(x => x && x._sql).map(x => [x._sql, x._a])); return db.batch(l.map(x => (x && x._st) || x)); }, raw: db, flushCol: flush };
 }
 /* pullstat als eine JSON-Zeile (meta 'pstat') statt einer Zeile pro Karte */
 let pstatSeeded = false;
@@ -432,12 +455,16 @@ function trophies(u, st, now = Date.now()) {
    - Tageslimit je Account: höchstens DAY_ACTIONS Aktionen (POST) pro Tag (Berliner Tag). Ein 100er-Pack zählt als eine Aktion.
    - Neustart-Bremse: höchstens 40 App-Starts (/api/me) pro Stunde und Server-Instanz – bremst Absturz-/Neulade-Schleifen. */
 const DAY_ACTIONS = 1500;
-const ME_HITS = new Map();
+const ME_HITS = new Map(), ULIM = new Map();
 async function guardLimits(db, u, method, path) {
   if (method === 'POST') {
-    const r = await db.prepare('INSERT INTO ulim (uid, day, n) VALUES (?, ?, 1) ON CONFLICT (uid, day) DO UPDATE SET n = n + 1 RETURNING n').bind(u.id, berlinDay()).first();
-    if (r && r.n > DAY_ACTIONS) fail(429, `Tageslimit erreicht (${DAY_ACTIONS.toLocaleString('de-DE')} Aktionen) – ab Mitternacht geht es weiter. Schützt den Server für alle.`);
-    if (r && r.n === 1) { const old = await one(db, 'SELECT COUNT(*) AS c FROM ulim WHERE day < ?', berlinDay()); if (old && old.c) await run(db, 'DELETE FROM ulim WHERE day < ?', berlinDay()); }
+    /* 22.12.2026: im Speicher zählen, nur jede 10. Aktion schreiben (vorher 1 Schreibzugriff je Aktion) */
+    const day = berlinDay(); let e = ULIM.get(u.id);
+    if (!e || e.day !== day) { const r = await one(db, 'SELECT n FROM ulim WHERE uid = ? AND day = ?', u.id, day); e = { day, n: r ? r.n : 0, add: 0 }; ULIM.set(u.id, e); if (ULIM.size > 1000) ULIM.delete(ULIM.keys().next().value);
+      if (!r) await run(db, 'DELETE FROM ulim WHERE uid = ? AND day < ?', u.id, day); }
+    e.add++;
+    if (e.n + e.add > DAY_ACTIONS) fail(429, `Tageslimit erreicht (${DAY_ACTIONS.toLocaleString('de-DE')} Aktionen) – ab Mitternacht geht es weiter. Schützt den Server für alle.`);
+    if (e.add >= 10) { const k = e.add; e.add = 0; e.n += k; const r = await db.prepare('INSERT INTO ulim (uid, day, n) VALUES (?, ?, ?) ON CONFLICT (uid, day) DO UPDATE SET n = n + excluded.n RETURNING n').bind(u.id, day, k).first(); if (r) e.n = r.n; }
   } else if (path === '/api/me') {
     const h = Math.floor(Date.now() / 3600000), k = u.id, e = ME_HITS.get(k);
     if (!e || e.h !== h) ME_HITS.set(k, { h, n: 1 }); else if (++e.n > 40) fail(429, 'Zu viele Neustarts – bitte ein paar Minuten warten');
@@ -692,7 +719,7 @@ async function finishPacks(db, u, n, rolls, extra, claimed, opt) {
     for (const id of el) { const r = await db.prepare('INSERT OR IGNORE INTO fe_first (card, uid, t) VALUES (?, ?, ?)').bind(id, u.id, now).run(); if (r.meta && r.meta.changes) { feNew.push(id); await run(db, `INSERT OR IGNORE INTO fe_info (card, n) SELECT ?, COALESCE((SELECT json_extract(v, '$."' || ? || '"') FROM meta WHERE k = 'pstat'), (SELECT n FROM pullstat WHERE card = ?), 1)`, id, id, id); FE_CACHE.t = 0; } }
   }
   const feGot = feNew.length ? await giveFE(db, u) : [];
-  if (buf && Object.keys(buf).length > (opt.keep ? 1500 : 260)) await colFlush(db.raw || db, u.id); // großer Puffer → gleich übertragen (1000er: im Puffer lassen, sonst ~300 Zeilen je Kauf)
+  if (buf && Object.keys(buf).length > 1500) await colFlush(db.raw || db, u.id); // großer Puffer → gleich übertragen (1000er: im Puffer lassen, sonst ~300 Zeilen je Kauf)
   try { await bufSweepOld(db.raw || db); } catch { /* egal */ }
   // Event-/Gold-Zähler „packs“/„rare“ jetzt im Zähler-Puffer (cbX)
   const out = { packs, me: meOf(u), pc: await pcOf(db, u.id), ...(feGot.length ? { fe: feGot } : {}), ...(opt.best10 || opt.keep ? { best10: true, of: n } : {}) };
@@ -887,7 +914,7 @@ route('POST', '/api/pack/buy100', async ({ db, u, body }) => {
   const k = +(body && body.n) === 1000 && VIP(u); // 21.12.2026: 1000er nur Admin + Jonas – normaler Einzelpreis × 1000, alle Karten bleiben
   const N = k ? 1000 : 100, cost = k ? PACK_PRICE * 1000 : PACK10_PRICE * 10, what = `${N} Packs kosten ${cost.toLocaleString('de-DE')} Freakcoins`;
   await needCoins(db, u, cost, what);
-  const extra = FREE(u) ? [] : [debit(db, u.id, cost)]; extra.push(ustat(db, u.id, 'bought', N));
+  const extra = FREE(u) ? [] : [debit(db, u.id, cost)];
   try { return { ...(await openPacks(db, u, N, extra, k ? { keep: true } : { best10: true })), paid: cost }; }
   catch (e) { if (lowCoins(e)) fail(409, what); throw e; }
 });
@@ -1194,7 +1221,7 @@ route('POST', '/api/swaps/:id/:act', async ({ db, u, p, body }) => {
   ];
   const give = (uid, card) => db.prepare('INSERT INTO col (uid, card, n) VALUES (?, ?, 1) ON CONFLICT (uid, card) DO UPDATE SET n = n + 1').bind(uid, card);
   await statsOf(db, s.src); await statsOf(db, s.dst);
-  await colFlush(db.raw || db, s.dst); // 19.12.2026: gepufferte Karten des Tauschpartners erst in col übertragen
+  await colFlush(db.raw || db, s.dst, new Set([s.card_dst])); // gepufferte Karte des Tauschpartners erst in col übertragen (22.12.2026: nur diese eine)
   try {
     await db.batch([
       db.prepare(`INSERT INTO guard (x) SELECT 1 WHERE NOT EXISTS (SELECT 1 FROM swaps WHERE id = ? AND status = 'countered')`).bind(id),
@@ -1271,7 +1298,7 @@ const LB = {
   coins: { n: 'Freakcoins', sql: `SELECT u.id, u.name, COALESCE(w.c, 500) AS v, NULL AS sub FROM users u LEFT JOIN wallet w ON w.uid = u.id`, need: 'coins' }, // 21.12.2026: Admin hat kein unendliches Geld mehr → steht in der Admin-Rangliste
   /* 20.12.2026 (Test 'econ2'): Spieler-Level – Wert = XP (gleiche Gewichte wie XP_W weiter unten) */
   level: { n: 'Level', sql: `SELECT u.id, u.name, u.opened * 10 + u.god * 200 + COALESCE(s.sales, 0) * 30 + COALESCE(s.donated, 0) * 5 + COALESCE(t.trades, 0) * 30
-    + COALESCE((SELECT COUNT(*) FROM graded g WHERE g.uid = u.id), 0) * 20 + COALESCE((SELECT n FROM xpb x WHERE x.uid = u.id), 0) AS v, NULL AS sub FROM users u LEFT JOIN ustat s ON s.uid = u.id LEFT JOIN stats t ON t.uid = u.id`, need: 'econ2' }
+    + ${GCNT} * 20 + COALESCE((SELECT n FROM xpb x WHERE x.uid = u.id), 0) AS v, NULL AS sub FROM users u LEFT JOIN ustat s ON s.uid = u.id LEFT JOIN stats t ON t.uid = u.id`, need: 'econ2' }
 };
 const LB_CACHE = new Map();
 let VIP_L = null; const vipList = async db => { if (!VIP_L || Date.now() - VIP_L.t > 600000) VIP_L = { t: Date.now(), v: await all(db, `SELECT id, name FROM users WHERE id IN ${VIP_SQL}`) }; return VIP_L.v; };
@@ -1387,7 +1414,6 @@ route('POST', '/api/pack/buy', async ({ db, u }) => {
   if (!(u.admin && u.test) && (u.packs_n > 0 || u.bonus > 0)) fail(409, 'Öffne zuerst deine kostenlosen Packs');
   await needCoins(db, u, PACK_PRICE, `Ein Pack kostet ${PACK_PRICE} Freakcoins`);
   const extra = FREE(u) ? [] : [debit(db, u.id, PACK_PRICE)];
-  extra.push(ustat(db, u.id, 'bought'));
   try { return { ...(await openPack(db, u, extra)), paid: PACK_PRICE }; }
   catch (e) { if (lowCoins(e)) fail(409, `Ein Pack kostet ${PACK_PRICE} Freakcoins`); throw e; }
 });
@@ -1400,7 +1426,6 @@ route('POST', '/api/pack/buy10', async ({ db, u }) => {
   const what = `10 Packs kosten ${PACK10_PRICE.toLocaleString('de-DE')} Freakcoins`;
   await needCoins(db, u, PACK10_PRICE, what);
   const extra = FREE(u) ? [] : [debit(db, u.id, PACK10_PRICE)];
-  extra.push(ustat(db, u.id, 'bought', 10));
   try { return { ...(await openPacks(db, u, 10, extra)), paid: PACK10_PRICE }; }
   catch (e) { if (lowCoins(e)) fail(409, what); throw e; }
 });
@@ -1429,6 +1454,7 @@ async function tasksOf(db, u, fresh = false) {
   let clan = null;
   const mem = await one(db, 'SELECT * FROM cmembers WHERE uid = ?', u.id);
   if (mem) {
+    if (Object.keys(await cbOf(db, u.id)).some(k => k.startsWith('w.'))) await cbFlush(db.raw || db, u.id); // eigener Beitrag sofort sichtbar
     const wk = weekKey(), rows = await all(db, 'SELECT k, n, done FROM cweek WHERE cid = ? AND wk = ?', mem.cid, wk);
     const W = Object.fromEntries(rows.map(r => [r.k, r]));
     const c2 = on(u, 'clan2');
@@ -1614,13 +1640,13 @@ route('POST', '/api/market/offer/:id/:act', async ({ db, u, p }) => {
 async function clanOfUser(db, uid) { return one(db, 'SELECT c.*, m.role FROM cmembers m JOIN clans c ON c.id = m.cid WHERE m.uid = ?', uid); }
 async function clanBump(db, uid, k, n) {
   const m = await one(db, 'SELECT cid FROM cmembers WHERE uid = ?', uid); if (!m) return [];
-  return [cweekStmt(db, m.cid, k, n)];
+  const c = cbAdd(db, uid, [[`w.${m.cid}.${weekKey()}.${k}`, n]], Date.now()); return c ? [c] : []; // 22.12.2026: Clan-Wochenaufgabe über den Zähler-Puffer (kam sonst bei jedem Pack als eigener Schreibzugriff)
 }
-function cweekStmt(db, cid, k, n) {
+function cweekStmt(db, cid, k, n, wk = weekKey()) {
   const def = CWEEK.find(x => x.k === k);
   return db.prepare(`INSERT INTO cweek (cid, wk, k, n, done) VALUES (?, ?, ?, ?, CASE WHEN ? >= ? THEN ? ELSE 0 END)
     ON CONFLICT (cid, wk, k) DO UPDATE SET n = n + excluded.n, done = CASE WHEN done = 0 AND n + excluded.n >= ? THEN ? ELSE done END`)
-    .bind(cid, weekKey(), k, n, n, def.goal, Date.now(), def.goal, Date.now());
+    .bind(cid, wk, k, n, n, def.goal, Date.now(), def.goal, Date.now());
 }
 const clog = (db, cid, uid, kind, data = '') => db.prepare('INSERT INTO clog (cid, uid, kind, data, t) VALUES (?, ?, ?, ?, ?)').bind(cid, uid, kind, typeof data === 'string' ? data : JSON.stringify(data), Date.now());
 const CLAN_RATING = `(SELECT COALESCE(SUM(c.n * (${RARE_SQL})), 0) FROM ccol c WHERE c.cid = cl.id)`;
@@ -2368,7 +2394,7 @@ async function massPlan(db, u, body) {
   const mode = body.mode, rar = body.rar, dupes = !!body.dupes;
   if (!['dupes', 'all', 'rar'].includes(mode)) fail(400, 'Ungültige Auswahl');
   if (mode === 'rar' && !GRADE_PRICE[rar]) fail(400, 'Ungültige Seltenheit');
-  const rows = await all(db, 'SELECT card, n FROM col WHERE uid = ? AND n > 0', u.id);
+  const rows = Object.entries(await colOf(db, u.id)).filter(([, n]) => n > 0).map(([c, n]) => ({ card: +c, n })); // Vorschau überträgt den Puffer nicht mehr
   const items = [];
   for (const { card, n } of rows) {
     if (!cardOk(card) || isFE(card)) continue; // First Edition nur einzeln graden
@@ -2469,7 +2495,7 @@ route('GET', '/api/casino/pwheel', async ({ db, u }) => { beta(u, 'pwheel'); con
 const PULLED = new Map(); // 20.12.2026 23:30: las je Aufruf ~4.800 Zeilen → 10 Min. pro Spieler merken (die App fragt außerdem höchstens 1× am Tag)
 route('GET', '/api/pulled', async ({ db, u }) => {
   const c = PULLED.get(u.id); if (c && Date.now() - c.t < 600000) return { cards: c.v };
-  const v = (await all(db, 'SELECT card FROM firstpull WHERE uid = ? UNION SELECT card FROM col WHERE uid = ? AND n > 0 UNION SELECT card FROM graded WHERE uid = ?', u.id, u.id, u.id)).map(r => r.card);
+  const v = (await all(db, 'SELECT card FROM firstpull WHERE uid = ? UNION SELECT card FROM col WHERE uid = ? AND n > 0 /*nobuf*/ UNION SELECT card FROM graded WHERE uid = ?', u.id, u.id, u.id)).map(r => r.card); // firstpull enthält auch gepufferte Karten
   PULLED.set(u.id, { t: Date.now(), v }); if (PULLED.size > 300) PULLED.delete(PULLED.keys().next().value); return { cards: v };
 });
 route('POST', '/api/casino/wheel', async ({ db, u, body }) => {
@@ -2478,7 +2504,7 @@ route('POST', '/api/casino/wheel', async ({ db, u, body }) => {
   /* 19.12.2026 (Test Admin, Schlüssel 'wbulk'): alle doppelten ◆ / ◆◆ / ◆◆◆ auf einmal – je eine Karte bleibt, der Rest geht ins Rad */
   if (['p1', 'p2', 'p3'].includes(body.bulk)) {
     beta(u, 'wbulk'); if (prem) { beta(u, 'pwheel'); if (!(u.admin && u.test) && await goldOpened(db, u) < PW_NEED) fail(403, `Das Premium-Rad schaltest du nach ${PW_NEED} geöffneten Gold-Packs frei`); }
-    const rows = (await all(db, 'SELECT card, n FROM col WHERE uid = ? AND n > 1', u.id)).filter(r => cardOk(r.card) && !isFE(r.card) && RAR_OF(r.card) === body.bulk);
+    const rows = Object.entries(await colOf(db, u.id)).map(([c, n]) => ({ card: +c, n })).filter(r => r.n > 1 && cardOk(r.card) && !isFE(r.card) && RAR_OF(r.card) === body.bulk);
     if (!rows.length) fail(409, 'Davon hast du keine doppelten Karten');
     const k = rows.reduce((a, r) => a + r.n - 1, 0), sum = rows.reduce((a, r) => a + (r.n - 1) * rankOf(r.card) * g2x(u, r.card), 0);
     await abil(db, u); const WL = prem ? PWHEEL : on(u, 'wheel5') ? WHEEL5 : WHEEL3, mult = weighted(WL), win = Math.round(sum * mult * (1 + abv(u, 'wheel') / 100));
@@ -2949,8 +2975,7 @@ route('POST', '/api/abox/fill', async ({ db, u, body }) => {
   if (!FREE(u) && cost) await needCoins(db, u, cost, what);
   await ensureWallet(db, u.id); const svSt = await silverStmt(db, u, sv, what);
   try { await db.batch([...(FREE(u) || !cost ? [] : [debit(db, u.id, cost)]), ...(svSt ? [svSt] : []),
-    db.prepare('INSERT INTO abox (uid, kind, lvl, n, done, t0, per, top, got, nw) VALUES (?, ?, ?, ?, 0, ?, ?, ?, 0, 0)').bind(u.id, k.kind, A.lvl, n, Date.now(), A.per, '[]'),
-    ustat(db, u.id, 'bought', n)]); }
+    db.prepare('INSERT INTO abox (uid, kind, lvl, n, done, t0, per, top, got, nw) VALUES (?, ?, ?, ?, 0, ?, ?, ?, 0, 0)').bind(u.id, k.kind, A.lvl, n, Date.now(), A.per, '[]')]); }
   catch (e) { if (lowCoins(e) || /CHECK/.test(String(e && e.message))) fail(409, what); if (/UNIQUE|PRIMARY/.test(String(e && e.message))) fail(409, 'Im Automaten liegen noch Packs'); throw e; }
   return { ...(await econState(db, u, true)), paid: cost, silver: sv };
 });
@@ -3031,8 +3056,8 @@ const LV_MAX = 300;
 const lvNeed = L => (L <= 1 ? 0 : Math.round(0.36 * Math.pow(L - 1, 3.4) + 25 * (L - 1))); // gesamte XP für Level L (10 XP je Pack: Level 30 ≈ 3.400 Packs, Level 75 ≈ 81.000)
 const XP_W = { opened: 10, god: 200, sales: 30, trades: 30, graded: 20, donated: 5 };
 const XP_SQL = `SELECT u.id, u.name, u.opened * ${XP_W.opened} + u.god * ${XP_W.god} + COALESCE(s.sales, 0) * ${XP_W.sales} + COALESCE(s.donated, 0) * ${XP_W.donated}
-  + COALESCE(t.trades, 0) * ${XP_W.trades} + COALESCE((SELECT COUNT(*) FROM graded g WHERE g.uid = u.id), 0) * ${XP_W.graded} + COALESCE(xb.n, 0) AS xp, COALESCE(l.fr, '') AS fr, COALESCE(l.rl, 0) AS rl
-  FROM users u LEFT JOIN ustat s ON s.uid = u.id LEFT JOIN stats t ON t.uid = u.id LEFT JOIN ulvl l ON l.uid = u.id LEFT JOIN xpb xb ON xb.uid = u.id`;
+  + COALESCE(t.trades, 0) * ${XP_W.trades} + ${GCNT} * ${XP_W.graded} + COALESCE(xb.n, 0) AS xp, COALESCE(l.fr, '') AS fr, COALESCE(l.rl, 0) AS rl
+  , ${GNEW} AS gx FROM users u LEFT JOIN ustat s ON s.uid = u.id LEFT JOIN stats t ON t.uid = u.id LEFT JOIN ulvl l ON l.uid = u.id LEFT JOIN xpb xb ON xb.uid = u.id`;
 /* Rahmen fürs Profilbild: gute Rahmen sind absichtlich sehr schwer */
 /* 20.12.2026 22:15: nur alle 25 Level ein neuer Rahmen; wer unter die Grenze fällt, bekommt automatisch wieder den besten erlaubten */
 const FRAMES = [['pappe', 'Pappe', 1], ['holz', 'Holz', 25], ['stein', 'Stein', 50], ['bronze', 'Bronze', 75], ['silber', 'Silber', 100], ['gold', 'Gold', 125],
@@ -3051,6 +3076,7 @@ async function lvRowOf(db, uid, fresh = false) {
   const c = XP_CACHE.get(uid);
   if (!fresh && c && Date.now() - c.t < 120000) { const l = await one(db, 'SELECT fr, rl FROM ulvl WHERE uid = ?', uid); return { xp: c.xp, fr: l ? l.fr : '', rl: l ? l.rl : 0 }; }
   const r = (await one(db, `${XP_SQL} WHERE u.id = ?`, uid)) || { xp: 0, fr: '', rl: 0 };
+  if (r.gx > 60) await run(db, 'INSERT INTO gcnt (uid, n, id) SELECT uid, COUNT(*), MAX(id) FROM graded WHERE uid = ? GROUP BY uid ON CONFLICT (uid) DO UPDATE SET n = excluded.n, id = excluded.id', uid); // neu zählen (auch Verkaufte fallen dann raus)
   XP_CACHE.set(uid, { t: Date.now(), xp: r.xp }); if (XP_CACHE.size > 500) XP_CACHE.delete(XP_CACHE.keys().next().value);
   return r;
 }
