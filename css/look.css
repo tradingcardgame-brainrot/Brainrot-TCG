@@ -1,4 +1,4 @@
-/* 22.12.2026 – neues Aussehen (Test: Admin + Tester, wird nach css/next.css geladen)
+/* 22.12.2026 – neues Aussehen (nur Admin, wird nach css/next.css geladen)
    Idee: Kiosk-Regal statt „Glas-App“. Karten und Packs sind das Bunte, die Bedienung drumherum ist flach, kantig und ruhig.
    Eine Akzentfarbe: das Gelb vom App-Icon. Keine lila Verläufe, kein Leuchten, keine Glas-Unschärfe, keine Kästen in Kästen. */
 :root{--k:#ffe100;--k2:#b89f00;--s1:#141413;--s2:#1f1f1d;--s3:#2c2c29;--ink:#f5f3ec;--mut:#a09d93;--line:rgba(255,255,255,.13);--acc:#ffe100;--r:5px}
@@ -226,3 +226,5 @@ input[type=range],.mk-rng{accent-color:var(--k)}
 .gp-t{background:none!important;border:0!important;box-shadow:inset 0 -1px 0 var(--line)!important;border-radius:0!important;padding-inline:0!important}
 .gp-bar{height:4px!important;border-radius:1px!important;background:var(--s3)!important}.gp-bar i{background:var(--k)!important;border-radius:0!important}
 .cs-head{display:block!important}.cs-head h2{margin-bottom:2px}
+#albFlt{display:block}
+.cta .bp::before{content:none}
