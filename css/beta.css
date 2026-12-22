@@ -1873,3 +1873,14 @@ main{padding-bottom:calc(146px + env(safe-area-inset-bottom))}
 /* 21.12.2026: Admin-Rangliste über der normalen Liste */
 .rk-adm { margin: 0 0 12px; padding: 6px 8px 2px; border: 1px solid rgba(255, 212, 59, .35); border-radius: 12px; background: rgba(255, 212, 59, .06); }
 .rk-adm-h { font-size: 12px; font-weight: 800; letter-spacing: .06em; text-transform: uppercase; color: #ffd43b; margin: 2px 4px 4px; }
+
+/* 22.12.2026: Freakcoins = Bronze – Preise auf der Startseite zeigten teils noch die goldene Münze */
+.fc:not(.m-b):not(.m-s):not(.m-g):not(.m-d){filter:sepia(.6) hue-rotate(-28deg) saturate(1.5) brightness(.78)}
+
+/* 22.12.2026 (für alle): Schließen-Knopf saß ~34 px zu tief und lag auf Umschaltern und Überschriften */
+.panel > .x{top:-14px}
+/* Slot-Titel ragte mit den Lichtern über den Automaten hinaus */
+.sl3-top{max-width:100%;overflow:hidden}.sl3-top h3{font-size:min(5.6vw,22px)!important;white-space:nowrap}
+
+/* 22.12.2026: runde Knöpfe unten links nur noch auf der Startseite – sie lagen auf den anderen Seiten über Knöpfen (z. B. dem „−“ am Slot) */
+body:not(:has(#v-home:not([hidden]))) .qdock{display:none!important}

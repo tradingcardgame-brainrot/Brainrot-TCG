@@ -64,7 +64,7 @@
   function renderRow() {
     const row = $('#mkRow');
     if (!LIST.length) {
-      row.innerHTML = `<div class="mk-empty"><div class="mk-empty-ic">🏷</div><p>${F.q || F.rar || F.miss ? 'Keine passenden Karten auf dem Markt.' : 'Noch keine Karten auf dem Markt. Stell als Erster eine rein!'}</p></div>`;
+      row.innerHTML = `<div class="mk-empty"><p>${F.q || F.rar || F.miss ? 'Keine passenden Karten auf dem Markt.' : 'Noch keine Karten auf dem Markt. Stell als Erster eine rein!'}</p></div>`;
       $('#mkInfo').innerHTML = ''; return;
     }
     row.innerHTML = LIST.map((l, i) => `<button class="mk-item" type="button" data-i="${i}" aria-label="${esc(cname(cid(l)))}, ${fmtN(l.price)} Freakcoins">

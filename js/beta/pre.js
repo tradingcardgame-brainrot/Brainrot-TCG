@@ -58,15 +58,15 @@
     let s = document.getElementById('splash');
     if (!s || s.classList.contains('out')) {
       s && s.remove();
-      s = document.createElement('div'); s.id = 'splash';
+      s = document.createElement('div'); s.id = 'splash'; if (ls.get('tcg.look') === '1') s.className = 'lk';
       s.innerHTML = '<div class="sp-in"><img src="icons/icon-512.png" alt=""><i class="sp-ring"></i><span class="sp-tx" id="spTx">Lädt …</span></div>';
       document.body.appendChild(s);
     }
     s.hidden = false; s.classList.add('pre');
     const box = document.createElement('div'); box.className = 'sp-pre';
-    box.innerHTML = `<b>Erster Start – alle Karten werden aufs Handy geladen</b>
+    box.innerHTML = `<b>Karten werden geladen</b>
       <div class="sp-bar"><i></i></div><span class="sp-n">Wird vorbereitet …</span>
-      <small>Einmalig ca. 50 MB, am besten im WLAN. Beim ersten Öffnen kann das etwas dauern – danach startet die App deutlich schneller und lädt kaum noch etwas.</small>
+      <small>Einmalig ca. 30 MB. Danach startet das Spiel ohne Wartezeit.</small>
       <button type="button" class="sp-skip" hidden>Weiter – Rest im Hintergrund laden</button>`;
     s.querySelector('.sp-in').appendChild(box);
     const tx = s.querySelector('#spTx'); if (tx) tx.hidden = true;
@@ -109,6 +109,8 @@
     for (const [src, small] of gems) { try { await T.gemWarm(src, small); } catch { /* egal */ } n++; tick(); }
     save(true);
     if (todo.every(f => done.has(f))) ls.set(OK, '1');
+    /* 22.12.2026: Kartenbilder sind jetzt WebP (zusammen ~27 statt ~117 MB) – alte PNG/JPG, die keine Karte mehr benutzt, aus dem Handy-Speicher räumen */
+    if (todo.every(f => done.has(f))) try { const keep = new Set(files.map(abs)); for (const r of await cache.keys()) { const u = r.url.split('?')[0]; if (/\/artworks\/.*\.(png|jpe?g)$/i.test(u) && !keep.has(u) && !keep.has(r.url)) await cache.delete(r); } } catch { /* egal */ }
   }
 
   const first = ls.get(OK) !== '1';

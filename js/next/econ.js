@@ -194,7 +194,7 @@
     const i = NSEL >= 0 ? NSEL : Math.min(9, t.lvl), done = i < t.lvl, next = i === t.lvl;
     const sum = Object.entries(E.abil || {}).filter(([k]) => AB[k]);
     const co = t.co ? t.co[i] : 1, pts = E.level ? E.level.pts : 99;
-    const tabs = `<div class="xp-tabs">${T.map(x => `<button type="button" class="xp-t${x.i === TSEL ? ' on' : ''}${x.open === false ? ' lock' : ''}" data-t="${x.i}" style="--c:${TC[x.i]}"><b>${esc(x.n)}</b><small>${x.open === false ? '🔒' : x.lvl + '/10'}</small></button>`).join('')}</div>`;
+    const tabs = `<div class="xp-tabs">${T.map(x => `<button type="button" class="xp-t${x.i === TSEL ? ' on' : ''}${x.open === false ? ' lock' : ''}" data-t="${x.i}" style="--c:${TC[x.i]}"><b>${esc(x.n)}</b><small>${x.open === false ? '<svg viewBox="0 0 24 24" width="1em" height="1em" fill="currentColor" aria-hidden="true"><path d="M7 10V7a5 5 0 0 1 10 0v3h2v11H5V10zm2.4 0h5.2V7a2.6 2.6 0 0 0-5.2 0z"/></svg>' : x.lvl + '/10'}</small></button>`).join('')}</div>`;
     if (t.open === false) { // gesperrt: Baum nicht sichtbar, nur Freischalten
       const prev = T[t.i - 1];
       XV.innerHTML = `${lvCard()}${tabs}<div class="xp-lock"><b>${esc(t.n)} ist gesperrt</b>

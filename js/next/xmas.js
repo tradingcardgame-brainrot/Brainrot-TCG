@@ -20,7 +20,7 @@
     let b = $('#xmBanner');
     if (!b) { anchor.insertAdjacentHTML('afterend', '<button type="button" class="xm-ban" id="xmBanner"></button>'); b = $('#xmBanner'); b.addEventListener('click', open); }
     const ready = ST.tasks.filter(t => t.unlocked && !t.claimed && t.prog >= t.goal).length;
-    b.innerHTML = `<i class="xm-ban-bg"></i><span class="xm-ban-t"><b>Weihnachts-Event</b><small>${ST.xpack ? '🎁 Weihnachts-Pack bereit!' : ready ? `${ready} Belohnung${ready > 1 ? 'en' : ''} abholen` : `${ST.done}/8 Aufgaben · noch ${left(ST.end - Date.now())}`}</small></span>${ready || ST.xpack ? '<i class="xm-dot"></i>' : ''}`;
+    b.innerHTML = `<i class="xm-ban-bg"></i><span class="xm-ban-t"><b>Weihnachts-Event</b><small>${ST.xpack ? 'Weihnachts-Pack bereit!' : ready ? `${ready} Belohnung${ready > 1 ? 'en' : ''} abholen` : `${ST.done}/8 Aufgaben · noch ${left(ST.end - Date.now())}`}</small></span>${ready || ST.xpack ? '<i class="xm-dot"></i>' : ''}`;
     b.hidden = !ST.active && !ST.xpack;
   }
   function open() {
@@ -29,13 +29,13 @@
     const draw = () => {
       const now = Date.now();
       sh.body.innerHTML = `<div class="xm-head"><i></i><h3>Weihnachts-Event</h3><p>Noch ${left(ST.end - now)} · jeden Montag 2 neue Aufgaben</p></div>
-        ${ST.xpack ? `<button class="btn wide prime xm-pack" type="button" id="xmOpen">🎁 Weihnachts-Pack öffnen<small>garantierte Weihnachtskarte</small></button>` : ''}
+        ${ST.xpack ? `<button class="btn wide prime xm-pack" type="button" id="xmOpen">Weihnachts-Pack öffnen<small>garantierte Weihnachtskarte</small></button>` : ''}
         <div class="xm-prog"><span>${ST.done}/8 geschafft</span><i style="--p:${ST.done / 8 * 100}%"></i><small>Alle 8 → Weihnachts-Pack mit garantierter Weihnachtskarte</small></div>
         ${ST.xboost ? `<p class="hint-s">Deine nächsten ${ST.xboost} Packs haben eine erhöhte Chance auf Weihnachtskarten.</p>` : ''}
         <div class="xm-list">${ST.tasks.map(t => {
           const done = t.prog >= t.goal;
           return `<div class="xm-t${t.claimed ? ' got' : ''}${t.unlocked ? '' : ' lock'}">
-            <div class="xm-tt"><b>${t.unlocked ? esc(t.name) : '🔒 Neue Aufgabe'}</b><small>${t.unlocked ? `${fmtN(t.prog)} / ${fmtN(t.goal)}` : `ab ${fmtD(t.unlockAt)}`}</small></div>
+            <div class="xm-tt"><b>${t.unlocked ? esc(t.name) : 'Neue Aufgabe'}</b><small>${t.unlocked ? `${fmtN(t.prog)} / ${fmtN(t.goal)}` : `ab ${fmtD(t.unlockAt)}`}</small></div>
             ${t.unlocked ? `<i class="xm-bar" style="--p:${t.prog / t.goal * 100}%"></i>` : ''}
             ${t.claimed ? '<span class="xm-ok">✓ eingelöst</span>' : t.unlocked && done ? `<button class="btn small prime" type="button" data-claim="${t.id}">${t.rew} Packs abholen</button>` : `<span class="xm-rew">${t.rew} Packs</span>`}
           </div>`; }).join('')}</div>
@@ -62,17 +62,17 @@
   function news() {
     try { if (localStorage.getItem('tcg.news') === NEWS) return; } catch { return; }
     const sh = B.sheet('newsSheet');
-    sh.body.innerHTML = `<div class="nw-head"><h3>Neu im Spiel 🎉</h3><p>Version 1.36 – das ist neu:</p></div><ul class="nw-list">
-      <li><b>📦 100 Packs auf einmal</b> – 100 Packs öffnen, du bekommst die besten 10 Karten daraus (geht bei allen Packs außer Promo)</li>
-      <li><b>🔁 Nochmal-Knopf</b> – nach dem Pack direkt nochmal 1×, 10× oder 100× holen</li>
-      <li><b>🎰 Autospin im Slot</b> – 10, 25, 50, 100 oder ∞ Spins automatisch</li>
-      <li><b>🎡 Glücksrad: alle Doppelten</b> – alle doppelten 1-, 2- oder 3-Punkte-Karten in einem Spin einsetzen</li>
-      <li><b>🌌 Gen 2 als Belohnung</b> – selten Gen-2-Packs im Poker und im Kaugummi-Automaten, dort auch seltene Gold-Packs</li>
-      <li><b>🛡️ Clan-Packs</b> – neue Belohnung vom Clan-Boss, mit Clan-Karte</li>
-      <li><b>⭐ Gen 2 First Edition</b> – auch Gen-2-Karten haben jetzt eine First Edition; Filter nach Gen im Album, bei Gradings und bei der Kartenauswahl</li>
-      <li><b>⚔️ KP & Angriffe</b> – alle Gen-2-Karten haben Werte, Kronen- und 1-von-1-Karten sind extrem stark</li>
-      <li><b>💰 Gold-Packs günstiger</b> – Gen 1: 250.000, Gen 2: 1 Mio</li>
-      <li><b>🚀 Schneller</b> – Album und Listen laufen viel flüssiger</li></ul>
+    sh.body.innerHTML = `<div class="nw-head"><h3>Neu im Spiel</h3><p>Version 1.36 – das ist neu:</p></div><ul class="nw-list">
+      <li><b>100 Packs auf einmal</b> – 100 Packs öffnen, du bekommst die besten 10 Karten daraus (geht bei allen Packs außer Promo)</li>
+      <li><b>Nochmal-Knopf</b> – nach dem Pack direkt nochmal 1×, 10× oder 100× holen</li>
+      <li><b>Autospin im Slot</b> – 10, 25, 50, 100 oder ∞ Spins automatisch</li>
+      <li><b>Glücksrad: alle Doppelten</b> – alle doppelten 1-, 2- oder 3-Punkte-Karten in einem Spin einsetzen</li>
+      <li><b>Gen 2 als Belohnung</b> – selten Gen-2-Packs im Poker und im Kaugummi-Automaten, dort auch seltene Gold-Packs</li>
+      <li><b>Clan-Packs</b> – neue Belohnung vom Clan-Boss, mit Clan-Karte</li>
+      <li><b>Gen 2 First Edition</b> – auch Gen-2-Karten haben jetzt eine First Edition; Filter nach Gen im Album, bei Gradings und bei der Kartenauswahl</li>
+      <li><b>KP & Angriffe</b> – alle Gen-2-Karten haben Werte, Kronen- und 1-von-1-Karten sind extrem stark</li>
+      <li><b>Gold-Packs günstiger</b> – Gen 1: 250.000, Gen 2: 1 Mio</li>
+      <li><b>Schneller</b> – Album und Listen laufen viel flüssiger</li></ul>
       <button class="btn wide prime" type="button" id="nwOk">Los geht's</button>`;
     sh.hidden = false; seen(); // gilt als gelesen, egal ob X, Wischen oder Knopf – kommt nicht wieder
     sh.body.querySelector('#nwOk').onclick = () => { sh.hidden = true; };

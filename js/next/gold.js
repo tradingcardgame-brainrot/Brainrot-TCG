@@ -12,7 +12,7 @@
   const gpr = (E, n) => (E.goldS ? B.cm(E.goldS * n, 's') : B.cm ? B.cm(E.gold * n, 'b') : mioS(E.gold * n));
   const gcan = (E, n) => (E.goldS ? (B.getCoins() && B.getCoins().inf) || (B.w2 && B.w2().s >= E.goldS * n) : B.canPay(E.gold * n));
   B.goldTasks = () => { if (ST) tasksSheet(); };
-  async function load() { try { ST = await API.get('/api/gold'); } catch { ST = null; } mount(); if (ST) taskBtn(); if (ST && ST.gift) { SFX.play('god'); G.toast(`🎁 Gold-Pack freigeschaltet – ${ST.gift} Gratis-Gold-Packs geschenkt!`); } }
+  async function load() { try { ST = await API.get('/api/gold'); } catch { ST = null; } mount(); if (ST) taskBtn(); if (ST && ST.gift) { SFX.play('god'); G.toast(`Gold-Pack freigeschaltet – ${ST.gift} Gratis-Gold-Packs geschenkt!`); } }
   function mount() {
     const spot = $('#v-home .pack-spot'); if (!ST || !spot || !$('#homePack')) return;
     if (!$('#gpPager')) {
@@ -44,7 +44,7 @@
   function drawPack() {
     const el = $('#goldPack'); if (!el) return;
     const ul = g2() ? B.gen.eco().unlocked : ST.unlocked; el.dataset.g = g2() ? B.gen.id() : 1;
-    el.innerHTML = `<div class="gp-wrap${ul ? '' : ' locked'}">${G.packHTML('idle-bob gold', g2() && B.gen.cover() ? { cover: B.gen.cover() } : null)}${ul ? '' : '<div class="gp-lock"><b>🔒</b></div>'}</div>`;
+    el.innerHTML = `<div class="gp-wrap${ul ? '' : ' locked'}">${G.packHTML('idle-bob gold', g2() && B.gen.cover() ? { cover: B.gen.cover() } : null)}${ul ? '' : '<div class="gp-lock"><b><svg viewBox="0 0 24 24" width="1em" height="1em" fill="currentColor" aria-hidden="true"><path d="M7 10V7a5 5 0 0 1 10 0v3h2v11H5V10zm2.4 0h5.2V7a2.6 2.6 0 0 0-5.2 0z"/></svg></b></div>'}</div>`;
     const gt = el.querySelector('.p-gt'); if (gt && g2() && G.gtHTML) gt.innerHTML = G.gtHTML(B.gen.name(), `Gen. ${B.gen.id()}`);
     const p = el.querySelector('.pack'); if (window.TCG && TCG.tilt) TCG.tilt(p, { idle: true, strength: .6 });
     p.addEventListener('click', () => { const E = g2() ? B.gen.eco() : null; if (E ? E.unlocked : ST.unlocked) buy(1); else { SFX.play('tap'); G.toast(E ? `Sammle erst alle ${E.need} Karten aus dem normalen ${B.gen.name()}-Pack` : `Sammle erst alle ${ST.total} Karten des Sets`); } });
@@ -62,9 +62,9 @@
   function ctl() {
     const c = $('#gpCtl'); if (!c || !ST) return;
     if (g2()) { const E = B.gen.eco(), nm = B.gen.name(), armed = Date.now() - armT < 3000 ? arm : 0;
-      c.innerHTML = !E.unlocked ? `${E.gfree ? `<button type="button" class="cta gp-b free" data-g2free>🎁 Gratis-Gold-Pack öffnen${E.gfree > 1 ? ` · ${E.gfree} übrig` : ''}</button>` : ''}<div class="gp-info"><b>${nm.toUpperCase()} · GOLD-PACK</b><span>Wird freigeschaltet, wenn du alle ${E.need} Karten gesammelt hast, die es im normalen ${nm}-Pack gibt (◆ bis ★★ und ✦).</span>
+      c.innerHTML = !E.unlocked ? `${E.gfree ? `<button type="button" class="cta gp-b free" data-g2free>Gratis-Gold-Pack öffnen${E.gfree > 1 ? ` · ${E.gfree} übrig` : ''}</button>` : ''}<div class="gp-info"><b>${nm.toUpperCase()} · GOLD-PACK</b><span>Wird freigeschaltet, wenn du alle ${E.need} Karten gesammelt hast, die es im normalen ${nm}-Pack gibt (◆ bis ★★ und ✦).</span>
         <div class="gp-bar"><i style="width:${Math.min(100, E.have / Math.max(1, E.need) * 100).toFixed(1)}%"></i></div><small>${E.have} / ${E.need} Karten</small></div>`
-        : `${E.gfree ? `<button type="button" class="cta gp-b free" data-g2free>🎁 Gratis-Gold-Pack öffnen${E.gfree > 1 ? ` · ${E.gfree} übrig` : ''}</button>` : ''}<div class="gp-info"><b>${nm.toUpperCase()} · GOLD-PACK</b><span>Die 5. Karte ist die besondere: ★ bis Gold, Shiny, Sonder-Designs, mit viel Glück Kronen und 1 von 1.</span></div>
+        : `${E.gfree ? `<button type="button" class="cta gp-b free" data-g2free>Gratis-Gold-Pack öffnen${E.gfree > 1 ? ` · ${E.gfree} übrig` : ''}</button>` : ''}<div class="gp-info"><b>${nm.toUpperCase()} · GOLD-PACK</b><span>Die 5. Karte ist die besondere: ★ bis Gold, Shiny, Sonder-Designs, mit viel Glück Kronen und 1 von 1.</span></div>
         <button type="button" class="cta gp-b${armed === 1 ? ' armed' : ''}${gcan(E, 1) ? '' : ' poor'}" data-gbuy="1">${armed === 1 ? `Sicher? ${gpr(E, 1)} bezahlen` : `Gold-Pack kaufen · ${gpr(E, 1)}`}</button>
         <button type="button" class="cta gp-b ten${armed === 10 ? ' armed' : ''}${gcan(E, 10) ? '' : ' poor'}" data-gbuy="10">${armed === 10 ? `Sicher? ${gpr(E, 10)} bezahlen` : `10 Gold-Packs · ${gpr(E, 10)}`}</button>${true ? `<button type="button" class="cta gp-b ten${armed === 100 ? ' armed' : ''}" data-gbuy="100">${armed === 100 ? `Sicher? ${gpr(E, 100)} bezahlen` : `100 Gold-Packs · beste 10 · ${gpr(E, 100)}`}</button>` : ''}${B.vip() ? `<button type="button" class="cta gp-b ten${armed === 1000 ? ' armed' : ''}" data-gbuy="1000">${armed === 1000 ? `Sicher? ${gpr(E, 1000)} bezahlen` : `1000 Gold-Packs · max. Promo · ${gpr(E, 1000)}`}</button>` : ''}${pcN('g' + B.gen.id())}`;
       return; }
@@ -76,7 +76,7 @@
     const armed = Date.now() - armT < 3000 ? arm : 0, O = ST.odds;
     c.innerHTML = `${pcN('g1')}<div class="gp-info"><b>GOLD-PACK</b><span>Keine garantierten Karten – meist Häufige, aber viel bessere Chancen auf das ganz Seltene.</span>
       <div class="gp-odds">${O.x3 ? `<span>✦✦✦ ${odds(O.x3)}</span>` : ''}${O.gold ? `<span>Gold ${odds(O.gold)}</span>` : ''}<span>Weihnachten ${odds(O.xmas)}</span><span>Promo ${odds(O.promo)}</span><span>Krone ${odds(O.crown)}</span><span>und vielleicht noch mehr …</span></div></div>
-      ${ST.free ? `<button type="button" class="cta gp-b free" data-gfree>🎁 Gratis-Gold-Pack öffnen${ST.free > 1 ? ` · ${ST.free} übrig` : ''}</button>` : ''}
+      ${ST.free ? `<button type="button" class="cta gp-b free" data-gfree>Gratis-Gold-Pack öffnen${ST.free > 1 ? ` · ${ST.free} übrig` : ''}</button>` : ''}
       <button type="button" class="cta gp-b${armed === 1 ? ' armed' : ''}${B.canPay(ST.price) ? '' : ' poor'}" data-gbuy="1">${armed === 1 ? `Sicher? ${fmtN(ST.price)} bezahlen` : `Gold-Pack kaufen · ${fmtN(ST.price)}`}</button>
       <button type="button" class="cta gp-b ten${armed === 10 ? ' armed' : ''}${B.canPay(ST.price * 10) ? '' : ' poor'}" data-gbuy="10">${armed === 10 ? `Sicher? ${fmtN(ST.price * 10)} bezahlen` : `10 Gold-Packs · ${fmtN(ST.price * 10)}`}</button>${true ? `<button type="button" class="cta gp-b ten${armed === 100 ? ' armed' : ''}" data-gbuy="100">${armed === 100 ? `Sicher? ${fmtN(ST.price * 100)} bezahlen` : `100 Gold-Packs · beste 10 · ${fmtN(ST.price * 100)}`}</button>` : ''}${B.vip() ? `<button type="button" class="cta gp-b ten${armed === 1000 ? ' armed' : ''}" data-gbuy="1000">${armed === 1000 ? `Sicher? ${fmtN(ST.price * 1000)} bezahlen` : `1000 Gold-Packs · max. Promo · ${fmtN(ST.price * 1000)}`}</button>` : ''}${taskBtn()}`;
   }
@@ -88,10 +88,10 @@
   const left = ms => { const d = Math.floor(ms / 864e5), h = Math.floor(ms / 36e5) % 24; return d ? `${d} T ${h} Std` : `${h} Std`; };
   function tasksSheet() {
     const sh = B.sheet('gpTasks');
-    sh.body.innerHTML = `<h3>Gold-Aufgaben</h3><p class="cs-sub">${ST.unlocked ? `Neue Aufgaben in ${left(ST.endsIn)} · jede gibt Gratis-Gold-Packs` : `🔒 Freischalten mit vollem Set (${ST.have}/${ST.total}). Der Fortschritt zählt aber schon.`}</p>
+    sh.body.innerHTML = `<h3>Gold-Aufgaben</h3><p class="cs-sub">${ST.unlocked ? `Neue Aufgaben in ${left(ST.endsIn)} · jede gibt Gratis-Gold-Packs` : `Freischalten mit vollem Set (${ST.have}/${ST.total}). Der Fortschritt zählt aber schon.`}</p>
       <div class="gp-tl">${ST.tasks.map(t => { const ok = t.have >= t.goal; return `<div class="gp-t${t.claimed ? ' done' : ''}${!ST.unlocked ? ' lock' : ''}">
         <div class="gp-tt"><b>${t.n}</b><div class="gp-bar"><i style="width:${(t.have / t.goal * 100).toFixed(1)}%"></i></div><small>${fmtN(t.have)} / ${fmtN(t.goal)}</small></div>
-        ${t.claimed ? '<span class="gp-ok">✓</span>' : ok && ST.unlocked ? `<button type="button" class="btn prime" data-gclaim="${t.id}">${t.r} Gold-Pack${t.r > 1 ? 's' : ''}</button>` : `<span class="gp-rw">${t.r}× 🎁</span>`}</div>`; }).join('')}</div>`;
+        ${t.claimed ? '<span class="gp-ok">✓</span>' : ok && ST.unlocked ? `<button type="button" class="btn prime" data-gclaim="${t.id}">${t.r} Gold-Pack${t.r > 1 ? 's' : ''}</button>` : `<span class="gp-rw">${t.r} ${t.r > 1 ? 'Packs' : 'Pack'}</span>`}</div>`; }).join('')}</div>`;
     sh.hidden = false;
     sh.body.onclick = async e => {
       const b = e.target.closest('[data-gclaim]'); if (!b) return; b.disabled = true;

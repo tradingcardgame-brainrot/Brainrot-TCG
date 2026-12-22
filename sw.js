@@ -24,7 +24,7 @@ const swr = (e, r) => caches.match(r).then(hit => {
   if (hit) { e.waitUntil(upd.catch(() => {})); return hit; }
   return upd.catch(() => caches.match(r));
 });
-const MEDIA = /\.(webp|jpe?g|png|gif|mp3|m4a|ogg|wav)$/i, CODE = /\.(js|css|json|webmanifest)$/i;
+const MEDIA = /\.(webp|jpe?g|png|gif|mp3|m4a|ogg|wav|woff2)$/i, CODE = /\.(js|css|json|webmanifest)$/i;
 const codeKey = u => { const x = new URL(u); x.search = ''; return x.href; };
 const fastCode = (e, r) => {
   const k = codeKey(r.url);

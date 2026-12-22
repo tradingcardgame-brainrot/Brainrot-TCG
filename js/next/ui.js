@@ -146,7 +146,7 @@ window.MYTHIC_FX = (c, op) => {
     if (!box) { body.insertAdjacentHTML('beforeend', '<div id="bgSet" class="bgset"></div>'); box = document.getElementById('bgSet');
       box.addEventListener('click', e => { const b = e.target.closest('[data-bg]'); if (!b || b.disabled) return; SFX.play('tap'); set(b.dataset.bg); profRow(); }); }
     const cur = unlocked(get()) ? get() : 'std';
-    box.innerHTML = `<div class="sec-h"><h3>Spielhintergrund</h3><span>${U.size + 1}/${OPTS.length}</span></div><div class="bg-opts">${OPTS.map(([k, n]) => `<button type="button" class="bg-o bg-o-${k}" data-bg="${k}" aria-pressed="${cur === k}"${unlocked(k) ? '' : ' disabled'}><i></i><b>${n}</b><small>${unlocked(k) ? (cur === k ? 'Aktiv' : 'Tippen zum Wählen') : `🔒 Ziehe eine ${RNAME[k === 'galaxy' ? 'k1' : k === 'diamond' ? 'k2' : k]}-Karte`}</small></button>`).join('')}</div>`;
+    box.innerHTML = `<div class="sec-h"><h3>Spielhintergrund</h3><span>${U.size + 1}/${OPTS.length}</span></div><div class="bg-opts">${OPTS.map(([k, n]) => `<button type="button" class="bg-o bg-o-${k}" data-bg="${k}" aria-pressed="${cur === k}"${unlocked(k) ? '' : ' disabled'}><i></i><b>${n}</b><small>${unlocked(k) ? (cur === k ? 'Aktiv' : 'Tippen zum Wählen') : `Ziehe eine ${RNAME[k === 'galaxy' ? 'k1' : k === 'diamond' ? 'k2' : k]}-Karte`}</small></button>`).join('')}</div>`;
   }
   new MutationObserver(() => { if (!document.getElementById('bgSet')) profRow(); }).observe(document.getElementById('profBody'), { childList: true });
   const op = G.onPack; G.onPack = (res, src) => { op && op(res, src); setTimeout(check, 400); };

@@ -576,6 +576,7 @@ function loadBeta() {
   const v = fast ? '' : dir === 'next' ? Math.floor(Date.now() / 3e5) : Date.now();
   const q = v ? `?v=${v}` : '';
   const l = document.createElement('link'); l.rel = 'stylesheet'; l.href = `css/${dir}.css${q}`; document.head.appendChild(l);
+  if (dir === 'next') { const k = document.createElement('link'); k.rel = 'stylesheet'; k.href = `css/look.css${q}`; document.head.appendChild(k); } try { localStorage.setItem('tcg.look', dir === 'next' ? '1' : ''); } catch { /* egal */ } // 22.12.2026: neues Aussehen – erst Admin + Tester
   const sc = document.createElement('script'); sc.src = `js/${dir}/beta.js${q}`; document.body.appendChild(sc);
 }
 function setLgMode(m) {

@@ -76,7 +76,7 @@
   }
   function sheetHTML() {
     const sc = [...(G.S.showcase || [])]; while (sc.length < 9) sc.push(null);
-    return `<div class="vit-hero"><i>🏛</i><h3>Vitrine = passives Einkommen</h3><p>Leg bis zu <b>9 Karten</b> in deine Vitrine. Sie verdienen <b>jede Sekunde</b> Freakcoins – bis zu 24 Std. lang, dann ist der Speicher voll. Abholen geht jederzeit.</p></div>
+    return `<div class="vit-hero"><h3>Vitrine = passives Einkommen</h3><p>Leg bis zu <b>9 Karten</b> in deine Vitrine. Sie verdienen <b>jede Sekunde</b> Freakcoins – bis zu 24 Std. lang, dann ist der Speicher voll. Abholen geht jederzeit.</p></div>
       <div class="vit-now"><div><small>Abholbar</small><b><span class="vp-n">${fmt(live())}</span> ${B.coin()}</b><i class="vit-fill"><i style="width:${V.cap ? Math.min(100, live() / V.cap * 100) : 0}%"></i></i></div>
         <button class="cta" type="button" id="vitClaim" ${live() >= 1 ? '' : 'disabled'}>Abholen</button></div>
       <p class="vit-rate">Deine Vitrine verdient <b>${fmt(V.rate)}</b> ${B.coin('sm')} pro Tag</p>
@@ -113,7 +113,7 @@
     const old = $('#vWert'); if (old) old.remove(); if (vw.hidden) return;
     const el = $('#vStage .card'); if (!el) return; const id = +el.dataset.id; if (!card(id)) return;
     const alb = $('#v-album'), own = G.S.col[id] > 0 && alb && !alb.hidden && ![...document.querySelectorAll('.sheet')].some(x => x !== vw && !x.hidden);
-    $('#vMeta').insertAdjacentHTML('afterend', `<p id="vWert" class="v-wert"><span>💰 Marktwert ~${short(W.val(id))}</span><span>🏛 Vitrine +${short(W.inc(id))}/Tag</span>${QS && own ? `<button type="button" class="v-qs" id="vQs">⚡ Schnellverkauf · ${fmt(qsEach(id))}</button>` : ''}</p>`);
+    $('#vMeta').insertAdjacentHTML('afterend', `<p id="vWert" class="v-wert"><span>Marktwert ~${short(W.val(id))}</span><span>Vitrine +${short(W.inc(id))}/Tag</span>${QS && own ? `<button type="button" class="v-qs" id="vQs">Schnellverkauf · ${fmt(qsEach(id))}</button>` : ''}</p>`);
     const q = $('#vQs'); if (q) q.onclick = () => qsSheet(id);
   }).observe(vw, { attributes: true, attributeFilter: ['hidden'] });
 
@@ -145,7 +145,7 @@
     if (pk.dataset.w === '1') return; pk.dataset.w = '1';
     const used = new Set((G.S.showcase || []).filter(Boolean));
     const list = Object.keys(G.S.col).filter(k => G.S.col[k] > 0).map(k => card(+k)).filter(Boolean).sort((a, b) => W.inc(b.id) - W.inc(a.id) || b.id - a.id);
-    pk.innerHTML = `<p class="hint-s vit-hint">🏛 Karten in der Vitrine verdienen passiv Coins – oben die, die am meisten bringen.</p>` + list.map(c => `<button class="slotc ${used.has(c.id) ? 'used' : ''}" type="button" data-id="${c.id}" aria-label="${esc(G.cname(c))}">${G.draw(c, 'mini')}<em class="pk-inc">+${short(W.inc(c.id))}/Tag</em></button>`).join('');
+    pk.innerHTML = `<p class="hint-s vit-hint">Karten in der Vitrine verdienen passiv Coins – oben die, die am meisten bringen.</p>` + list.map(c => `<button class="slotc ${used.has(c.id) ? 'used' : ''}" type="button" data-id="${c.id}" aria-label="${esc(G.cname(c))}">${G.draw(c, 'mini')}<em class="pk-inc">+${short(W.inc(c.id))}/Tag</em></button>`).join('');
     setTimeout(() => { pk.dataset.w = ''; }, 0);
   }).observe(pk, { childList: true });
 

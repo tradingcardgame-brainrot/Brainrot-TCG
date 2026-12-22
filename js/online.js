@@ -38,7 +38,7 @@ function profHead(p) {
 }
 function renderProfile() {
   const S = G.S; if (!S) return;
-  const own = Object.keys(S.col).filter(k => S.col[k] > 0).length;
+  const own = G.cards.filter(c => S.col[c.id] > 0).length; // 22.12.2026: wie im Album (vorher zählten Gen-2- und Spezialkarten mit → „302 von 161“)
   $('#profBody').innerHTML = profHead({ name: S.name, admin: S.admin, created: S.created, own, opened: S.opened, god: S.god, trophies: S.trophies, clan: S.clan ? S.clan.name : null })
     + `<div class="sec-h"><h3>Vitrine</h3><span>Deine besten Karten · tippe auf einen Platz</span></div>`
     + vitrine((S.showcase || []).map(id => (typeof id === 'string' ? (window.BETA && BETA.gOwned && BETA.gOwned(id) ? id : null) : id && S.col[id] > 0 ? id : null)), true)

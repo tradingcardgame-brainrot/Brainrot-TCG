@@ -89,12 +89,12 @@
     $('#timer').innerHTML = `<strong>${sn}-Packs kaufen</strong> · ${B.cm(E.buy, 'b')} pro Pack`;
     $('#bonus').hidden = true;
     const lock = E.open === false; // 17.12.2026: erst 10 verschiedene Gen-1-Kronen
-    if (lock) $('#timer').innerHTML = `<strong>🔒 ${sn} ist noch gesperrt</strong> · Ziehe erst ${E.crownsNeed === 1 ? 'eine Kronen-Karte' : `${E.crownsNeed} verschiedene Kronen-Karten`} aus Gen 1: <b>${E.crowns} / ${E.crownsNeed}</b>`;
-    const ob = $('#openBtn'); ob.hidden = false; ob.disabled = lock; ob.textContent = lock ? (E.crownsNeed === 1 ? '🔒 Erst eine Gen-1-Krone ziehen' : `🔒 ${E.crowns} / ${E.crownsNeed} Gen-1-Kronen`) : `${sn}-Pack kaufen · ${mio(E.buy)}`; txt = true;
+    if (lock) $('#timer').innerHTML = `<strong>${sn} ist noch gesperrt</strong> · Ziehe erst ${E.crownsNeed === 1 ? 'eine Kronen-Karte' : `${E.crownsNeed} verschiedene Kronen-Karten`} aus Gen 1: <b>${E.crowns} / ${E.crownsNeed}</b>`;
+    const ob = $('#openBtn'); ob.hidden = false; ob.disabled = lock; ob.textContent = lock ? (E.crownsNeed === 1 ? 'Erst eine Gen-1-Krone ziehen' : `${E.crowns} / ${E.crownsNeed} Gen-1-Kronen`) : `${sn}-Pack kaufen · ${mio(E.buy)}`; txt = true;
     let t10 = $('#gn10'); if (!t10) { ob.insertAdjacentHTML('afterend', '<button class="btn gn10" type="button" id="gn10" hidden>10 Packs öffnen</button>'); t10 = $('#gn10'); }
     t10.hidden = lock; t10.textContent = `10 Packs kaufen · ${mio(E.buy * 10)}`;
     let tf = $('#gnFree'); if (!tf) { t10.insertAdjacentHTML('beforebegin', '<button class="btn gn10 gnfree" type="button" id="gnFree" hidden></button>'); tf = $('#gnFree'); } // 19.12.2026: geschenkte Gen-Packs
-    if (tf) { tf.hidden = lock || !(g.bonus > 0); tf.textContent = `🎁 ${g.bonus > 1 ? `${Math.min(10, g.bonus)} geschenkte Packs öffnen · ${g.bonus} übrig` : 'Geschenktes Pack öffnen'}`; }
+    if (tf) { tf.hidden = lock || !(g.bonus > 0); tf.textContent = `${g.bonus > 1 ? `${Math.min(10, g.bonus)} geschenkte Packs öffnen · ${g.bonus} übrig` : 'Geschenktes Pack öffnen'}`; }
     let t100 = $('#gn100'); if (!t100) { t10.insertAdjacentHTML('afterend', '<button class="btn gn10" type="button" id="gn100" hidden></button>'); t100 = $('#gn100'); }
     if (t100) { t100.hidden = lock; t100.textContent = `100 Packs · nur die besten 10 · ${mio(E.buy * 100)}`; }
     let t1k = $('#gn1000'); if (!t1k && t100) { t100.insertAdjacentHTML('afterend', '<button class="btn gn10" type="button" id="gn1000" hidden></button>'); t1k = $('#gn1000'); } // 21.12.2026: Admin + Jonas

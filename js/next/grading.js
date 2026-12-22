@@ -135,11 +135,12 @@
   const sortBar = () => { const el = $('#albSort'); if (!el) return; const gb = el.querySelector('[data-s="grade"]'); gb.hidden = view !== 'graded';
     const eff = view !== 'graded' && sortMode === 'grade' ? 'nr' : sortMode; el.querySelectorAll('[data-s]').forEach(x => x.setAttribute('aria-pressed', x.dataset.s === eff)); };
   $('#albSeg').insertAdjacentHTML('afterend', `<div class="sortrow" id="albSort"><span>Sortieren</span>${[['grade', 'Beste Note'], ['nr', 'Nummer'], ['rare', 'Seltenste zuerst'], ['common', 'Häufigste zuerst']].map(([k, t]) => `<button class="chip" type="button" data-s="${k}" aria-pressed="${k === sortMode}">${t}</button>`).join('')}</div>`);
-  $('#albSort').insertAdjacentHTML('afterend', `<div class="albq" id="albQ"><input class="inp" id="albQi" type="search" placeholder="Karte suchen (Name oder Nummer)" autocomplete="off" autocapitalize="off" spellcheck="false">
+  $('#albSort').insertAdjacentHTML('afterend', `<div class="albq" id="albQ"><div class="albq-r"><input class="inp" id="albQi" type="search" placeholder="Name oder Nummer" autocomplete="off" autocapitalize="off" spellcheck="false"><button class="btn" type="button" id="albFlt" aria-expanded="false">Filter</button></div>
     <div class="sortrow"><button class="chip" type="button" data-xf="dup" aria-pressed="false">Doppelte</button><button class="chip" type="button" data-xf="spec" aria-pressed="false">Spezialkarten</button></div></div>`);
   let qT = 0;
   $('#albQi').addEventListener('input', e => { clearTimeout(qT); qT = setTimeout(() => { Q = e.target.value.trim().toLowerCase(); G.renderAlbum(); if (view === 'graded') renderGr(); }, 180); });
   $('#albQ').addEventListener('click', e => { const b = e.target.closest('[data-xf]'); if (!b) return; XF = XF === b.dataset.xf ? '' : b.dataset.xf; $('#albQ').querySelectorAll('[data-xf]').forEach(x => x.setAttribute('aria-pressed', x.dataset.xf === XF)); SFX.play('tap'); G.renderAlbum(); if (view === 'graded') renderGr(); });
+  $('#albFlt').addEventListener('click', e => { const on = $('#v-album').classList.toggle('flt'); e.currentTarget.setAttribute('aria-expanded', on); SFX.play('tap'); }); // 22.12.2026: Sortierung/Gen/Doppelte auf Knopfdruck – Karten beginnen weiter oben
   $('#albSort').addEventListener('click', e => {
     const b = e.target.closest('[data-s]'); if (!b || b.dataset.s === sortMode) return;
     sortMode = b.dataset.s; try { localStorage.setItem('tcg.sort', sortMode); } catch { /* egal */ }
@@ -358,7 +359,7 @@
     const c = B.cardOf(id), sh = B.sheet('grConfirm', ''), sv = sOf(c.fe ? c.baseRar : c.rarity);
     sh.body.innerHTML = `<h3>Karte graden</h3>
       <div class="mk-sum"><span class="mk-sumc">${G.draw(c, 'mini')}</span><div><b>${esc(G.cname(c))}</b><small>${B.sym(c.rarity)} · du hast ${G.S.col[id]}×</small><small>Kosten: ${sv ? amtS(sv) : B.amount(price)}</small></div></div>
-      <ul class="gr-info"><li>⏱ <b>${PR.minutes} Min.</b> weg</li><li>Note 1–10 · meist 5–8 · ganz selten <b class="awl-t">ALL WHITE</b></li></ul>
+      <ul class="gr-info"><li><b>${PR.minutes} Min.</b> weg</li><li>Note 1–10 · meist 5–8 · ganz selten <b class="awl-t">ALL WHITE</b></li></ul>
       ${G.S.col[id] <= 1 ? '<div class="mk-warn"><b>Das ist deine einzige Karte davon.</b> Sie fehlt danach im Album.</div>' : ''}
       <p class="err" id="grErr"></p><button class="btn wide prime" type="button" id="grGo">Für ${sv ? amtS(sv) : B.amount(price)} einschicken</button>`;
     sh.hidden = false;

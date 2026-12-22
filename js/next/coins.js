@@ -77,7 +77,7 @@
     }
     b.hidden = $('#buyBtn').hidden;
     const armed = Date.now() - buyArm10 < 3000, key = armed ? 'a' : 'n';
-    if (b.dataset.k !== key) { b.dataset.k = key; b.innerHTML = armed ? `Sicher? ${amount(PACK10_PRICE)} bezahlen` : `10 Packs kaufen · ${amount(PACK10_PRICE)} <small>−10 %</small>`; }
+    if (b.dataset.k !== key) { b.dataset.k = key; b.innerHTML = armed ? `Sicher? ${amount(PACK10_PRICE)} bezahlen` : `<span class="bq">10 Packs <small>−10 %</small></span><span class="bp">${amount(PACK10_PRICE)}</span>`; }
     b.classList.toggle('armed', armed);
     b.classList.toggle('poor', !canPay(PACK10_PRICE));
   }
@@ -115,7 +115,7 @@
       b.addEventListener('click', () => { if (G.opening) return; if (!canPay(PACK_PRICE * 1000)) { G.toast('Nicht genug Freakcoins'); return; }
         if (Date.now() - buyArm1000 > 3000) { buyArm1000 = Date.now(); renderBuy1000(); SFX.play('tap'); setTimeout(renderBuy1000, 3050); return; } buyArm1000 = 0; renderBuy1000(); buy1000(); }); }
     b.hidden = b100.hidden || !B.vip();
-    const armed = Date.now() - buyArm1000 < 3000; b.innerHTML = armed ? `Sicher? ${amount(PACK_PRICE * 1000)} bezahlen` : `1000 Packs · max. Promo · ${amount(PACK_PRICE * 1000)}`; b.classList.toggle('armed', armed);
+    const armed = Date.now() - buyArm1000 < 3000; b.innerHTML = armed ? `Sicher? ${amount(PACK_PRICE * 1000)} bezahlen` : `<span class="bq">1000 Packs <small>max. Promo</small></span><span class="bp">${amount(PACK_PRICE * 1000)}</span>`; b.classList.toggle('armed', armed);
   }
   let buyArm100 = 0;
   function renderBuy100() {
@@ -125,7 +125,7 @@
       b.addEventListener('click', () => { if (G.opening) return; if (!canPay(PACK10_PRICE * 10)) { G.toast('Nicht genug Freakcoins'); return; }
         if (Date.now() - buyArm100 > 3000) { buyArm100 = Date.now(); renderBuy100(); SFX.play('tap'); return; } buyArm100 = 0; renderBuy100(); buy100(); }); }
     b.hidden = b10.hidden;
-    const armed = Date.now() - buyArm100 < 3000; b.innerHTML = armed ? `Sicher? ${amount(PACK10_PRICE * 10)} bezahlen` : `100 Packs · nur die besten 10 · ${amount(PACK10_PRICE * 10)}`; b.classList.toggle('armed', armed);
+    const armed = Date.now() - buyArm100 < 3000; b.innerHTML = armed ? `Sicher? ${amount(PACK10_PRICE * 10)} bezahlen` : `<span class="bq">100 Packs <small>beste 10</small></span><span class="bp">${amount(PACK10_PRICE * 10)}</span>`; b.classList.toggle('armed', armed);
     renderBuy1000();
   }
   function renderBuy1() {
@@ -147,7 +147,7 @@
     b.hidden = free;
     const armed = Date.now() - buyArm < 3000;
     const key = armed ? 'a' : 'n';
-    if (b.dataset.k !== key) { b.dataset.k = key; b.innerHTML = armed ? `Sicher? ${amount(PACK_PRICE)} bezahlen` : `Pack kaufen · ${amount(PACK_PRICE)}`; }
+    if (b.dataset.k !== key) { b.dataset.k = key; b.innerHTML = armed ? `Sicher? ${amount(PACK_PRICE)} bezahlen` : `<span class="bq">Pack kaufen</span><span class="bp">${amount(PACK_PRICE)}</span>`; }
     b.classList.toggle('armed', armed);
     b.classList.toggle('poor', !canPay(PACK_PRICE));
   }
@@ -159,10 +159,10 @@
   const DK = {};
   function dock() {
     let d = $('#qDock');
-    if (!d) { document.body.insertAdjacentHTML('beforeend', '<div class="qdock" id="qDock"></div>'); d = $('#qDock');
+    if (!d) { ($('#v-home') || document.body).insertAdjacentHTML('beforeend', '<div class="qdock" id="qDock"></div>'); d = $('#qDock'); // 22.12.2026: eigene Zeile auf der Startseite (schwebte vorher auf jeder Seite über dem Inhalt)
       d.addEventListener('click', e => { const b = e.target.closest('[data-dk]'); if (!b) return; SFX.play('tap'); const v = DK[b.dataset.dk]; if (v && v.fn) v.fn(); else if (b.dataset.dk === 't') openTasks(); else if (B.goldTasks) B.goldTasks(); }); }
-    const IC = { t: '✓', g: '★', e: '❄' }, NM = { t: 'Aufgaben', g: 'Gold-Aufgaben', e: 'Event' };
-    d.innerHTML = Object.keys(DK).filter(k => DK[k] && !DK[k].off).map(k => { const v = DK[k]; return `<button type="button" class="qd qd-${k}${v.ready ? ' hot' : ''}" data-dk="${k}" aria-label="${v.name || NM[k] || k}" style="--p:${v.p || 0}"><b>${v.ic || IC[k] || '•'}</b>${v.ready ? `<i>${v.ready}</i>` : ''}</button>`; }).join('');
+    const IC = { t: '✓', g: '★', e: '❄' }, NM = { t: 'Aufgaben', g: 'Gold-Aufgaben', e: 'Event' }, SN = { t: 'Aufgaben', g: 'Gold', e: 'Event', l: 'Level' };
+    d.innerHTML = Object.keys(DK).filter(k => DK[k] && !DK[k].off).map(k => { const v = DK[k]; return `<button type="button" class="qd qd-${k}${v.ready ? ' hot' : ''}" data-dk="${k}" aria-label="${v.name || NM[k] || k}" data-n="${SN[k] || v.name || k}" style="--p:${v.p || 0}"><b>${v.ic || IC[k] || '•'}</b>${v.ready ? `<i>${v.ready}</i>` : ''}</button>`; }).join('');
   }
   B.dock = (k, v) => { DK[k] = v; dock(); };
   function taskCard() {
@@ -197,12 +197,11 @@
     loadTasks().then(renderTasks);
   }
   B.openTasks = openTasks;
-  const ICON = { login: '👋', pack2: '📦', pack4: '📦', swap: '⇄', list: '🏷', deal: '🤝', clan: '🛡', p100: '📦', p500: '📦', c100: '📖', c162: '📖', t50: '⇄', s25: '🏷', d50: '🛡', god: '✨', x3: '✦', cpacks: '📦', donate: '🎁', mpacks: '📦' };
   function row(t, key, extra = '') {
     const ok = t.have >= t.goal, pct = Math.min(100, t.have / t.goal * 100);
     const btn = t.claimed ? '<span class="tk-done">✓</span>' : t.late ? '<span class="muted">zu spät beigetreten</span>'
       : ok ? `<button class="btn small prime" type="button" data-claim="${key}">Abholen</button>` : '';
-    return `<div class="tk ${t.claimed ? 'claimed' : ok ? 'ready' : ''}"><span class="tk-ic" aria-hidden="true">${ICON[t.k] || '★'}</span>
+    return `<div class="tk ${t.claimed ? 'claimed' : ok ? 'ready' : ''}"><span class="tk-ic" aria-hidden="true"></span>
       <span class="tk-m"><b>${esc(t.n)}</b><span class="tk-bar"><i style="width:${pct.toFixed(1)}%"></i></span><small>${fmtN(t.have)} / ${fmtN(t.goal)}${extra}</small></span>
       <span class="tk-r">${amount(t.r)}${btn}</span></div>`;
   }

@@ -1,0 +1,10 @@
+/* 22.12.2026: Schriften liegen im Spiel statt bei Google – schneller, auch ohne Internet da, keine Anfrage an Dritte (Lizenz: SIL OFL) */
+@font-face{font-family:'Saira Condensed';font-weight:600;font-display:swap;src:url(../fonts/sc-600.woff2) format('woff2')}
+@font-face{font-family:'Saira Condensed';font-weight:700;font-display:swap;src:url(../fonts/sc-700.woff2) format('woff2')}
+@font-face{font-family:'Saira Condensed';font-weight:800;font-display:swap;src:url(../fonts/sc-800.woff2) format('woff2')}
+@font-face{font-family:'Saira Condensed';font-weight:900;font-display:swap;src:url(../fonts/sc-900.woff2) format('woff2')}
+@font-face{font-family:'Saira';font-weight:100 900;font-display:swap;src:url(../fonts/saira.woff2) format('woff2')}
+@font-face{font-family:'Luckiest Guy';font-display:swap;src:url(../fonts/luckiest.woff2) format('woff2')}
+@font-face{font-family:'Lilita One';font-display:swap;src:url(../fonts/lilita.woff2) format('woff2')}
+@font-face{font-family:'Bungee';font-display:swap;src:url(../fonts/bungee.woff2) format('woff2')}
+@font-face{font-family:'Cinzel Decorative';font-weight:900;font-display:swap;src:url(../fonts/cinzel.woff2) format('woff2')}

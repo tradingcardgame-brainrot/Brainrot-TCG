@@ -1637,7 +1637,7 @@ html.gpage #gn10,html.ppage #gn10{display:none!important}
 .wh-bulk .btn{min-height:36px;padding:0 12px}
 .wh-bulk .btn.on{background:linear-gradient(160deg,#fff3c4,#e6b64c 50%,#a8761a);color:#2a1a01}
 /* 19.12.2026 100er-Packs + Nochmal (Test Admin) */
-html.gpage #gn100,html.ppage #gn100,#v-home.gn-eco #buy100Btn,html.gpage #buy100Btn,html.ppage #buy100Btn{display:none!important}
+html.gpage #gn100,html.ppage #gn100,#v-home.gn-eco #buy100Btn,html.gpage #buy100Btn,html.ppage #buy100Btn,#v-home.gn-eco #buy1000Btn,html.gpage #buy1000Btn,html.ppage #buy1000Btn,html.gpage #gn1000,html.ppage #gn1000{display:none!important}
 .b100{background:linear-gradient(160deg,#ffe6a8,#ff9f43 55%,#c4511a)!important;color:#2a1102!important}
 .sumbar .again2{background:linear-gradient(160deg,#59cf6c,#1f8a3a);color:#06210d;border:0;font-weight:800}
 
@@ -1888,3 +1888,11 @@ main{padding-bottom:calc(146px + env(safe-area-inset-bottom))}
 /* 21.12.2026: Händler – Tausche zurücksetzen */
 .tr-rst { display: flex; flex-direction: column; align-items: center; gap: 2px; margin: 6px 0 4px; }
 .tr-rst small { font-size: 11px; opacity: .7; font-weight: 600; }
+
+/* 22.12.2026: Freakcoins = Bronze – Preise auf der Startseite zeigten teils noch die goldene Münze */
+.fc:not(.m-b):not(.m-s):not(.m-g):not(.m-d){filter:sepia(.6) hue-rotate(-28deg) saturate(1.5) brightness(.78)}
+
+/* 22.12.2026 (für alle): Schließen-Knopf saß ~34 px zu tief und lag auf Umschaltern und Überschriften */
+.panel > .x{top:-14px}
+/* Slot-Titel ragte mit den Lichtern über den Automaten hinaus */
+.sl3-top{max-width:100%;overflow:hidden}.sl3-top h3{font-size:min(5.6vw,22px)!important;white-space:nowrap}

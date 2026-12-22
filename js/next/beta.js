@@ -259,7 +259,7 @@
   if (socBtn) [...socBtn.childNodes].forEach(n => { if (n.nodeType === 3 && n.textContent.trim()) n.textContent = 'Social'; });
   const socBody = $('#socBody');
   if (socBody) {
-    const addRk = () => { if (!$('#socRk')) socBody.insertAdjacentHTML('afterbegin', `<div id="socRk">${RK_LINKS()}</div>`); };
+    const addRk = () => { const on = !!document.querySelector('#segBar [data-s="friends"][aria-selected="true"]'), ex = $('#socRk'); if (!on) { if (ex) ex.remove(); return; } /* 22.12.2026: nur noch unter „Freunde“ (stand vorher in allen vier Reitern oben) */ if (!ex) socBody.insertAdjacentHTML('afterbegin', `<div id="socRk">${RK_LINKS()}</div>`); };
     new MutationObserver(addRk).observe(socBody, { childList: true }); addRk();
     socBody.addEventListener('click', e => { const r = e.target.closest('[data-rank]'); if (r) { e.stopPropagation(); SFX.play('tap'); openRank(r.dataset.rank); } }, true);
   }

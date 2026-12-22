@@ -33,10 +33,10 @@
     const pcp = (G.S.pc || {}).p1; // 19.12.2026: Zähler nur für dieses Pack
     c.innerHTML = `${pcp != null ? `<small class="gp-pc">${fmtN(pcp)} Promo-Packs davon geöffnet</small>` : ''}<div class="pp-info"><b>PROMO-PACK</b><span>1 Karte pro Pack · jeden Tag ein Gratis-Pack · jedes 10. garantiert eine Promo</span></div>
       <div class="pp-bar" aria-label="Fortschritt bis zur garantierten Promo">${[...Array(10)].map((_, i) => `<i class="${i < bar ? 'on' : ''}${i === 9 ? ' g' : ''}"></i>`).join('')}</div>
-      <small class="pp-cnt">${ST.guar ? '🎁 Nächstes Tages-Pack: <b>garantiert Promo!</b>' : `${bar} / 10 · noch ${left} Tages-Pack${left > 1 ? 's' : ''} bis zur garantierten Promo`}</small>
+      <small class="pp-cnt">${ST.guar ? 'Nächstes Tages-Pack: <b>garantiert Promo!</b>' : `${bar} / 10 · noch ${left} Tages-Pack${left > 1 ? 's' : ''} bis zur garantierten Promo`}</small>
       <div class="gp-odds pp-odds"><span>Promo ${odds(O.promo)}</span><span>Weihnachten ${odds(O.xmas)}</span><span>Exklusiv ${odds(O.des)}</span><span>Krone ${odds(O.crown)}</span><span>1 von 5 ${odds(O.bh)}</span><span>1 von 1 ${odds(O.one)}</span><span>Trilogie ${odds(O.trio)}</span></div>
       ${rd ? '<button type="button" class="cta pp-b" data-pp="daily">✨ Tages-Pack öffnen</button>' : `<button type="button" class="cta pp-b wait" disabled>Nächstes Gratis-Pack in ${fmtW(waitLeft())}</button>`}
-      ${ST.bonus ? `<button type="button" class="cta pp-b bonus" data-pp="bonus">🎰 Slot-Promo-Pack öffnen · ${fmtN(ST.bonus)} übrig</button>${ST.bonus >= 2 ? `<button type="button" class="cta pp-b bonus ten" data-pp="bonus10">🎰 ${Math.min(10, ST.bonus)} Slot-Promo-Packs auf einmal</button>` : ''}` : '<small class="pp-hint2">Promo-Packs gibt es auch im Slot (Freispiel-Rad) – sie zählen nicht zum Balken.</small>'}`;
+      ${ST.bonus ? `<button type="button" class="cta pp-b bonus" data-pp="bonus">Slot-Promo-Pack öffnen · ${fmtN(ST.bonus)} übrig</button>${ST.bonus >= 2 ? `<button type="button" class="cta pp-b bonus ten" data-pp="bonus10">${Math.min(10, ST.bonus)} Slot-Promo-Packs auf einmal</button>` : ''}` : '<small class="pp-hint2">Promo-Packs gibt es auch im Slot (Freispiel-Rad) – sie zählen nicht zum Balken.</small>'}`;
   }
   function open(kind) {
     if (!kind) { SFX.play('tap'); G.toast(`Nächstes Promo-Pack in ${fmtW(waitLeft())}`); return; }

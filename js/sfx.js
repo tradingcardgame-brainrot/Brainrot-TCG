@@ -14,7 +14,10 @@
       out = ctx.createGain(); out.gain.value = .8; out.connect(comp); comp.connect(ctx.destination);
       const len = ctx.sampleRate * 2; nbuf = ctx.createBuffer(1, len, ctx.sampleRate);
       const d = nbuf.getChannelData(0); for (let i = 0; i < len; i++) d[i] = Math.random() * 2 - 1;
-      NAMES.forEach(n => fetch(`sounds/${n}.mp3`).then(r => r.ok ? r.arrayBuffer() : null).then(b => b && ctx.decodeAudioData(b, buf => files[n] = buf, () => {})).catch(() => {}));
+      /* 22.12.2026: fehlende Dateien nur 1× am Tag suchen (vorher bei jedem Start ~17 vergebliche Anfragen) */
+      const day = new Date().toDateString(); let miss = []; try { const m = JSON.parse(localStorage.getItem('tcg.snd') || '{}'); if (m.d === day) miss = m.miss || []; } catch { /* egal */ }
+      const no = n => { if (!miss.includes(n)) { miss.push(n); try { localStorage.setItem('tcg.snd', JSON.stringify({ d: day, miss })); } catch { /* egal */ } } return null; };
+      NAMES.filter(n => !miss.includes(n)).forEach(n => fetch(`sounds/${n}.mp3`).then(r => r.ok ? r.arrayBuffer() : r.status === 404 ? no(n) : null).then(b => b && ctx.decodeAudioData(b, buf => files[n] = buf, () => {})).catch(() => {}));
     }
     if (ctx.state === 'suspended') ctx.resume();
     return ctx;
