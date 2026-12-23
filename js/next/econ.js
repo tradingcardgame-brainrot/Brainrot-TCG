@@ -50,7 +50,7 @@
   /* ---------- Kontostand oben ---------- */
   function pill() {
     const w = $('#coinPill .w2p'); if (!w || !E) return;
-    w.innerHTML = ['s', 'g', 'd'].map(k => `<span class="cur c-${k}" title="${CUR[k]}">${B.mcoin ? B.mcoin(k, 'sm') : '<i></i>'}<b>${fmtN(E.w2[k])}</b></span>`).join('');
+    w.innerHTML = ['s', 'g', 'd'].map(k => `<span class="cur c-${k}" title="${CUR[k]}">${B.mcoin ? B.mcoin(k, 'sm') : '<i></i>'}<b>${(B.pf || fmtN)(E.w2[k])}</b></span>`).join('');
   }
   function apply(r) {
     if (!r || !r.w2) return; if (!B._coin0) { B._coin0 = B.coin; B.coin = cls => B.mcoin('b', cls); } // Bronze-Beträge überall mit Bronze-Münze
@@ -58,7 +58,9 @@
     (r.daily || []).forEach((d, i) => setTimeout(() => { SFX.play('reveal3'); G.toast(d.k === 'tribS' ? 'Täglicher Tribut: +1 Silber' : `Königlicher Tribut: ${G.cname ? G.cname(B.cardOf(d.id)) : 'Kronen-Karte'} ist in deiner Sammlung`); if (d.id && G.S.col) G.S.col[d.id] = (G.S.col[d.id] || 0) + 1; }, 800 + i * 2200));
     lvUp(); pill(); if (r.coins) B.setCoins(r.coins); homeTabs(); if (HV && !HV.hidden && !busy) abxRender();
     if (XV && !XV.hidden) xpRender(); if (TV && TV.isConnected) trRender(TV);
+    B.onEcon && B.onEcon(E);
   }
+  B.econE = () => E;
   async function load(full) { try { apply(await API.get('/api/econ' + (full ? '?full=1' : ''))); } catch { /* nicht freigegeben */ } }
 
   /* ---------- Home: Reiter „Packs“ | „Auto-Öffner“ ---------- */
@@ -90,11 +92,11 @@
     const left = R ? Math.max(0, R.n - Math.min(R.n, Math.floor((now - R.t0) / R.per))) : 0;
     const p = R ? Math.min(100, (now - R.t0) / (R.ends - R.t0) * 100) : 0, fin = R && now >= R.ends;
     /* 3 Fächer mit je 4 Spiralen – gefüllt, solange noch Packs drin sind */
-    const shelf = row => `<div class="abm-shelf">${[0, 1, 2, 3].map(c => { const i = row * 4 + c; return `<div class="abm-cell">${R && i < left ? packTile(R.kind, i) : ''}<i class="abm-coil"></i></div>`; }).join('')}</div>`;
+    const shelf = row => `<div class="abm-shelf">${[0, 1, 2, 3].map(c => { const i = row * 4 + c; return `<div class="abm-cell">${R && i < left ? packTile(R.kind, i) : !R && LK && SEL && i < NUM ? packTile(SEL, i).replace('class="mp', 'class="mp gh') : ''}<i class="abm-coil"></i></div>`; }).join('')}</div>`;
     return `<div class="abm${R ? ' run' : ''}${fin ? ' fin' : ''}">
       <div class="abm-head"><div class="abm-bulbs">${'<i></i>'.repeat(14)}</div><span class="abm-name">Booster-Automat</span><span class="abm-lv">Lvl ${A.lvl}</span></div>
       <div class="abm-body">
-        <div class="abm-glass">${shelf(0)}${shelf(1)}${shelf(2)}${R ? '' : '<span class="abm-empty">leer</span>'}${left > 12 ? `<span class="abm-more">+${left - 12}</span>` : ''}<i class="abm-shine"></i></div>
+        <div class="abm-glass">${shelf(0)}${shelf(1)}${shelf(2)}${R || LK ? '' : '<span class="abm-empty">leer</span>'}${!R && LK && NUM > 12 ? `<span class="abm-more">+${NUM - 12}</span>` : ''}${left > 12 ? `<span class="abm-more">+${left - 12}</span>` : ''}<i class="abm-shine"></i></div>
         <div class="abm-side">
           <div class="abm-led">${R ? (fin ? 'FERTIG' : dur(R.ends - now).replace(' Std ', ':').replace(' Min', '')) : '--:--'}</div>
           <div class="abm-cnt">${R ? `${n - left}/${n}` : `0/${A.cap}`}</div>
@@ -107,6 +109,7 @@
       <div class="abm-tray${fin ? ' full' : ''}"><span>${fin ? 'Abholen' : R ? 'Öffnet …' : 'Ausgabe'}</span></div>
     </div>`;
   }
+  const LK = !!(G.S && G.S.admin); // 23.12.2026: neues Aussehen – leerer Automat zeigt eine Vorschau der gewählten Packs
   let SEL = null, NUM = 10, ARM = 0;
   const price = K => (K.s ? B.cm(K.s * NUM, 's') : B.cm(K.price * NUM, 'b'));
   const canBuy = K => (K.s ? G.S.admin || (E.w2.s >= K.s * NUM) : B.canPay(K.price * NUM));
@@ -123,19 +126,20 @@
       const ks = A.kinds; if (!SEL || !ks.some(k => k.kind === SEL && k.ok)) SEL = (ks.find(k => k.ok) || ks[0]).kind;
       const K = kindOf(SEL); NUM = Math.max(1, Math.min(A.cap, NUM | 0));
       const q = [...new Set([1, 10, Math.round(A.cap / 4), Math.round(A.cap / 2), A.cap].filter(x => x >= 1 && x <= A.cap))].sort((a, b) => a - b);
-      ctl = `<div class="abx-kinds">${ks.map(k => `<button type="button" class="abx-k${k.kind === SEL ? ' on' : ''}" data-k="${k.kind}" ${k.ok ? '' : 'disabled'}><b>${esc(k.name)}</b><small>${k.ok ? (k.s ? B.cm(k.s, 's') : B.cm(k.price, 'b')) : 'gesperrt'}</small></button>`).join('')}</div>
+      ctl = `<div class="abx-kinds">${ks.map(k => `<button type="button" class="abx-k${k.kind === SEL ? ' on' : ''}" data-k="${k.kind}" ${k.ok ? '' : 'disabled'}>${LK ? packTile(k.kind, 0) : ''}<b>${esc(k.name)}</b><small>${k.ok ? (k.s ? B.cm(k.s, 's') : B.cm(k.price, 'b')) : 'gesperrt'}</small></button>`).join('')}</div>
         <div class="abx-n"><input type="range" id="abxR" min="1" max="${A.cap}" value="${NUM}"><input class="inp" id="abxI" type="number" min="1" max="${A.cap}" value="${NUM}" inputmode="numeric"></div>
         <div class="abx-q">${q.map(x => `<button type="button" class="chip" data-q="${x}">${x}</button>`).join('')}</div>
         <p class="abx-sum">${NUM} Packs · ${dur(NUM * A.per)} · <b>${price(K)}</b></p>
         <button class="cta${canBuy(K) ? '' : ' poor'}${ARM ? ' armed' : ''}" type="button" id="abxBuy">${ARM ? `Sicher? ${price(K)} bezahlen` : 'Kaufen und einlegen'}</button>`;
     }
-    HV.innerHTML = `${machine()}<div class="abx-ctl">${ctl}</div>${info}`;
+    HV.innerHTML = LK ? `<div class="lk-tile lk-abx">${info}${machine()}</div><div class="abx-ctl">${ctl}</div>` : `${machine()}<div class="abx-ctl">${ctl}</div>${info}`;
   }
   function abxInput(e) {
     if (e.target.id !== 'abxR' && e.target.id !== 'abxI') return;
     NUM = +e.target.value || 1; ARM = 0; const o = $(e.target.id === 'abxR' ? '#abxI' : '#abxR'); if (o) o.value = NUM;
     const A = E.abox, K = kindOf(SEL), s = HV.querySelector('.abx-sum'), b = $('#abxBuy'); if (!K) return;
     if (s) s.innerHTML = `${NUM} Packs · ${dur(NUM * A.per)} · <b>${price(K)}</b>`;
+    if (LK) { const m = HV.querySelector('.abm'); if (m) m.outerHTML = machine(); }
     if (b) { b.textContent = 'Kaufen und einlegen'; b.classList.remove('armed'); b.classList.toggle('poor', !canBuy(K)); }
   }
   async function abxClick(e) {
@@ -191,6 +195,7 @@
   }
   function xpRender() {
     if (!XV || !E) return; const T = E.trees, t = T[TSEL];
+    if (B.lkXp) { B.lkXp(XV, { E, t, TSEL, NSEL, AB, SPECIAL, abTxt, abShort, gNeed, gTxt, RK, FRN, rewTxt, frameWrap, av0 }); return; } // 23.12.2026: neues Aussehen (js/next/look.js)
     const i = NSEL >= 0 ? NSEL : Math.min(9, t.lvl), done = i < t.lvl, next = i === t.lvl;
     const sum = Object.entries(E.abil || {}).filter(([k]) => AB[k]);
     const co = t.co ? t.co[i] : 1, pts = E.level ? E.level.pts : 99;

@@ -295,6 +295,7 @@
   /* Module der Version 1.20 nacheinander laden */
   const base = SELF.replace(/beta\.js(\?.*)?$/, ''), v = (SELF.split('?')[1] || '');
   const mods = ['perf', 'pre', 'ui', 'img', 'coins', 'market', 'clan', 'grading', 'casino', 'slot', 'xmas', 'gold', 'promo', 'bgfx', 'wert', 'stats', 'gchat', 'gens', 'seen', 'econ'];
+  if (G.S && G.S.admin) mods.push('lkbg', 'look'); // 23.12.2026: neues Aussehen (nur Admin)
   /* 14.12.2026: alle Module gleichzeitig laden (async=false hält die Reihenfolge beim Ausführen ein) – vorher nacheinander, je eine Netzwerk-Runde pro Modul */
   let left = mods.length;
   /* 20.12.2026 23:30: beim Start die /api/me-Antwort vom Spiel mitbenutzen statt ein zweites Mal zu laden (liest die ganze Sammlung) */

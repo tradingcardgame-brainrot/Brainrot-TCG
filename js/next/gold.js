@@ -54,7 +54,7 @@
     H.classList.toggle('g2', g2());
     H.classList.toggle('gpage', page === 1); H.classList.toggle('ppage', page === -1);
     const h = $('#gpHint'); if (h) h.innerHTML = page === 1 ? '<i>‹</i><b>NORMAL</b>' : page === -1 ? '<b>NORMAL</b><i>›</i>' : '<b>GOLD-PACK</b><i>›</i>';
-    const hp = $('#ppHint'); if (hp) hp.hidden = page !== 0;
+    const hp = $('#ppHint'); if (hp) hp.hidden = page !== 0; B.onPage && B.onPage(page);
     document.querySelectorAll('#gpDots [data-gp]').forEach(b => b.classList.toggle('on', +b.dataset.gp === page));
     ctl();
   }
@@ -120,6 +120,6 @@
   }
   const oh = G.onHome; G.onHome = () => { oh && oh(); if (!G.opening) H.classList.remove('gpk'); if (ST) { if (!$('#gpPager')) mount(); else ctl(); } };
   load();
-  B.goldLoad = load;
+  B.goldLoad = load; B.goldState = () => ST;
   B.goldRefresh = () => { if (!ST) return; if ($('#gpPager')) { drawPack(); apply(); } };
 })();

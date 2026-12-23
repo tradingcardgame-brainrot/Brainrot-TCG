@@ -26,10 +26,12 @@
     wrap.innerHTML = `<button class="coinpill cp2" id="coinPill" type="button" aria-label="Freakcoins"><span class="cur c-b" title="Bronze">${B.mcoin('b', 'sm')}<b id="coinN">…</b></span><span class="w2p"></span></button>`; // 20.12.2026: ohne gelbes Münz-Zeichen, alle Währungen nebeneinander
     wrap.appendChild(setBtn);
   }
+  /* 23.12.2026 (neues Aussehen): kurze Zahl mit fester Höchstlänge, abgerundet – die Münzen stehen dadurch immer an derselben Stelle */
+  if (G.S && G.S.admin) B.pf = n => { n = Number(n || 0); const a = Math.abs(n), f = (v, u) => { const d = v >= 100 ? 0 : 1; return (Math.floor(v * 10 ** d) / 10 ** d).toLocaleString('de-DE') + ' ' + u; }; return a >= 1e15 ? f(n / 1e15, 'Brd') : a >= 1e12 ? f(n / 1e12, 'Bio') : a >= 1e9 ? f(n / 1e9, 'Mrd') : a >= 1e6 ? f(n / 1e6, 'Mio') : a >= 1e5 ? Math.floor(n / 1e3) + ' Tsd' : n.toLocaleString('de-DE'); };
   B.setCoins = c => {
     if (!c) return;
     const prev = COINS; COINS = c;
-    $('#coinN').textContent = c.inf ? '∞' : fmtN(c.c);
+    $('#coinN').textContent = c.inf ? '∞' : (B.pf || fmtN)(c.c);
     if (prev && !prev.inf && !c.inf && c.c !== prev.c) {
       const d = c.c - prev.c, p = $('#coinPill');
       p.classList.remove('bump'); void p.offsetWidth; p.classList.add('bump');
@@ -164,7 +166,7 @@
     const IC = { t: '✓', g: '★', e: '❄' }, NM = { t: 'Aufgaben', g: 'Gold-Aufgaben', e: 'Event' }, SN = { t: 'Aufgaben', g: 'Gold', e: 'Event', l: 'Level' };
     d.innerHTML = Object.keys(DK).filter(k => DK[k] && !DK[k].off).map(k => { const v = DK[k]; return `<button type="button" class="qd qd-${k}${v.ready ? ' hot' : ''}" data-dk="${k}" aria-label="${v.name || NM[k] || k}" data-n="${SN[k] || v.name || k}" style="--p:${v.p || 0}"><b>${v.ic || IC[k] || '•'}</b>${v.ready ? `<i>${v.ready}</i>` : ''}</button>`; }).join('');
   }
-  B.dock = (k, v) => { DK[k] = v; dock(); };
+  B.dock = (k, v) => { DK[k] = v; dock(); B.onDock && B.onDock(DK); }; B.docks = DK; B.tasksState = () => TK;
   function taskCard() {
     if (!TK) return;
     const done = TK.daily.filter(x => x.claimed).length, ready = [...TK.daily, ...TK.miles].filter(x => x.have >= x.goal && !x.claimed).length + (TK.clan ? TK.clan.list.filter(x => x.done && !x.claimed && !x.late).length : 0);

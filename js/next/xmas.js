@@ -53,7 +53,7 @@
   }
   const op = G.onPack; G.onPack = (res, src) => { op && op(res, src); setTimeout(() => { document.documentElement.classList.remove('xpk'); if (ST && (ST.active || ST.xpack) && Date.now() - lastX > 60000) load(); }, 600); } // 20.12.2026: höchstens 1× pro Minute;
   const oh = G.onHome; G.onHome = () => { oh && oh(); banner(); };
-  (B.ready ||= []).push(load);
+  (B.ready ||= []).push(load); B.xmasOpen = open; B.xmasState = () => ST; B.xmasLoad = load;
   setInterval(() => { if (!document.hidden && !$('#v-home').hidden && ST && (ST.active || ST.xpack)) load(); }, 300000); // 20.12.2026: 2 → 5 Min., nur während des Events
 
   /* ---------- Neuigkeiten nach dem Update (einmal pro Gerät) ---------- */

@@ -27,7 +27,7 @@
     css = document.createElement('style'); css.textContent = kf; document.head.appendChild(css);
     sky.appendChild(box); H.classList.add('bgfx-on');
   }
-  const check = () => { const k = H.dataset.bg; if (KINDS.includes(k)) { if (kind !== k || !box || !box.isConnected) start(k); } else if (kind) stop(); };
+  const check = () => { const k = H.dataset.bg; if (KINDS.includes(k) || (X.more && SCENES[k])) { if (kind !== k || !box || !box.isConnected) start(k); } else if (kind) stop(); };
   new MutationObserver(check).observe(H, { attributes: true, attributeFilter: ['data-bg'] });
   let rt = 0; addEventListener('resize', () => { clearTimeout(rt); rt = setTimeout(() => { if (kind && (Math.abs(innerWidth - W) > 40 || Math.abs(innerHeight - Hh) > 120)) start(kind); }, 400); });
   /* Pause, wenn der Hintergrund sowieso verdeckt ist (große Karte) */
@@ -177,5 +177,7 @@
     b.appendChild(el('bx-vig t'));
   }
   const SCENES = { wind, meer, trio };
+  /* 23.12.2026: Werkzeugkasten für js/next/lkbg.js (Hintergrund je Kartentyp, nur Admin) */
+  const X = window.BGFX = { cv, el, anim, N, Q, rnd, pick, spin, S: SCENES, W: () => W, H: () => Hh, more: false, check: () => { stop(); check(); } };
   check();
 })();

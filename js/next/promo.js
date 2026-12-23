@@ -12,7 +12,7 @@
   const ready = () => !!ST && (ST.ready || waitLeft() === 0);
   async function load() { try { ST = await API.get('/api/promo'); at = Date.now(); } catch { ST = null; } draw(); }
   function mount() { draw(); }
-  B.promoMount = mount; B.promoLoad = load;
+  B.promoMount = mount; B.promoLoad = load; B.promoState = () => (ST ? { ready: ready(), wait: fmtW(waitLeft()), bonus: ST.bonus || 0, bar: ST.bar } : null); B.promoPack = packOpt;
   function draw() {
     const el = $('#promoPack'); if (!el || !ST) return;
     H.classList.toggle('pp-ready', ready());

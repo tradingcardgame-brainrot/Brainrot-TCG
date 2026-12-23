@@ -94,9 +94,9 @@
     $('#vitEdit').onclick = () => { sh.hidden = true; const t = document.querySelector('.tabs button[data-v="profile"]'); t && t.click(); };
     loadV();
   }
-  B.openVitrine = openSheet;
+  B.openVitrine = openSheet; B.vitState = () => ({ ok: V.ok, rate: V.rate, live: live(), cap: V.cap }); B.vitClaim = claim;
   function paint() {
-    pill(); bar();
+    pill(); bar(); B.onVit && B.onVit();
     const sh = $('#vitSheet'); if (sh && !sh.hidden && $('#vitClaim')) { const y = sh.querySelector('.sh-body') ? sh.querySelector('.sh-body').scrollTop : 0; sh.querySelector('.sh-body').innerHTML = sheetHTML(); $('#vitClaim').onclick = e => claim(e.currentTarget); $('#vitEdit').onclick = () => { sh.hidden = true; const t = document.querySelector('.tabs button[data-v="profile"]'); t && t.click(); }; sh.querySelector('.sh-body').scrollTop = y; }
   }
   // laufender Zähler: nur Text, 1× pro Sekunde, nur wenn sichtbar
