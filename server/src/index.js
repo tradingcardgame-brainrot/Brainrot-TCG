@@ -50,7 +50,7 @@ const SWAPS_PER_DAY = 5;                     // Tausche pro Tag mit derselben Pe
 const TIERS = ['Pappe', 'Bronze', 'Silber', 'Titan', 'Gold', 'Roségold', 'Chrom', 'Rainbow', 'Shiny', 'Iced out'];
 const QUARTER = 91.3125 * 864e5;             // 3 Monate
 /* Versionen: 1.20 ist live (inkl. 1.10). Neue Funktionen gelten nur für den Admin, bis sie hier freigegeben werden. */
-const RELEASED = new Set(['flags', 'avatar', 'leaderboard', 'coins', 'market', 'clans', 'grading', 'mgrade', 'casino', 'open10', 'promo', 'xmas', 'crown', 'one', 'upset', 'pfee', 'wheel3', 'mkall', 'rgum', 'bh5', 'slot', 'xev', 'clan2', 'slot2', 'sbuy', 'gold', 'cstats', 'fe', 'gchat', 'clan3', 'gens', 'online', 'uniq', 'slot3', 'wheel4', 'wheel5', 'rawval', 'vitrine', 'tradeall', 'nocrown', 'qsell', 'np2', 'pwheel', 'p100', 'wbulk', 'g2rew', 'cpack', 'lim2', 'econ2', 'g2x']); /* 20.12.2026 22:55 für alle: Wirtschaft 2 (Silber/Gold/Diamant, Händler, Auto-Öffner, XP-Trees, Spieler-Level, Poker-/Slot-Münzwahl) + Gen 2 bringt mehr */ /* 19.12.2026 18:06 für alle: 100er-Packs, Rad-Bulk, Gen-2-Belohnungen, Clan-Packs */ /* 16.12.2026 16:22 für alle: Premium-Rad ab 25 Gold-Packs */ /* 16.12.2026 11:36 für alle: normale Packs nur Promo + Weihnachten */ /* 16.12.2026 11:17 für alle: Kronen nur Gold/Promo, Schnellverkauf */ /* 16.12.2026 08:55 für alle: alle Karten handelbar */ /* 16.12.2026 für alle: Markt-Richtwerte, Vitrine-Einkommen */ /* 15.12.2026 22:05 für alle: Glücksrad seltener leer */ /* 15.12.2026 18:45 für alle (1.30): Design-Karten 601–699 in normalen Packs, Slot-Fixes (Ring-Scatter, Mega-Wilds), neue Hintergründe */ /* 14.12.2026 für alle: Gold-Pack + Gold-Aufgaben, Diamant-Kronen; 22:40 Live-Statistik + First Edition */ /* 12.12.2026 für alle: neues Glücksrad, Markt ohne Grenze, seltene Kugeln, Black Hole 1 von 5, Slot, Weihnachts-Event, Clan 2.0 */ /* 11.12.2026: neue Karten für alle außer Diamant (k2) */ // 1.10 + 1.20 am 10.12.2026, 1.23 (Casino, 10 Packs öffnen) am 11.12.2026 – Promo/Krone/Weihnachten noch nur Admin
+const RELEASED = new Set(['flags', 'avatar', 'leaderboard', 'coins', 'market', 'clans', 'grading', 'mgrade', 'casino', 'open10', 'promo', 'xmas', 'crown', 'one', 'upset', 'pfee', 'wheel3', 'mkall', 'rgum', 'bh5', 'slot', 'xev', 'clan2', 'slot2', 'sbuy', 'gold', 'cstats', 'fe', 'gchat', 'clan3', 'gens', 'online', 'uniq', 'slot3', 'wheel4', 'wheel5', 'rawval', 'vitrine', 'tradeall', 'nocrown', 'qsell', 'np2', 'pwheel', 'p100', 'wbulk', 'g2rew', 'cpack', 'lim2', 'econ2', 'g2x', 'trx', 'trreset']); /* 23.12.2026 22:30 für alle: Direktkurse und „Jetzt auffüllen“ beim Händler */ /* 20.12.2026 22:55 für alle: Wirtschaft 2 (Silber/Gold/Diamant, Händler, Auto-Öffner, XP-Trees, Spieler-Level, Poker-/Slot-Münzwahl) + Gen 2 bringt mehr */ /* 19.12.2026 18:06 für alle: 100er-Packs, Rad-Bulk, Gen-2-Belohnungen, Clan-Packs */ /* 16.12.2026 16:22 für alle: Premium-Rad ab 25 Gold-Packs */ /* 16.12.2026 11:36 für alle: normale Packs nur Promo + Weihnachten */ /* 16.12.2026 11:17 für alle: Kronen nur Gold/Promo, Schnellverkauf */ /* 16.12.2026 08:55 für alle: alle Karten handelbar */ /* 16.12.2026 für alle: Markt-Richtwerte, Vitrine-Einkommen */ /* 15.12.2026 22:05 für alle: Glücksrad seltener leer */ /* 15.12.2026 18:45 für alle (1.30): Design-Karten 601–699 in normalen Packs, Slot-Fixes (Ring-Scatter, Mega-Wilds), neue Hintergründe */ /* 14.12.2026 für alle: Gold-Pack + Gold-Aufgaben, Diamant-Kronen; 22:40 Live-Statistik + First Edition */ /* 12.12.2026 für alle: neues Glücksrad, Markt ohne Grenze, seltene Kugeln, Black Hole 1 von 5, Slot, Weihnachts-Event, Clan 2.0 */ /* 11.12.2026: neue Karten für alle außer Diamant (k2) */ // 1.10 + 1.20 am 10.12.2026, 1.23 (Casino, 10 Packs öffnen) am 11.12.2026 – Promo/Krone/Weihnachten noch nur Admin
 /* 20.12.2026: Tester sehen alle noch nicht freigegebenen Funktionen wie der Admin (ohne Admin-Rechte) */
 const TESTERS = new Set(['jonas']);
 const on = (u, f) => RELEASED.has(f) || !!u.admin || TESTERS.has(String(u.name || '').toLowerCase());
@@ -178,6 +178,7 @@ const SCHEMA = [
   `CREATE TABLE IF NOT EXISTS gfreeg (uid INTEGER NOT NULL, gen INTEGER NOT NULL, n INTEGER NOT NULL DEFAULT 0, PRIMARY KEY (uid, gen))`,
   `CREATE TABLE IF NOT EXISTS cpk (uid INTEGER PRIMARY KEY, n INTEGER NOT NULL DEFAULT 0, rk INTEGER NOT NULL DEFAULT 1)`,
   `CREATE INDEX IF NOT EXISTS listings_seen ON listings (seller, seen_s)`,
+  `CREATE TABLE IF NOT EXISTS auctions (lid INTEGER PRIMARY KEY, n INTEGER NOT NULL DEFAULT 0)`, // 23.12.2026: Auktion = Zeile in listings (price = Mindestgebot) + Zeile hier; Höchstgebot = das eine offene Angebot in offers
   `CREATE INDEX IF NOT EXISTS offers_seen ON offers (buyer, seen_b)`,
   `CREATE INDEX IF NOT EXISTS friends_b ON friends (b, ok)`,
   `CREATE INDEX IF NOT EXISTS graded_uid_id ON graded (uid, id)`,
@@ -1346,7 +1347,7 @@ route('GET', '/api/leaderboard', async ({ db, u, url }) => {
 
 /* ---------- Ab hier: Version 1.20 (erst nur Admin) – Freakcoins, Aufgaben, Markt, Clans ---------- */
 const COIN_START = 500, COIN_PER_PACK = 50, PACK_PRICE = 500, PACK10_PRICE = 4500, CLAN_PRICE = 5000, CLAN_MAX = 20, DONATE_PER_DAY = 2, CLAN_PACKS = 12;
-const FEE = 0.05, MAX_LISTINGS = 10, MAX_PRICE = 1000000000, DURATIONS = [12, 24, 48, 72, 168];
+const FEE = 0.05, MAX_LISTINGS = 10, MAX_PRICE = 1000000000, DURATIONS = [12, 24, 48, 72, 168], AUC_H = [1, 6, 12, 24, 72, 168], AUC_EXT = 300000; // Auktion: Laufzeiten in Stunden; Gebot in den letzten 5 Min. → läuft noch 5 Min.
 /* Tagesaufgaben – zusammen 1.000 Freakcoins pro Tag */
 const DAILY = [
   { k: 'login', ev: 'login', n: 'Einloggen', goal: 1, r: 100 },
@@ -1519,8 +1520,14 @@ const openGuard = (db, lid, now) => db.prepare(`INSERT INTO guard (x) SELECT 1 W
 let lastSettle = 0;
 async function settleMarket(db, force = false) {
   const now = Date.now(); if (!force && now - lastSettle < 15000) return; lastSettle = now;
-  const ex = await all(db, `SELECT id, seller, card FROM listings WHERE status = 'open' AND ends <= ? LIMIT 50`, now);
+  const ex = await all(db, `SELECT l.id, l.seller, l.card, a.lid AS auc FROM listings l LEFT JOIN auctions a ON a.lid = l.id WHERE l.status = 'open' AND l.ends <= ? LIMIT 50`, now);
   for (const l of ex) {
+    if (l.auc) { // Auktion vorbei: das höchste Gebot gewinnt automatisch (Coins sind schon reserviert)
+      const o = await one(db, `SELECT id, buyer, amount FROM offers WHERE lid = ? AND status = 'open' ORDER BY amount DESC LIMIT 1`, l.id);
+      if (o) { try { await closeSale(db, null, l, o.buyer, o.amount, now, [
+        db.prepare(`INSERT INTO guard (x) SELECT 1 WHERE NOT EXISTS (SELECT 1 FROM offers WHERE id = ? AND status = 'open')`).bind(o.id),
+        db.prepare(`UPDATE offers SET status = 'accepted', upd = ?, seen_b = 0, seen_s = 1 WHERE id = ?`).bind(now, o.id)]); } catch { /* schon erledigt */ } continue; }
+    }
     try {
       await db.batch([
         db.prepare(`INSERT INTO guard (x) SELECT 1 WHERE NOT EXISTS (SELECT 1 FROM listings WHERE id = ? AND status = 'open')`).bind(l.id),
@@ -1533,10 +1540,11 @@ async function settleMarket(db, force = false) {
 }
 const netOf = price => Math.floor(price * (1 - FEE));
 const intIn = (v, lo, hi) => Number.isInteger(v) && v >= lo && v <= hi;
+const aucNext = (min, top) => (top ? top + Math.max(1, Math.ceil(top * .05)) : min); // nächstes Gebot: mindestens 5 % mehr
 route('GET', '/api/market', async ({ db, u, url }) => {
   beta(u, 'market'); await settleMarket(db, true);
   const q = url.searchParams, now = Date.now();
-  const where = [`l.status = 'open'`, 'l.ends > ?'], args = [now];
+  const auc = q.get('auc') === '1', where = [`l.status = 'open'`, 'l.ends > ?', `l.id ${auc ? 'IN' : 'NOT IN'} (SELECT lid FROM auctions)`], args = [now]; // Auktionen nur, wenn die App danach fragt
   const rars = (q.get('rar') || '').split(',').filter(r => RANGE[r]);
   if (!on(u, 'grading')) where.push('l.card > 0');
   if (q.get('graded') === '1') where.push('l.card < 0');
@@ -1545,22 +1553,23 @@ route('GET', '/api/market', async ({ db, u, url }) => {
   if (q.has('cards')) where.push(ids.length ? `${CC} IN (${ids.join(',')})` : '0');
   if (q.get('missing') === '1') { where.push(`${CC} NOT IN (SELECT card FROM col WHERE uid = ? AND n > 0)`); args.push(u.id); }
   if (q.get('max')) { const mx = parseInt(q.get('max'), 10); if (mx > 0) { where.push('l.price <= ?'); args.push(mx); } }
-  const order = { cheap: 'l.price ASC', exp: 'l.ends ASC', rare: `(${RARE_SQL.replace(/c\.card/g, CC)}) DESC, l.price ASC`, new: 'l.id DESC' }[q.get('sort')] || 'l.id DESC';
+  const order = { cheap: auc ? 'COALESCE(best, l.price) ASC' : 'l.price ASC', exp: 'l.ends ASC', rare: `(${RARE_SQL.replace(/c\.card/g, CC)}) DESC, l.price ASC`, new: 'l.id DESC' }[q.get('sort')] || 'l.id DESC';
   const rows = await all(db, `SELECT l.id, l.card, l.price, l.t, l.ends, us.name AS seller, l.seller = ? AS mine,
       (SELECT COUNT(*) FROM offers o WHERE o.lid = l.id AND o.status = 'open') AS offers,
       (SELECT MAX(amount) FROM offers o WHERE o.lid = l.id AND o.status = 'open') AS best,
-      (SELECT amount FROM offers o WHERE o.lid = l.id AND o.status = 'open' AND o.buyer = ?) AS my
+      (SELECT amount FROM offers o WHERE o.lid = l.id AND o.status = 'open' AND o.buyer = ?) AS my${auc ? ",\n      (SELECT n FROM auctions a WHERE a.lid = l.id) AS bids, (SELECT x.name FROM offers o JOIN users x ON x.id = o.buyer WHERE o.lid = l.id AND o.status = 'open') AS top" : ''}
     FROM listings l JOIN users us ON us.id = l.seller WHERE ${where.join(' AND ')} ORDER BY ${order} LIMIT 120`, u.id, u.id, ...args);
-  return { now, fee: FEE, list: (await attachG(db, rows)).map(r => ({ ...r, mine: !!r.mine })), coins: await coinsOf(db, u) };
+  return { now, fee: FEE, list: (await attachG(db, rows)).map(r => ({ ...r, mine: !!r.mine, ...(auc ? { auc: true, next: aucNext(r.price, r.best) } : {}) })), coins: await coinsOf(db, u) };
 });
 route('GET', '/api/market/mine', async ({ db, u }) => {
   beta(u, 'market'); await settleMarket(db, true);
-  const lists = await all(db, `SELECT l.id, l.card, l.price, l.t, l.ends, l.status, l.final, l.upd, l.seen_s, ub.name AS buyer FROM listings l LEFT JOIN users ub ON ub.id = l.buyer
+  const lists = await all(db, `SELECT l.id, l.card, l.price, l.t, l.ends, l.status, l.final, l.upd, l.seen_s, (SELECT n FROM auctions a WHERE a.lid = l.id) AS auc, ub.name AS buyer FROM listings l LEFT JOIN users ub ON ub.id = l.buyer
     WHERE l.seller = ? AND (l.status = 'open' OR l.upd > ?) ORDER BY l.status = 'open' DESC, l.upd DESC LIMIT 60`, u.id, Date.now() - 14 * 864e5);
   const lids = lists.filter(l => l.status === 'open').map(l => l.id);
   const inc = lids.length ? await all(db, `SELECT o.id, o.lid, o.amount, o.t, o.seen_s, ub.name AS buyer FROM offers o JOIN users ub ON ub.id = o.buyer WHERE o.status = 'open' AND o.lid IN (${lids.join(',')}) ORDER BY o.amount DESC`) : [];
-  const mine = await all(db, `SELECT o.id, o.lid, o.amount, o.status, o.t, o.upd, o.seen_b, l.card, l.price, l.ends, l.status AS lstatus, us.name AS seller FROM offers o
+  const mine = await all(db, `SELECT o.id, o.lid, o.amount, o.status, o.t, o.upd, o.seen_b, l.card, l.price, l.ends, l.status AS lstatus, (SELECT n FROM auctions a WHERE a.lid = l.id) AS auc, us.name AS seller FROM offers o
     JOIN listings l ON l.id = o.lid JOIN users us ON us.id = l.seller WHERE o.buyer = ? AND (o.status = 'open' OR o.upd > ?) ORDER BY o.status = 'open' DESC, o.upd DESC LIMIT 60`, u.id, Date.now() - 14 * 864e5);
+  { const seen = new Set(); for (let i = 0; i < mine.length; i++) { const o = mine[i]; if (o.auc == null) continue; if (seen.has(o.lid)) mine.splice(i--, 1); else seen.add(o.lid); } } // Auktion: nur das neueste eigene Gebot zeigen
   const bought = await all(db, `SELECT l.id, l.card, l.final, l.upd, us.name AS seller FROM listings l JOIN users us ON us.id = l.seller WHERE l.buyer = ? AND l.status = 'sold' ORDER BY l.upd DESC LIMIT 20`, u.id);
   return { now: Date.now(), fee: FEE, listings: (await attachG(db, lists)).map(l => ({ ...l, offers: inc.filter(o => o.lid === l.id) })), offers: await attachG(db, mine), bought: await attachG(db, bought), coins: await coinsOf(db, u), max: MAX_LISTINGS };
 });
@@ -1570,6 +1579,7 @@ route('POST', '/api/market/seen', async ({ db, u }) => {
     db.prepare(`UPDATE offers SET seen_s = 1 WHERE seen_s = 0 AND lid IN (SELECT id FROM listings WHERE seller = ?)`).bind(u.id)]);
   return { ok: true };
 });
+const aucRow = (db, uid, card, yes) => (yes ? [db.prepare('INSERT INTO auctions (lid) SELECT MAX(id) FROM listings WHERE seller = ? AND card = ?').bind(uid, card)] : []); // direkt nach dem INSERT in listings
 route('POST', '/api/market/list', async ({ db, u, body }) => {
   beta(u, 'market');
   if (body.graded !== undefined) return listGraded(db, u, body);
@@ -1577,23 +1587,24 @@ route('POST', '/api/market/list', async ({ db, u, body }) => {
   if (!cardOk(card)) fail(400, 'Ungültige Karte');
   if (!on(u, 'tradeall')) noFE(card); if (!on(u, 'mkall')) noCrown(card); // alle Karten auf dem Markt verkaufbar (mit 'tradeall' auch First Edition + Clan-Karten)
   if (!intIn(price, 1, on(u, 'mkall') ? 1e15 : MAX_PRICE)) fail(400, on(u, 'mkall') ? 'Ungültiger Preis' : 'Preis: 1 bis 1.000.000.000 Freakcoins');
-  if (on(u, 'rawval')) { const v = cardVal(card), lo = Math.ceil(v * .75), hi = Math.floor(v * 1.25); if (price < lo || price > hi) fail(400, `Richtwert ${fmtC(v)} – erlaubt sind ${fmtC(lo)} bis ${fmtC(hi)} Freakcoins`); }
-  if (!DURATIONS.includes(hours)) fail(400, 'Ungültige Laufzeit');
+  const auc = body.auction === true; // Auktion: Mindestgebot ist frei, die Mitbieter machen den Preis
+  if (on(u, 'rawval') && !auc) { const v = cardVal(card), lo = Math.ceil(v * .75), hi = Math.floor(v * 1.25); if (price < lo || price > hi) fail(400, `Richtwert ${fmtC(v)} – erlaubt sind ${fmtC(lo)} bis ${fmtC(hi)} Freakcoins`); }
+  if (!(auc ? AUC_H : DURATIONS).includes(hours)) fail(400, 'Ungültige Laufzeit');
   const cnt = await one(db, `SELECT COUNT(*) AS c FROM listings WHERE seller = ? AND status = 'open'`, u.id);
   if (cnt.c >= MAX_LISTINGS) fail(409, `Höchstens ${MAX_LISTINGS} Karten gleichzeitig auf dem Markt`);
   const now = Date.now();
   try {
     await db.batch([...takeCard(db, u.id, card),
-      db.prepare('INSERT INTO listings (seller, card, price, t, ends, upd) VALUES (?, ?, ?, ?, ?, ?)').bind(u.id, card, price, now, now + hours * 3600e3, now),
+      db.prepare('INSERT INTO listings (seller, card, price, t, ends, upd) VALUES (?, ?, ?, ?, ?, ?)').bind(u.id, card, price, now, now + hours * 3600e3, now), ...aucRow(db, u.id, card, auc),
       bumpTask(db, u.id, 'list', 1)]);
   } catch { fail(409, 'Diese Karte hast du nicht'); }
   return { ok: true, col: await colOf(db, u.id) };
 });
-async function listingFor(db, id) { const l = await one(db, 'SELECT * FROM listings WHERE id = ?', id); if (!l) fail(404, 'Angebot nicht gefunden'); return l; }
+async function listingFor(db, id) { const l = await one(db, 'SELECT l.*, a.lid AS auc, a.n AS bids FROM listings l LEFT JOIN auctions a ON a.lid = l.id WHERE l.id = ?', id); if (!l) fail(404, 'Angebot nicht gefunden'); return l; }
 async function closeSale(db, u, l, buyerId, price, now, pre) {
   // pre: Prüfungen/Abbuchungen davor; danach Karte an Käufer, Coins (95 %) an Verkäufer, andere Angebote erstatten
   await ensureWallet(db, l.seller); await ensureWallet(db, buyerId);
-  const stmts = [...pre, openGuard(db, l.id, now),
+  const stmts = [...pre, openGuard(db, l.id, l.auc ? 0 : now), // beendete Auktion: Zeit ist schon um
     db.prepare(`UPDATE listings SET status = 'sold', buyer = ?, final = ?, upd = ?, seen_s = 0 WHERE id = ?`).bind(buyerId, price, now, l.id),
     ...refundStmts(db, l.id, now),
     credit(db, l.seller, netOf(price)), giveCard(db, buyerId, l.card), ...(xActive(now) ? [xBumpSt(db, l.seller, 'sell', 1)] : []), gBump(db, l.seller, 'sell', 1),
@@ -1604,6 +1615,7 @@ async function closeSale(db, u, l, buyerId, price, now, pre) {
 route('POST', '/api/market/:id/buy', async ({ db, u, p }) => {
   beta(u, 'market');
   const l = await listingFor(db, parseInt(p.id, 10)), now = Date.now();
+  if (l.auc) fail(409, 'Das ist eine Auktion – hier kannst du nur bieten');
   if (l.seller === u.id) fail(409, 'Das ist deine eigene Karte');
   if (l.status !== 'open' || l.ends <= now) fail(409, 'Diese Karte ist nicht mehr zu haben');
   // eigenes offenes Angebot wird mit erstattet (refundStmts), daher keine Sonderbehandlung
@@ -1614,6 +1626,7 @@ route('POST', '/api/market/:id/buy', async ({ db, u, p }) => {
 route('POST', '/api/market/:id/offer', async ({ db, u, p, body }) => {
   beta(u, 'market');
   const l = await listingFor(db, parseInt(p.id, 10)), now = Date.now(), amount = body.amount;
+  if (l.auc) fail(409, 'Das ist eine Auktion – hier kannst du nur bieten');
   if (l.seller === u.id) fail(409, 'Das ist deine eigene Karte');
   if (l.status !== 'open' || l.ends <= now) fail(409, 'Diese Karte ist nicht mehr zu haben');
   if (!intIn(amount, 1, l.price - 1)) fail(400, l.price > 1 ? `Angebot: 1 bis ${l.price - 1} – sonst direkt kaufen` : 'Hier geht nur direkt kaufen');
@@ -1623,10 +1636,39 @@ route('POST', '/api/market/:id/offer', async ({ db, u, p, body }) => {
     db.prepare('INSERT INTO offers (lid, buyer, amount, paid, t, upd) VALUES (?, ?, ?, ?, ?, ?)').bind(l.id, u.id, amount, FREE(u) ? 0 : 1, now, now)]);
   return { ok: true, coins: await coinsOf(db, u) };
 });
+/* 23.12.2026: Auktionen – Gebot abgeben. Coins des Höchstbietenden sind reserviert; wer überboten wird, bekommt seine sofort zurück. */
+route('POST', '/api/market/:id/bid', async ({ db, u, p, body }) => {
+  beta(u, 'market');
+  const l = await listingFor(db, parseInt(p.id, 10)), now = Date.now(), amount = body.amount;
+  if (!l.auc) fail(409, 'Das ist keine Auktion');
+  if (l.seller === u.id) fail(409, 'Das ist deine eigene Auktion');
+  if (l.status !== 'open' || l.ends <= now) fail(409, 'Diese Auktion ist schon vorbei');
+  const top = await one(db, `SELECT id, buyer, amount, paid FROM offers WHERE lid = ? AND status = 'open' ORDER BY amount DESC LIMIT 1`, l.id), min = aucNext(l.price, top && top.amount);
+  if (top && top.buyer === u.id) fail(409, 'Du bist schon Höchstbietender');
+  if (!intIn(amount, min, Math.max(min, 1e15))) fail(409, `Mindestens ${fmtC(min)} Freakcoins`);
+  const ends = Math.max(l.ends, now + AUC_EXT);
+  await needCoins(db, u, amount);
+  await ensureWallet(db, u.id);
+  try {
+    await db.batch([openGuard(db, l.id, now),
+      db.prepare(`INSERT INTO guard (x) SELECT 1 WHERE COALESCE((SELECT MAX(id) FROM offers WHERE lid = ? AND status = 'open'), 0) != ?`).bind(l.id, top ? top.id : 0), // in der Zwischenzeit überboten?
+      ...(FREE(u) ? [] : [debit(db, u.id, amount)]),
+      ...(top ? [...(top.paid ? [credit(db, top.buyer, top.amount)] : []), db.prepare(`UPDATE offers SET status = 'outbid', upd = ?, seen_b = 0, seen_s = 1 WHERE id = ?`).bind(now, top.id)] : []),
+      db.prepare('INSERT INTO offers (lid, buyer, amount, paid, t, upd) VALUES (?, ?, ?, ?, ?, ?)').bind(l.id, u.id, amount, FREE(u) ? 0 : 1, now, now),
+      db.prepare('UPDATE auctions SET n = n + 1 WHERE lid = ?').bind(l.id),
+      ...(ends > l.ends ? [db.prepare('UPDATE listings SET ends = ? WHERE id = ?').bind(ends, l.id)] : [])]);
+  } catch (e) { if (lowCoins(e)) fail(409, 'Nicht genug Freakcoins'); fail(409, 'Gerade hat jemand anderes geboten – schau dir das neue Höchstgebot an'); }
+  return { ok: true, coins: await coinsOf(db, u), ends, longer: ends > l.ends };
+});
+route('GET', '/api/market/:id/bids', async ({ db, u, p }) => {
+  beta(u, 'market'); const l = await listingFor(db, parseInt(p.id, 10)); if (!l.auc) fail(409, 'Das ist keine Auktion');
+  return { list: await all(db, `SELECT o.amount, o.t, x.name FROM offers o JOIN users x ON x.id = o.buyer WHERE o.lid = ? ORDER BY o.amount DESC LIMIT 5`, l.id) };
+});
 route('POST', '/api/market/offer/:id/:act', async ({ db, u, p }) => {
   beta(u, 'market');
   const o = await one(db, 'SELECT * FROM offers WHERE id = ?', parseInt(p.id, 10)); if (!o) fail(404, 'Angebot nicht gefunden');
   const l = await listingFor(db, o.lid), now = Date.now(), act = p.act;
+  if (l.auc) fail(409, 'Gebote bei Auktionen sind verbindlich');
   if (o.status !== 'open') fail(409, 'Dieses Angebot ist nicht mehr offen');
   const refundOne = [db.prepare(`INSERT INTO guard (x) SELECT 1 WHERE NOT EXISTS (SELECT 1 FROM offers WHERE id = ? AND status = 'open')`).bind(o.id),
     ...(o.paid ? [credit(db, o.buyer, o.amount)] : [])];
@@ -2343,6 +2385,7 @@ route('GET', '/api/beta/summary', async ({ db, u }) => {
   const claimable = [...t.daily, ...t.miles].filter(x => x.have >= x.goal && !x.claimed).length + (t.clan ? t.clan.list.filter(x => x.done && !x.claimed && !x.late).length : 0);
   let market = 0, clan = 0;
   if (on(u, 'market')) {
+    await settleMarket(db); // beendete Auktionen abrechnen, auch wenn gerade niemand im Markt ist (höchstens alle 15 s)
     const a = await one(db, `SELECT (SELECT COUNT(*) FROM listings WHERE seller = ? AND seen_s = 0) + (SELECT COUNT(*) FROM offers WHERE buyer = ? AND seen_b = 0)
       + (SELECT COUNT(*) FROM offers o JOIN listings l ON l.id = o.lid WHERE l.seller = ? AND o.status = 'open' AND o.seen_s = 0) AS n`, u.id, u.id, u.id);
     market = a.n;
@@ -2454,7 +2497,7 @@ async function listGraded(db, u, body) {
   if (!Number.isInteger(gid)) fail(400, 'Ungültige Karte');
   const gc = await one(db, 'SELECT card FROM graded WHERE id = ? AND uid = ?', gid, u.id); if (gc && !on(u, 'tradeall')) noFE(gc.card); if (gc && !on(u, 'mkall')) noCrown(gc.card);
   if (!intIn(price, 1, on(u, 'mkall') ? 1e15 : MAX_PRICE)) fail(400, on(u, 'mkall') ? 'Ungültiger Preis' : 'Preis: 1 bis 1.000.000.000 Freakcoins');
-  if (!DURATIONS.includes(hours)) fail(400, 'Ungültige Laufzeit');
+  if (!(body.auction === true ? AUC_H : DURATIONS).includes(hours)) fail(400, 'Ungültige Laufzeit');
   const cnt = await one(db, `SELECT COUNT(*) AS c FROM listings WHERE seller = ? AND status = 'open'`, u.id);
   if (cnt.c >= MAX_LISTINGS) fail(409, `Höchstens ${MAX_LISTINGS} Karten gleichzeitig auf dem Markt`);
   const now = Date.now();
@@ -2463,7 +2506,7 @@ async function listGraded(db, u, body) {
   if (!r.meta.changes) fail(409, 'Diese gegradete Karte hast du nicht (oder sie ist noch beim Grading)');
   // aus der Vitrine nehmen
   const sc = JSON.parse(u.showcase || '[]'); if (sc.includes('g' + gid)) await run(db, 'UPDATE users SET showcase = ? WHERE id = ?', JSON.stringify(sc.map(x => (x === 'g' + gid ? null : x))), u.id);
-  await db.batch([db.prepare('INSERT INTO listings (seller, card, price, t, ends, upd) VALUES (?, ?, ?, ?, ?, ?)').bind(u.id, -gid, price, now, now + hours * 3600e3, now), bumpTask(db, u.id, 'list', 1)]);
+  await db.batch([db.prepare('INSERT INTO listings (seller, card, price, t, ends, upd) VALUES (?, ?, ?, ?, ?, ?)').bind(u.id, -gid, price, now, now + hours * 3600e3, now), ...aucRow(db, u.id, -gid, body.auction === true), bumpTask(db, u.id, 'list', 1)]);
   return { ok: true, col: await colOf(db, u.id) };
 }
 

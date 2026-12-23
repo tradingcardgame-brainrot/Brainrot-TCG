@@ -19,7 +19,15 @@
      (Home, Glücksrad …), läuft der Dreh im Hintergrund zu Ende; beim Zurückkommen wird derselbe Kasten wieder eingehängt –
      man ist genau da, wo man war. Vorher wurde alles neu gebaut, und der laufende Dreh fand seine Knöpfe nicht mehr → hing. */
   const $ = s => (root && root.querySelector(s)) || B.$(s);
-  const LOW = { T: ['10', '#3b82f6', '#1e3a8a'], J: ['J', '#22c55e', '#14532d'], Q: ['Q', '#a855f7', '#4c1d95'], K: ['K', '#ef4444', '#7f1d1d'] };
+  /* 23.12.2026: König, Dame, Bube, 10 wie echte Spielkarten – helle Karte, Buchstabe als fester Umriss, kleines Kartenzeichen in den Ecken.
+     [Text, Farbe, Umriss Buchstabe, Umriss Zeichen] – derselbe Umriss wird auf der Seite (SVG) und während des Drehens (Canvas) benutzt. */
+  const LOW = {
+    T: ['10', '#2468c9', 'M22.7 27.9 15.1 28.8 15 27.5 30.4 25.4H36V72.7H41.3V74H15.5V72.7H22.7ZM64 74.6Q54 74.6 48.9 67.9Q43.7 61.2 43.7 49.2Q43.7 37.2 49.2 31.3Q54.8 25.4 64.4 25.4Q74 25.4 79.5 31.2Q85 37.1 85 50Q85 62.8 79.5 68.7Q73.9 74.6 64 74.6ZM57.7 47.4V53.5Q57.7 60.2 57.8 62.9Q57.9 65.6 58.5 68.6Q59.2 71.5 60.5 72.4Q61.9 73.2 63.7 73.2Q65.6 73.2 66.5 73Q67.4 72.8 68.1 72.1Q68.9 71.5 69.3 70.8Q69.8 70.2 70.1 68.8Q70.4 67.5 70.6 66.3Q70.8 65.1 70.9 62.9Q71.1 58.5 71.1 54.1V48.1Q71.1 34.7 70.1 30.7Q69.1 26.8 64.4 26.8Q59.8 26.8 58.8 30.8Q57.7 34.9 57.7 47.4Z', 'M0-6.500L4.800 0 0 6.500-4.800 0Z'],
+    J: ['J', '#1f8a5b', 'M50.8 62V23.4Q50.8 22.5 50.4 22.1Q50 21.8 48.7 21.5L44.9 20.7V19H73.9V20.7L70.6 21.4Q69.3 21.7 68.9 22Q68.5 22.4 68.5 23.4V60.3Q68.5 71.2 61.5 76.1Q54.5 81 42.9 81Q39.3 81 34.5 80Q29.8 79 26.1 77.3L28.1 62H30.4Q31.5 68.8 33.2 72.4Q34.8 76 36.9 77.3Q39 78.6 42.2 78.6Q45.4 78.6 47.2 77.3Q49 75.9 49.9 72.2Q50.8 68.6 50.8 62Z', 'M0-6A2.700 2.700 0 0 1 2.200-1.700A2.700 2.700 0 1 1 .800 2.200L2 6H-2L-.800 2.200A2.700 2.700 0 1 1-2.200-1.700A2.700 2.700 0 0 1 0-6Z'],
+    Q: ['Q', '#7a4fd0', 'M80.1 41Q80.1 56.4 71.9 63.3Q63.7 70.1 50 70.1Q36.3 70.1 28.1 63.3Q19.9 56.4 19.9 41Q19.9 25.6 28.1 18.8Q36.3 12 50 12Q63.7 12 71.9 18.8Q80.1 25.6 80.1 41ZM62.2 41Q62.2 30.9 61.2 25.3Q60.2 19.6 57.6 17Q54.9 14.4 50 14.4Q45.1 14.4 42.4 17Q39.8 19.6 38.8 25.3Q37.8 30.9 37.8 41Q37.8 51.2 38.8 56.8Q39.8 62.5 42.4 65.1Q45.1 67.7 50 67.7Q54.9 67.7 57.6 65.1Q60.2 62.5 61.2 56.8Q62.2 51.2 62.2 41ZM50.4 83.7Q45.8 81 42.1 79.6Q38.3 78.2 33.4 78V77.1Q36.4 73 41.2 73Q43.4 73 45.9 73.5Q48.4 74 52.7 75.3Q57 76.5 60.1 77.2Q63.2 77.9 66.1 77.9Q67.5 77.9 68.4 77.3Q69.2 76.6 70.2 75.3L70.8 74.5L72.6 74.9Q70.9 81.5 68.6 84.8Q66.3 88 62.5 88Q59.4 88 56.9 86.9Q54.3 85.9 50.4 83.7Z', 'M0 5.500C-8-1-4.500-6.500 0-2.800C4.500-6.500 8-1 0 5.500Z'],
+    K: ['K', '#c8324a', 'M57.2 45.8 76.5 76.5Q77.2 77.5 77.7 77.9Q78.2 78.3 79.2 78.4L83 79V80.8H64.4Q62.1 80.8 60.7 80.1Q59.4 79.3 58.4 77.8L42 50.2L40.3 51.7V76.5Q40.3 77.5 40.7 77.8Q41.1 78.1 42.3 78.3L45.5 79V80.8H17V79L20.3 78.3Q21.6 78.1 22 77.7Q22.4 77.4 22.4 76.4V23.6Q22.4 22.6 22 22.3Q21.6 21.9 20.3 21.7L17 21V19.2H45.5V21L42.3 21.7Q41.1 21.8 40.7 22.2Q40.3 22.5 40.3 23.5V48.5L69.4 23.3Q70.1 22.7 70.1 22Q70.1 21.4 69.1 21.2L65.3 20.9V19.2H81.1V21L77.4 21.2Q75.9 21.3 75 21.8Q74.2 22.3 72.9 23.4L52.3 41.3Q53.8 41.9 54.9 43Q56 44 57.2 45.8Z', 'M0-6C7 0 4.500 4.500.800 2.200L2 6H-2L-.800 2.200C-4.500 4.500-7 0 0-6Z']
+  };
+  if (!document.getElementById('slDefs')) document.body.insertAdjacentHTML('beforeend', `<svg id="slDefs" width="0" height="0" style="position:absolute" aria-hidden="true">${Object.entries(LOW).map(([k, [, , d, z]]) => `<symbol id="slS${k}" viewBox="0 0 100 100"><path d="${d}"/><path class="z" d="${z}" transform="translate(17 19) scale(1.250)"/><path class="z" d="${z}" transform="translate(83 81) rotate(180) scale(1.250)"/></symbol>`).join('')}</svg>`);
   const RIM = { A: 'bronze', B: 'silver', C: 'gold' };
   const ALL = ['T', 'J', 'Q', 'K', 'A', 'B', 'C', 'W', 'S'];
   let CFG = null, ART = { A: {}, B: {}, C: {}, M: {}, S: {}, W: {} }, bet = 1000, busy = false, root = null, grid = null, cyc = 0;
@@ -28,9 +36,9 @@
 
   function sym(k) {
     if (k === 'M' || !k) return '<span class="sy sy-m"></span>';
-    if (LOW[k]) { const [t, c1, c2] = LOW[k]; return `<span class="sy sy-low" style="--c1:${c1};--c2:${c2}"><b>${t}</b></span>`; }
+    if (LOW[k]) { return `<span class="sy sy-low" style="--c1:${LOW[k][1]}"><svg aria-hidden="true"><use href="#slS${k}"/></svg></span>`; }
     if (k === 'W') { const a = ART.W || {}; return a.img ? `<span class="sy sy-w sy-wi"><img src="${esc(a.img)}" alt="" draggable="false"><b>WILD</b></span>` : '<span class="sy sy-w"><b>WILD</b></span>'; }
-    if (k === 'S') { const a = ART.S || {}; return `<span class="sy sy-s"><i></i><u></u>${a.img ? `<img src="${esc(a.img)}" alt="" draggable="false">` : '<em></em>'}<b>BONUS</b></span>`; }
+    if (k === 'S') { const a = ART.S || {}; return `<span class="sy sy-s">${a.img ? `<img src="${esc(a.img)}" alt="" draggable="false">` : '<em></em>'}<b>BONUS</b></span>`; }
     if (k === 'X') return '<span class="sy sy-x"><b>✕</b></span>';
     const a = ART[k] || {};
     return `<span class="sy sy-img rim-${RIM[k]}">${a.img ? `<img src="${esc(a.img)}" alt="" draggable="false">` : `<i>${k === 'A' ? '①' : k === 'B' ? '②' : '③'}</i>`}</span>`;
@@ -55,32 +63,43 @@
     el.innerHTML = ''; el.appendChild(root); root.innerHTML = '<p class="empty-note">Lädt …</p>';
     load().then(() => { if (!grid) grid = [0, 1, 2, 3, 4].map(c => [0, 1, 2].map(() => rnd(c))); paint(); }).catch(e => { root.innerHTML = `<p class="empty-note">${esc(e.message)}</p>`; });
   }
+  const CN = { b: 'Bronze', s: 'Silber', g: 'Gold', d: 'Diamant' };
+  const ik = d => `<svg viewBox="0 0 24 24" aria-hidden="true">${d}</svg>`, IC = { auto: ik('<path d="M4.500 12a7.500 7.500 0 0 1 13-5.100L20 9.500M20 4.500v5h-5M19.500 12a7.500 7.500 0 0 1-13 5.100L4 14.500M4 19.500v-5h5"/>'), star: ik('<path d="M12 3.800l2.500 5.100 5.600.800-4 4 .900 5.600-5-2.600-5 2.600.900-5.600-4-4 5.600-.800z"/>'), minus: ik('<path d="M6 12h12"/>'), plus: ik('<path d="M6 12h12M12 6v12"/>') };
+  /* Lichterkette um die Walzen: zwei Ebenen mit versetzten Punkten, die sich nur in der Deckkraft abwechseln (kostet kaum Leistung) */
+  const LED = ['a', 'b'].map(x => `<svg class="sl3-bulb ${x}" aria-hidden="true"><rect width="100%" height="100%" rx="13" pathLength="120"/></svg>`).join('');
   function paint() {
     if (!CFG || !root) return;
     root.innerHTML = `<div class="sl3">
       <div class="sl3-cab" id="slCab">
-        <div class="sl3-top"><div class="sl3-led"></div><h3>BRAINROT<span>SLOTS</span></h3><div class="sl3-led r"></div></div>
         <div class="sl3-pay" id="slPay">${['C', 'B', 'A', 'K', 'Q', 'J', 'T'].map(k => `<button type="button" class="sl3-pi" data-sym="${k}" data-k="${k}">${sym(k)}</button>`).join('')}</div>
         <div class="sl3-info" id="slInfo"></div>
-        <div class="sl3-mach" id="slMach"><i class="sl3-glow"></i>
+        <div class="sl3-mach" id="slMach">${LED}
           <div class="sl3-reels" id="slReels">${grid.map((col, c) => `<div class="sl3-col${c >= 1 && c <= 3 ? ' mid' : ''}" data-c="${c}"><div class="sl3-strip">${col.map(cellHTML).join('')}</div></div>`).join('')}
             <div class="sl3-fx" id="slFx"></div></div>
           <svg class="sl3-lines" id="slLines" viewBox="0 0 500 300" preserveAspectRatio="none"></svg></div>
-        <div class="sl3-meter"><div><small>GEWINN</small><b id="slWin">–</b></div><div><small>EINSATZ</small><b id="slBet">${ico()}${fmtN(bet)}</b></div></div>
-        ${CFG.curs ? `<div class="sl3-cur">${CFG.curs.map(c => `<button type="button" class="${c === curOk() ? 'on' : ''}" data-slc="${c}">${B.mcoin(c, 'sm')}</button>`).join('')}</div>` : ''}
-        <div class="sl3-ctl"><button class="sl3-b" type="button" data-bet="-1" aria-label="Einsatz runter">−</button>
-          <button class="sl3-go" type="button" id="slGo" aria-label="Drehen"><span class="sl3-gr"></span><span class="sl3-gc"><svg viewBox="0 0 24 24"><path d="M20 12a8 8 0 1 1-2.34-5.66" /><path d="M20 4v5h-5" /></svg><b>SPIN</b></span><span class="sl3-gs"></span></button>
-          <button class="sl3-b" type="button" data-bet="1" aria-label="Einsatz hoch">+</button></div>
-        <div class="sl3-auto" id="slAuto">${autoHTML()}</div>
-        ${CFG.buy ? '<button class="sl3-buy" type="button" id="slBuy"><b>BONUS KAUFEN</b><small>Freispiele · Goldener Ring · Spezialspiel</small></button>' : ''}
-      </div>
-      <details class="cs-how"><summary>Regeln</summary><p class="cs-note">10 Linien · ab 3 gleichen von links · Wild ersetzt alles außer Scatter · 3 Scatter (Walze 1, 3, 5) = Freispiel-Rad · Symbol gedrückt halten = Gewinne</p></details></div>`;
+        <div class="sl3-meter"><div><small>Gewinn</small><b id="slWin">–</b></div>
+          <details class="cs-how"><summary>Regeln</summary><p class="cs-note">10 Linien · ab 3 gleichen von links · Wild ersetzt alles außer Scatter · 3 Scatter (Walze 1, 3, 5) = Freispiel-Rad · Symbol gedrückt halten = Gewinne</p></details>
+          <div><small>Einsatz</small><b id="slBet">${ico()}${fmtN(bet)}</b></div></div>
+        <div class="sl3-row"><div id="slAuto">${autoHTML()}</div>
+          ${CFG.curs ? `<div class="sl3-cur">${CFG.curs.map(c => `<button type="button" class="${c === curOk() ? 'on' : ''}" data-slc="${c}" aria-label="${CN[c]}">${B.mcoin(c, 'sm')}</button>`).join('')}</div>` : ''}
+          ${CFG.buy ? `<button class="sl3-rd" type="button" id="slBuy">${IC.star}<small>Bonus</small></button>` : '<i class="sl3-rd no"></i>'}</div>
+        <div class="sl3-ctl"><button class="sl3-b" type="button" data-bet="-1" aria-label="Einsatz runter">${IC.minus}</button>
+          <button class="sl3-go" type="button" id="slGo" aria-label="Drehen"><span class="sl3-gc"><svg viewBox="0 0 24 24"><path d="M20 12a8 8 0 1 1-2.34-5.66" /><path d="M20 4v5h-5" /></svg><b>SPIN</b></span></button>
+          <button class="sl3-b" type="button" data-bet="1" aria-label="Einsatz hoch">${IC.plus}</button></div>
+      </div></div>`;
     setTimeout(warm, 80);
   }
   /* 19.12.2026 (Test Admin): Autospin – 10 / 25 / 50 / 100 Drehungen oder endlos, Stopp jederzeit; hört auf bei zu wenig Coins oder Fehler */
   let auto = 0;
-  const autoHTML = () => auto ? `<button type="button" class="sl3-au stop" data-auto="0">■ STOPP · ${auto === Infinity ? '∞' : auto} übrig</button>`
-    : `<span>AUTO</span>${[10, 25, 50, 100].map(n => `<button type="button" class="sl3-au" data-auto="${n}">${n}</button>`).join('')}<button type="button" class="sl3-au" data-auto="inf">∞</button>`;
+  const autoHTML = () => auto ? `<button type="button" class="sl3-rd stop" data-auto="0" aria-label="Autospin stoppen"><b>${auto === Infinity ? '∞' : auto}</b><small>Stopp</small></button>`
+    : `<button type="button" class="sl3-rd" data-asheet>${IC.auto}<small>Auto</small></button>`;
+  const startAuto = v => { auto = v; autoUI(); if (auto && !busy) { if (auto !== Infinity) auto--; autoUI(); spin(null, true); } };
+  function autoSheet() { // 23.12.2026: Auswahl hinter einem runden Knopf statt einer eigenen Zeile
+    const sh = B.sheet('slAutoS');
+    sh.body.innerHTML = `<h3>Autospin</h3><p class="cs-sub">Dreht von selbst mit ${ico()}${fmtN(bet)} pro Drehung. Stopp geht jederzeit.</p>
+      <div class="sl3-ag">${[10, 25, 50, 100, Infinity].map(n => `<button type="button" data-an="${n}"><b>${n === Infinity ? '∞' : n}</b><small>${n === Infinity ? 'bis Stopp' : 'Drehungen'}</small></button>`).join('')}</div>`;
+    sh.hidden = false; sh.body.onclick = e => { const b = e.target.closest('[data-an]'); if (!b) return; SFX.play('tap'); sh.hidden = true; startAuto(+b.dataset.an); };
+  }
   const autoUI = () => { const el = $('#slAuto'); if (el) el.innerHTML = autoHTML(); };
   function autoNext() {
     if (!auto) return;
@@ -114,7 +133,8 @@
     const cb = e.target.closest('#csView [data-slc]');
     if (cb && !busy) { CUR = cb.dataset.slc; try { localStorage.setItem('slCur', CUR); } catch { /* egal */ } SFX.play('tap'); root.querySelectorAll('[data-slc]').forEach(x => x.classList.toggle('on', x === cb)); $('#slBet').innerHTML = ico() + fmtN(bet); return; }
     const au = e.target.closest('#csView [data-auto]');
-    if (au) { SFX.play('tap'); const v = au.dataset.auto; auto = v === '0' ? 0 : v === 'inf' ? Infinity : +v; autoUI(); if (auto && !busy) { if (auto !== Infinity) auto--; autoUI(); spin(null, true); } return; }
+    if (au) { SFX.play('tap'); auto = 0; autoUI(); return; }
+    if (e.target.closest('#csView [data-asheet]')) { SFX.play('tap'); autoSheet(); return; }
     if (e.target.closest('#slGo')) { press(); spin(); return; }
     if (e.target.closest('#slBuy') && !busy) { SFX.play('tap'); buySheet(); }
   });
@@ -197,7 +217,7 @@
     const draw = () => {
       sh.body.innerHTML = `<h3>Bonus kaufen</h3><p class="cs-sub">Einsatz ${fmtN(bet)} · Preis = Faktor × Einsatz. Im Schnitt bekommt man weniger zurück, als der Kauf kostet.</p>
         <div class="sl3-bl">${BUYS.map(([k, t, d, avg]) => { const pr = CFG.buy[k] * bet; return `<button type="button" class="sl3-bo${arm === k ? ' arm' : ''}" data-buy="${k}"${curPay(pr) ? '' : ' disabled'}>
-          <span class="sl3-bi bi-${k}"></span><span class="sl3-bt"><b>${t}</b><small>${d}</small><small class="muted">Ø Gewinn ca. ${avg}× Einsatz</small></span>
+          <span class="sl3-bi bi-${k}"${k === 'sg2' && (ART.M || {}).img ? ` style="background:url('${esc(ART.M.img)}') center/cover"` : ''}>${k === 'fs' ? sym('S') : ''}</span><span class="sl3-bt"><b>${t}</b><small>${d}</small><small class="muted">Ø Gewinn ca. ${avg}× Einsatz</small></span>
           <span class="sl3-bp"><b>${arm === k ? 'Sicher?' : fmtN(pr)}</b><small>${arm === k ? 'nochmal tippen' : CFG.buy[k] + '× Einsatz'}</small></span></button>`; }).join('')}</div>`;
     };
     draw(); sh.hidden = false;
@@ -222,57 +242,49 @@
   const DPR = Math.min(window.devicePixelRatio || 1, 3);
   const SPR = {}, IMG = {};
   const imgOf = src => { if (!src) return null; let im = IMG[src]; if (!im) { im = IMG[src] = new Image(); im.onload = () => { for (const k in SPR) delete SPR[k]; setTimeout(warm, 50); }; im.src = src; } return im.complete && im.naturalWidth ? im : null; };
-  if (document.fonts && document.fonts.load) Promise.all(["400 40px 'Lilita One'", "400 40px 'Bungee'"].map(f => document.fonts.load(f).catch(() => {}))).then(() => { for (const k in SPR) delete SPR[k]; setTimeout(warm, 50); });
+  if (document.fonts && document.fonts.load) Promise.all(["700 40px Cabin", "400 40px 'Bungee'"].map(f => document.fonts.load(f).catch(() => {}))).then(() => { for (const k in SPR) delete SPR[k]; setTimeout(warm, 50); });
   const mix = (hex, w) => { const n = parseInt(hex.slice(1), 16), f = x => Math.round(x + (255 - x) * w); return `rgb(${f(n >> 16)},${f((n >> 8) & 255)},${f(n & 255)})`; };
   function rrect(x, a, b, w, h, r) { x.beginPath(); x.moveTo(a + r, b); x.arcTo(a + w, b, a + w, b + h, r); x.arcTo(a + w, b + h, a, b + h, r); x.arcTo(a, b + h, a, b, r); x.arcTo(a, b, a + w, b, r); x.closePath(); }
-  function txt(x, t, size, font, y, S, fill, stroke) { x.font = `400 ${size}px ${font}`; x.textAlign = 'center'; x.textBaseline = 'middle'; if (stroke) { x.lineWidth = stroke[1]; x.strokeStyle = stroke[0]; x.lineJoin = 'round'; x.strokeText(t, S / 2, y); } x.fillStyle = fill; x.fillText(t, S / 2, y); }
+  function txt(x, t, size, font, y, S, fill, stroke, wt = 400) { x.font = `${wt} ${size}px ${font}`; x.textAlign = 'center'; x.textBaseline = 'middle'; if (stroke) { x.lineWidth = stroke[1]; x.strokeStyle = stroke[0]; x.lineJoin = 'round'; x.strokeText(t, S / 2, y); } x.fillStyle = fill; x.fillText(t, S / 2, y); }
+  const card = (x, p, w, r, fill) => { x.save(); x.shadowColor = 'rgba(50,70,110,.28)'; x.shadowBlur = w * .05; x.shadowOffsetY = w * .02; rrect(x, p, p, w, w, r); x.fillStyle = fill; x.fill(); x.restore(); };
+  const band = (x, p, w, r, t, bg, fg, S) => { x.save(); rrect(x, p, p, w, w, r); x.clip(); x.fillStyle = bg; x.fillRect(p, p + w * .74, w, w * .26); x.restore(); txt(x, t, S * .185, "Cabin,system-ui,sans-serif", p + w * .875, S, fg, null, 700); };
+  const LAB = { W: ['WILD', '#fff', '#c2255c', '#e0457b'], S: ['BONUS', '#ffd23a', '#4a3400', '#f0ac00'] };
   function drawSym(x, k, S) {
     const p = S * .03, w = S - 2 * p, r = w * .07;
     if (k[0] === 'M') { // Teil des 3×3-Symbols: 'M:c:my'
       const [, c, my] = k.split(':').map(Number), im = imgOf((ART.M || {}).img);
-      if (isNaN(c)) { x.fillStyle = '#0e0b1c'; x.fillRect(0, 0, S, S); return true; }
+      if (isNaN(c)) return true;
       if (im) { const iw = im.naturalWidth / 3, ih = im.naturalHeight / 3; x.drawImage(im, (c - 1) * iw, my * ih, iw, ih, 0, 0, S, S); }
       else { const g = x.createRadialGradient((1.5 - (c - 1)) * S, (1.5 - my) * S, 0, (1.5 - (c - 1)) * S, (1.5 - my) * S, 2.1 * S); g.addColorStop(0, '#ff4fd8'); g.addColorStop(.45, '#7a1cff'); g.addColorStop(1, '#1a0640'); x.fillStyle = g; x.fillRect(0, 0, S, S); if (c === 2 && my === 1) txt(x, '3×3', S * .42, "'Bungee','Arial Black',sans-serif", S / 2, S, '#ffd43b', ['#3a1080', S * .03]); }
       x.strokeStyle = 'rgba(255,212,59,.35)'; x.lineWidth = 1; x.strokeRect(.5, .5, S - 1, S - 1); return true;
     }
     if (!k) { return true; }
     if (LOW[k]) {
-      const [t, c1, c2] = LOW[k], g = x.createRadialGradient(S / 2, S * .35, 0, S / 2, S * .35, w * .75);
-      g.addColorStop(0, mix(c1, .6)); g.addColorStop(.45, c1); g.addColorStop(1, c2); rrect(x, p, p, w, w, r); x.fillStyle = g; x.fill();
-      x.save(); x.shadowColor = 'rgba(0,0,0,.5)'; x.shadowOffsetY = S * .035; txt(x, t, S * (t === '10' ? .58 : .66), "'Lilita One','Arial Black',sans-serif", S * .53, S, '#fff', ['rgba(0,0,0,.4)', S * .045]); x.restore();
+      const [, c, d, z] = LOW[k], q = S / 100;
+      card(x, p, w, r, mix(c, .93)); rrect(x, p + S * .045, p + S * .045, w - S * .09, w - S * .09, r * .7); x.lineWidth = Math.max(1, S * .014); x.strokeStyle = mix(c, .55); x.stroke();
+      x.fillStyle = c; x.save(); x.scale(q, q); x.fill(new Path2D(d)); x.save(); x.translate(17, 19); x.scale(1.25, 1.25); x.fill(new Path2D(z)); x.restore(); x.translate(83, 81); x.rotate(Math.PI); x.scale(1.25, 1.25); x.fill(new Path2D(z)); x.restore();
       return true;
     }
     if (k === 'A' || k === 'B' || k === 'C') {
-      const a = ART[k] || {}, im = imgOf(a.img), rim = { A: '#cd7f32', B: '#c0c8d4', C: '#ffd43b' }[k];
-      rrect(x, p, p, w, w, r); x.fillStyle = '#120e24'; x.fill();
-      if (im) { x.save(); rrect(x, p + w * .04, p + w * .04, w * .92, w * .92, r * .7); x.clip(); const sc = Math.max(w * .92 / im.naturalWidth, w * .92 / im.naturalHeight), dw = im.naturalWidth * sc, dh = im.naturalHeight * sc; x.drawImage(im, S / 2 - dw / 2, S / 2 - dh / 2, dw, dh); x.restore(); }
+      const a = ART[k] || {}, im = imgOf(a.img), rim = { A: '#cf8a4c', B: '#b3bfce', C: '#f2be2c' }[k];
+      card(x, p, w, r, '#fff');
+      if (im) { x.save(); rrect(x, p + w * .055, p + w * .055, w * .89, w * .89, r * .6); x.clip(); const sc = Math.max(w * .92 / im.naturalWidth, w * .92 / im.naturalHeight), dw = im.naturalWidth * sc, dh = im.naturalHeight * sc; x.drawImage(im, S / 2 - dw / 2, S / 2 - dh / 2, dw, dh); x.restore(); }
       else { txt(x, k === 'A' ? '①' : k === 'B' ? '②' : '③', S * .45, 'system-ui', S / 2, S, '#fff'); if (a.img) return false; }
-      rrect(x, p + 1.5, p + 1.5, w - 3, w - 3, r); x.lineWidth = S * .04; x.strokeStyle = rim; x.stroke(); return true;
+      rrect(x, p + S * .018, p + S * .018, w - S * .036, w - S * .036, r); x.lineWidth = S * .036; x.strokeStyle = rim; x.stroke(); return true;
     }
     if (k === 'W') {
-      const im = imgOf((ART.W || {}).img);
-      x.save(); rrect(x, p, p, w, w, r); x.clip();
-      if (im) { const sc = Math.max(w / im.naturalWidth, w / im.naturalHeight), dw = im.naturalWidth * sc, dh = im.naturalHeight * sc; x.drawImage(im, S / 2 - dw / 2, S / 2 - dh / 2, dw, dh); }
-      else { const g = x.createConicGradient ? x.createConicGradient(0, S / 2, S / 2) : x.createLinearGradient(0, 0, S, S); ['#ff4fd8', '#ffd84f', '#4fff9a', '#4fc8ff', '#a64fff', '#ff4fd8'].forEach((cl, i) => g.addColorStop(i / 5, cl)); x.fillStyle = g; x.fillRect(0, 0, S, S); }
-      x.restore(); rrect(x, p + 1.5, p + 1.5, w - 3, w - 3, r); x.lineWidth = S * .035; x.strokeStyle = 'rgba(255,255,255,.75)'; x.stroke();
-      txt(x, 'WILD', S * (im ? .2 : .25), "'Bungee','Arial Black',sans-serif", im ? S * .84 : S / 2, S, '#fff', ['#4a1060', S * .04]);
+      const im = imgOf((ART.W || {}).img), [t, bg, fg, rim] = LAB.W; card(x, p, w, r, '#ffe3ec');
+      if (im) { x.save(); rrect(x, p, p, w, w, r); x.clip(); const sc = Math.max(w / im.naturalWidth, w / im.naturalHeight), dw = im.naturalWidth * sc, dh = im.naturalHeight * sc; x.drawImage(im, S / 2 - dw / 2, S / 2 - dh / 2, dw, dh); x.restore(); }
+      band(x, p, w, r, t, bg, fg, S); rrect(x, p + S * .018, p + S * .018, w - S * .036, w - S * .036, r); x.lineWidth = S * .036; x.strokeStyle = rim; x.stroke();
       return !(ART.W || {}).img || !!im;
     }
     if (k === 'S') {
-      const cx = S / 2, cy = S * .42, im = imgOf((ART.S || {}).img);
-      x.save(); rrect(x, p, p, w, w, r); x.clip();
-      let g = x.createRadialGradient(cx, cy, 0, cx, cy, w * .8); g.addColorStop(0, '#5b1490'); g.addColorStop(.55, '#260645'); g.addColorStop(1, '#0c0118'); x.fillStyle = g; x.fillRect(0, 0, S, S);
-      for (let i = 0; i < 16; i++) { const a0 = i / 16 * Math.PI * 2; x.beginPath(); x.moveTo(cx, cy); x.arc(cx, cy, w * .7, a0, a0 + Math.PI / 30); x.closePath(); x.fillStyle = i % 2 ? 'rgba(255,60,200,.3)' : 'rgba(255,225,110,.7)'; x.fill(); }
-      g = x.createRadialGradient(cx, cy, w * .12, cx, cy, w * .62); g.addColorStop(0, 'rgba(38,6,69,0)'); g.addColorStop(1, 'rgba(18,2,32,1)'); x.fillStyle = g; x.fillRect(0, 0, S, S);
-      if (im) { x.save(); x.beginPath(); x.arc(cx, cy, w * .32, 0, Math.PI * 2); x.clip(); x.drawImage(im, cx - w * .32, cy - w * .32, w * .64, w * .64); x.restore(); x.beginPath(); x.arc(cx, cy, w * .32, 0, Math.PI * 2); x.lineWidth = S * .025; x.strokeStyle = '#ffd43b'; x.stroke(); }
-      else {
-        x.beginPath(); for (let i = 0; i < 10; i++) { const rr = i % 2 ? w * .14 : w * .34, a = -Math.PI / 2 + i * Math.PI / 5; x.lineTo(cx + Math.cos(a) * rr, cy + Math.sin(a) * rr); } x.closePath();
-        g = x.createLinearGradient(cx - w * .3, cy - w * .3, cx + w * .3, cy + w * .3); g.addColorStop(0, '#fffbe0'); g.addColorStop(.35, '#ffd43b'); g.addColorStop(.7, '#ff9500'); g.addColorStop(1, '#b35400');
-        x.shadowColor = '#ffcc00'; x.shadowBlur = S * .08; x.fillStyle = g; x.fill(); x.shadowBlur = 0;
-      }
-      g = x.createLinearGradient(0, S * .74, 0, S * .94); g.addColorStop(0, '#fffbe0'); g.addColorStop(.45, '#ffd43b'); g.addColorStop(1, '#ff8a00');
-      txt(x, 'BONUS', S * .19, "'Bungee','Arial Black',sans-serif", S * .84, S, g, ['#4a1a00', S * .025]);
-      x.restore(); rrect(x, p + 1.5, p + 1.5, w - 3, w - 3, r); x.lineWidth = S * .035; x.strokeStyle = '#ffd43b'; x.stroke();
+      const cx = S / 2, cy = S * .4, im = imgOf((ART.S || {}).img), [t, bg, fg, rim] = LAB.S; card(x, p, w, r, '#fff4c9');
+      x.save(); rrect(x, p, p, w, w, r); x.clip(); x.fillStyle = '#ffe48a'; for (let i = 0; i < 12; i++) { const a0 = i / 12 * Math.PI * 2; x.beginPath(); x.moveTo(cx, cy); x.arc(cx, cy, w, a0, a0 + Math.PI / 12); x.closePath(); x.fill(); } x.restore();
+      band(x, p, w, r, t, bg, fg, S);
+      if (im) { x.save(); x.beginPath(); x.arc(cx, cy, w * .3, 0, Math.PI * 2); x.clip(); x.drawImage(im, cx - w * .3, cy - w * .3, w * .6, w * .6); x.restore(); } else { x.beginPath(); x.arc(cx, cy, w * .28, 0, Math.PI * 2); x.fillStyle = rim; x.fill(); }
+      x.beginPath(); x.arc(cx, cy, w * .3, 0, Math.PI * 2); x.lineWidth = S * .035; x.strokeStyle = '#fff'; x.stroke();
+      rrect(x, p + S * .018, p + S * .018, w - S * .036, w - S * .036, r); x.lineWidth = S * .036; x.strokeStyle = rim; x.stroke();
       return !(ART.S || {}).img || !!im;
     }
     return true;

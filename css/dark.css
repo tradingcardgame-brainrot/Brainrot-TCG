@@ -1,4 +1,4 @@
-/* AUTOMATISCH ERZEUGT von tools/mkdark.py – nicht von Hand ändern. Dark Mode (ersetzt look.css + look-next.css) */
+/* AUTOMATISCH ERZEUGT von tools/mkdark.py – nicht von Hand ändern. Dark Mode (ersetzt css/look.css) */
 
 @font-face{font-family:'Cabin';font-weight:400 700;font-display:swap;src:url(../fonts/cabin.woff2) format('woff2')}
 :root{color-scheme:light;--bg:#10161f;--ink:#d2dbe8;--mut:#a7b0bc;--line:rgba(70,100,140,.17);--acc:#1f83ad;--k:#ffd92e;--ki:#3b3200;--b:#38b0dc;--co:#f4516c;--tile:#222a34;--tile2:#171e28;--deep:#46556a;--rt:22px;--rs:16px;--ra:20px;--sh:0 9px 18px rgba(0,0,0,0.34),0 1px 3px rgba(0,0,0,0.34),inset 0 1px 0 rgba(255,255,255,0.07);--sh2:0 4px 10px rgba(0,0,0,0.374),inset 0 1px 0 rgba(255,255,255,0.07);--in:inset 0 2px 5px rgba(0,0,0,0.544),inset 0 -1px 0 rgba(255,255,255,0.067);--wa:#304158;--wb:#232b35;--pg:#181f29;--fu:'Cabin',system-ui,sans-serif}
@@ -701,7 +701,6 @@ html[data-bg].op-vis .sky::after{opacity:.28!important}
 html[data-bg] .op-bg{background:linear-gradient(180deg,rgba(4,7,12,0.59),rgba(170,195,230,0) 16%,rgba(170,195,230,0) 70%,rgba(4,7,12,0.74)),radial-gradient(70% 52% at 50% 46%,rgba(4,7,12,0.64),rgba(4,7,12,0.8) 60%,rgba(4,7,12,0.86))!important}
 html:is(.scrl,.in-cs,.xf-on,.q1) .bgx *{animation-play-state:paused!important}
 html.in-cs .sheet .cs-note{display:block!important}
-
 :root{--l1:var(--wa);--l2:var(--wb);--pill:rgba(39,46,57,0.62)}
 html:is([data-bg=s4],[data-bg=s5],[data-bg=x1],[data-bg=x2],[data-bg=x5],[data-bg=galaxy],[data-bg=diamond],[data-bg=u1],[data-bg=u2],[data-bg=wind],[data-bg=meer],[data-bg=trio],[data-bg=ring],[data-bg=riss],[data-bg=zeit],[data-bg=hoelle],[data-bg=erde],[data-bg=elemente],[data-bg=usa],[data-bg=turbo],[data-bg=allmacht],[data-bg=clan],[data-bg=obsidian]){--pill:rgba(39,46,57,0.8)}
 @supports(color:oklch(from red l c h)){:root,:root[data-bg]{--l1:oklch(from var(--wa) .7 min(calc(c*3.200),.19) h);--l2:oklch(from var(--wb) .7 min(calc(c*3.200),.19) h)}}
@@ -858,6 +857,30 @@ html.in-cs .pk-c.empty{background:rgba(39,46,57,0.72)!important;box-shadow:inset
 #pfDk{width:100%;box-sizing:border-box;background:var(--tile);box-shadow:var(--sh2);border-radius:18px;padding:10px 14px;display:grid;grid-template-columns:70px 1fr auto;gap:14px;align-items:center;text-align:left;font-family:var(--fu);color:#d2dbe8;cursor:pointer;text-shadow:none;order:1}
 #v-profile:not([data-pf=s]) #pfDk{display:none}
 #pfDk b{display:block;font-size:17px}#pfDk small{font-size:13px;color:#a7b0bc}.dk-i{width:70px;aspect-ratio:1.25;border-radius:9px;background:#1c2a4a;display:grid;place-items:center}.dk-i svg{width:28px;height:28px;fill:#ffe49a}
+.is-auc .kf{display:none!important}.is-auc .ka{display:block}:not(.is-auc)>.ka,:not(.is-auc)>label>.ka{display:none}.is-auc label>.ka{display:inline}
+.mk-kind{display:grid!important;grid-template-columns:1fr 1fr}
+.mk-sk{margin:10px 0 12px!important}
+#slDur,#gsDur{display:grid!important;grid-template-columns:repeat(3,1fr)}#slDur:has(>:nth-child(5):last-child),#gsDur:has(>:nth-child(5):last-child){grid-template-columns:repeat(5,1fr)}
+#slDur button,#gsDur button{font-size:14px!important}
+.mk-stats b.hot{color:#ff9aa1!important}.mk-stats #mkClock{font-variant-numeric:tabular-nums}
+.mk-up{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;margin:10px 0 2px}.mk-up button{border:0;border-radius:16px;background:var(--tile);box-shadow:var(--sh2);padding:9px 2px 10px;font-family:var(--fu);color:#d2dbe8;cursor:pointer;min-width:0}.mk-up small{display:block;font-size:12px;color:#a7b0bc}.mk-up b{font-size:15.500px}
+#mkBidSheet .hint-s{margin:10px 0 0}#bdHist h4{margin:16px 0 4px;font:700 16px/1.2 var(--fu);text-align:center}.mk-hb{display:flex;justify-content:space-between;align-items:center;padding:9px 4px;border-top:1px solid var(--line);font-family:var(--fu)}
+.mk-own{text-align:center}
+.mk-kind{grid-template-columns:1fr 1fr 44px!important;align-items:center}
+#mkFq{width:44px;height:40px;display:grid;place-items:center;padding:0!important}#mkFq svg{width:21px;height:21px;fill:none;stroke:currentColor;stroke-width:2.200;stroke-linecap:round}
+#mkFq.act{background:var(--k)!important;color:var(--ki)!important}#mkFq[aria-expanded=true]:not(.act){background:rgba(39,46,57,0.96)!important;color:#e2ebf8!important}
+#v-market:not(.flt) .mk-filter{display:none!important}
+#v-market{--mw:clamp(112px,calc((100svh - 540px - env(safe-area-inset-top) - env(safe-area-inset-bottom))*.716),min(54vw,250px))}
+.mk-row{padding:14px calc(50% - var(--mw)/2) 14px!important}.mk-item{width:var(--mw)!important}
+.mk-info{margin-top:4px!important;padding:11px 12px 12px!important;text-align:center}
+.mk-info .mk-name{display:flex;justify-content:center;align-items:baseline;gap:9px;min-width:0}.mk-info .mk-name h3{font-size:20px!important;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;min-width:0}.mk-info .mk-name span{white-space:nowrap;flex:none}
+.mk-info .mk-stats{margin:8px 0 7px!important}.mk-info .mk-stats div{padding:7px 4px 8px!important}
+.mk-meta{display:flex;justify-content:center;flex-wrap:wrap;gap:2px 12px;margin:0 0 9px;font:500 13.500px/1.35 var(--fu);color:#a7b0bc}.mk-info .mk-own{margin:2px 0 3px!important;font:600 15px/1.3 var(--fu)!important}
+.mk-info .cta{min-height:50px!important;font-size:18px!important}.mk-btns.two{grid-template-columns:1fr 1fr}.mk-btns.two>:only-child{grid-column:1/-1}.mk-btns .btn{min-height:50px;padding:0 6px}
+.mk-empty{min-height:0!important}
+html[data-view=market] #lkFab{display:none!important}
+.mk-empty{width:min(76vw,300px)!important;margin-inline:auto!important}.mk-row:has(.mk-empty){padding-inline:0!important}
+.mk-item.gr{width:calc(var(--mw)*.86)!important;margin-inline:calc(var(--mw)*.07)}.mk-gr{color:#f2ad67!important}.mk-info .mk-stats div{background:var(--tile2)!important}#mkMineSheet .rk-head{justify-content:center!important}
 /* Dark Mode – von Hand (wird von tools/mkdark.py angehängt) */
 :root{color-scheme:dark;--dic:#cfd9e6;--deep:#50627c}
 /* leere Balken, Punkte und Level müssen auf dunklen Kacheln zu sehen sein */

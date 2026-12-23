@@ -322,24 +322,28 @@
     };
   }
   function sellForm(g) {
-    const sh = B.sheet('slabSellSheet', ''); let hours = 48;
+    const sh = B.sheet('slabSellSheet', ''); let hours = 48, auc = !!(B.mkAuc && B.mkAuc() && !$('#v-market').hidden);
     sh.body.innerHTML = `<h3>Gegradete Karte verkaufen</h3><div class="sl-stage sm">${slab(g, 'mini')}</div>
+      ${B.sellKind(auc)}
       ${window.WERT ? `<p class="mk-rv">Richtwert ${g.grade === 11 ? 'ALL WHITE' : 'Note ' + g.grade} <b>${B.amount(WERT.gval ? WERT.gval(g.card, g.grade) : WERT.val(g.card))}</b> · ungegradet ${B.amount(WERT.val(g.card))} · der Preis ist frei</p>` : ''}
-      <label class="fldl" for="gsPrice">Preis</label>
+      <label class="fldl" for="gsPrice"><span class="kf">Preis</span><span class="ka">Mindestgebot</span></label>
       <div class="mk-price"><span>${B.coin()}</span><input class="inp" id="gsPrice" type="number" inputmode="numeric" min="1" max="1000000000000000" step="1"${window.WERT && WERT.gval ? ` value="${WERT.gval(g.card, g.grade)}"` : ''}></div>
       <label class="fldl">Laufzeit</label>
-      <div class="seg sm" id="gsDur">${[[12, '12 Std'], [24, '1 Tag'], [48, '2 Tage'], [72, '3 Tage'], [168, '7 Tage']].map(([h, t]) => `<button type="button" data-h="${h}" aria-selected="${h === hours}">${t}</button>`).join('')}</div>
+      <div class="seg sm" id="gsDur"></div>
       <p class="mk-net" id="gsNet"></p>
-      <div class="mk-warn">Die Hülle ist bis zum Verkauf nicht in deiner Sammlung. <b>Zurückziehen geht nicht.</b> Kauft sie keiner, kommt sie nach Ablauf zurück.</div>
-      <p class="err" id="gsErr"></p><button class="btn wide prime" type="button" id="gsGo">Auf den Markt stellen</button>`;
+      <div class="mk-warn ka">Das höchste Gebot gewinnt automatisch. <b>Abbrechen geht nicht.</b> Bietet keiner, kommt die Karte zurück.</div>
+      <div class="mk-warn kf">Die Hülle ist bis zum Verkauf nicht in deiner Sammlung. <b>Zurückziehen geht nicht.</b> Kauft sie keiner, kommt sie nach Ablauf zurück.</div>
+      <p class="err" id="gsErr"></p><button class="btn wide prime" type="button" id="gsGo"></button>`;
     sh.hidden = false;
-    $('#gsPrice').oninput = () => { const p = parseInt($('#gsPrice').value, 10); $('#gsNet').innerHTML = p > 0 ? `Du bekommst ${B.amount(Math.floor(p * .95))} <small>(5 % Marktgebühr)</small>` : ''; };
+    const setK = a => { auc = a; hours = a ? 24 : 48; B.sellKindSet(sh.body, a, $('#gsDur'), hours, $('#gsGo')); if (window.WERT && WERT.gval) $('#gsPrice').value = Math.max(1, Math.round(WERT.gval(g.card, g.grade) / (a ? 2 : 1))); $('#gsNet').innerHTML = ''; };
+    setK(auc); sh.body.querySelector('.mk-sk').onclick = e => { const b = e.target.closest('[data-sk]'); if (!b) return; SFX.play('tap'); setK(!!b.dataset.sk); };
+    $('#gsPrice').oninput = () => { const p = parseInt($('#gsPrice').value, 10); $('#gsNet').innerHTML = p > 0 ? `${auc ? 'Du bekommst mindestens' : 'Du bekommst'} ${B.amount(Math.floor(p * .95))} <small>(5 % Marktgebühr)</small>` : ''; };
     $('#gsDur').onclick = e => { const b = e.target.closest('[data-h]'); if (!b) return; hours = +b.dataset.h; $('#gsDur').querySelectorAll('button').forEach(x => x.setAttribute('aria-selected', x === b)); };
     $('#gsGo').onclick = async () => {
       const p = parseInt($('#gsPrice').value, 10);
       if (!(p >= 1 && p <= 1e15)) { $('#gsErr').textContent = 'Bitte einen gültigen Preis eingeben'; return; }
-      const r = await B.act($('#gsGo'), () => API.post('/api/market/list', { graded: g.id, price: p, hours }));
-      if (r) { sh.hidden = true; $('#slabSheet').hidden = true; G.toast('Deine gegradete Karte ist auf dem Markt'); load(); }
+      const r = await B.act($('#gsGo'), () => API.post('/api/market/list', { graded: g.id, price: p, hours, ...(auc ? { auction: true } : {}) }));
+      if (r) { sh.hidden = true; $('#slabSheet').hidden = true; G.toast(auc ? 'Deine Auktion läuft' : 'Deine gegradete Karte ist auf dem Markt'); load(); if (!$('#v-market').hidden && B.mkGo) B.mkGo(auc); }
     };
   }
 

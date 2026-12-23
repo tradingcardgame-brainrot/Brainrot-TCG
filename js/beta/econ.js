@@ -255,7 +255,7 @@
       ${ok.length ? '<div class="xpt-pick"></div>' : '<p class="empty-note">Keine passende Karte: Promo oder seltener, PSA 10, nicht in der Vitrine, nicht auf dem Markt.</p>'}`;
     sh.hidden = false; if (ok.length) fillPick(sh.body.querySelector('.xpt-pick'), ok, 'data-rs="1"');
   }
-  document.addEventListener('click', e => { const b = e.target.closest('[data-trr]'); if (!b || !TV || !TV.contains(b)) return; SFX.play('tap'); openReset(b); });
+  document.addEventListener('click', e => { const b = e.target.closest('[data-trr]'); if (!TV || !b || !TV.contains(b)) return; SFX.play('tap'); openReset(b); });
   async function gradedList(btn) {
     if (B.gradedDone && B.gradedDone().length) return B.gradedDone();
     const r = await B.act(btn, () => API.get('/api/grading')); return r ? r.list.filter(g => g.status === 'done') : null;
@@ -337,40 +337,65 @@
   const goLevel0 = () => { document.querySelector('.tabs button[data-v="profile"]').click(); setTimeout(() => { const t = document.querySelector('[data-pf="x"]'); if (t) t.click(); }, 80); };
 
   /* ---------- Händler ---------- */
-  let TV = null;
+  /* 23.12.2026: Rang/Level ganz oben, darunter der Händler hinter dem Tresen, darunter vier Münz-Kacheln.
+     Eine Kachel öffnet ein ganzes Fenster mit allen Tauschen, die man mit dieser Münze bezahlt. */
+  let TV = null, trC = null; const KS = ['b', 's', 'g', 'd'], UV = { b: 1, s: 1e6, g: 1e12, d: 1e18 };
+  document.body.insertAdjacentHTML('beforeend', '<div id="trFull" class="lkw" data-noswipe role="dialog" aria-modal="true" aria-label="Tausche" hidden></div>');
+  const TF = document.getElementById('trFull'), inTR = b => !!b && ((TV && TV.contains(b)) || TF.contains(b));
+  const LKI = '<svg class="tk-lk" viewBox="0 0 24 24" aria-hidden="true"><rect x="6" y="11" width="12" height="9" rx="2.500"/><path d="M8.500 11V8a3.500 3.500 0 0 1 7 0v3"/></svg>';
+  const AR = '<svg class="tr-ar" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h13M13 7l5 5-5 5"/></svg>';
+  const sN = n => { const f = (v, u) => v.toLocaleString('de-DE', { maximumFractionDigits: v >= 100 ? 0 : v >= 10 ? 1 : 2 }) + ' ' + u; return n >= 1e15 ? f(n / 1e15, 'Brd') : n >= 1e12 ? f(n / 1e12, 'Bio') : n >= 1e9 ? f(n / 1e9, 'Mrd') : n >= 1e6 ? f(n / 1e6, 'Mio') : fmtN(n); };
+  const need = ([r, l]) => `ab Rang ${r}${l > 1 ? ` · Level ${l}` : ''}`;
+  const trBal = k => (k === 'b' ? (B.getCoins() && B.getCoins().inf ? '∞' : sN((B.getCoins() || {}).c || 0)) : sN(E.w2[k]));
   function trRender(el) {
     TV = el; if (!E) { el.innerHTML = '<p class="empty-note">Lädt …</p>'; load(); return; }
-    const T = E.trader, img = ART && ART.H && ART.H.img, bal = k => (k === 'b' ? (B.getCoins() && B.getCoins().inf ? '∞' : fmtN((B.getCoins() || {}).c)) : fmtN(E.w2[k]));
-    el.innerHTML = `<div class="tr-wrap">
+    const T = E.trader, img = ART && ART.H && ART.H.img, L = T.lvl || { r: 0, l: 0 }, RN = { b: 1, s: 1, g: 2, d: 3 };
+    el.innerHTML = `<div class="tr-wrap">${trLvl(T)}
       <div class="tr-stall">${img ? `<img class="tr-man" src="${esc(img)}" alt="Händler" draggable="false">` : G.S.admin ? '<div class="tr-man tr-ph">Bild im Editor:<br>Einstellungen → Händler</div>' : ''}
-        <div class="tr-say"><b>Händler</b><span>Neue Ware in ${dur(T.ends - Date.now())}.</span></div><div class="tr-desk"></div></div>
-      <div class="tr-bal">${['b', 's', 'g', 'd'].map(k => `<span class="cur c-${k}">${B.mcoin ? B.mcoin(k) : ''}<small>${CUR[k]}</small><b>${bal(k)}</b></span>`).join('')}</div>
-      ${trLvl(T)}
-      <div class="tr-list">${T.offers.map(o => { const rest = Math.max(0, o.lim - o.used); // nie negativ (z. B. nach geänderten Limits)
-        const UV = { b: 1, s: 1e6, g: 1e12, d: 1e18 }, dv = Math.round((o.get.n * UV[o.get.c] / (o.pay.n * UV[o.pay.c]) - 1) * 1000) / 10; // Abweichung vom Normalkurs (1 : 1 Mio)
-        return `<div class="tr-o${rest ? '' : ' gone'}"><div class="tr-x"><span>${amt(o.pay.c, o.pay.n)}</span><i>gegen</i><span>${amt(o.get.c, o.get.n)}</span><em class="tr-dv ${dv >= 0 ? 'up' : 'dn'}">${dv > 0 ? '+' : dv < 0 ? '−' : '±'}${Math.abs(dv).toLocaleString('de-DE')} %</em></div>
-          <div class="tr-a"><small>${o.size ? (o.size === 'big' ? 'Groß · ' : 'Klein · ') : ''}${rest} von ${o.lim} übrig</small><button class="btn" type="button" data-tr="${o.k}" data-x="${o.x}" ${rest ? '' : 'disabled'}>Tauschen</button></div></div>`; }).join('')}</div>
-      <p class="tr-note">Kurse ändern sich alle 6 Stunden. Die Mengen richten sich nach dem, was du gerade hast.</p></div>`;
+        <div class="tr-side"><div class="tr-say"><span>Neue Ware in</span><b>${dur(T.ends - Date.now())}</b></div>${T.reset && L.r ? '<button class="btn tr-rst" type="button" data-trr>Jetzt auffüllen<small>Promo mit PSA 10 abgeben</small></button>' : ''}</div><div class="tr-desk"></div></div>
+      <div class="tr-cs">${KS.map(k => { const O = T.offers.filter(o => o.pay.c === k), left = O.reduce((a, o) => a + Math.max(0, o.lim - o.used), 0), lock = !O.length;
+        return `<button type="button" class="tr-c c-${k}${lock ? ' lock' : ''}" data-trc="${k}"${lock ? ' aria-disabled="true"' : ''}><b>${CUR[k]}</b>${lock ? `<small>${L.r ? need([RN[k], 1]) : 'Händler kaufen'}</small>${LKI}` : `<small>${trBal(k)}</small><i>${left ? `${left} Tausche` : 'leer'}</i>`}</button>`; }).join('')}</div></div>`;
+    if (trC) trWin();
   }
+  /* ganzes Fenster: Tausche einer Münze, nach Ziel sortiert, jeweils klein und groß */
+  function trWin() {
+    const T = E.trader, k = trC, L = T.lvl || { r: 0 }, O = T.offers.filter(o => o.pay.c === k), to = KS.filter(x => O.some(o => o.get.c === x)), lk = (T.locked || []).filter(x => x.pay === k && !to.includes(x.get));
+    const y = TF.querySelector('.tw-s') ? TF.querySelector('.tw-s').scrollTop : 0;
+    TF.innerHTML = `<div class="xf-top"><button type="button" class="lk-back" data-trx aria-label="Zurück"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg></button><b>${CUR[k]} tauschen<small>Du hast ${trBal(k)}</small></b></div>
+      <div class="tw-t">${KS.map(x => { const ok = T.offers.some(o => o.pay.c === x); return `<button type="button" class="c-${x}${x === k ? ' on' : ''}" data-trc="${x}"${ok ? '' : ' disabled'} aria-pressed="${x === k}">${CUR[x]}</button>`; }).join('')}</div>
+      <div class="tw-s">${to.map(g => { const Q = O.filter(o => o.get.c === g), same = Q.length > 1 && Q[0].pay.n === Q[1].pay.n, P = same ? [Q[0].used < Q[0].lim ? Q[0] : Q[1]] : Q, o = P[0], dv = Math.round((o.get.n * UV[g] / (o.pay.n * UV[k]) - 1) * 1000) / 10; // Abweichung vom Normalkurs
+        return `<section class="tw-g f-${k} t-${g}"><header><b>${CUR[k]}</b>${AR}<b>${CUR[g]}</b><em class="tr-dv ${dv >= 0 ? 'up' : 'dn'}">${dv > 0 ? '+' : dv < 0 ? '−' : '±'}${Math.abs(dv).toLocaleString('de-DE')} %</em></header>
+          <div class="tw-p${P.length < 2 ? ' one' : ''}">${P.map(o => { const rest = Math.max(0, o.lim - o.used); return `<div class="tw-o"><small><b>${same ? '' : o.size === 'big' ? 'Groß' : 'Klein'}</b>${rest} von ${o.lim}</small><span class="tw-a">${B.mcoin(k, 'sm')}${sN(o.pay.n)}</span>${AR}<span class="tw-a g">${B.mcoin(g, 'sm')}${sN(o.get.n)}</span><button class="btn" type="button" data-tr="${o.k}" data-x="${o.x}" ${rest ? '' : 'disabled'}>${rest ? 'Tauschen' : 'Leer'}</button></div>`; }).join('')}</div></section>`; }).join('')}
+        ${lk.map(x => `<section class="tw-g off f-${k} t-${x.get}"><header><b>${CUR[k]}</b>${AR}<b>${CUR[x.get]}</b><em>${LKI}${need(x.need)}</em></header></section>`).join('')}</div>`;
+    TF.querySelector('.tw-s').scrollTop = y;
+  }
+  const trClose = () => { if (TF.hidden) return; trC = null; TF.hidden = true; document.documentElement.classList.remove('xf-on'); };
+  document.addEventListener('click', e => {
+    if (e.target.closest('[data-trx]')) { SFX.play('tap'); trClose(); return; }
+    const b = e.target.closest('[data-trc]'); if (!inTR(b) || b.disabled) return; SFX.play('tap'); const k = b.dataset.trc, T = E.trader;
+    if (!T.offers.some(o => o.pay.c === k)) { G.toast(T.lvl && T.lvl.r ? `${CUR[k]} gibt es ${need([{ b: 1, s: 1, g: 2, d: 3 }[k], 1])}` : 'Kauf erst den Händler'); return; }
+    if (trC !== k) TF.innerHTML = ''; trC = k; trWin(); TF.hidden = false; document.documentElement.classList.add('xf-on');
+  });
+  addEventListener('keydown', e => { if (e.key === 'Escape' && !document.querySelector('.sheet:not([hidden])')) trClose(); });
   document.addEventListener('click', async e => {
-    const b = e.target.closest('[data-tr]'); if (!b || !TV || !TV.contains(b)) return;
+    const b = e.target.closest('[data-tr]'); if (!inTR(b)) return;
     const of = E && E.trader.offers.find(o => o.k === +b.dataset.tr);
     if (!(of && B.small && B.small(of.pay.n, of.pay.c)) && !b.classList.contains('armed')) { b.classList.add('armed'); b.textContent = 'Sicher?'; setTimeout(() => { if (b.isConnected) { b.classList.remove('armed'); b.textContent = 'Tauschen'; } }, 3000); return; }
     const r = await B.act(b, () => API.post('/api/trader', { k: +b.dataset.tr, x: +b.dataset.x }));
     if (r) { SFX.play('reveal2'); G.toast(`Getauscht: ${B.cmT(r.done.pay.n, r.done.pay.c)} gegen ${B.cmT(r.done.get.n, r.done.get.c)}`); apply(r); } else load();
   });
-  const RKN = ['', 'Rang 1 · Silber', 'Rang 2 · Gold', 'Rang 3 · Diamant'];
+  const RKN = ['', 'Silber', 'Gold', 'Diamant'];
   function trLvl(T) { // Rang + Level des Händlers, Knopf fürs nächste Level
     const L = T.lvl || { r: 0, l: 0 }, nx = T.next;
-    if (!L.r) return `<div class="tr-lv"><p>Kauf den Händler – dann Bronze ↔ Silber, später Gold und Diamant</p>
+    if (!L.r) return `<div class="tr-lv"><h3>Noch kein Händler</h3><p>Rang 1 tauscht Bronze und Silber, später kommen Gold und Diamant dazu.</p>
       <button class="btn prime" type="button" data-trl>Händler kaufen · ${amt('b', nx.n)}</button></div>`;
-    const steps = [1, 2, 3].map(r => `<div class="tr-rk${r < L.r ? ' done' : r === L.r ? ' now' : ''}"><small>${RKN[r]}</small><span>${[1, 2, 3, 4, 5].map(l => `<i class="${r < L.r || (r === L.r && l <= L.l) ? 'on' : ''}"></i>`).join('')}</span></div>`).join('');
-    return `<div class="tr-lv"><div class="tr-rks">${steps}</div>
-      ${T.reset && L.r ? '<button class="btn tr-rst" type="button" data-trr>Alle Tausche zurücksetzen<small>Abgabe: Promo oder seltener mit PSA 10</small></button>' : ''}
-      ${nx ? `<button class="btn" type="button" data-trl>${nx.to.r > L.r ? `Rang ${nx.to.r} freischalten` : `Level ${nx.to.l}`} · ${amt(nx.c, nx.n)}</button><small class="tr-lvh">Jedes Level: bessere Kurse, mehr Tausche, größere Pakete</small>` : '<small class="tr-lvh">Höchster Rang erreicht</small>'}</div>`;
+    const left = 5 - L.l + (L.r < 3 ? 1 : 0);
+    return `<div class="tr-lv"><h3>Rang ${L.r}<i></i>Level ${L.l}</h3><p>${!nx ? 'Höchstes Level erreicht' : L.r < 3 ? `Noch <b>${left} Level</b> bis Rang ${L.r + 1} · ${RKN[L.r + 1]}` : `Noch <b>${left} Level</b> bis zum Höchstlevel`}</p>
+      <div class="tr-rks">${[1, 2, 3].map(r => `<div class="tr-rk r${r}${r < L.r ? ' done' : r === L.r ? ' now' : ''}"><span>${[1, 2, 3, 4, 5].map(l => `<i class="${r < L.r || (r === L.r && l <= L.l) ? 'on' : nx && nx.to.r === r && nx.to.l === l ? 'nx' : ''}"></i>`).join('')}</span><small>Rang ${r} · ${RKN[r]}</small></div>`).join('')}</div>
+      ${nx ? `<button class="btn prime" type="button" data-trl>${nx.to.r > L.r ? `Rang ${nx.to.r} freischalten` : `Auf Level ${nx.to.l}`} · ${amt(nx.c, nx.n)}</button>` : ''}</div>`;
   }
   document.addEventListener('click', async e => {
-    const b = e.target.closest('[data-trl]'); if (!b || !TV || !TV.contains(b)) return;
+    const b = e.target.closest('[data-trl]'); if (!inTR(b)) return;
     if (!b.classList.contains('armed')) { b.classList.add('armed'); const t = b.innerHTML; b.textContent = 'Sicher?'; setTimeout(() => { if (b.isConnected && b.classList.contains('armed')) { b.classList.remove('armed'); b.innerHTML = t; } }, 3000); return; }
     const r = await B.act(b, () => API.post('/api/trader/level', {}));
     if (r) { SFX.play('reveal3'); G.toast(r.up.l === 1 ? (r.up.r === 1 ? 'Händler gekauft!' : `Händler Rang ${r.up.r}!`) : `Händler Level ${r.up.l}`); apply(r); }

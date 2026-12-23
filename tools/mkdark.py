@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
-"""Dark Mode: baut css/dark.css aus css/look.css + css/look-next.css + tools/dark-extra.css.
+"""Dark Mode: baut css/dark.css aus css/look.css + tools/dark-extra.css und css/dark-next.css aus css/look-next.css (nur Tester).
 Jede Farbe wird je nach Einsatz (Schrift, Fläche, Schatten) umgerechnet – Regeln und Reihenfolge bleiben gleich,
-deshalb ersetzt css/dark.css die hellen Dateien komplett (nie zusammen laden).
+deshalb ersetzt css/dark.css die helle Datei komplett (nie zusammen laden).
 Nach JEDER Änderung an look.css / look-next.css neu ausführen:  python3 tools/mkdark.py"""
 import re, math, os
 R = os.path.join(os.path.dirname(os.path.abspath(__file__)), '..')
@@ -117,5 +117,7 @@ def conv(css):
         return f'{sel}{{{";".join(o)}}}'
     # innerste Blöcke; geschweifte Klammern in data:-URLs kommen nicht vor
     return re.sub(r'\n{2,}', '\n', re.sub(r'([^{}]*)\{([^{}]*)\}', rule, css))
-css = '/* AUTOMATISCH ERZEUGT von tools/mkdark.py – nicht von Hand ändern. Dark Mode (ersetzt look.css + look-next.css) */\n' + conv(rd('css/look.css')) + conv(rd('css/look-next.css')) + rd('tools/dark-extra.css')
-open(os.path.join(R, 'css/dark.css'), 'w', encoding='utf8').write(css); print('css/dark.css', len(css))
+HEAD = '/* AUTOMATISCH ERZEUGT von tools/mkdark.py – nicht von Hand ändern. Dark Mode (ersetzt %s) */\n'
+for name, src, extra in [('dark', 'css/look.css', rd('tools/dark-extra.css')), ('dark-next', 'css/look-next.css', '')]:
+    css = HEAD % src + conv(rd(src)) + extra
+    open(os.path.join(R, f'css/{name}.css'), 'w', encoding='utf8').write(css); print(f'css/{name}.css', len(css))

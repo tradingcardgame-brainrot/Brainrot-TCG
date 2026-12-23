@@ -579,14 +579,14 @@ function loadBeta() {
   const look = window.LOOK = true; // 23.12.2026: neues Aussehen für alle
   if (look) {
     const add = f => { const k = document.createElement('link'); k.rel = 'stylesheet'; k.href = `css/${f}.css${q}`; k.dataset.look = f; document.head.appendChild(k); return k; };
-    if (dir === 'next') { // 23.12.2026: Dark Mode (Standard: an) – css/dark.css ersetzt look.css + look-next.css, siehe tools/mkdark.py. Nur Admin + Tester.
+    { // 23.12.2026: Dark Mode (Standard: an, für alle) – css/dark.css ersetzt look.css, siehe tools/mkdark.py. …-next nur für Admin + Tester.
       let dk = true; try { dk = localStorage.getItem('tcg.dark') !== '0'; } catch { /* egal */ }
-      const put = on => { document.documentElement.classList.toggle('dk', on); try { localStorage.setItem('tcg.dark', on ? '1' : '0'); } catch { /* egal */ } return (on ? ['dark'] : ['look', 'look-next']).map(add); };
+      const put = on => { document.documentElement.classList.toggle('dk', on); try { localStorage.setItem('tcg.dark', on ? '1' : '0'); } catch { /* egal */ } return [on ? 'dark' : 'look', ...(dir === 'next' ? [on ? 'dark-next' : 'look-next'] : [])].map(add); };
       window.DARK = { get on() { return dk; }, set(on) { // erst laden, dann die alten Dateien entfernen – kein Aufblitzen ohne Gestaltung
         if (on === dk) return; dk = on; const old = [...document.querySelectorAll('link[data-look]')], neu = put(on);
         Promise.all(neu.map(l => new Promise(r => { l.onload = l.onerror = r; }))).then(() => old.forEach(l => l.remove())); } };
       put(dk);
-    } else add('look');
+    }
   } try { localStorage.setItem('tcg.look', look ? '1' : ''); } catch { /* egal */ } 
   const sc = document.createElement('script'); sc.src = `js/${dir}/beta.js${q}`; document.body.appendChild(sc);
 }

@@ -57,19 +57,17 @@
   setInterval(() => { if (!document.hidden && !$('#v-home').hidden && ST && (ST.active || ST.xpack)) load(); }, 300000); // 20.12.2026: 2 → 5 Min., nur während des Events
 
   /* ---------- Neuigkeiten nach dem Update (einmal pro Gerät) ---------- */
-  const NEWS = '2026-12-23a';
+  const NEWS = '2026-12-23b';
   const seen = () => { try { localStorage.setItem('tcg.news', NEWS); } catch { /* egal */ } };
   function news() {
     try { if (localStorage.getItem('tcg.news') === NEWS) return; } catch { return; }
     const sh = B.sheet('newsSheet');
-    sh.body.innerHTML = `<div class="nw-head"><h3>Neu im Spiel</h3><p>Version 1.37 – das ist neu:</p></div><ul class="nw-list">
-      <li><b>Neues Aussehen</b> Das ganze Spiel ist heller, übersichtlicher und passt meist auf einen Bildschirm</li>
-      <li><b>Pack-Ansicht</b> Tippe auf der Startseite ein Pack an. Die Chancen stehen hinter dem Fragezeichen</li>
-      <li><b>Geschenkte Packs</b> Gehen automatisch zuerst weg, auch 10 oder 100 auf einmal</li>
-      <li><b>Lebende Hintergründe</b> Für jeden Kartentyp einer. Du schaltest ihn frei, wenn du so eine Karte ziehst (Profil → Einstellung)</li>
-      <li><b>Aufgaben</b> Alles an einem Ort: der gelbe Knopf unten rechts, mit „Alles abholen“</li>
-      <li><b>Profil</b> Eigene Reiter für XP-Tree, Vitrine und Einstellung</li>
-      <li><b>Chats und Tausch</b> Namen suchen, Tausch direkt starten</li></ul>
+    sh.body.innerHTML = `<div class="nw-head"><h3>Neu im Spiel</h3><p>Version 1.38 – das ist neu:</p></div><ul class="nw-list">
+      <li><b>Auktionen</b> Markt → Auktionen: Karte mit Mindestgebot und Laufzeit einstellen, alle können bieten. Das höchste Gebot gewinnt. Wirst du überboten, sind deine Coins sofort zurück</li>
+      <li><b>Dark Mode</b> Ist jetzt an. Ausschalten geht unter Profil → Einstellung</li>
+      <li><b>Casino</b> Neues Aussehen, größere Walzen, Autospin und Bonus als runde Knöpfe</li>
+      <li><b>Händler</b> Tippe eine Münze an und du siehst alle ihre Tausche. Neu: Bronze ↔ Gold und Silber ↔ Diamant</li>
+      <li><b>Neue Ware</b> Mit einer Promo-Karte (PSA 10) füllst du den Händler sofort auf</li></ul>
       <button class="btn wide prime" type="button" id="nwOk">Los geht's</button>`;
     sh.hidden = false; seen(); // gilt als gelesen, egal ob X, Wischen oder Knopf – kommt nicht wieder
     sh.body.querySelector('#nwOk').onclick = () => { sh.hidden = true; };
