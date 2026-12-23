@@ -2800,8 +2800,17 @@ const TR_T = [ // buy: „gib Kurs × pay, bekomm 1 get“; sonst „gib 1 pay, 
   { k: 2, pay: 's', get: 'g', buy: true, lo: 900000, hi: 1300000, lim: [1, 2] },
   { k: 3, pay: 'g', get: 's', buy: false, lo: 700000, hi: 1000000, lim: [1, 2] },
   { k: 4, pay: 'g', get: 'd', buy: true, lo: 900000, hi: 1300000, lim: [1, 1] },
-  { k: 5, pay: 'd', get: 'g', buy: false, lo: 700000, hi: 1000000, lim: [1, 1] }
+  { k: 5, pay: 'd', get: 'g', buy: false, lo: 700000, hi: 1000000, lim: [1, 1] },
+  /* 23.12.2026 (Test, Schlüssel 'trx'): Direktkurse über eine Münze hinweg (Normalkurs 1 : 1 Bio). Etwas schlechter als der Weg über zwei Tausche –
+     auch auf Level 5 bringt hin und zurück nie Gewinn. Bronze ↔ Diamant (1 : 1 Trillion) gibt es nicht: Beträge über 9 Billiarden lassen sich nicht mehr exakt rechnen.
+     Neue Einträge immer hinten anhängen – sonst ändern sich die gewürfelten Kurse der vorherigen. */
+  { k: 6, pay: 'b', get: 'g', buy: true, lo: 1.1e12, hi: 1.4e12, lim: [1, 2], x: 1 },
+  { k: 7, pay: 'g', get: 'b', buy: false, lo: 6.8e11, hi: 8.5e11, lim: [1, 2], x: 1 },
+  { k: 8, pay: 's', get: 'd', buy: true, lo: 1.1e12, hi: 1.4e12, lim: [1, 2], x: 1 },
+  { k: 9, pay: 'd', get: 's', buy: false, lo: 6.8e11, hi: 8.5e11, lim: [1, 2], x: 1 }
 ];
+const TRX_NEED = { 6: [2, 3], 7: [2, 3], 8: [3, 3], 9: [3, 3] }; // nötiger Rang + Level
+const TR_MAX = 8e15; // größter Kontostand, der noch exakt gerechnet werden kann
 function trOffers(win = trWin()) {
   const r = srand((win * 2654435761) >>> 0); r(); r();
   const extra = [2, 3, 4, 5].sort(() => r() - .5).slice(0, 2).sort();
@@ -2827,13 +2836,14 @@ function trlNext(t) {
   const C = TRL_COST[t.r]; return { c: C.c, n: C.n[t.l], to: t.l >= 5 ? { r: t.r + 1, l: 1 } : { r: t.r, l: t.l + 1 } };
 }
 const TR_RANK = { 0: 1, 1: 1, 2: 2, 3: 2, 4: 3, 5: 3 }; // Angebot k → nötiger Rang
-function trForL(base, bal, t) { // Angebote passend zu Rang/Level
+const trOk = (k, t) => (TRX_NEED[k] ? t.r > TRX_NEED[k][0] || (t.r === TRX_NEED[k][0] && t.l >= TRX_NEED[k][1]) : TR_RANK[k] <= t.r);
+function trForL(base, bal, t, x2) { // Angebote passend zu Rang/Level
   /* 21.12.2026 00:05: je Tauschrichtung 2 Angebote – kleines Paket (Schlüssel k × 2) und großes (k × 2 + 1); Tausche je Angebot wieder wie vorher */
   const bonus = 1 - .02 * (t.l - 1), cap = TRL_CAP[t.l] * t.r;
-  return base.filter(o => TR_RANK[o.k] <= t.r).flatMap(o => {
+  return base.filter(o => trOk(o.k, t) && (x2 || !TRX_NEED[o.k])).flatMap(o => {
     const buy = o.get.n === 1, pn = buy ? Math.round(o.pay.n * bonus / 1000) * 1000 : o.pay.n, gn = buy ? o.get.n : Math.round(o.get.n * (2 - bonus) / 1000) * 1000;
     const aff = Math.floor((bal[o.pay.c] || 0) / pn);
-    const big = Math.max(1, Math.min(cap, niceN(aff / 2))), small = Math.max(1, Math.min(Math.max(1, Math.floor(cap / 10)), niceN(aff / 20)));
+    const big = Math.max(1, Math.min(TRX_NEED[o.k] ? Math.min(cap, 500) : cap, niceN(aff / 2))), small = Math.max(1, Math.min(Math.max(1, Math.floor(cap / 10)), niceN(aff / 20)));
     return [[0, small], [1, big]].map(([v, x]) => ({ ...o, k: o.k * 2 + v, size: v ? 'big' : 'small', lim: o.lim + 2 * (t.l - 1), x, pay: { c: o.pay.c, n: pn * x }, get: { c: o.get.c, n: gn * x } }));
   });
 }
@@ -2925,7 +2935,7 @@ async function econState(db, u, full = false) { // full: auch die Pack-Auswahl d
   const ab0 = abilOfTrees(tr), daily = (ab0.tribS || ab0.tribK) ? await xpDaily(db, u, ab0) : [], inst = ab0.instant ? await xDayFree(db, u.id, 'inst') : false;
   const um = new Map(used.map(r => [r.k, r.n])), lvl = aboxLvl(tr), ab = ab0, per = Math.round(AB.ms[lvl - 1] * (1 - Math.min(60, ab.abspd || 0) / 100)), q = Math.min(1, AB.q[lvl - 1] + (ab.abq || 0) / 100);
   return { w2: daily.some(d => d.k === 'tribS') ? await w2Of(db, u.id) : w2, coins, names: W2N, now, daily,
-    trader: { win, ends: (win + 1) * TR_MS, lvl: tl, next: trlNext(tl), reset: on(u, 'trreset'), offers: tl.r ? trForL(trOffersAll(win, tl.r * 5 + tl.l), balOf(coins, w2), tl).map(o => ({ ...o, used: um.get(o.k) || 0 })) : [] },
+    trader: { win, ends: (win + 1) * TR_MS, lvl: tl, next: trlNext(tl), reset: on(u, 'trreset'), offers: tl.r ? trForL(trOffersAll(win, tl.r * 5 + tl.l), balOf(coins, w2), tl, on(u, 'trx')).map(o => ({ ...o, used: um.get(o.k) || 0 })) : [], ...(on(u, 'trx') ? { locked: TR_T.filter(o => !trOk(o.k, tl)).map(o => ({ pay: o.pay, get: o.get, need: TRX_NEED[o.k] || [TR_RANK[o.k], 1] })) } : {}) },
     abox: { lvl, cap: AB.cap[lvl - 1], per, q, levels: AB, instant: inst, ...(full ? { kinds: await aboxKinds(db, u) } : {}), run: aboxOut(b, now) },
     abil: ab, level: lvInfo(lvRow, tr), openCost: XT_OPEN, trees: XT.map((t, i) => ({ i, n: t.n, gmin: t.gmin, gl: t.gl || null, req: t.req, lvl: tr[i], rk: t.rk || null, ab: XA[i], co: XC[i], open: tr.u.has(i), canOpen: !tr.u.has(i) && tr.u.has(i - 1) && tr[i - 1] >= 10 })) };
 }
@@ -2965,9 +2975,10 @@ route('POST', '/api/trader', async ({ db, u, body }) => {
   beta(u, 'econ2');
   const win = trWin(), [coins0, w20, tl] = await Promise.all([coinsOf(db, u), w2Of(db, u.id), trlOf(db, u.id)]);
   if (!tl.r) fail(409, 'Kauf zuerst den Händler (1 Mio Bronze)');
-  const o = trForL(trOffersAll(win, tl.r * 5 + tl.l), balOf(coins0, w20), tl).find(x => x.k === +body.k); if (!o) fail(409, 'Dieses Angebot gibt es für deinen Rang (noch) nicht');
+  const o = trForL(trOffersAll(win, tl.r * 5 + tl.l), balOf(coins0, w20), tl, on(u, 'trx')).find(x => x.k === +body.k); if (!o) fail(409, 'Dieses Angebot gibt es für deinen Rang (noch) nicht');
   if (body.x != null && +body.x !== o.x) fail(409, 'Das Angebot hat sich gerade angepasst – bitte nochmal schauen');
   const pay = o.pay.n, get = o.get.n;
+  if (!(o.get.c === 'b' && coins0.inf) && (o.get.c === 'b' ? coins0.c : w20[o.get.c]) + get > TR_MAX) fail(409, `Mehr ${W2N[o.get.c]} passt nicht auf dein Konto`);
   if (o.pay.c === 'b' && !FREE(u)) await needCoins(db, u, pay, `Dafür brauchst du ${pay.toLocaleString('de-DE')} Bronze`);
   await ensureWallet(db, u.id); await run(db, 'INSERT OR IGNORE INTO wallet2 (uid) VALUES (?)', u.id);
   const p = curPay(db, u, o.pay.c, pay);

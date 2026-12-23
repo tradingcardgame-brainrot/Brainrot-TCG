@@ -92,7 +92,7 @@
   /* ---------- Glücksrad ---------- */
   /* Test Admin (12.12.2026): 3 Karten, neue Felder – im Schnitt ~50 Coins pro Wertpunkt, 1 Mio nur mit sehr seltenen Karten und Glück */
   const WHEEL_SEG = [75, 25, 200, 0, 75, 25, 500, 75, 200, 25, 1000, 75, 25, 200, 0, 75, 5000, 25, 75, 25000, 1000000]; // Anzeige (15.12.2026 22:10: passend zu den neuen Chancen); das Ergebnis würfelt der Server
-  const SEG_COL = { 0: '#2a2a2e', 5: '#3b5bdb', 25: '#2f9e44', 75: '#1c7ed6', 200: '#0c8599', 500: '#7048e8', 1000: '#f08c00', 2000: '#f08c00', 5000: '#e8590c', 25000: '#c2255c', 30000: '#c2255c', 1000000: '#e03131' };
+  const SEG_COL = { 0: '#dfe6ef', 5: '#cfe0ff', 25: '#bfead4', 75: '#bfdcfb', 200: '#a5e3e8', 500: '#d6c8fb', 1000: '#ffdca3', 2000: '#ffdca3', 5000: '#ffbd97', 25000: '#ffa6c2', 30000: '#ffa6c2', 1000000: '#ffd23a' }; // 23.12.2026: helle Farben passend zum neuen Aussehen
   const WMAX = 3;
   /* Autofill-Filter (bleiben gespeichert) */
   const WF_KEY = 'tcg.whf'; let WF = { dup: true, low: true, off: [] };
@@ -124,7 +124,6 @@
   }
   let WSEL = [], wRot = 0, spinning = false, PREM = false, PW = null;
   /* 16.12.2026 (Test Admin): Premium-Rad – jeder Faktor × 10, frei ab 25 geöffneten Gold-Packs */
-  const PSEG_COL = [['#fff3c4', '#d9a93a'], ['#b8841f', '#f6d77a'], ['#8a5f0e', '#e8bd57'], ['#ffe08a', '#a8761a']];
   const fmtM = m => m >= 1e6 ? `${m / 1e6} Mio` : m >= 1000 ? (m / 1000) + 'k' : m;
   /* 16.12.2026: Umschalter Normal | Premium oben im Glücksrad (wie beim Automaten) – seit 16:22 für alle */
   const wmSw = () => true ? `<div class="gm-mode wm-mode"><button type="button" class="${PREM ? '' : 'on'}" data-wm="0">Normal</button><button type="button" class="${PREM ? 'on' : ''}" data-wm="1">Premium · ×10</button></div>` : '';
@@ -138,7 +137,7 @@
   function renderWheel() {
     const SEG = PREM ? WHEEL_SEG.map(m => m * 10) : WHEEL_SEG;
     const sum = WSEL.reduce((a, x) => a + rk(x.card), 0), n = SEG.length;
-    const conic = SEG.map((m, i) => `${PREM ? (m ? PSEG_COL[i % 4][0] : '#3a2a08') : SEG_COL[m]} ${i * 360 / n}deg ${(i + 1) * 360 / n}deg`).join(',');
+    const conic = SEG.map((m, i) => `${PREM ? (m ? ['#fff1c2', '#f7d885', '#ffe6a3', '#f1c65c'][i % 4] : '#efe6d2') : SEG_COL[m]} ${i * 360 / n}deg ${(i + 1) * 360 / n}deg`).join(',');
     $('#csView').innerHTML = `${wmSw()}<div class="cs-head${PREM ? ' pw-head' : ''}"><h2>${PREM ? 'Premium-Rad' : 'Glücksrad'}</h2><p>Bis zu 3 Karten rein · Wert × Feld = Gewinn</p></div>
       <div class="wh-wrap${PREM ? ' prem' : ''}"><div class="wh-ptr"></div><div class="wh" id="whWheel" style="background:conic-gradient(${conic});transform:rotate(${wRot}deg)">
         ${SEG.map((m, i) => `<span class="wh-l" style="--a:${(i + .5) * 360 / n}deg">×${fmtM(m)}</span>`).join('')}<i class="wh-hub"></i></div></div>
@@ -255,9 +254,8 @@
   function renderPoker() {
     const g = PK && PK.game;
     if (!g || (!PRES && g.status !== 'open' && g.status !== 'owed')) {
-      $('#csView').innerHTML = `<div class="cs-head"><h2>Poker</h2><p>Leg 2 Karten gegen die 2 vom Bot · mehr Wert gewinnt</p>
-        <details class="cs-how"><summary>So funktioniert Poker</summary><p class="cs-sub">Wert = Seltenheitswert (◆ = 1 … ✦✦✦ = 12${NEWC() ? ', Promo = 13' : ''}) × Note. Karten ohne Grading zählen × 5. ${PK && PK.stakeLim ? 'Du wählst Münze und Einsatz – gewinnst du, bekommst du den Einsatz × Faktor zurück plus Preisgeld, bei Unentschieden den Einsatz.' : 'Jedes Spiel kostet <b>5.000 Coins Einsatz</b> – gewinnst du, bekommst du ihn zurück plus Preisgeld, bei Unentschieden zurück.'} Verlierst du, ist der Einsatz weg und eine deiner beiden Karten wird zufällig abgezogen. Auch auf Einfach gewinnt der Bot manchmal.</p></details></div>
-        ${PK && PK.max ? `<p class="cs-sub"><b>Heute noch ${PK.left} von ${PK.max} Spielen</b> (alle Stufen zusammen, neu ab 0 Uhr)</p>` : ''}${PK && PK.stakeLim ? stakeBox() : ''}<div class="pk-lv">${(PK ? PK.levels : []).map(l => `<button type="button" class="pk-lb lv${l.lvl}" data-lvl="${l.lvl}"${PK.max && PK.left < 1 ? ' disabled' : ''}><b>${esc(l.n)}</b>${l.x ? `<span>Sieg: Einsatz × ${String(l.x).replace('.', ',')}</span>` : `<span>Einsatz ${B.amount(5000)}</span>`}<span>${l.x ? '+ ' : 'Gewinn '}${B.amount(l.reward)}</span></button>`).join('')}</div>`;
+      $('#csView').innerHTML = `<div class="cs-line">${PK && PK.max ? `<p class="cs-sub">Heute noch <b>${PK.left} von ${PK.max}</b> Spielen</p>` : ''}<details class="cs-how"><summary>So funktioniert Poker</summary><p class="cs-sub">Wert = Seltenheitswert (◆ = 1 … ✦✦✦ = 12${NEWC() ? ', Promo = 13' : ''}) × Note. Karten ohne Grading zählen × 5. ${PK && PK.stakeLim ? 'Du wählst Münze und Einsatz – gewinnst du, bekommst du den Einsatz × Faktor zurück plus Preisgeld, bei Unentschieden den Einsatz.' : 'Jedes Spiel kostet <b>5.000 Coins Einsatz</b> – gewinnst du, bekommst du ihn zurück plus Preisgeld, bei Unentschieden zurück.'} Verlierst du, ist der Einsatz weg und eine deiner beiden Karten wird zufällig abgezogen. Auch auf Einfach gewinnt der Bot manchmal.</p><p class="cs-sub">Das Tageslimit gilt für alle Stufen zusammen und ist ab 0 Uhr wieder voll.</p></details></div>
+        ${PK && PK.stakeLim ? stakeBox() : ''}<div class="pk-lv">${(PK ? PK.levels : []).map(l => `<button type="button" class="pk-lb lv${l.lvl}" data-lvl="${l.lvl}"${PK.max && PK.left < 1 ? ' disabled' : ''}><b>${esc(l.n)}</b>${l.x ? `<span>Sieg: Einsatz × ${String(l.x).replace('.', ',')}</span>` : `<span>Einsatz ${B.amount(5000)}</span>`}<span>${l.x ? '+ ' : 'Gewinn '}${B.amount(l.reward)}</span></button>`).join('')}</div>`;
       return;
     }
     const my = PSEL.reduce((a, x) => a + val(x.card, x.grade), 0), res = PRES;

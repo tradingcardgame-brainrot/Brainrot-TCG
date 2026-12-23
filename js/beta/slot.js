@@ -298,13 +298,13 @@
     let any = false;
     for (const R of RL) {
       if (!R || !R.on) continue; any = true;
-      const dt = Math.min(.05, (now - (R.last || now)) / 1000); R.last = now; const t = now - R.t0, before = R.pos;
+      const dt = Math.min(.05, (now - (R.last || now)) / 1000); R.last = now; const t = Math.max(0, now - R.t0), before = R.pos; // 23.12.2026: der Bildtakt kann kurz vor t0 liegen → negative Zeit ergab NaN und leere Walzen
       if (R.mode === 'run') {
         if (t < 260) R.v = R.vt * Math.pow(t / 260, 1.4); // gleichmäßig anlaufen, ohne Zurückziehen
         else R.v += (R.vt - R.v) * Math.min(1, dt * 4);
         R.pos -= R.v * dt; if (!R.ready && t > 300) { R.ready = true; R.res && R.res(); }
       } else if (R.mode === 'land') {
-        const k = Math.min(1, (now - R.l0) / R.ms);
+        const k = Math.max(0, Math.min(1, (now - R.l0) / R.ms));
         if (k < .86) R.pos = R.p0 + (R.pe - .15 - R.p0) * R.e1(k / .86);
         else R.pos = R.pe - .15 + .15 * R.e2((k - .86) / .14);
         if (!R.hit && k >= .86) { R.hit = true; R.onHit(); }
