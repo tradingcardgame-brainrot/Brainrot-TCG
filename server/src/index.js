@@ -2556,13 +2556,17 @@ route('GET', '/api/pulled', async ({ db, u }) => {
   const v = (await all(db, 'SELECT card FROM firstpull WHERE uid = ? UNION SELECT card FROM col WHERE uid = ? AND n > 0 /*nobuf*/ UNION SELECT card FROM graded WHERE uid = ?', u.id, u.id, u.id)).map(r => r.card); // firstpull enthält auch gepufferte Karten
   PULLED.set(u.id, { t: Date.now(), v }); if (PULLED.size > 300) PULLED.delete(PULLED.keys().next().value); return { cards: v };
 });
+const BULK_VIP = ['p1', 'p2', 'p3', 'p4', 's1', 's2', 's3', 's4', 'x1', 'x2'];
 route('POST', '/api/casino/wheel', async ({ db, u, body }) => {
   beta(u, 'casino');
   const prem = !!body.premium;
   /* 19.12.2026 (Test Admin, Schlüssel 'wbulk'): alle doppelten ◆ / ◆◆ / ◆◆◆ auf einmal – je eine Karte bleibt, der Rest geht ins Rad */
-  if (['p1', 'p2', 'p3'].includes(body.bulk)) {
+  const bulk = [...new Set([].concat(body.bulk || []))];
+  if (bulk.length) {
+    /* 24.12.2026: Admin + Jonas dürfen jede Seltenheit unter Gold (s5) und ✦✦✦ (x3) nehmen, auch mehrere zusammen */
+    if (!(VIP(u) ? bulk.every(r => BULK_VIP.includes(r)) : bulk.length === 1 && ['p1', 'p2', 'p3'].includes(bulk[0]))) fail(403, 'Diese Seltenheit geht nicht auf einmal');
     beta(u, 'wbulk'); if (prem) { beta(u, 'pwheel'); if (!(u.admin && u.test) && await goldOpened(db, u) < PW_NEED) fail(403, `Das Premium-Rad schaltest du nach ${PW_NEED} geöffneten Gold-Packs frei`); }
-    const rows = Object.entries(await colOf(db, u.id)).map(([c, n]) => ({ card: +c, n })).filter(r => r.n > 1 && cardOk(r.card) && !isFE(r.card) && RAR_OF(r.card) === body.bulk);
+    const rows = Object.entries(await colOf(db, u.id)).map(([c, n]) => ({ card: +c, n })).filter(r => r.n > 1 && cardOk(r.card) && !isFE(r.card) && bulk.includes(RAR_OF(r.card)));
     if (!rows.length) fail(409, 'Davon hast du keine doppelten Karten');
     const k = rows.reduce((a, r) => a + r.n - 1, 0), sum = rows.reduce((a, r) => a + (r.n - 1) * rankOf(r.card) * g2x(u, r.card), 0);
     await abil(db, u); const WL = prem ? PWHEEL : on(u, 'wheel5') ? WHEEL5 : WHEEL3, mult = weighted(WL), win = Math.round(sum * mult * (1 + abv(u, 'wheel') / 100));

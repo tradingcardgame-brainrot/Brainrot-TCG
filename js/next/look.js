@@ -378,8 +378,35 @@
   function casino() {
     const cv = $('#csView'); if (!cv) return;
     cv.querySelectorAll('details.cs-how').forEach(d => { const b = document.createElement('button'); b.type = 'button'; b.className = 'btn small cs-i'; b.textContent = 'Regeln'; b.lkHtml = `<h3>Regeln</h3>${[...d.children].slice(1).map(x => x.outerHTML).join('')}`; d.replaceWith(b); });
-    const o = cv.querySelector('ul.cs-odds'); if (o) { const b = document.createElement('button'); b.type = 'button'; b.className = 'btn small cs-i'; b.textContent = 'Chancen'; b.lkHtml = `<h3>Chancen</h3>${o.outerHTML}`; o.remove(); const a = cv.querySelector('.wh-auto'); if (a) a.appendChild(b); else cv.appendChild(b); }
+    const o = cv.querySelector('ul.cs-odds'); if (o) { const b = document.createElement('button'); b.type = 'button'; b.className = 'btn small cs-i'; b.textContent = 'Chancen'; b.lkHtml = `<h3>Chancen</h3>${o.outerHTML}`; o.remove(); const a = cv.querySelector('.cs-od'); if (a) { b.className = 'sl3-rd cs-i'; b.innerHTML = '<b>?</b><small>Chancen</small>'; a.appendChild(b); } else cv.appendChild(b); }
+    grow(); cancelAnimationFrame(casino.r); casino.r = requestAnimationFrame(grow);
+    clearTimeout(casino.t); casino.t = setTimeout(() => { grow(); casino.t = setTimeout(grow, 450); }, 150); // beim ersten Öffnen verschiebt sich der Inhalt noch
+    if (!casino.o && window.ResizeObserver) { casino.o = new ResizeObserver(() => { clearTimeout(casino.d); casino.d = setTimeout(grow, 80); }); casino.o.observe($('#csView')); }
   }
+  /* 24.12.2026: Rad, Automat und Markt-Karte werden so groß, wie bis zur unteren Leiste wirklich Platz ist (gemessen, nicht geschätzt) */
+  let gSig = '', infoH = 0;
+  function grow() {
+    const cv = $('#csView'), cas = cv && !cv.hidden, wh = cas && cv.querySelector('.wh-wrap'), gm = cas && cv.querySelector('.gm'), it = !cas && mk.querySelector('.mk-item');
+    if (mk.hidden || !(wh || gm || it)) return; // Slot usw.: nichts messen
+    const W = document.documentElement.clientWidth, L = lim() - 12, put = (n, v) => { const t = v.toFixed(1) + 'px'; if (mk.style.getPropertyValue(n) !== t) mk.style.setProperty(n, t); }, bot = e => e.getBoundingClientRect().bottom + scrollY;
+    if (wh || gm) {
+      const go = cv.querySelector(wh ? '#whGo' : '.gm-btns'); if (!go || !go.offsetHeight) return;
+      put('--gp', 0); let f = L - bot(go);
+      if (wh) {
+        const max = Math.min(W - 44, 460), sMax = Math.min(90, (Math.min(W, 560) - 36 - 108 - 34 - 18) / 3), v = Math.max(140, Math.min(max, wh.offsetWidth + f)); put('--ww', v); f = L - bot(go);
+        const s = cv.querySelector('.wh-slot').offsetWidth; put('--ws', Math.max(44, Math.min(sMax, v < max && f >= 0 ? Math.max(s, 58) : s + f / 1.4))); f = L - bot(go); if (f < 0) put('--ww', Math.max(140, v + f)); else if (v < max) { put('--ww', Math.min(max, v + f)); }
+      } else {
+        const max = Math.min(W - 60, 420); put('--gb', 120); f = L - bot(go); const v = Math.max(130, Math.min(max, gm.offsetWidth + f)); put('--gw', v); f = L - bot(go); if (f > 0) put('--gb', 120 + Math.min(40, f));
+      }
+      put('--gp', Math.max(0, Math.min(28, (L - bot(go)) / 3))); return;
+    }
+    const inf = $('#mkInfo'); if (!inf.offsetHeight || mk.classList.contains('flt')) return;
+    const h = Math.max(infoH, inf.offsetHeight), sig = [innerHeight, W, Math.round(L), h].join(); if (sig === gSig) return; gSig = sig; infoH = h; // Kasten unter der Karte immer in voller Höhe rechnen, sonst springt die Karte beim Wischen
+    const row = $('#mkRow'), now = parseFloat(getComputedStyle(mk).getPropertyValue('--mw')) || it.offsetWidth, mx = Math.min(W * .72, 340);
+    const fr = () => L - (bot(row) + (inf.getBoundingClientRect().top - row.getBoundingClientRect().bottom) + h);
+    let c = it.offsetWidth / (it.classList.contains('gr') ? .86 : 1); for (let k = 0; k < 2; k++) { c = Math.max(104, Math.min(mx, c + fr() / 1.42)); put('--mw', c); }
+  }
+  addEventListener('resize', () => { gSig = ''; infoH = 0; requestAnimationFrame(grow); });
   if (mk) { new MutationObserver(casino).observe(mk, { childList: true, subtree: true }); mk.addEventListener('click', e => { const b = e.target.closest('.cs-i'); if (b && b.lkHtml) { SFX.play('tap'); const s = B.sheet('csInfo'); s.body.innerHTML = b.lkHtml; s.hidden = false; } }); }
 
   /* ================= Start ================= */
