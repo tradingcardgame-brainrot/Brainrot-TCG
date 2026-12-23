@@ -115,7 +115,7 @@ window.MYTHIC_FX = (c, op) => {
    Freischaltung: Karte dieser Stufe besitzt/besaß man (Server /api/pulled + aktuelle Sammlung), gemerkt in localStorage tcg.bgu */
 (function () {
   const KEY = 'tcg.bg', UK = 'tcg.bgu', B = window.BETA;
-  const OPTS = [['std', 'Schwarz', null], ['s3', '★★★ Silber', 's3'], ['s4', '★★★★ Saphir', 's4'], ['s5', 'Gold', 's5'], ['x1', '✦ Shiny', 'x1'], ['x2', '✦✦ Shiny', 'x2'],
+  const OPTS = [['std', G.S?.admin ? 'Standard' : 'Schwarz', null], ['s3', '★★★ Silber', 's3'], ['s4', '★★★★ Saphir', 's4'], ['s5', 'Gold', 's5'], ['x1', '✦ Shiny', 'x1'], ['x2', '✦✦ Shiny', 'x2'],
     ['x3', '✦✦✦ Regenbogen', 'x3'], ['x4', 'Roségold', 'x4'], ['x5', 'Weihnachten', 'x5'], ['galaxy', 'Galaxy', 'k1'], ['diamond', 'Diamant', 'k2'], ['u1', 'Black Hole', 'u1'], ['u2', 'Iced Out', 'u2'],
     ['wind', 'Sturm', null, 'wind'], ['meer', 'Tiefsee', null, 'meer'], ['trio', 'Trilogie', null, 'trio']]; // 15.12.2026: für die neuen Exklusiv-Karten (nach Design)
   const RNAME = { s3: '★★★', s4: '★★★★', s5: 'Gold', x1: '✦', x2: '✦✦', x3: '✦✦✦', x4: 'Promo', x5: 'Weihnachts', k1: 'Galaxy-Kronen', k2: 'Diamant-Kronen', u1: 'Black-Hole', u2: 'Iced-Out', wind: 'Sturm', meer: 'Tiefsee', trio: 'Trilogie' };

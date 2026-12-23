@@ -68,7 +68,7 @@
     picker(); cover();
     const hp = $('#homePack'); if (hp) { hp.classList.toggle('gn-on', genMode()); let t = hp.querySelector('.gn-tag'); if (!t) { hp.insertAdjacentHTML('beforeend', '<span class="gn-tag"></span>'); t = hp.querySelector('.gn-tag'); } const g = genOf(cur); t.textContent = g ? g.name : ''; t.style.setProperty('--gh', HUE(cur)); }
     $('#v-home').classList.toggle('gn-eco', genMode() && !!(genOf(cur) || {}).eco); document.documentElement.classList.toggle('g2eco', genAct() && !!(genOf(cur) || {}).eco);
-    if (!genMode()) { const x = $('#gn10'); if (x) x.hidden = true; const y = $('#gn100'); if (y) y.hidden = true; if (txt && !(window.GP && GP.page && GP.page() !== 0)) $('#openBtn').textContent = 'Pack öffnen'; txt = false; return; }
+    if (!genMode()) { const x = $('#gn10'); if (x) x.hidden = true; for (const k of ['#gn100', '#gn1000', '#gnFree']) { const y = $(k); if (y) y.hidden = true; } if (txt && !(window.GP && GP.page && GP.page() !== 0)) $('#openBtn').textContent = 'Pack öffnen'; txt = false; return; }
     const g = genOf(cur), test = G.S.test, now = Date.now(), sn = esc(g.name.split('·')[0].trim());
     if (g.eco) { ecoHome(g, sn); return; }
     const q = { n: g.n, t: g.t }; const gained = q.n >= GS.max ? 0 : Math.floor((now - q.t) / GS.period); if (gained > 0) { q.n = Math.min(GS.max, q.n + gained); q.t += gained * GS.period; }

@@ -29,6 +29,7 @@
     mv.insertAdjacentHTML('beforeend', '<div id="csView" hidden></div>');
     $('#csSeg').addEventListener('click', e => { const t = e.target.closest('[data-top]'), b = e.target.closest('[data-cs]'); const nm = t ? (t.dataset.top === 'market' ? 'market' : t.dataset.top === 'trader' ? 'trader' : lastCs) : b ? b.dataset.cs : null; if (!nm || nm === mode) return; mode = nm; if (mode !== 'market' && mode !== 'trader') lastCs = mode; SFX.play('tap'); apply(); });
     $('#csView').addEventListener('click', onClick);
+    apply(); // 23.12.2026: beim ersten Öffnen war nichts markiert und die Casino-Reiter standen auch im Markt
   }
   function apply() {
     $('#csSeg').querySelectorAll('[data-cs]').forEach(b => b.setAttribute('aria-selected', b.dataset.cs === mode));

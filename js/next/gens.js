@@ -68,7 +68,7 @@
     picker(); cover();
     const hp = $('#homePack'); if (hp) { hp.classList.toggle('gn-on', genMode()); let t = hp.querySelector('.gn-tag'); if (!t) { hp.insertAdjacentHTML('beforeend', '<span class="gn-tag"></span>'); t = hp.querySelector('.gn-tag'); } const g = genOf(cur); t.textContent = g ? g.name : ''; t.style.setProperty('--gh', HUE(cur)); }
     $('#v-home').classList.toggle('gn-eco', genMode() && !!(genOf(cur) || {}).eco); document.documentElement.classList.toggle('g2eco', genAct() && !!(genOf(cur) || {}).eco);
-    if (!genMode()) { const x = $('#gn10'); if (x) x.hidden = true; const y = $('#gn100'); if (y) y.hidden = true; if (txt && !(window.GP && GP.page && GP.page() !== 0)) $('#openBtn').textContent = 'Pack öffnen'; txt = false; return; }
+    if (!genMode()) { const x = $('#gn10'); if (x) x.hidden = true; for (const k of ['#gn100', '#gn1000', '#gnFree']) { const y = $(k); if (y) y.hidden = true; } if (txt && !(window.GP && GP.page && GP.page() !== 0)) $('#openBtn').textContent = 'Pack öffnen'; txt = false; return; }
     const g = genOf(cur), test = G.S.test, now = Date.now(), sn = esc(g.name.split('·')[0].trim());
     if (g.eco) { ecoHome(g, sn); return; }
     const q = { n: g.n, t: g.t }; const gained = q.n >= GS.max ? 0 : Math.floor((now - q.t) / GS.period); if (gained > 0) { q.n = Math.min(GS.max, q.n + gained); q.t += gained * GS.period; }
@@ -89,16 +89,16 @@
     $('#timer').innerHTML = `<strong>${sn}-Packs kaufen</strong> · ${B.cm(E.buy, 'b')} pro Pack`;
     $('#bonus').hidden = true;
     const lock = E.open === false; // 17.12.2026: erst 10 verschiedene Gen-1-Kronen
-    if (lock) $('#timer').innerHTML = `<strong>${sn} ist noch gesperrt</strong> · Ziehe erst ${E.crownsNeed === 1 ? 'eine Kronen-Karte' : `${E.crownsNeed} verschiedene Kronen-Karten`} aus Gen 1: <b>${E.crowns} / ${E.crownsNeed}</b>`;
-    const ob = $('#openBtn'); ob.hidden = false; ob.disabled = lock; ob.textContent = lock ? (E.crownsNeed === 1 ? 'Erst eine Gen-1-Krone ziehen' : `${E.crowns} / ${E.crownsNeed} Gen-1-Kronen`) : `${sn}-Pack kaufen · ${mio(E.buy)}`; txt = true;
+    if (lock) $('#timer').innerHTML = `<strong>${sn} ist noch gesperrt</strong> · Ziehe erst ${E.crownsNeed === 1 ? 'eine Kronen-Karte' : `${E.crownsNeed} verschiedene Kronen-Karten`} aus Gen 1: <b>${E.crowns} / ${E.crownsNeed}</b>`; else $('#timer').innerHTML = '';
+    const ob = $('#openBtn'); ob.hidden = false; ob.disabled = lock; ob.textContent = lock ? (E.crownsNeed === 1 ? 'Erst eine Gen-1-Krone ziehen' : `${E.crowns} / ${E.crownsNeed} Gen-1-Kronen`) : `Pack kaufen · ${mio(E.buy)}`; txt = true;
     let t10 = $('#gn10'); if (!t10) { ob.insertAdjacentHTML('afterend', '<button class="btn gn10" type="button" id="gn10" hidden>10 Packs öffnen</button>'); t10 = $('#gn10'); }
-    t10.hidden = lock; t10.textContent = `10 Packs kaufen · ${mio(E.buy * 10)}`;
+    t10.hidden = lock; t10.textContent = `10 Packs · ${mio(E.buy * 10)}`;
     let tf = $('#gnFree'); if (!tf) { t10.insertAdjacentHTML('beforebegin', '<button class="btn gn10 gnfree" type="button" id="gnFree" hidden></button>'); tf = $('#gnFree'); } // 19.12.2026: geschenkte Gen-Packs
     if (tf) { tf.hidden = lock || !(g.bonus > 0); tf.textContent = `${g.bonus > 1 ? `${Math.min(10, g.bonus)} geschenkte Packs öffnen · ${g.bonus} übrig` : 'Geschenktes Pack öffnen'}`; }
     let t100 = $('#gn100'); if (!t100) { t10.insertAdjacentHTML('afterend', '<button class="btn gn10" type="button" id="gn100" hidden></button>'); t100 = $('#gn100'); }
-    if (t100) { t100.hidden = lock; t100.textContent = `100 Packs · nur die besten 10 · ${mio(E.buy * 100)}`; }
+    if (t100) { t100.hidden = lock; t100.textContent = `100 Packs (beste 10) · ${mio(E.buy * 100)}`; }
     let t1k = $('#gn1000'); if (!t1k && t100) { t100.insertAdjacentHTML('afterend', '<button class="btn gn10" type="button" id="gn1000" hidden></button>'); t1k = $('#gn1000'); } // 21.12.2026: Admin + Jonas
-    if (t1k) { t1k.hidden = lock || !B.vip(); t1k.textContent = Date.now() - arm1k < 3000 ? `Sicher? ${mio(E.buy * 1000)} bezahlen` : `1000 Packs · max. Promo · ${mio(E.buy * 1000)}`; }
+    if (t1k) { t1k.hidden = lock || !B.vip(); t1k.textContent = Date.now() - arm1k < 3000 ? `Sicher? ${mio(E.buy * 1000)} bezahlen` : `1000 Packs (max. Promo) · ${mio(E.buy * 1000)}`; }
     const cards = DATA.find(x => x.id === cur), own = cards ? cards.cards.filter(c => (G.S.col[c.id] || 0) > 0).length : 0;
     $('#stats').textContent = `Sammlung ${own} / ${g.count} · ${(G.S.pc && G.S.pc['n' + cur]) != null ? G.S.pc['n' + cur] : (g.opened || 0)} Packs geöffnet`;
   }
