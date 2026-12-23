@@ -19,7 +19,7 @@
       st.classList.toggle('on', !!on);
     });
     let sum = $('#snSum');
-    const any = body.querySelector('.li .li-n[data-u]');
+    const any = [...body.querySelectorAll('.li .li-n[data-u]')].find(b => b.dataset.u in S.seen); // nur Freunde, nicht Anfragen
     if (any) { if (!sum) { any.closest('.li').insertAdjacentHTML('beforebegin', '<p class="sn-sum" id="snSum"></p>'); sum = $('#snSum'); } sum.innerHTML = n ? `<i></i>${n} Freund${n > 1 ? 'e' : ''} online` : 'Gerade ist keiner deiner Freunde online'; }
   }
   async function load(force) {

@@ -124,22 +124,26 @@
   const rk = c => { const i = RANK.indexOf(c && c.rarity); return i < 0 ? 0 : i; };
   const num = c => (c && (c.base || c.id)) || 0;
   let sortMode = 'nr'; try { sortMode = localStorage.getItem('tcg.sort') || 'nr'; } catch { /* egal */ }
-  const cmp = (a, b) => sortMode === 'grade' ? num(a) - num(b) : sortMode === 'rare' ? rk(b) - rk(a) || num(a) - num(b) : sortMode === 'common' ? rk(a) - rk(b) || num(a) - num(b) : num(a) - num(b);
+  const cmp = (a, b) => sortMode === 'grade' ? num(a) - num(b) : sortMode === 'rare' ? rk(b) - rk(a) || num(a) - num(b) : sortMode === 'common' ? rk(a) - rk(b) || num(a) - num(b) : sortMode === 'cnt' ? (G.S.col[b.id] || 0) - (G.S.col[a.id] || 0) || num(a) - num(b) : sortMode === 'val' && window.WERT ? WERT.val(b.id) - WERT.val(a.id) || num(a) - num(b) : sortMode === 'name' ? String(G.cname(a)).localeCompare(String(G.cname(b)), 'de') : num(a) - num(b);
   /* Suche + Zusatzfilter (Test 12.12.2026), gilt für Album und Gradings */
-  let Q = '', XF = '';
+  let Q = '', XF = ''; const LKA = !!window.LOOK;
   window.ALB_SIG = () => `${LIST.length}|${LIST.filter(g => g.status === 'done').length}|${sortMode}|${Q}|${XF}|${view}`; // Album-Cache: neu aufbauen, wenn sich Gradings/Sortierung/Suche ändern
   const SPEC = c => rk(c) >= 12;
-  const hit = c => (!Q || String(G.cname(c) || '').toLowerCase().includes(Q) || String(num(c)) === Q) && (XF !== 'spec' || SPEC(c)) && (XF !== 'dup' || (G.S.col[c.id] || 0) > 1);
+  /* 23.12.2026 (neues Aussehen): weitere Filter */
+  const own = c => (G.S.col[c.id] || 0) > 0, XFN = { one: c => (G.S.col[c.id] || 0) === 1, promo: c => c.rarity === 'x4' && !c.design, xmas: c => c.rarity === 'x5', design: c => !!c.design && c.rarity !== 'u2', crown: c => c.rarity[0] === 'k', lim: c => c.rarity[0] === 'u' || c.lim > 0, fe: c => c.rarity === 'fe', clan: c => c.rarity[0] === 'c', gr: c => own(c) && LIST.some(g => g.card === c.id) };
+  const hit = c => (!Q || String(G.cname(c) || '').toLowerCase().includes(Q) || String(num(c)) === Q) && (XF !== 'spec' || SPEC(c)) && (XF !== 'dup' || (G.S.col[c.id] || 0) > 1) && (!XFN[XF] || XFN[XF](c));
+  window.ALB_HIT = c => hit(c); window.ALB_ON = () => !!(Q || XF); window.ALB_XF = () => (Q ? '' : XF);
   window.ALB_CMP = (a, b) => (sortMode === 'nr' || sortMode === 'grade' ? num(a) - num(b) : cmp(a, b)); // 15.12.2026: gleiche Reihenfolge für die First-Edition-Reihe
   window.ALB_SORT = list => { list = Q || XF ? list.filter(hit) : list; return sortMode === 'nr' || sortMode === 'grade' ? list : [...list].sort(cmp); };
   const sortBar = () => { const el = $('#albSort'); if (!el) return; const gb = el.querySelector('[data-s="grade"]'); gb.hidden = view !== 'graded';
     const eff = view !== 'graded' && sortMode === 'grade' ? 'nr' : sortMode; el.querySelectorAll('[data-s]').forEach(x => x.setAttribute('aria-pressed', x.dataset.s === eff)); };
-  $('#albSeg').insertAdjacentHTML('afterend', `<div class="sortrow" id="albSort"><span>Sortieren</span>${[['grade', 'Beste Note'], ['nr', 'Nummer'], ['rare', 'Seltenste zuerst'], ['common', 'Häufigste zuerst']].map(([k, t]) => `<button class="chip" type="button" data-s="${k}" aria-pressed="${k === sortMode}">${t}</button>`).join('')}</div>`);
-  $('#albSort').insertAdjacentHTML('afterend', `<div class="albq" id="albQ"><input class="inp" id="albQi" type="search" placeholder="Karte suchen (Name oder Nummer)" autocomplete="off" autocapitalize="off" spellcheck="false">
-    <div class="sortrow"><button class="chip" type="button" data-xf="dup" aria-pressed="false">Doppelte</button><button class="chip" type="button" data-xf="spec" aria-pressed="false">Spezialkarten</button></div></div>`);
+  $('#albSeg').insertAdjacentHTML('afterend', `<div class="sortrow" id="albSort"><span>Sortieren</span>${[['grade', 'Beste Note'], ['nr', 'Nummer'], ['rare', 'Seltenste zuerst'], ['common', 'Häufigste zuerst'], ...(LKA ? [['cnt', 'Meiste Exemplare'], ['val', 'Wertvollste'], ['name', 'Name A–Z']] : [])].map(([k, t]) => `<button class="chip" type="button" data-s="${k}" aria-pressed="${k === sortMode}">${t}</button>`).join('')}</div>`);
+  $('#albSort').insertAdjacentHTML('afterend', `<div class="albq" id="albQ"><div class="albq-r"><input class="inp" id="albQi" type="search" placeholder="Name oder Nummer" autocomplete="off" autocapitalize="off" spellcheck="false"><button class="btn" type="button" id="albFlt" aria-expanded="false">Filter</button></div>
+    <div class="sortrow"><button class="chip" type="button" data-xf="dup" aria-pressed="false">Doppelte</button><button class="chip" type="button" data-xf="spec" aria-pressed="false">Spezialkarten</button>${LKA ? [['one', 'Nur 1×'], ['gr', 'Gegradet'], ['promo', 'Promo'], ['xmas', 'Weihnachten'], ['design', 'Design'], ['crown', 'Krone'], ['lim', '1 von X'], ['fe', 'First Edition'], ['clan', 'Clan']].map(([k, n]) => `<button class="chip" type="button" data-xf="${k}" aria-pressed="false">${n}</button>`).join('') : ''}</div></div>`);
   let qT = 0;
   $('#albQi').addEventListener('input', e => { clearTimeout(qT); qT = setTimeout(() => { Q = e.target.value.trim().toLowerCase(); G.renderAlbum(); if (view === 'graded') renderGr(); }, 180); });
-  $('#albQ').addEventListener('click', e => { const b = e.target.closest('[data-xf]'); if (!b) return; XF = XF === b.dataset.xf ? '' : b.dataset.xf; $('#albQ').querySelectorAll('[data-xf]').forEach(x => x.setAttribute('aria-pressed', x.dataset.xf === XF)); SFX.play('tap'); G.renderAlbum(); if (view === 'graded') renderGr(); });
+  $('#v-album').addEventListener('click', e => { const b = e.target.closest('[data-xf]'); if (!b) return; XF = XF === b.dataset.xf ? '' : b.dataset.xf; $('#v-album').querySelectorAll('[data-xf]').forEach(x => x.setAttribute('aria-pressed', x.dataset.xf === XF)); SFX.play('tap'); G.renderAlbum(); if (view === 'graded') renderGr(); });
+  $('#albFlt').addEventListener('click', e => { const on = $('#v-album').classList.toggle('flt'); e.currentTarget.setAttribute('aria-expanded', on); SFX.play('tap'); }); // 22.12.2026: Sortierung/Gen/Doppelte auf Knopfdruck – Karten beginnen weiter oben
   $('#albSort').addEventListener('click', e => {
     const b = e.target.closest('[data-s]'); if (!b || b.dataset.s === sortMode) return;
     sortMode = b.dataset.s; try { localStorage.setItem('tcg.sort', sortMode); } catch { /* egal */ }
@@ -358,7 +362,7 @@
     const c = B.cardOf(id), sh = B.sheet('grConfirm', ''), sv = sOf(c.fe ? c.baseRar : c.rarity);
     sh.body.innerHTML = `<h3>Karte graden</h3>
       <div class="mk-sum"><span class="mk-sumc">${G.draw(c, 'mini')}</span><div><b>${esc(G.cname(c))}</b><small>${B.sym(c.rarity)} · du hast ${G.S.col[id]}×</small><small>Kosten: ${sv ? amtS(sv) : B.amount(price)}</small></div></div>
-      <ul class="gr-info"><li>⏱ <b>${PR.minutes} Min.</b> weg</li><li>Note 1–10 · meist 5–8 · ganz selten <b class="awl-t">ALL WHITE</b></li></ul>
+      <ul class="gr-info"><li><b>${PR.minutes} Min.</b> weg</li><li>Note 1–10 · meist 5–8 · ganz selten <b class="awl-t">ALL WHITE</b></li></ul>
       ${G.S.col[id] <= 1 ? '<div class="mk-warn"><b>Das ist deine einzige Karte davon.</b> Sie fehlt danach im Album.</div>' : ''}
       <p class="err" id="grErr"></p><button class="btn wide prime" type="button" id="grGo">Für ${sv ? amtS(sv) : B.amount(price)} einschicken</button>`;
     sh.hidden = false;

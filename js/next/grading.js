@@ -126,7 +126,7 @@
   let sortMode = 'nr'; try { sortMode = localStorage.getItem('tcg.sort') || 'nr'; } catch { /* egal */ }
   const cmp = (a, b) => sortMode === 'grade' ? num(a) - num(b) : sortMode === 'rare' ? rk(b) - rk(a) || num(a) - num(b) : sortMode === 'common' ? rk(a) - rk(b) || num(a) - num(b) : sortMode === 'cnt' ? (G.S.col[b.id] || 0) - (G.S.col[a.id] || 0) || num(a) - num(b) : sortMode === 'val' && window.WERT ? WERT.val(b.id) - WERT.val(a.id) || num(a) - num(b) : sortMode === 'name' ? String(G.cname(a)).localeCompare(String(G.cname(b)), 'de') : num(a) - num(b);
   /* Suche + Zusatzfilter (Test 12.12.2026), gilt für Album und Gradings */
-  let Q = '', XF = ''; const LKA = !!(G.S && G.S.admin);
+  let Q = '', XF = ''; const LKA = !!window.LOOK;
   window.ALB_SIG = () => `${LIST.length}|${LIST.filter(g => g.status === 'done').length}|${sortMode}|${Q}|${XF}|${view}`; // Album-Cache: neu aufbauen, wenn sich Gradings/Sortierung/Suche ändern
   const SPEC = c => rk(c) >= 12;
   /* 23.12.2026 (neues Aussehen): weitere Filter */

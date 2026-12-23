@@ -8,20 +8,21 @@
     task: ic('<rect x="5" y="4.5" width="14" height="16" rx="3"/><path d="M9 4.500V3h6v1.500M8.600 12.500l2.300 2.300 4.500-4.600"/>'), day: ic('<circle cx="12" cy="12" r="4"/><path d="M12 3v2M12 19v2M3 12h2M19 12h2M5.600 5.600 7 7M17 17l1.400 1.400M18.400 5.600 17 7M7 17l-1.400 1.400"/>'),
     mile: ic('<path d="M6 21V4h11l-2.500 4L17 12H6"/>'), clan: ic('<path d="M12 3 5 6v5c0 4.500 3 8 7 10 4-2 7-5.500 7-10V6z"/>'), gold: ic('<circle cx="12" cy="14.500" r="6"/><path d="M8.500 9.600 6 3h4l2 4 2-4h4l-2.500 6.600"/>'),
     event: ic('<path d="M12 3v18M4.200 7.500l15.600 9M19.800 7.500l-15.600 9M9.500 4.500 12 7l2.500-2.500M9.500 19.500 12 17l2.500 2.500"/>'), flt: ic('<path d="M4 6h16M7 12h10M10 18h4"/>'), back: ic('<path d="M15 5l-7 7 7 7"/>'), lock: ic('<rect x="6" y="11" width="12" height="9" rx="2.500"/><path d="M8.500 11V8a3.500 3.500 0 0 1 7 0v3"/>'),
-    star: ic('<path d="M12 3.500l2.500 5.200 5.700.700-4.200 3.900 1.100 5.700L12 16.200 6.900 19l1.100-5.700-4.200-3.900 5.700-.700z"/>'), card: ic('<rect x="6" y="3.500" width="12" height="17" rx="2.200"/><path d="M9 14.500h6M9 7h6v4.500H9z"/>'), info: ic('<circle cx="12" cy="12" r="8.500"/><path d="M12 11v5M12 8v.100"/>')
+    sent: ic('<path d="M21 4 3.500 11l6.500 2.800L13 20.500z"/><path d="M10 13.800 21 4"/>'), star: ic('<path d="M12 3.500l2.500 5.200 5.700.700-4.200 3.900 1.100 5.700L12 16.200 6.900 19l1.100-5.700-4.200-3.900 5.700-.700z"/>'), card: ic('<rect x="6" y="3.500" width="12" height="17" rx="2.200"/><path d="M9 14.500h6M9 7h6v4.500H9z"/>'), info: ic('<circle cx="12" cy="12" r="8.500"/><path d="M12 11v5M12 8v.100"/>')
   };
 
   /* ================= Welche Seite ist offen (für Schleier, schwebende Knöpfe) ================= */
   const curTab = () => (document.querySelector('.tabs button[aria-current="page"]') || {}).dataset?.v || 'home';
   const setV = v => { H.dataset.view = v || curTab(); };
   document.querySelector('.tabs').addEventListener('click', e => { const b = e.target.closest('button[data-v]'); if (!b) return; if (b.dataset.v === 'home' || det) closeDet(); setV(b.dataset.v); fltClose(); });
-  let scr = false; addEventListener('scroll', () => { const s = scrollY > 6; if (s !== scr) { scr = s; H.classList.toggle('scr', s); } }, { passive: true });
+  let scr = false, st = 0; addEventListener('scroll', () => { if (scrollY > 0) { if (!st) H.classList.add('scrl'); clearTimeout(st); st = setTimeout(() => { st = 0; H.classList.remove('scrl'); }, 180); } /* beim Scrollen ruht der Hintergrund */ const s = scrollY > 6; if (s !== scr) { scr = s; H.classList.toggle('scr', s); } }, { passive: true });
 
   /* ================= Startseite: eine Kachel mit allen Packs der Gen, darunter Level + Vitrine ================= */
   const hv = $('#v-home'); let det = false, sig = '';
   hv.insertAdjacentHTML('beforeend', `<div id="lkHome"><div class="lk-tile lk-packs"><div class="lk-gen" id="lkGen"></div><div class="lk-row" id="lkRow"></div></div>
     <div class="lk-two"><button type="button" class="lk-card" id="lkLv"></button><div class="lk-card" id="lkVit"></div></div></div>
     <div id="lkTop"><button type="button" class="lk-back" id="lkBack" aria-label="Zurück">${I.back}</button><b id="lkName"></b><button type="button" class="lk-own" id="lkOwn" aria-label="Alle Karten im Album ansehen"></button></div><div class="lk-strip" id="lkStrip"></div><div id="lkBuy"></div>`);
+  hv.querySelector('.pack-spot').insertAdjacentHTML('beforeend', '<button type="button" id="lkQ" aria-label="Wahrscheinlichkeiten ansehen">?</button><span id="lkW" hidden>Gratis in <b></b></span><div id="lkOpen"></div>');
   const g2 = () => (B.gen && B.gen.eco && B.gen.id() > 1 ? B.gen.state() : null);
   function packs() { // [Seite, Name, Zustand, bereit?, HTML]
     const S = G.S, L = [], g = g2(), Go = B.goldState && B.goldState(), P = B.promoState && B.promoState(), D = B.docks || {};
@@ -111,16 +112,17 @@
     const t = x.t || (big ? (x.free ? `${nm} öffnen` : `${nm} kaufen`) : `${fmtN(x.n)} Packs`), s = a ? 'Nochmal tippen' : x.s || (x.free ? (big ? `geschenkt · noch ${M.free === Infinity ? '∞' : fmtN(M.free)}` : 'Geschenkte öffnen') : B.cm(x.m, x.c));
     return `<button type="button" class="${big ? 'cta ' : ''}lb${x.free ? ' fr' : ''}${a ? ' armed' : ''}${x.can || x.off ? '' : ' poor'}" data-lb="${x.n}"${x.off ? ' disabled' : ''}><b>${a ? 'Sicher?' : t}</b><span>${s}</span>${NOTE[x.n] && !a ? `<i>${NOTE[x.n]}</i>` : ''}</button>`;
   }
-  let bSig = '';
+  let bSig = '', ODD = null;
+  const put = (el, h) => { if (el.lkH !== h) { el.lkH = h; el.innerHTML = h; } };
   function buyBox() {
-    if (!det || !G.S) return; const p = pg(), M = model(p), el = $('#lkBuy'); if (!M) { el.innerHTML = bSig = ''; return; }
-    const O = Object.entries(M.odds || {}).filter(([k, v]) => v > 0 && SY[k]).sort((a, b) => b[1] - a[1]);
-    const h = `${M.lock ? `<div class="lb-lock"><b>${M.lock[0]}</b><i style="--p:${Math.min(100, M.lock[1] / Math.max(1, M.lock[2]) * 100).toFixed(1)}%"></i><small>${M.lock[1]} / ${M.lock[2]}</small></div>` : ''}${M.main ? btn(M.main, M, true) : ''}${M.row && M.row.length ? `<div class="lb-row n${M.row.length}">${M.row.map(x => btn(x, M)).join('')}</div>` : ''}${M.wait != null && M.wait ? '<p class="lb-w">Nächstes Gratis-Pack in <b></b></p>' : ''}
-      ${M.promo ? `<div class="lb-pp"><span>${[...Array(10)].map((_, i) => `<i class="${i < M.promo.bar ? 'on' : ''}"></i>`).join('')}</span><small>${M.promo.guar ? 'Nächstes Tages-Pack: garantiert Promo' : `Noch ${10 - M.promo.bar} Tages-Packs bis zur garantierten Promo`}</small></div>` : ''}
-      ${O.length ? `<div class="lb-od"><h4>Wahrscheinlichkeiten</h4><div class="n${O.length}">${O.map(([k, v]) => `<span><b>${SY[k]}</b>${pct(v)}</span>`).join('')}</div></div>` : ''}`;
-    if (h !== bSig) { bSig = h; el.innerHTML = h; fit(); }
-    const w = el.querySelector('.lb-w b'); if (w && w.textContent !== M.wait) w.textContent = M.wait;
+    if (!det || !G.S) return; const M = model(pg()), el = $('#lkBuy'), op = $('#lkOpen'), w = $('#lkW'); if (!M) { put(el, ''); put(op, ''); $('#lkQ').hidden = true; w.hidden = true; return; }
+    ODD = Object.entries(M.odds || {}).filter(([k, v]) => v > 0 && SY[k]).sort((a, b) => b[1] - a[1]); $('#lkQ').hidden = !ODD.length;
+    put(op, M.main ? btn(M.main, M, true) : '');
+    const pp = M.promo ? `<div class="lb-pp"><span>${[...Array(10)].map((_, i) => `<i class="${i < M.promo.bar ? 'on' : ''}"></i>`).join('')}</span><small>${M.promo.guar ? 'Nächstes Tages-Pack: garantiert Promo' : `Noch ${10 - M.promo.bar} Tages-Packs bis zur garantierten Promo`}</small></div>` : '';
+    put(el, `${M.lock ? `<div class="lb-lock"><b>${M.lock[0]}</b><i style="--p:${Math.min(100, M.lock[1] / Math.max(1, M.lock[2]) * 100).toFixed(1)}%"></i><small>${M.lock[1]} / ${M.lock[2]}</small></div>` : ''}<div class="lb-row">${pp}${(M.row || []).map(x => btn(x, M)).join('')}</div>`);
+    w.hidden = !M.wait; if (M.wait) { const b = w.querySelector('b'); if (b.textContent !== M.wait) b.textContent = M.wait; }
   }
+  $('#lkQ').addEventListener('click', e => { e.stopPropagation(); SFX.play('tap'); const s = B.sheet('odSheet'); s.body.innerHTML = `<h3>Wahrscheinlichkeiten</h3><p class="cs-sub">${pg() === -1 ? 'Pro Promo-Pack' : pg() === 1 ? (g2() ? 'Für die besondere fünfte Karte' : 'Pro Gold-Pack') : 'Chance, dass mindestens eine im Pack ist'}</p><div class="od-g">${(ODD || []).map(([k, v]) => `<div><b>${SY[k]}</b><span>${pct(v)}</span></div>`).join('')}</div>`; s.hidden = false; });
   function press(n) {
     if (G.opening) return; const M = model(pg()); if (!M) return; const x = [M.main, ...(M.row || [])].find(q => q && q.n === n);
     if (!x || x.off) { SFX.play('tap'); if (M.lock) G.toast(M.lock[0]); return; }
@@ -128,30 +130,39 @@
     if (!x.free && !(n <= 10 && B.small(x.m, x.c)) && !(ar === n && Date.now() - arT < 3000)) { ar = n; arT = Date.now(); SFX.play('tap'); buyBox(); setTimeout(buyBox, 3050); return; }
     ar = 0; x.fn(); buyBox();
   }
-  $('#lkBuy').addEventListener('click', e => { const b = e.target.closest('[data-lb]'); if (b) press(+b.dataset.lb); });
-  addEventListener('click', e => { if (det && !G.opening && e.target.closest('#gpPager .pack')) { e.stopImmediatePropagation(); e.preventDefault(); press(1); } }, true); // Pack antippen = großer Knopf
+  hv.addEventListener('click', e => { const b = e.target.closest('[data-lb]'); if (b) press(+b.dataset.lb); });
+  addEventListener('click', e => { if (det && e.target.closest('#gpPager .pack')) { e.stopImmediatePropagation(); e.preventDefault(); } }, true); // geöffnet wird nur über den Knopf, nicht über das Pack
 
   /* Alles auf einen Blick: Pack so groß, wie Platz ist; was auf den Bildschirm passt, lässt sich nicht verschieben */
   const tabs = document.querySelector('.tabs'), mainE = document.querySelector('main');
+  const lim = () => { const r = tabs.getBoundingClientRect(); return r.height ? r.top : innerHeight - 60; };
   function fit() {
-    if (hv.hidden) return; const lim = innerHeight - tabs.offsetHeight;
-    if (!det) { const h = $('#lkHome'); H.style.setProperty('--hh', Math.max(380, Math.round(lim - 12 - (h.getBoundingClientRect().top + scrollY))) + 'px'); return; }
-    const pk = $('#homePack .pack'), max = Math.min(innerWidth * .56, 290); H.style.setProperty('--dpw', max + 'px');
-    const over = $('#lkBuy').getBoundingClientRect().bottom + scrollY + 12 - lim, q = pk && pk.offsetWidth ? pk.offsetHeight / pk.offsetWidth : 1.7;
-    if (over > 0) H.style.setProperty('--dpw', Math.max(96, max - over / q).toFixed(1) + 'px');
+    if (hv.hidden) return; const L = lim();
+    if (!det) { const h = $('#lkHome'); H.style.setProperty('--hh', Math.max(380, Math.round(L - 12 - (h.getBoundingClientRect().top + scrollY))) + 'px'); return; }
+    const sp = hv.querySelector('.pack-spot'), pk = $('#homePack .pack'), q = pk && pk.offsetWidth ? pk.offsetHeight / pk.offsetWidth : 1.7;
+    const h = Math.max(230, L - 12 - $('#lkBuy').offsetHeight - 10 - (sp.getBoundingClientRect().top + scrollY));
+    H.style.setProperty('--dph', Math.round(h) + 'px'); H.style.setProperty('--dpw', Math.max(110, Math.min(sp.clientWidth * .8, 380, (h - 46) / q)).toFixed(1) + 'px');
   }
-  const lockS = () => { const f = H.scrollHeight - innerHeight <= 2; if (H.classList.contains('lk-fix') !== f) { H.classList.toggle('lk-fix', f); if (f) scrollTo(0, 0); } };
-  addEventListener('resize', () => { fit(); lockS(); }); if (window.ResizeObserver) new ResizeObserver(lockS).observe(mainE); setTimeout(() => { fit(); lockS(); }, 400);
+  /* Passt alles auf den Bildschirm, wird das Verschieben per Finger abgefangen. Die Seite bleibt dabei absichtlich „scrollbar hoch“:
+     overflow:hidden ließ iOS die untere Leiste um die Höhe der Statusleiste nach oben schieben (schwarzer Balken darunter). */
+  let fx = false, own = false;
+  const lockS = () => { const f = mainE.getBoundingClientRect().bottom + scrollY <= (window.visualViewport ? Math.max(innerHeight, visualViewport.height) : innerHeight) + 4; if (f === fx) return; fx = f; H.classList.toggle('lk-fix', f); (f ? document.addEventListener : document.removeEventListener).call(document, 'touchmove', hold, { passive: false }); if (f) scrollTo(0, 0); };
+  const hold = e => { if (!own && e.cancelable && e.touches.length === 1) e.preventDefault(); };
+  document.addEventListener('touchstart', e => { own = false; if (!fx) return; for (let x = e.target; x && x !== document.body && x.nodeType === 1; x = x.parentElement) { if (x.matches('.sheet,#op,#login,input,textarea,select,[contenteditable]')) { own = true; return; } if (x.scrollWidth > x.clientWidth + 1 || x.scrollHeight > x.clientHeight + 1) { const c = getComputedStyle(x); if (/auto|scroll/.test(c.overflowX + c.overflowY)) { own = true; return; } } } }, { passive: true });
+  addEventListener('scroll', () => { if (fx && scrollY > 0 && !/^(INPUT|TEXTAREA)$/.test((document.activeElement || {}).tagName)) scrollTo(0, 0); }, { passive: true });
+  const refit = () => { fit(); lockS(); }; addEventListener('resize', refit); if (window.visualViewport) visualViewport.addEventListener('resize', refit);
+  if (window.ResizeObserver) { const ro = new ResizeObserver(refit); ro.observe(mainE); const pr = document.createElement('i'); pr.style.cssText = 'position:fixed;top:0;bottom:0;left:0;width:0;visibility:hidden;pointer-events:none'; document.body.appendChild(pr); new ResizeObserver(refit).observe(pr); }
+  [100, 400, 1500, 4000].forEach(t => setTimeout(refit, t)); document.addEventListener('visibilitychange', () => { if (!document.hidden) setTimeout(refit, 300); });
 
   function openDet(p) {
-    det = true; bSig = ''; H.classList.add('lk-det'); SFX.play('tap'); scrollTo(0, 0); G.renderHome();
+    det = true; H.classList.add('lk-det'); SFX.play('tap'); scrollTo(0, 0); G.renderHome();
     if (window.GP) { GP.set(-(p + 1) * GP.w()); GP.snap(p); } strip(p); buyBox(); fit();
   }
   function closeDet() { if (!det) return; det = false; H.classList.remove('lk-det'); $('#lkStrip').innerHTML = ''; if (window.GP && GP.page() !== 0) GP.snap(0); home(); fit(); }
   $('#lkBack').addEventListener('click', () => { SFX.play('tap'); closeDet(); scrollTo(0, 0); });
   addEventListener('keydown', e => { if (e.key === 'Escape' && det && !document.querySelector('.sheet:not([hidden])')) closeDet(); });
   B.onPage = p => { if (det) { ar = 0; strip(p); buyBox(); fit(); } };
-  const opE = $('#op'); if (opE) new MutationObserver(() => { if (opE.hidden && det) { $('#lkStrip').dataset.k = ''; strip(pg()); buyBox(); } }).observe(opE, { attributes: true, attributeFilter: ['hidden'] }); // Zähler nach dem Öffnen
+  const opE = $('#op'); if (opE) new MutationObserver(() => { H.classList.toggle('op-vis', !opE.hidden); if (opE.hidden && det) { $('#lkStrip').dataset.k = ''; strip(pg()); buyBox(); } }).observe(opE, { attributes: true, attributeFilter: ['hidden'] }); // Zähler nach dem Öffnen
   const oh = G.onHome; G.onHome = () => { oh && oh(); home(); if (!H.style.getPropertyValue('--hh')) fit(); };
 
   /* ================= Aufgaben: ein Knopf unten rechts, alles in einer Übersicht ================= */
@@ -166,7 +177,7 @@
     if (X && (X.active || X.xpack)) { const s = n(X.tasks, x => x.unlocked && !x.claimed && x.prog >= x.goal); s.r += X.xpack ? 1 : 0; L.push(['event', 'Event', I.event, s]); }
     return L;
   }
-  function fabN() { const n = stats().reduce((a, x) => a + x[3].r, 0), i = fab.querySelector('i'); i.hidden = !n; i.textContent = n > 99 ? '99+' : n; }
+  function fabN() { const n = stats().reduce((a, x) => a + x[3].r, 0), i = fab.querySelector('i'); const t = n > 99 ? '99+' : String(n); if (i.textContent !== t) { i.hidden = !n; i.textContent = t; } }
   B.onDock = () => { fabN(); hub(); };
   const sh = () => $('#taskSheet');
   function hub() { // Kacheln oben im Aufgaben-Fenster
@@ -327,6 +338,7 @@
   addEventListener('click', e => { if (e.target.closest('#frSheet [data-fr],#bgSheet')) [400, 1500].forEach(t => setTimeout(setTab, t)); }, true);
 
   /* ================= Social: Chats als zwei Spalten mit Suche, Tausch mit großem Startknopf ================= */
+  let SENT = [];
   const sb = $('#socBody'), sg = () => (document.querySelector('#segBar [aria-selected="true"]') || { dataset: {} }).dataset.s;
   const Q = document.createElement('div'); Q.className = 'ch-q'; Q.innerHTML = '<input class="inp" type="search" maxlength="16" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="Name suchen" aria-label="Chat suchen"><button type="button" class="btn wide" hidden></button>'; const Qi = Q.firstChild, Qb = Q.lastChild;
   function chFilter() { const q = Qi.value.trim().toLowerCase(); let n = 0; sb.querySelectorAll('.li-btn[data-chat]').forEach(b => { const ok = b.dataset.chat.toLowerCase().includes(q); b.hidden = !ok; if (ok) n++; }); Qb.hidden = !q || n > 0; Qb.textContent = `Profil von „${Qi.value.trim()}“ ansehen`; }
@@ -334,9 +346,20 @@
   function social() {
     const k = sg(); if (sb.dataset.s !== k) sb.dataset.s = k;
     if (k === 'chats') { const act = document.activeElement === Qi, g = sb.querySelector('#gcOpen'); if (Q.parentNode !== sb) { if (g) g.after(Q); else sb.prepend(Q); if (act) Qi.focus(); } sb.querySelectorAll('.li-btn[data-chat]').forEach(b => { b.style.order = b.querySelector('.cnt') ? 3 : 4; }); chFilter(); }
+    if (k === 'friends') {
+      const h = [...sb.querySelectorAll(':scope>.sec-h')], g = h.find(x => /^Gesendet/.test(x.textContent.trim())); if (g) { SENT = []; for (let x = g; x;) { const n = x.nextElementSibling, b = x.querySelector && x.querySelector('[data-rem]'); if (b) SENT.push(b.dataset.rem); x.remove(); x = n; } } else if (!sb.querySelector('#lkSent')) SENT = [];
+      const f = h.find(x => /^Freunde/.test(x.textContent.trim())); let row = sb.querySelector('.sn-row'); if (f && !row) { f.insertAdjacentHTML('afterend', `<div class="sn-row"><p class="sn-sum" id="snSum"></p><button type="button" id="lkSent" aria-label="Gesendete Anfragen">${I.sent}<i></i></button></div>`); row = sb.querySelector('.sn-row'); sb.querySelectorAll('.sn-sum').forEach(x => { if (x.parentNode !== row) { row.firstChild.replaceWith(x); } }); }
+      const i = row && row.querySelector('#lkSent i'); if (i) { i.hidden = !SENT.length; i.textContent = SENT.length; }
+    }
     if (k === 'trades' && !sb.querySelector('#trStart')) sb.insertAdjacentHTML('afterbegin', '<button type="button" class="cta" id="trStart">Tausch starten</button>'); if (k === 'trades') sb.querySelectorAll('.empty-note').forEach(x => { if (/Starte einen/.test(x.textContent)) x.textContent = 'Keine offenen Tausche'; });
   }
   new MutationObserver(social).observe(sb, { childList: true }); social();
+  function sentSheet() { const s = B.sheet('sentSheet'); s.body.innerHTML = `<h3>Gesendete Anfragen</h3>${SENT.length ? SENT.map(n => `<div class="li">${B.av(n, '') || `<span class="av">${esc([...n][0].toUpperCase())}</span>`}<button class="li-n" type="button" data-su="${esc(n)}">${esc(n)}</button><button class="btn small" type="button" data-srem="${esc(n)}">Zurückziehen</button></div>`).join('') : '<p class="empty-note">Keine offenen Anfragen.</p>'}`; s.hidden = false; }
+  document.addEventListener('click', async e => {
+    if (e.target.closest('#lkSent')) { SFX.play('tap'); sentSheet(); return; }
+    const u = e.target.closest('#sentSheet [data-su]'); if (u) { G.showUser(u.dataset.su); return; }
+    const r = e.target.closest('#sentSheet [data-srem]'); if (r && await B.act(r, () => API.post('/api/friends/remove', { name: r.dataset.srem }))) { SENT = SENT.filter(n => n !== r.dataset.srem); sentSheet(); const t = document.querySelector('#segBar [data-s="friends"]'); if (t) t.click(); }
+  });
   document.addEventListener('click', async e => {
     if (e.target.closest('#trStart')) {
       SFX.play('tap'); const s = B.sheet('trWho'); s.body.innerHTML = '<h3>Tauschen mit</h3><p class="loading">Lädt …</p>'; s.hidden = false; let r; try { r = await API.get('/api/friends'); } catch (er) { G.toast(er.message); s.hidden = true; return; }

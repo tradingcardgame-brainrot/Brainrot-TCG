@@ -704,6 +704,7 @@ async function finishPacks(db, u, n, rolls, extra, claimed, opt) {
     ...[cbAdd(db, u.id, [['p.' + pk, n], ['s', ids.length], ...(opt.noCount ? [] : cbX(u, n, ids)), ...(on(u, 'coins') ? [[`t.${berlinDay()}.pack`, n]] : [])], now)].filter(Boolean), // 21.12.2026: Zähler-Puffer statt pcnt/stats/xev/gtask/taskp
     ...[...cnt.keys()].filter(id => !ever.has(id)).map(id => db.prepare('INSERT OR IGNORE INTO firstpull (uid, card, t) VALUES (?, ?, ?)').bind(u.id, id, now))
   ]); } catch (e) { for (const id of claimed) await unclaimCopy(db, u, Math.abs(id)); throw e; }
+  if ([...cnt.keys()].some(id => id >= 20000 && !ever.has(id))) gsetDel(u.id);
   const cbR = await cbRow(db, u.id); await statsOf(db, u.id, true); // Zeile anlegen; Gezogene zählt der Puffer
   if (cbR && (Date.now() - cbR.t > 600000 || Object.keys(cbR.v).length > 40)) await cbFlush(db.raw || db, u.id); // alle 10 Min. übertragen
   let feNew = [];
@@ -1430,7 +1431,7 @@ route('POST', '/api/pack/buy', async ({ db, u }) => {
 route('POST', '/api/pack/buy10', async ({ db, u }) => {
   beta(u, 'coins');
   tick(u, Date.now());
-  if (!(u.admin && u.test) && (u.packs_n > 0 || u.bonus > 0)) fail(409, 'Öffne zuerst deine kostenlosen Packs');
+  // 23.12.2026: geht auch mit wenigen geschenkten Packs (1–9) – die bleiben dann einfach liegen
   const what = `10 Packs kosten ${PACK10_PRICE.toLocaleString('de-DE')} Freakcoins`;
   await needCoins(db, u, PACK10_PRICE, what);
   const extra = FREE(u) ? [] : [debit(db, u.id, PACK10_PRICE)];
@@ -1475,7 +1476,7 @@ async function tasksOf(db, u, fresh = false) {
 route('GET', '/api/tasks', async ({ db, u }) => { beta(u, 'coins'); await ensureWallet(db, u.id); return tasksOf(db, u); });
 route('POST', '/api/tasks/claim', async ({ db, u, body }) => {
   beta(u, 'coins');
-  const k = String(body.k || ''); const t = await tasksOf(db, u, true);
+  const k = String(body.k || ''); const t = await tasksOf(db, u, k.startsWith('m:')); // Sammlung nur für Meilensteine frisch zählen
   let item, key;
   if (k.startsWith('d:')) { item = t.daily.find(x => x.k === k.slice(2)); key = `d:${t.day}:${k.slice(2)}`; }
   else if (k.startsWith('m:')) { item = t.miles.find(x => x.k === k.slice(2)); key = `m:${k.slice(2)}`; }
@@ -2230,13 +2231,17 @@ function ecoRoll(g, E, gold) {
   return { god: false, ids };
 }
 const crownsHad = async (db, u) => { const r = await one(db, 'SELECT COUNT(*) AS c FROM firstpull WHERE uid = ? AND card BETWEEN 301 AND 320', u.id); return r ? r.c : 0; };
-async function genGold(db, u, g) {
+/* 23.12.2026: Kartenzahl je Gen 5 Min. merken – las bei jedem Start bis zu 290 Zeilen je Spieler (größter Leser). Neue Gen-Karte gezogen → Merker weg; beim Kauf wird frisch gezählt */
+const GSET = new Map();
+const gsetDel = uid => { for (const k of GSET.keys()) if (k.startsWith(uid + ':')) GSET.delete(k); };
+async function genGold(db, u, g, fresh) {
   const E = GEN_ECO[g.id], need0 = E ? goldNeed(E) : GOLD_BASE;
   const base = Object.entries(g.by).filter(([r]) => need0.has(r)).flatMap(([, l]) => l), need = base.length;
   if (!need) return { have: 0, need: 0, unlocked: !!u.admin };
   const ck = u.id + ':' + g.id; if (GOLD_UNL.has(ck)) return { have: need, need, unlocked: true };
+  const m = GSET.get(ck); if (!fresh && m && Date.now() - m.t < 300000) return { have: m.n, need, unlocked: !!u.admin || m.n >= need };
   const r = await one(db, `SELECT COUNT(*) AS c FROM firstpull WHERE uid = ? AND card BETWEEN ${g.id * 10000} AND ${g.id * 10000 + 9999} AND card IN (${base.join(',')})`, u.id);
-  const have = r ? r.c : 0; if (have >= need) GOLD_UNL.add(ck); return { have, need, unlocked: !!u.admin || have >= need };
+  const have = r ? r.c : 0; if (GSET.size > 1000) GSET.clear(); GSET.set(ck, { t: Date.now(), n: have }); if (have >= need) GOLD_UNL.add(ck); return { have, need, unlocked: !!u.admin || have >= need };
 }
 function genRoll(g) {
   const god = Math.random() < GOD_CHANCE;
@@ -2286,7 +2291,7 @@ route('POST', '/api/gen/open', async ({ db, u, body }) => {
 /* Gen mit Kauf-Packs (GEN_ECO): normal oder Gold, 1 oder 10 Stück */
 async function genBuy(db, u, g, E, gold, n, free = false) {
   if (E.crowns && !u.admin && (await crownsHad(db, u)) < E.crowns) fail(403, `${g.name} schaltest du frei, wenn du ${E.crowns === 1 ? 'eine Kronen-Karte' : `${E.crowns} verschiedene Kronen-Karten`} aus Gen 1 gezogen hast`);
-  if (gold && !free && !(await genGold(db, u, g)).unlocked) fail(403, `Das ${g.name}-Gold-Pack schaltest du frei, wenn du alle Karten aus dem normalen ${g.name}-Pack gesammelt hast`);
+  if (gold && !free && !(await genGold(db, u, g, true)).unlocked) fail(403, `Das ${g.name}-Gold-Pack schaltest du frei, wenn du alle Karten aus dem normalen ${g.name}-Pack gesammelt hast`);
   /* 19.12.2026 (Test Admin, g2rew): geschenkte Gen-Packs (Automat, Poker, Clan) bzw. Gratis-Gold-Packs ohne Coins öffnen */
   let use = null;
   if (free) { beta(u, 'g2rew');

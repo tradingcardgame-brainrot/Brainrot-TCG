@@ -109,7 +109,7 @@
       <div class="abm-tray${fin ? ' full' : ''}"><span>${fin ? 'Abholen' : R ? 'Öffnet …' : 'Ausgabe'}</span></div>
     </div>`;
   }
-  const LK = !!(G.S && G.S.admin); // 23.12.2026: neues Aussehen – leerer Automat zeigt eine Vorschau der gewählten Packs
+  const LK = !!window.LOOK; // 23.12.2026: neues Aussehen – leerer Automat zeigt eine Vorschau der gewählten Packs
   let SEL = null, NUM = 10, ARM = 0;
   const price = K => (K.s ? B.cm(K.s * NUM, 's') : B.cm(K.price * NUM, 'b'));
   const canBuy = K => (K.s ? G.S.admin || (E.w2.s >= K.s * NUM) : B.canPay(K.price * NUM));

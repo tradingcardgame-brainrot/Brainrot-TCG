@@ -4,7 +4,7 @@
 (function () {
   const $ = s => document.querySelector(s);
   const T = window.TCG, esc = T.esc;
-  const VERSION = '1.36';
+  const VERSION = '1.37';
   const SELF = (document.currentScript && document.currentScript.src) || '';
   const busy = (b, on) => { if (b) { b.disabled = on; b.classList.toggle('busy', on); } };
   async function act(btn, fn) { busy(btn, true); try { return await fn(); } catch (e) { G.toast(e.message); return null; } finally { busy(btn, false); } }
@@ -295,7 +295,7 @@
   /* Module der Version 1.20 nacheinander laden */
   const base = SELF.replace(/beta\.js(\?.*)?$/, ''), v = (SELF.split('?')[1] || '');
   const mods = ['perf', 'pre', 'ui', 'img', 'coins', 'market', 'clan', 'grading', 'casino', 'slot', 'xmas', 'gold', 'promo', 'bgfx', 'wert', 'stats', 'gchat', 'gens', 'seen', 'econ'];
-  if (G.S && G.S.admin) mods.push('lkbg', 'look'); // 23.12.2026: neues Aussehen (nur Admin)
+  if (window.LOOK) mods.push('lkbg', 'look'); // 23.12.2026: neues Aussehen (für alle)
   /* 14.12.2026: alle Module gleichzeitig laden (async=false hält die Reihenfolge beim Ausführen ein) – vorher nacheinander, je eine Netzwerk-Runde pro Modul */
   let left = mods.length;
   /* 20.12.2026 23:30: beim Start die /api/me-Antwort vom Spiel mitbenutzen statt ein zweites Mal zu laden (liest die ganze Sammlung) */

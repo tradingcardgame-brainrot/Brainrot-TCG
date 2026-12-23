@@ -284,14 +284,19 @@
   });
   /* ---------- Obsidian: schwarzes Vulkanglas mit Goldadern ---------- */
   S.obsidian = go(b => {
-    stat(b, g => { facets(g, 104, (x, y) => mix('#07060b', pick(['#2c2440', '#1a1826', '#0c0b12', '#3a2f55']), rnd(.2, 1)), 'rgba(150,130,200,.16)'); g.fillStyle = lin(g, 0, 0, W, H, [0, 'rgba(120,90,200,.22)'], [.5, 'rgba(0,0,0,0)'], [1, 'rgba(0,0,0,.45)']); g.fillRect(0, 0, W, H); }, .8);
-    for (let k = 0; k < 3; k++) stat(b, g => facets(g, 104, () => Math.random() < .12 ? `rgba(${pick(['170,140,255', '220,215,255', '110,90,190'])},${rnd(.15, .5).toFixed(2)})` : null), .5, pulse(0, 1, 3 + k * 1.2));
+    const base = []; stat(b, g => { facets(g, 104, (x, y) => mix('#07060b', pick(['#2c2440', '#1a1826', '#0c0b12', '#3a2f55']), rnd(.2, 1)), 'rgba(150,130,200,.16)'); g.fillStyle = lin(g, 0, 0, W, H, [0, 'rgba(120,90,200,.22)'], [.5, 'rgba(0,0,0,0)'], [1, 'rgba(0,0,0,.45)']); g.fillRect(0, 0, W, H); base.push(g); }, 1);
+    for (let k = 0; k < 2; k++) stat(b, g => facets(g, 104, () => Math.random() < .12 ? `rgba(${pick(['170,140,255', '220,215,255', '110,90,190'])},${rnd(.15, .5).toFixed(2)})` : null), .5, pulse(0, 1, 3 + k * 1.2));
     const V = []; for (let i = 0; i < 5; i++) { const p = [[rnd(0, W), i % 2 ? 0 : H]]; let x = p[0][0], y = p[0][1]; const d = i % 2 ? 1 : -1; for (let k = 0; k < 12; k++) { x += rnd(-.13, .13) * W; y += d * rnd(.04, .1) * H; p.push([x, y]); if (Math.random() < .4) V.push([[x, y], [x + rnd(-.2, .2) * W, y + rnd(-.06, .06) * H], [x + rnd(-.3, .3) * W, y + rnd(-.1, .1) * H]]); } V.push(p); }
     const veins = (w, c) => g => { g.lineJoin = g.lineCap = 'round'; for (const [ww, cc] of [[w * 6, a(c, .12)], [w * 2.6, a(c, .35)], [w, '#ffe9a8']]) { g.strokeStyle = cc; g.lineWidth = ww; for (const p of V) { g.beginPath(); p.forEach(q => g.lineTo(...q)); g.stroke(); } } };
-    stat(b, veins(1.6, '#ffb02e'), 1, 'opacity:.75'); stat(b, veins(2.8, '#ff7a1c'), .6, pulse(0, .9, 2.1));
+    const G0 = base[0]; G0.globalAlpha = .75; veins(1.6, '#ffb02e')(G0); G0.globalAlpha = 1; stat(b, veins(2.8, '#ff7a1c'), .5, pulse(0, .9, 2.1));
+    /* rote Risse: glühen von innen, zwei Gruppen im Wechsel */
+    for (let q = 0; q < 2; q++) { const C = []; for (let i = 0; i < 3; i++) { let x = rnd(.05, .95) * W, y = rnd(.05, .8) * H, d = rnd(0, 6.3); const p = [[x, y]]; for (let k = 0; k < 7; k++) { d += rnd(-.7, .7); const l = rnd(.03, .07) * H; x += Math.cos(d) * l; y += Math.sin(d) * l; p.push([x, y]); if (Math.random() < .45) { const e = d + pick([-1, 1]) * rnd(.6, 1.2), m = rnd(.03, .06) * H; C.push([[x, y], [x + Math.cos(e) * m, y + Math.sin(e) * m], [x + Math.cos(e + .4) * m * 1.7, y + Math.sin(e + .4) * m * 1.7]]); } } C.push(p); }
+      const cr = (wide) => g => { g.lineJoin = g.lineCap = 'round'; for (const [w, c] of wide ? [[26, 'rgba(255,20,40,.10)'], [13, 'rgba(255,25,45,.22)']] : [[5.5, '#5a0410'], [3.2, '#ff2338'], [1.1, '#ffb0a0']]) { g.strokeStyle = c; for (const p of C) { g.lineWidth = w; g.beginPath(); p.forEach(z => g.lineTo(...z)); g.stroke(); } } };
+      cr(false)(G0); stat(b, cr(true), .4, pulse(.35, 1, 1.9 + q * .8)); }
+    blob(b, W * .22, H * .78, Math.min(W, 600) * .5, '#ff1f3a', .32, pulse(.4, 1, 3.1)); blob(b, W * .82, H * .2, Math.min(W, 600) * .42, '#d3122c', .3, pulse(.4, 1, 2.6));
     b.appendChild(el('', `top:-20%;bottom:-20%;left:0;width:${W * .35}px;background:linear-gradient(90deg,rgba(255,255,255,0),rgba(230,225,255,.26),rgba(255,255,255,0));` + anim(`0%{transform:translate3d(${-W}px,0,0) skewX(-28deg)}40%,100%{transform:translate3d(${W * 1.7}px,0,0) skewX(-28deg)}`, 7)));
     for (let i = 0; i < N(7); i++) { const r = rnd(18, 46), w = el('', `left:${rnd(0, 1) * W - r}px;top:${rnd(.05, .92) * H - r}px;` + bob(rnd(3, 9), rnd(10, 28), rnd(10, 30), rnd(5, 9))); w.appendChild(shard(r, null, 'rgba(255,214,120,.85)', (g, q) => lin(g, 0, 0, q * 2, q * 2, [0, '#5a4c80'], [.35, '#15121f'], [.6, '#2e2744'], [1, '#050409']))); b.appendChild(w); }
-    roll(sway(b, 10, 3), 34, () => ({ r: rnd(.7, 2) }), (g, p) => { g.fillStyle = pick(['#ffcf6a', '#ff9a3a']); g.beginPath(); g.arc(0, 0, p.r, 0, 7); g.fill(); }, 20, true); glints(b, 9, ['#ffe9a8', '#c9b8ff'], 16, 44);
+    roll(sway(b, 10, 3), 34, () => ({ r: rnd(.7, 2) }), (g, p) => { g.fillStyle = pick(['#ffcf6a', '#ff9a3a', '#ff4a4a']); g.beginPath(); g.arc(0, 0, p.r, 0, 7); g.fill(); }, 20, true); glints(b, 9, ['#ffe9a8', '#c9b8ff'], 16, 44);
   });
   /* ---------- First Edition: Himmel ---------- */
   S.first = go(b => {

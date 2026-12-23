@@ -57,22 +57,19 @@
   setInterval(() => { if (!document.hidden && !$('#v-home').hidden && ST && (ST.active || ST.xpack)) load(); }, 300000); // 20.12.2026: 2 → 5 Min., nur während des Events
 
   /* ---------- Neuigkeiten nach dem Update (einmal pro Gerät) ---------- */
-  const NEWS = '2026-12-19a';
+  const NEWS = '2026-12-23a';
   const seen = () => { try { localStorage.setItem('tcg.news', NEWS); } catch { /* egal */ } };
   function news() {
     try { if (localStorage.getItem('tcg.news') === NEWS) return; } catch { return; }
     const sh = B.sheet('newsSheet');
-    sh.body.innerHTML = `<div class="nw-head"><h3>Neu im Spiel</h3><p>Version 1.36 – das ist neu:</p></div><ul class="nw-list">
-      <li><b>100 Packs auf einmal</b> – 100 Packs öffnen, du bekommst die besten 10 Karten daraus (geht bei allen Packs außer Promo)</li>
-      <li><b>Nochmal-Knopf</b> – nach dem Pack direkt nochmal 1×, 10× oder 100× holen</li>
-      <li><b>Autospin im Slot</b> – 10, 25, 50, 100 oder ∞ Spins automatisch</li>
-      <li><b>Glücksrad: alle Doppelten</b> – alle doppelten 1-, 2- oder 3-Punkte-Karten in einem Spin einsetzen</li>
-      <li><b>Gen 2 als Belohnung</b> – selten Gen-2-Packs im Poker und im Kaugummi-Automaten, dort auch seltene Gold-Packs</li>
-      <li><b>Clan-Packs</b> – neue Belohnung vom Clan-Boss, mit Clan-Karte</li>
-      <li><b>Gen 2 First Edition</b> – auch Gen-2-Karten haben jetzt eine First Edition; Filter nach Gen im Album, bei Gradings und bei der Kartenauswahl</li>
-      <li><b>KP & Angriffe</b> – alle Gen-2-Karten haben Werte, Kronen- und 1-von-1-Karten sind extrem stark</li>
-      <li><b>Gold-Packs günstiger</b> – Gen 1: 250.000, Gen 2: 1 Mio</li>
-      <li><b>Schneller</b> – Album und Listen laufen viel flüssiger</li></ul>
+    sh.body.innerHTML = `<div class="nw-head"><h3>Neu im Spiel</h3><p>Version 1.37 – das ist neu:</p></div><ul class="nw-list">
+      <li><b>Neues Aussehen</b> Das ganze Spiel ist heller, übersichtlicher und passt meist auf einen Bildschirm</li>
+      <li><b>Pack-Ansicht</b> Tippe auf der Startseite ein Pack an. Die Chancen stehen hinter dem Fragezeichen</li>
+      <li><b>Geschenkte Packs</b> Gehen automatisch zuerst weg, auch 10 oder 100 auf einmal</li>
+      <li><b>Lebende Hintergründe</b> Für jeden Kartentyp einer. Du schaltest ihn frei, wenn du so eine Karte ziehst (Profil → Einstellung)</li>
+      <li><b>Aufgaben</b> Alles an einem Ort: der gelbe Knopf unten rechts, mit „Alles abholen“</li>
+      <li><b>Profil</b> Eigene Reiter für XP-Tree, Vitrine und Einstellung</li>
+      <li><b>Chats und Tausch</b> Namen suchen, Tausch direkt starten</li></ul>
       <button class="btn wide prime" type="button" id="nwOk">Los geht's</button>`;
     sh.hidden = false; seen(); // gilt als gelesen, egal ob X, Wischen oder Knopf – kommt nicht wieder
     sh.body.querySelector('#nwOk').onclick = () => { sh.hidden = true; };

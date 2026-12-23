@@ -100,15 +100,15 @@
         <div class="c2-bh"><span class="c2-lv">Level ${b.lvl}</span><h3>${esc(b.name)}</h3><small>Wochen-Boss · noch ${tleft(C2.endsIn)}</small></div>
         <div class="c2-mon lv${Math.min(8, b.lvl)}"><i class="c2-eye l"></i><i class="c2-eye r"></i><i class="c2-mouth"></i><i class="c2-horn l"></i><i class="c2-horn r"></i></div>
         <div class="c2-hp"><i style="width:${pct}%"></i><span>${fmtN(b.hp)} / ${fmtN(b.maxhp)}</span></div>
-        <button class="btn wide prime c2-atk" type="button" id="c2Atk"${C2.left > 0 ? '' : ' disabled'}>${C2.left > 0 ? `⚔️ Angreifen · noch ${C2.left}× heute` : 'Heute keine Angriffe mehr'}</button>
+        <button class="btn wide prime c2-atk" type="button" id="c2Atk"${C2.left > 0 ? '' : ' disabled'}>${C2.left > 0 ? `Angreifen · noch ${C2.left}× heute` : 'Heute keine Angriffe mehr'}</button>
         <p class="c2-note">Seltenere Karte = mehr Schaden · Karte bleibt bei dir, 1× pro Woche</p>
-        ${C2.rewards.map(r => `<button class="btn wide c2-rew" type="button" data-c2claim="${r.lvl}">🏆 Level ${r.lvl} besiegt! ${r.packs} Packs + ${fmtN(r.coins)} Coins abholen</button>`).join('')}
+        ${C2.rewards.map(r => `<button class="btn wide c2-rew" type="button" data-c2claim="${r.lvl}">Level ${r.lvl} besiegt! ${r.packs} Packs + ${fmtN(r.coins)} Coins abholen</button>`).join('')}
         ${C2.hits.length ? `<div class="sec-h"><h3>Schaden diese Woche</h3></div><div class="c2-list">${C2.hits.map((h, i) => `<div><span>${i + 1}. ${esc(h.name)}</span><b>${fmtN(h.dmg)}</b><small>${h.hits} Angriffe</small></div>`).join('')}</div>` : ''}
       </div>
-      <div class="c2-war"><div class="sec-h"><h3>⚔️ Clan-Krieg</h3><span>noch ${tleft(w.endsIn)}</span></div>
-        <p class="c2-note">🥇 25 Packs + 250.000 · 🥈 15 + 150.000 · 🥉 10 + 75.000 – für alle mit Schaden</p>
-        ${w.last.prize ? `<button class="btn wide prime c2-rew" type="button" data-c2claim="war">🥇 Letzte Woche Platz ${w.last.place}! ${w.last.prize.packs} Packs + ${fmtN(w.last.prize.coins)} Coins abholen</button>` : ''}
-        <div class="c2-list war">${w.top.length ? w.top.map((x, i) => `<div class="${x.name === D.clan.name ? 'me' : ''}"><span>${['🥇', '🥈', '🥉'][i] || (i + 1) + '.'} ${esc(x.name)}</span><b>${fmtN(x.pts)}</b></div>`).join('') : '<p class="empty-note">Noch kein Clan hat diese Woche angegriffen.</p>'}</div>
+      <div class="c2-war"><div class="sec-h"><h3>Clan-Krieg</h3><span>noch ${tleft(w.endsIn)}</span></div>
+        <p class="c2-note">1. Platz 25 Packs + 250.000, 2. Platz 15 + 150.000, 3. Platz 10 + 75.000 – für alle mit Schaden</p>
+        ${w.last.prize ? `<button class="btn wide prime c2-rew" type="button" data-c2claim="war">Letzte Woche Platz ${w.last.place}! ${w.last.prize.packs} Packs + ${fmtN(w.last.prize.coins)} Coins abholen</button>` : ''}
+        <div class="c2-list war">${w.top.length ? w.top.map((x, i) => `<div class="${x.name === D.clan.name ? 'me' : ''}"><span>${(i + 1) + '.'} ${esc(x.name)}</span><b>${fmtN(x.pts)}</b></div>`).join('') : '<p class="empty-note">Noch kein Clan hat diese Woche angegriffen.</p>'}</div>
         ${w.rank > 10 ? `<p class="c2-note">Dein Clan: Platz ${w.rank} · ${fmtN(w.pts)}</p>` : ''}
       </div>`;
   }
@@ -215,40 +215,40 @@
     const [chance, w] = k.card, wsum = w.reduce((a, x) => a + x, 0);
     const odds = w.map((x, i) => x ? `${TIER_N[i]} ${Math.round(x / wsum * 100)} %` : '').filter(Boolean).join(' · ');
     const cc = (G.clanCards || []), have = cc.filter(c => (my[c.id] || 0) > 0).length;
-    el.innerHTML = `${C2.test ? '<p class="c3-testnote">🧪 Test: Probe-Boss mit eigenem Rang – nur du siehst ihn. Die Spieler kämpfen weiter gegen den normalen Boss.</p>' : ''}
+    el.innerHTML = `${C2.test ? '<p class="c3-testnote">Test: Probe-Boss mit eigenem Rang – nur du siehst ihn. Die Spieler kämpfen weiter gegen den normalen Boss.</p>' : ''}
       <div class="c3-rank" style="--rc:${RK_COL[k.r - 1]}">
         <div class="c3-rk-top">${rkBadge(k.r, 'big')}<div><small>Clan-Rang ${k.r} von 10</small><h3>${esc(k.name)}</h3><span>${fmtN(k.pts)} Punkte${k.next ? ` · ${esc(k.names[k.r])} ab ${fmtN(k.next)}` : ' · höchster Rang!'}</span></div></div>
         <div class="c3-bar"><i style="width:${prog.toFixed(1)}%"></i></div>
         <div class="c3-steps">${k.names.map((n, i) => `<span class="${i + 1 === k.r ? 'on' : i + 1 < k.r ? 'ok' : ''}" style="--rc:${RK_COL[i]}" title="${esc(n)} ab ${fmtN(k.steps[i])}">${i + 1}</span>`).join('')}</div>
-        <p class="c3-warn ${k.today > 0 ? 'ok' : ''}">${k.today > 0 ? `✅ Heute schon ${fmtN(k.today)} Schaden – eure Punkte sind sicher` : '⚠️ Heute noch kein Schaden – sonst −10 % Punkte um Mitternacht'}${k.lost > 0 ? ` <b>Zuletzt verloren: −${fmtN(k.lost)}</b>` : ''}</p>
+        <p class="c3-warn ${k.today > 0 ? 'ok' : ''}">${k.today > 0 ? `Heute schon ${fmtN(k.today)} Schaden – eure Punkte sind sicher` : 'Heute noch kein Schaden – sonst −10 % Punkte um Mitternacht'}${k.lost > 0 ? ` <b>Zuletzt verloren: −${fmtN(k.lost)}</b>` : ''}</p>
         <p class="c2-note">Punkte nur für Boss-Siege · Boss-Leben ×${(k.hpx ** (k.r - 1)).toFixed(1)} · Belohnung ×${(1.3 ** (k.r - 1)).toFixed(1)} · mehr Schaden = mehr für dich</p>
       </div>
       <div class="c2-boss c3-boss">
         <div class="c2-bh"><span class="c2-lv">Level ${b.lvl}</span><h3>${esc(bossName(C2.seed))}</h3><small>Wochen-Boss · jede Woche ein anderer · noch ${tleft(C2.endsIn)}</small></div>
         <div class="c2-mon c3-mon">${bossArt(C2.seed, b.lvl, k.r)}</div>
         <div class="c2-hp"><i style="width:${pct}%"></i><span>${fmtN(b.hp)} / ${fmtN(b.maxhp)}</span></div>
-        <button class="btn wide prime c2-atk" type="button" id="c2Atk"${C2.left > 0 ? '' : ' disabled'}>${C2.left > 0 ? `⚔️ Angreifen${C2.test ? '' : ` · noch ${C2.left}× heute`}` : 'Heute keine Angriffe mehr'}</button>
-        ${C2.rewards.length > 1 ? `<button class="btn wide prime c2-rew" type="button" data-c2all>🏆 Alle ${C2.rewards.length} Belohnungen abholen</button>` : ''}
-        ${C2.rewards.map(r => `<button class="btn wide c2-rew" type="button" data-c2claim="${r.lvl}">🏆 Level ${r.lvl} besiegt! ${r.packs} Packs · ${B.amount(r.coins)}${r.xp ? ` · ${fmtN(r.xp)} XP` : ''} · ${Math.round(r.chance * 100)} % Clan-Karte</button>`).join('')}
+        <button class="btn wide prime c2-atk" type="button" id="c2Atk"${C2.left > 0 ? '' : ' disabled'}>${C2.left > 0 ? `Angreifen${C2.test ? '' : ` · noch ${C2.left}× heute`}` : 'Heute keine Angriffe mehr'}</button>
+        ${C2.rewards.length > 1 ? `<button class="btn wide prime c2-rew" type="button" data-c2all>Alle ${C2.rewards.length} Belohnungen abholen</button>` : ''}
+        ${C2.rewards.map(r => `<button class="btn wide c2-rew" type="button" data-c2claim="${r.lvl}">Level ${r.lvl} besiegt! ${r.packs} Packs · ${B.amount(r.coins)}${r.xp ? ` · ${fmtN(r.xp)} XP` : ''} · ${Math.round(r.chance * 100)} % Clan-Karte</button>`).join('')}
         ${C2.hits.length ? `<div class="sec-h"><h3>Schaden diese Woche</h3></div><div class="c2-list">${C2.hits.map((h, i) => `<div><span>${i + 1}. ${esc(h.name)}</span><b>${fmtN(h.dmg)}</b><small>${h.hits} Angriffe</small></div>`).join('')}</div>` : ''}
       </div>
-      <div class="c3-week"><div class="sec-h"><h3>🎯 Wochenziel</h3><span>noch ${tleft(C2.endsIn)}</span></div>
-        <p class="c3-goal ${wk.done ? 'ok' : ''}">${wk.done ? '✅ Geschafft: Boss diese Woche besiegt!' : `Besiegt den Boss mindestens einmal (${fmtN(wk.goal)} Schaden).`}</p>
+      <div class="c3-week"><div class="sec-h"><h3>Wochenziel</h3><span>noch ${tleft(C2.endsIn)}</span></div>
+        <p class="c3-goal ${wk.done ? 'ok' : ''}">${wk.done ? 'Geschafft: Boss diese Woche besiegt!' : `Besiegt den Boss mindestens einmal (${fmtN(wk.goal)} Schaden).`}</p>
         <p class="c2-note">Belohnung nach der Woche: Packs, Coins, XP + Clan-Karte (bis 3× bei viel Schaden)</p>
-        ${wk.last ? `<button class="btn wide prime c2-rew" type="button" data-c2claim="week">🎁 Letzte Woche geschafft (Rang ${wk.last.rank} · ${esc(wk.last.name)}): ${wk.last.packs} Packs · ${B.amount(wk.last.coins)}${wk.last.xp ? ` · ${fmtN(wk.last.xp)} XP` : ''} + Clan-Karte</button>` : ''}
+        ${wk.last ? `<button class="btn wide prime c2-rew" type="button" data-c2claim="week">Letzte Woche geschafft (Rang ${wk.last.rank} · ${esc(wk.last.name)}): ${wk.last.packs} Packs · ${B.amount(wk.last.coins)}${wk.last.xp ? ` · ${fmtN(wk.last.xp)} XP` : ''} + Clan-Karte</button>` : ''}
       </div>
-      ${true ? `<div class="c3-cpk"><div class="sec-h"><h3>📦 Clan-Packs</h3><span>${CPK ? CPK.n : 0} bereit</span></div>
+      ${true ? `<div class="c3-cpk"><div class="sec-h"><h3>Clan-Packs</h3><span>${CPK ? CPK.n : 0} bereit</span></div>
         <p class="c2-note">4 Karten + 1 Clan-Karte · höherer Rang = seltenere Clan-Karte</p>
         <button class="btn wide prime" type="button" id="c3Cpk"${CPK && CPK.n > 0 ? '' : ' disabled'}>${CPK && CPK.n > 0 ? `Clan-Pack öffnen · ${CPK.n} übrig` : 'Noch keine Clan-Packs'}</button></div>` : ''}
-      <div class="c3-cards"><div class="sec-h"><h3>🛡️ Clan-Karten</h3><span>${have} / 16</span></div>
+      <div class="c3-cards"><div class="sec-h"><h3>Clan-Karten</h3><span>${have} / 16</span></div>
         <p class="c2-note">Rang ${k.r}: ${Math.round(chance * 100)} % je Boss-Sieg – ${odds}${k.r < 10 ? ' · Ultra Rare ab Rang 10' : ''}</p>
         <div class="c3-grid">${cc.map(c => (my[c.id] || 0) > 0 ? `<button type="button" class="c3-cc" data-ccv="${c.id}">${G.draw(c, 'mini')}${my[c.id] > 1 ? `<i class="c3-n">×${my[c.id]}</i>` : ''}</button>`
           : `<div class="c3-miss t${c.rarity[1]}"><span>?</span><small>${TIER_N[+c.rarity[1] - 1]}</small></div>`).join('') || '<p class="empty-note">Kartenliste lädt …</p>'}</div>
       </div>
-      <div class="c3-ladder"><div class="sec-h"><h3>⚔️ Clan-Ränge</h3></div>
+      <div class="c3-ladder"><div class="sec-h"><h3>Clan-Ränge</h3></div>
         <div class="c2-list war">${C2.ladder.length ? C2.ladder.map((x, i) => { const r = C2.rank.steps.reduce((a, p, j) => x.pts >= p ? j + 1 : a, 1); return `<div class="${x.name === D.clan.name ? 'me' : ''}"><span>${i + 1}. ${rkBadge(r)} ${esc(x.name)}</span><b>${fmtN(x.pts)}</b></div>`; }).join('') : '<p class="empty-note">Noch kein Clan hat Rang-Punkte.</p>'}</div>
       </div>
-      ${C2.test ? `<div class="c3-test"><div class="sec-h"><h3>🧪 Test-Werkzeuge</h3></div><div class="c3-tb">${[1, 3, 5, 7, 9, 10].map(r => `<button class="btn" type="button" data-c3t="r${r}">Rang ${r}</button>`).join('')}
+      ${C2.test ? `<div class="c3-test"><div class="sec-h"><h3>Test-Werkzeuge</h3></div><div class="c3-tb">${[1, 3, 5, 7, 9, 10].map(r => `<button class="btn" type="button" data-c3t="r${r}">Rang ${r}</button>`).join('')}
         <button class="btn" type="button" data-c3t="reset">Boss neu</button><button class="btn" type="button" data-c3t="decay">Tag ohne Schaden</button><button class="btn" type="button" data-c3t="kill">Boss fast tot</button></div></div>` : ''}`;
   }
   /* Neue Clan-Karte zeigen */
@@ -366,7 +366,7 @@
       </div>
       <div class="sec-h"><h3>Clan-Trophäen</h3></div>
       <div class="tro-row ct-row">${c.trophies.map(t => B.clanTrophy(t, 'sm')).join('')}</div>
-      <div class="cl-season"><span>🏆</span><div><b>Saison</b><small>${esc(c.season.text)} – je nach Platz in der Clan-Rangliste gibt es dann Freakcoins.</small></div></div>
+      <div class="cl-season"><div><b>Saison</b><small>${esc(c.season.text)} – je nach Platz in der Clan-Rangliste gibt es dann Freakcoins.</small></div></div>
       </div>
       <div class="cl-pane" data-cp="boss"${CTAB === 'boss' ? '' : ' hidden'}></div>
       <div class="cl-pane" data-cp="tasks"${CTAB === 'tasks' ? '' : ' hidden'}>
@@ -377,7 +377,7 @@
       <div class="sec-h"><h3>Mitglieder</h3><span>${c.members.length}/${c.max}</span></div>
       ${lead && D.joinRequests && D.joinRequests.length ? `<div class="cl-reqs"><h4>Beitrittsanfragen</h4>${D.joinRequests.map(r => `<div class="li">${avatar(r.name)}<button class="li-n" type="button" data-u="${esc(r.name)}">${esc(r.name)}</button>
         <button class="btn small prime" type="button" data-req="${esc(r.name)}:accept">Aufnehmen</button><button class="btn small" type="button" data-req="${esc(r.name)}:decline">Ablehnen</button></div>`).join('')}</div>` : ''}
-      ${c.members.map(m => `<div class="li cl-mem">${avatar(m.name)}<button class="li-n" type="button" data-u="${esc(m.name)}">${esc(m.name)}${m.role === 'leader' ? ' <span class="crown" title="Leiter">👑</span>' : ''}<small>${m.coins === null ? '∞' : fmtN(m.coins)} Freakcoins · heute ${m.donatedToday} gespendet</small></button>
+      ${c.members.map(m => `<div class="li cl-mem">${avatar(m.name)}<button class="li-n" type="button" data-u="${esc(m.name)}">${esc(m.name)}${m.role === 'leader' ? ' <span class="crown" title="Leiter">Leiter</span>' : ''}<small>${m.coins === null ? '∞' : fmtN(m.coins)} Freakcoins · heute ${m.donatedToday} gespendet</small></button>
         ${lead && m.name !== me ? `<button class="btn small danger" type="button" data-kick="${esc(m.name)}">Entfernen</button>` : ''}</div>`).join('')}
       ${lead ? `<form class="find" id="clInvite"><input class="inp" id="clInvIn" maxlength="16" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="Spieler einladen" aria-label="Spieler einladen"><button class="btn prime" type="submit">Einladen</button></form>
         ${D.invited && D.invited.length ? `<p class="hint-s">Eingeladen: ${D.invited.map(i => esc(i.name)).join(', ')}</p>` : ''}` : ''}
@@ -530,7 +530,7 @@
       ${btn}
       <div class="sec-h"><h3>Clan-Trophäen</h3></div><div class="tro-row ct-row">${c.trophies.map(t => B.clanTrophy(t, 'sm')).join('')}</div>
       <div class="sec-h"><h3>Mitglieder</h3><span>${c.members.length}</span></div>
-      ${c.members.map(m => `<div class="li">${avatar(m.name)}<button class="li-n" type="button" data-u="${esc(m.name)}">${esc(m.name)}${m.role === 'leader' ? ' <span class="crown">👑</span>' : ''}</button></div>`).join('')}
+      ${c.members.map(m => `<div class="li">${avatar(m.name)}<button class="li-n" type="button" data-u="${esc(m.name)}">${esc(m.name)}${m.role === 'leader' ? ' <span class="crown">Leiter</span>' : ''}</button></div>`).join('')}
       <button class="btn wide" type="button" data-inv2="${c.id}">Clan-Inventar ansehen</button>`;
     mountTro(sh.body);
     sh.body.onclick = async e => {

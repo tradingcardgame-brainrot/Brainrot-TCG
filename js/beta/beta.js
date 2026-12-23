@@ -4,7 +4,7 @@
 (function () {
   const $ = s => document.querySelector(s);
   const T = window.TCG, esc = T.esc;
-  const VERSION = '1.36';
+  const VERSION = '1.37';
   const SELF = (document.currentScript && document.currentScript.src) || '';
   const busy = (b, on) => { if (b) { b.disabled = on; b.classList.toggle('busy', on); } };
   async function act(btn, fn) { busy(btn, true); try { return await fn(); } catch (e) { G.toast(e.message); return null; } finally { busy(btn, false); } }
@@ -259,7 +259,7 @@
   if (socBtn) [...socBtn.childNodes].forEach(n => { if (n.nodeType === 3 && n.textContent.trim()) n.textContent = 'Social'; });
   const socBody = $('#socBody');
   if (socBody) {
-    const addRk = () => { if (!$('#socRk')) socBody.insertAdjacentHTML('afterbegin', `<div id="socRk">${RK_LINKS()}</div>`); };
+    const addRk = () => { const on = !!document.querySelector('#segBar [data-s="friends"][aria-selected="true"]'), ex = $('#socRk'); if (!on) { if (ex) ex.remove(); return; } /* 22.12.2026: nur noch unter „Freunde“ (stand vorher in allen vier Reitern oben) */ if (!ex) socBody.insertAdjacentHTML('afterbegin', `<div id="socRk">${RK_LINKS()}</div>`); };
     new MutationObserver(addRk).observe(socBody, { childList: true }); addRk();
     socBody.addEventListener('click', e => { const r = e.target.closest('[data-rank]'); if (r) { e.stopPropagation(); SFX.play('tap'); openRank(r.dataset.rank); } }, true);
   }
@@ -295,6 +295,7 @@
   /* Module der Version 1.20 nacheinander laden */
   const base = SELF.replace(/beta\.js(\?.*)?$/, ''), v = (SELF.split('?')[1] || '');
   const mods = ['perf', 'pre', 'ui', 'img', 'coins', 'market', 'clan', 'grading', 'casino', 'slot', 'xmas', 'gold', 'promo', 'bgfx', 'wert', 'stats', 'gchat', 'gens', 'seen', 'econ'];
+  if (window.LOOK) mods.push('lkbg', 'look'); // 23.12.2026: neues Aussehen (für alle)
   /* 14.12.2026: alle Module gleichzeitig laden (async=false hält die Reihenfolge beim Ausführen ein) – vorher nacheinander, je eine Netzwerk-Runde pro Modul */
   let left = mods.length;
   /* 20.12.2026 23:30: beim Start die /api/me-Antwort vom Spiel mitbenutzen statt ein zweites Mal zu laden (liest die ganze Sammlung) */

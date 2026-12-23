@@ -50,7 +50,7 @@
   /* ---------- Kontostand oben ---------- */
   function pill() {
     const w = $('#coinPill .w2p'); if (!w || !E) return;
-    w.innerHTML = ['s', 'g', 'd'].map(k => `<span class="cur c-${k}" title="${CUR[k]}">${B.mcoin ? B.mcoin(k, 'sm') : '<i></i>'}<b>${fmtN(E.w2[k])}</b></span>`).join('');
+    w.innerHTML = ['s', 'g', 'd'].map(k => `<span class="cur c-${k}" title="${CUR[k]}">${B.mcoin ? B.mcoin(k, 'sm') : '<i></i>'}<b>${(B.pf || fmtN)(E.w2[k])}</b></span>`).join('');
   }
   function apply(r) {
     if (!r || !r.w2) return; if (!B._coin0) { B._coin0 = B.coin; B.coin = cls => B.mcoin('b', cls); } // Bronze-Beträge überall mit Bronze-Münze
@@ -58,7 +58,9 @@
     (r.daily || []).forEach((d, i) => setTimeout(() => { SFX.play('reveal3'); G.toast(d.k === 'tribS' ? 'Täglicher Tribut: +1 Silber' : `Königlicher Tribut: ${G.cname ? G.cname(B.cardOf(d.id)) : 'Kronen-Karte'} ist in deiner Sammlung`); if (d.id && G.S.col) G.S.col[d.id] = (G.S.col[d.id] || 0) + 1; }, 800 + i * 2200));
     lvUp(); pill(); if (r.coins) B.setCoins(r.coins); homeTabs(); if (HV && !HV.hidden && !busy) abxRender();
     if (XV && !XV.hidden) xpRender(); if (TV && TV.isConnected) trRender(TV);
+    B.onEcon && B.onEcon(E);
   }
+  B.econE = () => E;
   async function load(full) { try { apply(await API.get('/api/econ' + (full ? '?full=1' : ''))); } catch { /* nicht freigegeben */ } }
 
   /* ---------- Home: Reiter „Packs“ | „Auto-Öffner“ ---------- */
@@ -90,11 +92,11 @@
     const left = R ? Math.max(0, R.n - Math.min(R.n, Math.floor((now - R.t0) / R.per))) : 0;
     const p = R ? Math.min(100, (now - R.t0) / (R.ends - R.t0) * 100) : 0, fin = R && now >= R.ends;
     /* 3 Fächer mit je 4 Spiralen – gefüllt, solange noch Packs drin sind */
-    const shelf = row => `<div class="abm-shelf">${[0, 1, 2, 3].map(c => { const i = row * 4 + c; return `<div class="abm-cell">${R && i < left ? packTile(R.kind, i) : ''}<i class="abm-coil"></i></div>`; }).join('')}</div>`;
+    const shelf = row => `<div class="abm-shelf">${[0, 1, 2, 3].map(c => { const i = row * 4 + c; return `<div class="abm-cell">${R && i < left ? packTile(R.kind, i) : !R && LK && SEL && i < NUM ? packTile(SEL, i).replace('class="mp', 'class="mp gh') : ''}<i class="abm-coil"></i></div>`; }).join('')}</div>`;
     return `<div class="abm${R ? ' run' : ''}${fin ? ' fin' : ''}">
       <div class="abm-head"><div class="abm-bulbs">${'<i></i>'.repeat(14)}</div><span class="abm-name">Booster-Automat</span><span class="abm-lv">Lvl ${A.lvl}</span></div>
       <div class="abm-body">
-        <div class="abm-glass">${shelf(0)}${shelf(1)}${shelf(2)}${R ? '' : '<span class="abm-empty">leer</span>'}${left > 12 ? `<span class="abm-more">+${left - 12}</span>` : ''}<i class="abm-shine"></i></div>
+        <div class="abm-glass">${shelf(0)}${shelf(1)}${shelf(2)}${R || LK ? '' : '<span class="abm-empty">leer</span>'}${!R && LK && NUM > 12 ? `<span class="abm-more">+${NUM - 12}</span>` : ''}${left > 12 ? `<span class="abm-more">+${left - 12}</span>` : ''}<i class="abm-shine"></i></div>
         <div class="abm-side">
           <div class="abm-led">${R ? (fin ? 'FERTIG' : dur(R.ends - now).replace(' Std ', ':').replace(' Min', '')) : '--:--'}</div>
           <div class="abm-cnt">${R ? `${n - left}/${n}` : `0/${A.cap}`}</div>
@@ -107,6 +109,7 @@
       <div class="abm-tray${fin ? ' full' : ''}"><span>${fin ? 'Abholen' : R ? 'Öffnet …' : 'Ausgabe'}</span></div>
     </div>`;
   }
+  const LK = !!window.LOOK; // 23.12.2026: neues Aussehen – leerer Automat zeigt eine Vorschau der gewählten Packs
   let SEL = null, NUM = 10, ARM = 0;
   const price = K => (K.s ? B.cm(K.s * NUM, 's') : B.cm(K.price * NUM, 'b'));
   const canBuy = K => (K.s ? G.S.admin || (E.w2.s >= K.s * NUM) : B.canPay(K.price * NUM));
@@ -123,19 +126,20 @@
       const ks = A.kinds; if (!SEL || !ks.some(k => k.kind === SEL && k.ok)) SEL = (ks.find(k => k.ok) || ks[0]).kind;
       const K = kindOf(SEL); NUM = Math.max(1, Math.min(A.cap, NUM | 0));
       const q = [...new Set([1, 10, Math.round(A.cap / 4), Math.round(A.cap / 2), A.cap].filter(x => x >= 1 && x <= A.cap))].sort((a, b) => a - b);
-      ctl = `<div class="abx-kinds">${ks.map(k => `<button type="button" class="abx-k${k.kind === SEL ? ' on' : ''}" data-k="${k.kind}" ${k.ok ? '' : 'disabled'}><b>${esc(k.name)}</b><small>${k.ok ? (k.s ? B.cm(k.s, 's') : B.cm(k.price, 'b')) : 'gesperrt'}</small></button>`).join('')}</div>
+      ctl = `<div class="abx-kinds">${ks.map(k => `<button type="button" class="abx-k${k.kind === SEL ? ' on' : ''}" data-k="${k.kind}" ${k.ok ? '' : 'disabled'}>${LK ? packTile(k.kind, 0) : ''}<b>${esc(k.name)}</b><small>${k.ok ? (k.s ? B.cm(k.s, 's') : B.cm(k.price, 'b')) : 'gesperrt'}</small></button>`).join('')}</div>
         <div class="abx-n"><input type="range" id="abxR" min="1" max="${A.cap}" value="${NUM}"><input class="inp" id="abxI" type="number" min="1" max="${A.cap}" value="${NUM}" inputmode="numeric"></div>
         <div class="abx-q">${q.map(x => `<button type="button" class="chip" data-q="${x}">${x}</button>`).join('')}</div>
         <p class="abx-sum">${NUM} Packs · ${dur(NUM * A.per)} · <b>${price(K)}</b></p>
         <button class="cta${canBuy(K) ? '' : ' poor'}${ARM ? ' armed' : ''}" type="button" id="abxBuy">${ARM ? `Sicher? ${price(K)} bezahlen` : 'Kaufen und einlegen'}</button>`;
     }
-    HV.innerHTML = `${machine()}<div class="abx-ctl">${ctl}</div>${info}`;
+    HV.innerHTML = LK ? `<div class="lk-tile lk-abx">${info}${machine()}</div><div class="abx-ctl">${ctl}</div>` : `${machine()}<div class="abx-ctl">${ctl}</div>${info}`;
   }
   function abxInput(e) {
     if (e.target.id !== 'abxR' && e.target.id !== 'abxI') return;
     NUM = +e.target.value || 1; ARM = 0; const o = $(e.target.id === 'abxR' ? '#abxI' : '#abxR'); if (o) o.value = NUM;
     const A = E.abox, K = kindOf(SEL), s = HV.querySelector('.abx-sum'), b = $('#abxBuy'); if (!K) return;
     if (s) s.innerHTML = `${NUM} Packs · ${dur(NUM * A.per)} · <b>${price(K)}</b>`;
+    if (LK) { const m = HV.querySelector('.abm'); if (m) m.outerHTML = machine(); }
     if (b) { b.textContent = 'Kaufen und einlegen'; b.classList.remove('armed'); b.classList.toggle('poor', !canBuy(K)); }
   }
   async function abxClick(e) {
@@ -191,10 +195,11 @@
   }
   function xpRender() {
     if (!XV || !E) return; const T = E.trees, t = T[TSEL];
+    if (B.lkXp) { B.lkXp(XV, { E, t, TSEL, NSEL, AB, SPECIAL, abTxt, abShort, gNeed, gTxt, RK, FRN, rewTxt, frameWrap, av0 }); return; } // 23.12.2026: neues Aussehen (js/next/look.js)
     const i = NSEL >= 0 ? NSEL : Math.min(9, t.lvl), done = i < t.lvl, next = i === t.lvl;
     const sum = Object.entries(E.abil || {}).filter(([k]) => AB[k]);
     const co = t.co ? t.co[i] : 1, pts = E.level ? E.level.pts : 99;
-    const tabs = `<div class="xp-tabs">${T.map(x => `<button type="button" class="xp-t${x.i === TSEL ? ' on' : ''}${x.open === false ? ' lock' : ''}" data-t="${x.i}" style="--c:${TC[x.i]}"><b>${esc(x.n)}</b><small>${x.open === false ? '🔒' : x.lvl + '/10'}</small></button>`).join('')}</div>`;
+    const tabs = `<div class="xp-tabs">${T.map(x => `<button type="button" class="xp-t${x.i === TSEL ? ' on' : ''}${x.open === false ? ' lock' : ''}" data-t="${x.i}" style="--c:${TC[x.i]}"><b>${esc(x.n)}</b><small>${x.open === false ? '<svg viewBox="0 0 24 24" width="1em" height="1em" fill="currentColor" aria-hidden="true"><path d="M7 10V7a5 5 0 0 1 10 0v3h2v11H5V10zm2.4 0h5.2V7a2.6 2.6 0 0 0-5.2 0z"/></svg>' : x.lvl + '/10'}</small></button>`).join('')}</div>`;
     if (t.open === false) { // gesperrt: Baum nicht sichtbar, nur Freischalten
       const prev = T[t.i - 1];
       XV.innerHTML = `${lvCard()}${tabs}<div class="xp-lock"><b>${esc(t.n)} ist gesperrt</b>
@@ -238,6 +243,19 @@
     sh.hidden = false; if (ok.length) fillPick(sh.body.querySelector('.xpt-pick'), ok, `data-op="${t.i}"`);
   }
   /* 20.12.2026 22:50: Auswahl ruckelte – Hüllen jetzt in Portionen (12 pro Bild) zeichnen, Liste aus dem Speicher wenn vorhanden */
+  /* 21.12.2026 (Test): Promo (Roségold) oder höher mit PSA 10 abgeben → alle Tausche wieder voll – gleiche Rangfolge wie der Server */
+  const RK2 = { p1: 1, p2: 2, p3: 3, p4: 4, s1: 5, x1: 6, s2: 7, s3: 8, s4: 9, x2: 10, s5: 11, x3: 12, x5: 13, x4: 14, d1: 15, sp: 16, k1: 18, k2: 18, u1: 20, u2: 20, c1: 8, c2: 11, c3: 12, c4: 15 };
+  const rk2 = id => { const c = B.cardOf(baseId(+id)) || {}; if (c.lim > 0) return 20; return c.rarity === 'd1' && +baseId(+id) > 20000 ? RK2.sp : RK2[c.rarity] || 1; };
+  async function openReset(btn) {
+    const L0 = await gradedList(btn); if (!L0) return;
+    const sc = new Set((G.S.showcase || []).map(String));
+    const ok = L0.filter(g => g.status === 'done' && g.grade >= 10 && !sc.has('g' + g.id) && rk2(g.card) >= RK2.x4).sort((a, b) => rk2(a.card) - rk2(b.card) || a.grade - b.grade);
+    const sh = B.sheet('xptPick');
+    sh.body.innerHTML = `<h3>Tausche zurücksetzen</h3><p class="abx-info">Gib eine Promo-Karte oder seltener mit PSA 10 ab – danach sind alle Tausche beim Händler wieder voll. Zweimal tippen.</p>
+      ${ok.length ? '<div class="xpt-pick"></div>' : '<p class="empty-note">Keine passende Karte: Promo oder seltener, PSA 10, nicht in der Vitrine, nicht auf dem Markt.</p>'}`;
+    sh.hidden = false; if (ok.length) fillPick(sh.body.querySelector('.xpt-pick'), ok, 'data-rs="1"');
+  }
+  document.addEventListener('click', e => { const b = e.target.closest('[data-trr]'); if (!b || !TV || !TV.contains(b)) return; SFX.play('tap'); openReset(b); });
   async function gradedList(btn) {
     if (B.gradedDone && B.gradedDone().length) return B.gradedDone();
     const r = await B.act(btn, () => API.get('/api/grading')); return r ? r.list.filter(g => g.status === 'done') : null;
@@ -254,6 +272,7 @@
     if (PARM !== b) { if (PARM) PARM.classList.remove('armed'); PARM = b; b.classList.add('armed'); setTimeout(() => { if (PARM === b) { b.classList.remove('armed'); PARM = null; } }, 3000); return; }
     PARM = null; b.disabled = true;
     try {
+      if (b.dataset.rs) { const r = await API.post('/api/trader/reset', { g: +b.dataset.g }); if (B.loadGrading) B.loadGrading(); $('#xptPick').hidden = true; SFX.play('reveal3'); apply(r); G.toast('Alle Tausche sind wieder voll'); return; }
       if (b.dataset.op) { const r = await API.post('/api/xpt/unlock', { tree: +b.dataset.op, g: +b.dataset.g }); if (B.loadGrading) B.loadGrading(); $('#xptPick').hidden = true; SFX.play('reveal3'); NSEL = -1; apply(r); G.toast(`${E.trees[r.opened].n} ist frei!`); return; }
       const r = await API.post('/api/xpt', { tree: +b.dataset.tt, g: +b.dataset.g }); if (B.loadGrading) B.loadGrading();
       $('#xptPick').hidden = true; SFX.play('reveal3'); NSEL = -1; apply(r);
@@ -303,6 +322,7 @@
       SFX.play('tap'); E.level.fr = r.fr; if (LV[me]) LV[me][1] = r.fr; else LV[me] = [E.level.lv, r.fr]; sh.hidden = true; xpRender(); B.refreshAll && B.refreshAll(); };
     sh.hidden = false;
   }
+  B.openFrames = () => E && E.level && frameSheet(); B.xpClick = xpClick; B.myFrame = () => (E && E.level ? { fr: E.level.fr, n: FRN[E.level.fr] || 'Pappe', html: frameWrap(av0(G.S.name, 'big') || `<span class="av big">${esc([...G.S.name][0].toUpperCase())}</span>`, 0, E.level.fr, true) } : null); // 23.12.2026: für look.js
   function lvUp() {
     const L = E && E.level; if (!L || !G.S) return;
     const k = 'lvSeen:' + G.S.name; let old = 0; try { old = +localStorage.getItem(k) || 0; } catch { /* egal */ }
@@ -346,6 +366,7 @@
       <button class="btn prime" type="button" data-trl>Händler kaufen · ${amt('b', nx.n)}</button></div>`;
     const steps = [1, 2, 3].map(r => `<div class="tr-rk${r < L.r ? ' done' : r === L.r ? ' now' : ''}"><small>${RKN[r]}</small><span>${[1, 2, 3, 4, 5].map(l => `<i class="${r < L.r || (r === L.r && l <= L.l) ? 'on' : ''}"></i>`).join('')}</span></div>`).join('');
     return `<div class="tr-lv"><div class="tr-rks">${steps}</div>
+      ${T.reset && L.r ? '<button class="btn tr-rst" type="button" data-trr>Alle Tausche zurücksetzen<small>Abgabe: Promo oder seltener mit PSA 10</small></button>' : ''}
       ${nx ? `<button class="btn" type="button" data-trl>${nx.to.r > L.r ? `Rang ${nx.to.r} freischalten` : `Level ${nx.to.l}`} · ${amt(nx.c, nx.n)}</button><small class="tr-lvh">Jedes Level: bessere Kurse, mehr Tausche, größere Pakete</small>` : '<small class="tr-lvh">Höchster Rang erreicht</small>'}</div>`;
   }
   document.addEventListener('click', async e => {

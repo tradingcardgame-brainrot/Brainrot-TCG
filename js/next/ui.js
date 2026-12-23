@@ -115,10 +115,10 @@ window.MYTHIC_FX = (c, op) => {
    Freischaltung: Karte dieser Stufe besitzt/besaß man (Server /api/pulled + aktuelle Sammlung), gemerkt in localStorage tcg.bgu */
 (function () {
   const KEY = 'tcg.bg', UK = 'tcg.bgu', B = window.BETA;
-  const OPTS = [['std', G.S?.admin ? 'Standard' : 'Schwarz', null], ['s3', '★★★ Silber', 's3'], ['s4', '★★★★ Saphir', 's4'], ['s5', 'Gold', 's5'], ['x1', '✦ Shiny', 'x1'], ['x2', '✦✦ Shiny', 'x2'],
+  const OPTS = [['std', window.LOOK ? 'Standard' : 'Schwarz', null], ['s3', '★★★ Silber', 's3'], ['s4', '★★★★ Saphir', 's4'], ['s5', 'Gold', 's5'], ['x1', '✦ Shiny', 'x1'], ['x2', '✦✦ Shiny', 'x2'],
     ['x3', '✦✦✦ Regenbogen', 'x3'], ['x4', 'Roségold', 'x4'], ['x5', 'Weihnachten', 'x5'], ['galaxy', 'Galaxy', 'k1'], ['diamond', 'Diamant', 'k2'], ['u1', 'Black Hole', 'u1'], ['u2', 'Iced Out', 'u2'],
     ['wind', 'Sturm', null, 'wind'], ['meer', 'Tiefsee', null, 'meer'], ['trio', 'Trilogie', null, 'trio']
-    , ...(G.S?.admin ? [['ring', 'Runenring', null, 'ring'], ['riss', 'Realitätsriss', null, 'riss'], ['zeit', 'Zeitraffer', null, 'zeit'], ['hoelle', 'Höllenfeuer', null, 'hoelle'], ['erde', 'Fels & Erde', null, 'erde'], ['elemente', 'Vier Elemente', null, 'elemente'], ['usa', 'America', null, 'usa'], ['turbo', 'Turbo-Tech', null, 'turbo'], ['allmacht', 'Allmacht', null, 'allmacht'], ['clan', 'Kriegsschmiede', 'c1'], ['first', 'First Edition', 'fe'], ['obsidian', 'Obsidian', null, 'obsidian']] : [])]; // 23.12.2026: ein Hintergrund je Kartentyp (nur Admin) // 15.12.2026: für die neuen Exklusiv-Karten (nach Design)
+    , ...(window.LOOK ? [['ring', 'Runenring', null, 'ring'], ['riss', 'Realitätsriss', null, 'riss'], ['zeit', 'Zeitraffer', null, 'zeit'], ['hoelle', 'Höllenfeuer', null, 'hoelle'], ['erde', 'Fels & Erde', null, 'erde'], ['elemente', 'Vier Elemente', null, 'elemente'], ['usa', 'America', null, 'usa'], ['turbo', 'Turbo-Tech', null, 'turbo'], ['allmacht', 'Allmacht', null, 'allmacht'], ['clan', 'Kriegsschmiede', 'c1'], ['first', 'First Edition', 'fe'], ['obsidian', 'Obsidian', null, 'obsidian']] : [])]; // 23.12.2026: ein Hintergrund je Kartentyp (nur Admin) // 15.12.2026: für die neuen Exklusiv-Karten (nach Design)
   const RNAME = { s3: '★★★', s4: '★★★★', s5: 'Gold', x1: '✦', x2: '✦✦', x3: '✦✦✦', x4: 'Promo', x5: 'Weihnachts', k1: 'Galaxy-Kronen', k2: 'Diamant-Kronen', u1: 'Black-Hole', u2: 'Iced-Out', wind: 'Sturm', meer: 'Tiefsee', trio: 'Trilogie', ...Object.fromEntries(OPTS.slice(16).map(o => [o[2] || o[3], o[1]])) };
   const lsGet = (k, d) => { try { return JSON.parse(localStorage.getItem(k)) ?? d; } catch { return d; } };
   const lsSet = (k, v) => { try { localStorage.setItem(k, JSON.stringify(v)); } catch { /* egal */ } };
@@ -130,13 +130,13 @@ window.MYTHIC_FX = (c, op) => {
   function apply() {
     let v = get(); if (!unlocked(v)) v = 'std';
     const h = document.documentElement; h.classList.toggle('bg-galaxy', v === 'galaxy'); h.classList.toggle('bg-diamond', v === 'diamond');
-    if (G.S && G.S.admin && v !== 'std') { h.classList.remove('bg-galaxy', 'bg-diamond'); h.dataset.bg = v; return; } // 23.12.2026: neue lebende Hintergründe (js/next/lkbg.js)
+    if (window.LOOK && v !== 'std') { h.classList.remove('bg-galaxy', 'bg-diamond'); h.dataset.bg = v; return; } // 23.12.2026: neue lebende Hintergründe (js/next/lkbg.js)
     if (v === 'std' || v === 'galaxy' || v === 'diamond') h.removeAttribute('data-bg'); else h.dataset.bg = v;
   }
   let first = true;
   function check() {
     const ch = addCards(Object.keys((G.S && G.S.col) || {}).filter(id => G.S.col[id] > 0));
-    if (!first && !G.S.admin) for (const o of ch) { G.toast(`Neuer Spielhintergrund: ${o[1]} – im Profil umstellbar`); set(o[0]); }
+    if (!first && !G.S.admin && ch.length) G.toast(ch.length > 1 ? `${ch.length} neue Spielhintergründe – im Profil unter „Einstellung“` : `Neuer Spielhintergrund: ${ch[0][1]} – im Profil unter „Einstellung“`); // 23.12.2026: nicht mehr automatisch umschalten
     first = false; apply(); profRow();
   }
   /* 20.12.2026 23:30: nur 1× am Tag beim Server nachfragen (las viele Zeilen) – neue Karten kommen ohnehin über die Sammlung (check) dazu */

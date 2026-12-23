@@ -31,7 +31,7 @@
   new MutationObserver(check).observe(H, { attributes: true, attributeFilter: ['data-bg'] });
   let rt = 0; addEventListener('resize', () => { clearTimeout(rt); rt = setTimeout(() => { const sk = X.more && document.querySelector('.sky'), nw = sk ? sk.clientWidth : innerWidth, nh = sk ? sk.clientHeight : innerHeight; if (kind && (Math.abs(nw - W) > (sk ? 4 : 40) || Math.abs(nh - Hh) > (sk ? 4 : 120))) start(kind); }, 400); });
   /* Pause, wenn der Hintergrund sowieso verdeckt ist (große Karte) */
-  setInterval(() => { if (!kind) return; const v = document.getElementById('viewer'); H.classList.toggle('bgx-p', !!(v && !v.hidden) || !!document.getElementById('feR')); }, 600);
+  setInterval(() => { if (!kind) return; const v = document.getElementById('viewer'); H.classList.toggle('bgx-p', !!(v && !v.hidden) || !!document.getElementById('feR') || (X.more && !!document.querySelector('.sheet:not([hidden])'))); }, 600);
 
   /* ============ Sturm ============ */
   function cloud(g, x, y, w, h, tone) { // eine Wolke aus vielen weichen Kugeln, dunkle Unterseite

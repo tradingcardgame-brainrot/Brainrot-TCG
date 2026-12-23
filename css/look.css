@@ -589,7 +589,8 @@ html.lk-det.ppage #v-home .pp-ctl{display:flex;flex-direction:column;align-items
 html.lk-det #v-home .pp-bar{width:100%}html.lk-det #v-home :is(.pp-cnt,.pp-hint2){background:var(--tile);box-shadow:var(--sh2);border-radius:14px;padding:7px 13px;--ink:#35414f;--mut:#5d6d82;color:#5d6d82!important;text-shadow:none;text-align:center}html.lk-det #v-home .pp-cnt b{color:#35414f!important}
 
 /* ================= 23.12.2026, dritte Runde: starr, gleichmäßig, aufgeräumt ================= */
-html.lk-fix{overflow:hidden!important;overscroll-behavior:none}
+html{min-height:calc(100% + env(safe-area-inset-top))}@media(display-mode:standalone){html{min-height:max(100lvh,calc(100% + env(safe-area-inset-top)))}}
+html.lk-fix,html.lk-fix body{overscroll-behavior:none}
 main{padding-bottom:calc(67px + env(safe-area-inset-bottom))!important}
 html:is([data-view=album],[data-view=social]) main{padding-bottom:calc(140px + env(safe-area-inset-bottom))!important}
 html[data-view=home]:not(.lk-det) main{padding-bottom:calc(70px + env(safe-area-inset-bottom))!important}
@@ -765,13 +766,41 @@ html.in-cs #csView:has(#pkGo){display:flex;flex-wrap:wrap;gap:0 10px}html.in-cs 
 .sl3{--cw:clamp(48px,calc((100svh - 600px - env(safe-area-inset-top) - env(safe-area-inset-bottom))/3),min(17.300vw,86px))!important}
 /* Kurze Bildschirme (z. B. Safari mit Leisten): Beispielkarten neben das Pack, Stufen in eine Reihe */
 @media(max-height:730px){
- html.lk-det #v-home{grid-template-columns:minmax(0,1.500fr) minmax(0,1fr)!important;gap:8px 10px!important}html.lk-det #v-home>.pack-spot{grid-column:1;order:-8;align-self:stretch;display:flex;flex-direction:column;justify-content:center}
- .lk-strip{grid-column:2!important;order:-7;grid-template-columns:repeat(2,minmax(0,1fr));gap:7px;width:100%;align-content:center;align-self:center}
  .xp-tiers{grid-template-columns:repeat(5,minmax(0,1fr));gap:6px}.xp-tiers>*,.xp-tiers>:nth-child(n+4){grid-column:auto}.xp-tiers .xp-t>b{font-size:14px!important}.xp-tiers .xp-t small{font-size:11px!important}
  #pfTop{display:none}.tr-stall{display:none!important}.abm-shelf:nth-child(3),.lk-abx .abx-info{display:none!important}#v-profile .ph-head .av.big{width:56px!important;height:56px!important;font-size:26px!important}
- .wh-bulk{margin:0!important}.wh-sum{margin:0!important;font-size:13px}.lb-row .lb>i{display:none}
+ .wh-bulk{margin:0!important}.wh-sum{margin:0!important;font-size:13px}
 }
 #v-album .albq-r{grid-column:1/-1}
 #v-profile .ph-head>div{max-width:340px;margin-inline:auto}#v-profile .ph-head h2{margin-inline:30px!important}
 @media(min-width:760px){#hmSeg,#pfSeg{width:min(100%,460px)!important;max-width:none!important;margin-inline:auto!important;justify-self:center!important}.sl3>.cs-i{right:calc(50% - 208px)}}
 #v-home .lb.cta:disabled,#v-home .lb.cta:disabled span{color:#4b5a6e!important}.xp-tiers .xp-t small{color:#4f5e72!important}
+
+/* ================= 23.12.2026, vierte Runde ================= */
+.abm-more{z-index:6!important;top:8px!important;right:8px!important;padding:5px 8px!important;font:700 13px/1 var(--fu)!important;border-radius:9px!important;box-shadow:0 2px 6px rgba(30,45,75,.45)}
+#v-profile .vit{width:100%!important;max-width:560px}
+/* Pack-Ansicht: großes Pack, Knopf auf dem unteren Teil */
+html.lk-det #v-home .pack-spot{height:var(--dph,420px);padding:0!important;position:relative;display:block!important;grid-column:1/-1!important;overflow:visible}
+html.lk-det #v-home #gpPager{height:100%}html.lk-det #v-home :is(.gp-track,.gp-slide){height:100%;align-items:center}html.lk-det #v-home .gp-slide{padding:0 0 20px!important}
+html.lk-det #v-home .gp-dots{position:absolute!important;left:0;right:0;bottom:9px;justify-content:center}
+html:not(.lk-det) :is(#lkOpen,#lkQ,#lkW){display:none!important}
+#lkOpen{position:absolute;z-index:6;left:50%;bottom:32px;width:min(76%,310px);translate:-50% 0}
+#v-home #lkOpen .lb.cta{width:100%;min-height:60px;border-radius:20px!important;box-shadow:0 10px 22px rgba(20,30,55,.42),inset 0 1px 0 rgba(255,255,255,.8)!important}
+#lkQ{position:absolute;z-index:6;right:12px;top:12px;width:42px;height:42px;border:0;border-radius:50%;background:#f6fafd;color:#35414f;box-shadow:0 4px 12px rgba(20,30,55,.3);font:700 21px/42px var(--fu);padding:0;cursor:pointer;text-shadow:none}#lkQ[hidden]{display:none}
+#lkW{position:absolute;z-index:6;left:12px;top:14px;background:#f6fafd;color:#35414f;border-radius:13px;box-shadow:0 4px 12px rgba(20,30,55,.25);padding:9px 11px;font:500 13px/1 var(--fu);text-shadow:none}#lkW[hidden]{display:none}#lkW b{font-variant-numeric:tabular-nums}
+.lb-row{align-items:stretch}.lb-row .lb,.lb-row .lb-pp{min-height:62px}.lb-pp{display:flex;flex-direction:column;justify-content:center;grid-column:span 1}.lb-row:has(.lb-pp):has(.lb){grid-auto-columns:auto;grid-template-columns:minmax(0,2fr) minmax(0,1fr)}
+.lb-row:empty{display:none}.lb-row .lb b{font-size:17px}.lb-row .lb.fr span{font-size:13px}@media(max-width:390px){.lb-row .lb.fr span{font-size:12px}}
+.od-g{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:12px}.od-g>div{display:flex;justify-content:space-between;align-items:center;gap:8px;background:var(--tile);border-radius:16px;box-shadow:var(--sh2);padding:13px 14px;font:600 15px/1.1 var(--fu);color:#35414f}.od-g b{white-space:nowrap}.od-g span{font-variant-numeric:tabular-nums;color:#5d6d82}
+/* Freunde */
+.sn-row{display:flex;justify-content:center;align-items:center;gap:9px;margin:2px 0 12px}.sn-row .sn-sum{margin:0!important;min-width:0}.sn-row .sn-sum:empty{display:none}
+#lkSent{position:relative;flex:none;width:42px;height:42px;border:0;border-radius:50%;background:var(--tile);box-shadow:var(--sh2);color:#46556a;display:grid;place-items:center;cursor:pointer}#lkSent .li-ic{width:21px;height:21px}#lkSent i{position:absolute;right:-3px;top:-4px;min-width:19px;height:19px;border-radius:10px;background:var(--co);color:#fff;font:700 12px/19px var(--fu);font-style:normal;padding:0 5px}#lkSent i[hidden]{display:none}
+/* Pack öffnen: gewählter Hintergrund bleibt sichtbar, stark abgedunkelt und angehalten */
+html.op-vis :is(main,.appbar,.tabs,#lkFab){visibility:hidden}
+html.op-vis .bgx *{animation-play-state:paused!important}
+html[data-bg] .op-bg{background:radial-gradient(70% 52% at 50% 46%,rgba(8,12,28,.42),rgba(8,12,28,.66) 60%,rgba(6,9,22,.84))!important}
+html[data-bg] .op.god .op-bg{background:radial-gradient(70% 55% at 50% 45%,rgba(255,214,110,.5),rgba(150,100,20,.72) 60%,rgba(60,38,6,.9))!important}
+html[data-bg].op-vis .sky::after{opacity:.28!important}
+#v-profile .ph-head>div{display:grid!important;grid-template-columns:auto auto;justify-content:center;align-items:center;gap:4px 10px}#v-profile .ph-head h2{grid-column:1/-1;justify-self:center;margin-inline:0!important}
+.op-bg{animation:none!important}
+html[data-bg] .op-bg{background:linear-gradient(180deg,rgba(6,9,22,.45),rgba(6,9,22,0) 16%,rgba(6,9,22,0) 70%,rgba(6,9,22,.6)),radial-gradient(70% 52% at 50% 46%,rgba(8,12,28,.5),rgba(8,12,28,.66) 60%,rgba(6,9,22,.8))!important}
+/* Leistung: Hintergrund ruht beim Scrollen, in den Casino-Spielen, unter dem Tree-Fenster und auf schwachen Handys (Grafik „Spar“) */
+html:is(.scrl,.in-cs,.xf-on,.q1) .bgx *{animation-play-state:paused!important}

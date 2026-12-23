@@ -26,10 +26,12 @@
     wrap.innerHTML = `<button class="coinpill cp2" id="coinPill" type="button" aria-label="Freakcoins"><span class="cur c-b" title="Bronze">${B.mcoin('b', 'sm')}<b id="coinN">…</b></span><span class="w2p"></span></button>`; // 20.12.2026: ohne gelbes Münz-Zeichen, alle Währungen nebeneinander
     wrap.appendChild(setBtn);
   }
+  /* 23.12.2026 (neues Aussehen): kurze Zahl mit fester Höchstlänge, abgerundet – die Münzen stehen dadurch immer an derselben Stelle */
+  if (window.LOOK) B.pf = n => { n = Number(n || 0); const a = Math.abs(n), f = (v, u) => { const d = v >= 100 ? 0 : 1; return (Math.floor(v * 10 ** d) / 10 ** d).toLocaleString('de-DE') + ' ' + u; }; return a >= 1e15 ? f(n / 1e15, 'Brd') : a >= 1e12 ? f(n / 1e12, 'Bio') : a >= 1e9 ? f(n / 1e9, 'Mrd') : a >= 1e6 ? f(n / 1e6, 'Mio') : a >= 1e5 ? Math.floor(n / 1e3) + ' Tsd' : n.toLocaleString('de-DE'); };
   B.setCoins = c => {
     if (!c) return;
     const prev = COINS; COINS = c;
-    $('#coinN').textContent = c.inf ? '∞' : fmtN(c.c);
+    $('#coinN').textContent = c.inf ? '∞' : (B.pf || fmtN)(c.c);
     if (prev && !prev.inf && !c.inf && c.c !== prev.c) {
       const d = c.c - prev.c, p = $('#coinPill');
       p.classList.remove('bump'); void p.offsetWidth; p.classList.add('bump');
@@ -77,7 +79,7 @@
     }
     b.hidden = $('#buyBtn').hidden;
     const armed = Date.now() - buyArm10 < 3000, key = armed ? 'a' : 'n';
-    if (b.dataset.k !== key) { b.dataset.k = key; b.innerHTML = armed ? `Sicher? ${amount(PACK10_PRICE)} bezahlen` : `10 Packs kaufen · ${amount(PACK10_PRICE)} <small>−10 %</small>`; }
+    if (b.dataset.k !== key) { b.dataset.k = key; b.innerHTML = armed ? `Sicher? ${amount(PACK10_PRICE)} bezahlen` : `<span class="bq">10 Packs <small>−10 %</small></span><span class="bp">${amount(PACK10_PRICE)}</span>`; }
     b.classList.toggle('armed', armed);
     b.classList.toggle('poor', !canPay(PACK10_PRICE));
   }
@@ -105,6 +107,7 @@
   const buy1 = () => G.startOpen({ fetch: () => API.post('/api/pack/buy'), sumText: n => `Gekauftes Pack · ${nw(n)}`, again: { label: `Nochmal 1× · ${amount(PACK_PRICE)}`, fn: buy1 } });
   const buy10 = () => G.startOpen({ fetch: () => API.post('/api/pack/buy10'), sumText: n => `10 gekaufte Packs · ${nw(n)}`, again: { label: `Nochmal 10× · ${amount(PACK10_PRICE)}`, fn: buy10 } });
   const buy100 = () => G.startOpen({ fetch: () => API.post('/api/pack/buy100'), sumText: n => `Beste 10 aus 100 Packs · ${nw(n)}`, again: { label: `Nochmal 100× · ${amount(PACK10_PRICE * 10)}`, fn: buy100 } });
+  B.packBuy = { 1: () => buy1(), 10: () => buy10(), 100: () => buy100(), 1000: () => buy1000(), price: { 1: PACK_PRICE, 10: PACK10_PRICE, 100: PACK10_PRICE * 10, 1000: PACK_PRICE * 1000 } }; // 23.12.2026: für die neue Pack-Ansicht (look.js)
   /* 21.12.2026: 1000 Packs (Admin + Jonas) – normaler Einzelpreis × 1000, beste 10 werden gezeigt, alle Karten bleiben */
   const buy1000 = () => G.startOpen({ fetch: () => API.post('/api/pack/buy100', { n: 1000 }), sumText: n => `Beste 10 aus 1000 Packs · alle Karten behalten · ${nw(n)}`, again: { label: `Nochmal 1000× · ${amount(PACK_PRICE * 1000)}`, fn: buy1000 } });
   let buyArm1000 = 0;
@@ -115,7 +118,7 @@
       b.addEventListener('click', () => { if (G.opening) return; if (!canPay(PACK_PRICE * 1000)) { G.toast('Nicht genug Freakcoins'); return; }
         if (Date.now() - buyArm1000 > 3000) { buyArm1000 = Date.now(); renderBuy1000(); SFX.play('tap'); setTimeout(renderBuy1000, 3050); return; } buyArm1000 = 0; renderBuy1000(); buy1000(); }); }
     b.hidden = b100.hidden || !B.vip();
-    const armed = Date.now() - buyArm1000 < 3000; b.innerHTML = armed ? `Sicher? ${amount(PACK_PRICE * 1000)} bezahlen` : `1000 Packs · max. Promo · ${amount(PACK_PRICE * 1000)}`; b.classList.toggle('armed', armed);
+    const armed = Date.now() - buyArm1000 < 3000; b.innerHTML = armed ? `Sicher? ${amount(PACK_PRICE * 1000)} bezahlen` : `<span class="bq">1000 Packs <small>max. Promo</small></span><span class="bp">${amount(PACK_PRICE * 1000)}</span>`; b.classList.toggle('armed', armed);
   }
   let buyArm100 = 0;
   function renderBuy100() {
@@ -125,7 +128,7 @@
       b.addEventListener('click', () => { if (G.opening) return; if (!canPay(PACK10_PRICE * 10)) { G.toast('Nicht genug Freakcoins'); return; }
         if (Date.now() - buyArm100 > 3000) { buyArm100 = Date.now(); renderBuy100(); SFX.play('tap'); return; } buyArm100 = 0; renderBuy100(); buy100(); }); }
     b.hidden = b10.hidden;
-    const armed = Date.now() - buyArm100 < 3000; b.innerHTML = armed ? `Sicher? ${amount(PACK10_PRICE * 10)} bezahlen` : `100 Packs · nur die besten 10 · ${amount(PACK10_PRICE * 10)}`; b.classList.toggle('armed', armed);
+    const armed = Date.now() - buyArm100 < 3000; b.innerHTML = armed ? `Sicher? ${amount(PACK10_PRICE * 10)} bezahlen` : `<span class="bq">100 Packs <small>beste 10</small></span><span class="bp">${amount(PACK10_PRICE * 10)}</span>`; b.classList.toggle('armed', armed);
     renderBuy1000();
   }
   function renderBuy1() {
@@ -147,7 +150,7 @@
     b.hidden = free;
     const armed = Date.now() - buyArm < 3000;
     const key = armed ? 'a' : 'n';
-    if (b.dataset.k !== key) { b.dataset.k = key; b.innerHTML = armed ? `Sicher? ${amount(PACK_PRICE)} bezahlen` : `Pack kaufen · ${amount(PACK_PRICE)}`; }
+    if (b.dataset.k !== key) { b.dataset.k = key; b.innerHTML = armed ? `Sicher? ${amount(PACK_PRICE)} bezahlen` : `<span class="bq">Pack kaufen</span><span class="bp">${amount(PACK_PRICE)}</span>`; }
     b.classList.toggle('armed', armed);
     b.classList.toggle('poor', !canPay(PACK_PRICE));
   }
@@ -159,12 +162,12 @@
   const DK = {};
   function dock() {
     let d = $('#qDock');
-    if (!d) { document.body.insertAdjacentHTML('beforeend', '<div class="qdock" id="qDock"></div>'); d = $('#qDock');
+    if (!d) { ($('#v-home') || document.body).insertAdjacentHTML('beforeend', '<div class="qdock" id="qDock"></div>'); d = $('#qDock'); // 22.12.2026: eigene Zeile auf der Startseite (schwebte vorher auf jeder Seite über dem Inhalt)
       d.addEventListener('click', e => { const b = e.target.closest('[data-dk]'); if (!b) return; SFX.play('tap'); const v = DK[b.dataset.dk]; if (v && v.fn) v.fn(); else if (b.dataset.dk === 't') openTasks(); else if (B.goldTasks) B.goldTasks(); }); }
-    const IC = { t: '✓', g: '★', e: '❄' }, NM = { t: 'Aufgaben', g: 'Gold-Aufgaben', e: 'Event' };
-    d.innerHTML = Object.keys(DK).filter(k => DK[k] && !DK[k].off).map(k => { const v = DK[k]; return `<button type="button" class="qd qd-${k}${v.ready ? ' hot' : ''}" data-dk="${k}" aria-label="${v.name || NM[k] || k}" style="--p:${v.p || 0}"><b>${v.ic || IC[k] || '•'}</b>${v.ready ? `<i>${v.ready}</i>` : ''}</button>`; }).join('');
+    const IC = { t: '✓', g: '★', e: '❄' }, NM = { t: 'Aufgaben', g: 'Gold-Aufgaben', e: 'Event' }, SN = { t: 'Aufgaben', g: 'Gold', e: 'Event', l: 'Level' };
+    const h = Object.keys(DK).filter(k => DK[k] && !DK[k].off).map(k => { const v = DK[k]; return `<button type="button" class="qd qd-${k}${v.ready ? ' hot' : ''}" data-dk="${k}" aria-label="${v.name || NM[k] || k}" data-n="${SN[k] || v.name || k}" style="--p:${v.p || 0}"><b>${v.ic || IC[k] || '•'}</b>${v.ready ? `<i>${v.ready}</i>` : ''}</button>`; }).join(''); if (d.lkH !== h) { d.lkH = h; d.innerHTML = h; }
   }
-  B.dock = (k, v) => { DK[k] = v; dock(); };
+  B.dock = (k, v) => { DK[k] = v; dock(); B.onDock && B.onDock(DK); }; B.docks = DK; B.tasksState = () => TK;
   function taskCard() {
     if (!TK) return;
     const done = TK.daily.filter(x => x.claimed).length, ready = [...TK.daily, ...TK.miles].filter(x => x.have >= x.goal && !x.claimed).length + (TK.clan ? TK.clan.list.filter(x => x.done && !x.claimed && !x.late).length : 0);
@@ -197,12 +200,11 @@
     loadTasks().then(renderTasks);
   }
   B.openTasks = openTasks;
-  const ICON = { login: '👋', pack2: '📦', pack4: '📦', swap: '⇄', list: '🏷', deal: '🤝', clan: '🛡', p100: '📦', p500: '📦', c100: '📖', c162: '📖', t50: '⇄', s25: '🏷', d50: '🛡', god: '✨', x3: '✦', cpacks: '📦', donate: '🎁', mpacks: '📦' };
   function row(t, key, extra = '') {
     const ok = t.have >= t.goal, pct = Math.min(100, t.have / t.goal * 100);
     const btn = t.claimed ? '<span class="tk-done">✓</span>' : t.late ? '<span class="muted">zu spät beigetreten</span>'
       : ok ? `<button class="btn small prime" type="button" data-claim="${key}">Abholen</button>` : '';
-    return `<div class="tk ${t.claimed ? 'claimed' : ok ? 'ready' : ''}"><span class="tk-ic" aria-hidden="true">${ICON[t.k] || '★'}</span>
+    return `<div class="tk ${t.claimed ? 'claimed' : ok ? 'ready' : ''}"><span class="tk-ic" aria-hidden="true"></span>
       <span class="tk-m"><b>${esc(t.n)}</b><span class="tk-bar"><i style="width:${pct.toFixed(1)}%"></i></span><small>${fmtN(t.have)} / ${fmtN(t.goal)}${extra}</small></span>
       <span class="tk-r">${amount(t.r)}${btn}</span></div>`;
   }

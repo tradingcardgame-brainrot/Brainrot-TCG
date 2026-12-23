@@ -1594,7 +1594,16 @@ html.vw-open main,html.vw-open .sky,html.vw-open .appbar,html.vw-open .tabs{visi
 .qs-card{width:38%;margin:4px auto 8px}.qs-t{text-align:center;font-size:14px;line-height:1.45;margin:6px 0}.qs-t small{color:var(--mut)}
 .qs-n{display:flex;align-items:center;justify-content:center;gap:12px;margin:8px 0}.qs-n b{font-size:22px;min-width:40px;text-align:center}
 #qsSheet{z-index:75}
-/* 16.12.2026 Premium-Rad (für alle seit 16:22): alles in Gold */
+/* 16.12.2026 Gen mit Kauf-Packs (Gen 2): Gen-1-Kaufknöpfe ausblenden, Gold-Pack-Knöpfe */
+#v-home.gn-eco #buyBtn,#v-home.gn-eco #buy10Btn,#v-home.gn-eco #open10Btn{display:none!important}
+.gn-goldw{display:flex;flex-wrap:wrap;justify-content:center;gap:8px;margin:10px auto 0;max-width:420px}
+.gn-goldw[hidden]{display:none}
+.gn-gold{flex:1 1 60%;min-height:44px;border:0;border-radius:14px;color:#2a1a01;font:800 15px/1 'Saira',sans-serif;
+  background:linear-gradient(160deg,#fff3c4,#e6b64c 45%,#a8761a);box-shadow:0 4px 16px rgba(230,182,76,.35), inset 0 1px 0 rgba(255,255,255,.7)}
+.gn-gold.sm{flex:0 1 auto;padding:0 14px}
+.gn-gold:disabled{filter:grayscale(.7) brightness(.7);opacity:.8}
+.gn-goldw small{flex-basis:100%;text-align:center;opacity:.7;font-size:12px}
+/* 16.12.2026 Premium-Rad (Test Admin): alles in Gold */
 .wh-wrap.prem .wh{box-shadow:0 0 0 6px #1a1103,0 0 0 10px #f2cd6b,0 0 0 13px #6b4a0c,0 0 40px rgba(242,205,107,.55),0 16px 40px rgba(0,0,0,.7)}
 .wh-wrap.prem .wh-l{color:#2a1a01;text-shadow:0 1px 0 rgba(255,246,210,.7);font-weight:900}
 .wh-wrap.prem::after{content:'';position:absolute;inset:-6%;border-radius:50%;z-index:-1;background:radial-gradient(closest-side,rgba(255,206,90,.45),transparent);animation:pwGlow 2.4s ease-in-out infinite}
@@ -1604,33 +1613,28 @@ html.vw-open main,html.vw-open .sky,html.vw-open .appbar,html.vw-open .tabs{visi
 .pw-prog b{font:900 26px/1 'Saira',sans-serif;color:#f6d77a}
 .pw-prog span{opacity:.75;font-size:13px}
 .pw-prog i{position:absolute;left:16px;right:16px;bottom:8px;height:5px;border-radius:9px;background:linear-gradient(90deg,#e6b64c var(--f),rgba(255,255,255,.12) var(--f))}
-.wm-mode button[data-wm="1"].on{background:linear-gradient(160deg,#fff3c4,#e6b64c 50%,#a8761a);color:#2a1a01}
-
-/* 17.12.2026 für alle: Gen 2 (Kauf-Packs, eigenes Gold-Pack, kein Promo-Pack) */
-#v-home.gn-eco #buyBtn,#v-home.gn-eco #buy10Btn,#v-home.gn-eco #open10Btn{display:none!important}
+/* 16.12.2026: Gen 2 gewählt → kein Promo-Pack (Seite links gesperrt), Gold-Seite = Gen-2-Gold, Kauf-Knopf des Gen-2-Packs immer sichtbar */
 html.g2 #ppHint,html.g2 #gpDots [data-gp="-1"],html.g2 .pp-edge,html.g2 #ppCtl{display:none!important}
 html.g2 #promoPack{visibility:hidden}
 html.g2eco:not(.gpage):not(.ppage) #openBtn{display:inline-block!important}
 html.gpage #gn10,html.ppage #gn10{display:none!important}
+.wm-mode button[data-wm="1"].on{background:linear-gradient(160deg,#fff3c4,#e6b64c 50%,#a8761a);color:#2a1a01}
 .gp-pc{display:block;text-align:center;opacity:.65;font-size:12px;margin:0 0 6px}
-
-/* 19.12.2026 18:06 für alle: Autospin, Rad-Bulk, 100er-Packs + Nochmal */
-/* 19.12.2026 Autospin */
+/* 19.12.2026 Autospin (Test Admin) */
 .sl3-auto{display:flex;align-items:center;justify-content:center;gap:6px;margin:10px auto 0;flex-wrap:wrap}
 .sl3-auto>span{font:900 11px/1 'Bungee',system-ui;letter-spacing:.08em;opacity:.7;margin-right:2px}
 .sl3-au{min-width:40px;height:32px;padding:0 10px;border:0;border-radius:99px;background:#1d1838;color:#fff;font:800 13px/1 system-ui;box-shadow:inset 0 0 0 1px rgba(255,255,255,.18)}
 .sl3-au.stop{background:linear-gradient(180deg,#ff5a6e,#b31b3a);padding:0 18px}
-/* 19.12.2026 Glücksrad: alle doppelten auf einmal */
+/* 19.12.2026 Glücksrad: alle doppelten auf einmal (Test Admin) */
 .wh-bulk{display:flex;flex-wrap:wrap;align-items:center;justify-content:center;gap:6px;margin:10px 0 2px}
 .wh-bulk small{flex-basis:100%;text-align:center;opacity:.7}
 .wh-bulk .btn{min-height:36px;padding:0 12px}
 .wh-bulk .btn.on{background:linear-gradient(160deg,#fff3c4,#e6b64c 50%,#a8761a);color:#2a1a01}
-/* 19.12.2026 100er-Packs + Nochmal */
-html.gpage #gn100,html.ppage #gn100,#v-home.gn-eco #buy100Btn,html.gpage #buy100Btn,html.ppage #buy100Btn{display:none!important}
+/* 19.12.2026 100er-Packs + Nochmal (Test Admin) */
+html.gpage #gn100,html.ppage #gn100,#v-home.gn-eco #buy100Btn,html.gpage #buy100Btn,html.ppage #buy100Btn,#v-home.gn-eco #buy1000Btn,html.gpage #buy1000Btn,html.ppage #buy1000Btn,html.gpage #gn1000,html.ppage #gn1000{display:none!important}
 .b100{background:linear-gradient(160deg,#ffe6a8,#ff9f43 55%,#c4511a)!important;color:#2a1102!important}
 .sumbar .again2{background:linear-gradient(160deg,#59cf6c,#1f8a3a);color:#06210d;border:0;font-weight:800}
 
-/* ===== 20.12.2026 22:55 für alle: Wirtschaft 2, Spieler-Level, Händler, Poker/Slot-Münzwahl ===== */
 /* 20.12.2026 (Test): Wirtschaft 2 – Kontostand, Aufgaben-Knöpfe, Auto-Öffner, XP-Trees, Händler. Bewusst schlicht. */
 .coinpill.cp2{gap:8px;padding:0 12px;height:36px}
 .cur{display:inline-flex;align-items:center;gap:4px;font-style:normal}
@@ -1875,6 +1879,10 @@ main{padding-bottom:calc(146px + env(safe-area-inset-bottom))}
 .rk-adm { margin: 0 0 12px; padding: 6px 8px 2px; border: 1px solid rgba(255, 212, 59, .35); border-radius: 12px; background: rgba(255, 212, 59, .06); }
 .rk-adm-h { font-size: 12px; font-weight: 800; letter-spacing: .06em; text-transform: uppercase; color: #ffd43b; margin: 2px 4px 4px; }
 
+/* 21.12.2026: Händler – Tausche zurücksetzen */
+.tr-rst { display: flex; flex-direction: column; align-items: center; gap: 2px; margin: 6px 0 4px; }
+.tr-rst small { font-size: 11px; opacity: .7; font-weight: 600; }
+
 /* 22.12.2026: Freakcoins = Bronze – Preise auf der Startseite zeigten teils noch die goldene Münze */
 .fc:not(.m-b):not(.m-s):not(.m-g):not(.m-d){filter:sepia(.6) hue-rotate(-28deg) saturate(1.5) brightness(.78)}
 
@@ -1883,5 +1891,8 @@ main{padding-bottom:calc(146px + env(safe-area-inset-bottom))}
 /* Slot-Titel ragte mit den Lichtern über den Automaten hinaus */
 .sl3-top{max-width:100%;overflow:hidden}.sl3-top h3{font-size:min(5.6vw,22px)!important;white-space:nowrap}
 
-/* 22.12.2026: runde Knöpfe unten links nur noch auf der Startseite – sie lagen auf den anderen Seiten über Knöpfen (z. B. dem „−“ am Slot) */
-body:not(:has(#v-home:not([hidden]))) .qdock{display:none!important}
+/* 22.12.2026: Tester ohne neues Aussehen (css/look.css nur Admin) – neue Bausteine in die alte Optik einpassen */
+#albFlt{display:none}
+.cta .bp::before{content:' · '}
+.tk-ic,.cl-tile-ic,.vp-ic{display:none!important}
+.crown{font-size:12px;color:var(--mut)}

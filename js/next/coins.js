@@ -27,7 +27,7 @@
     wrap.appendChild(setBtn);
   }
   /* 23.12.2026 (neues Aussehen): kurze Zahl mit fester Höchstlänge, abgerundet – die Münzen stehen dadurch immer an derselben Stelle */
-  if (G.S && G.S.admin) B.pf = n => { n = Number(n || 0); const a = Math.abs(n), f = (v, u) => { const d = v >= 100 ? 0 : 1; return (Math.floor(v * 10 ** d) / 10 ** d).toLocaleString('de-DE') + ' ' + u; }; return a >= 1e15 ? f(n / 1e15, 'Brd') : a >= 1e12 ? f(n / 1e12, 'Bio') : a >= 1e9 ? f(n / 1e9, 'Mrd') : a >= 1e6 ? f(n / 1e6, 'Mio') : a >= 1e5 ? Math.floor(n / 1e3) + ' Tsd' : n.toLocaleString('de-DE'); };
+  if (window.LOOK) B.pf = n => { n = Number(n || 0); const a = Math.abs(n), f = (v, u) => { const d = v >= 100 ? 0 : 1; return (Math.floor(v * 10 ** d) / 10 ** d).toLocaleString('de-DE') + ' ' + u; }; return a >= 1e15 ? f(n / 1e15, 'Brd') : a >= 1e12 ? f(n / 1e12, 'Bio') : a >= 1e9 ? f(n / 1e9, 'Mrd') : a >= 1e6 ? f(n / 1e6, 'Mio') : a >= 1e5 ? Math.floor(n / 1e3) + ' Tsd' : n.toLocaleString('de-DE'); };
   B.setCoins = c => {
     if (!c) return;
     const prev = COINS; COINS = c;
@@ -165,7 +165,7 @@
     if (!d) { ($('#v-home') || document.body).insertAdjacentHTML('beforeend', '<div class="qdock" id="qDock"></div>'); d = $('#qDock'); // 22.12.2026: eigene Zeile auf der Startseite (schwebte vorher auf jeder Seite über dem Inhalt)
       d.addEventListener('click', e => { const b = e.target.closest('[data-dk]'); if (!b) return; SFX.play('tap'); const v = DK[b.dataset.dk]; if (v && v.fn) v.fn(); else if (b.dataset.dk === 't') openTasks(); else if (B.goldTasks) B.goldTasks(); }); }
     const IC = { t: '✓', g: '★', e: '❄' }, NM = { t: 'Aufgaben', g: 'Gold-Aufgaben', e: 'Event' }, SN = { t: 'Aufgaben', g: 'Gold', e: 'Event', l: 'Level' };
-    d.innerHTML = Object.keys(DK).filter(k => DK[k] && !DK[k].off).map(k => { const v = DK[k]; return `<button type="button" class="qd qd-${k}${v.ready ? ' hot' : ''}" data-dk="${k}" aria-label="${v.name || NM[k] || k}" data-n="${SN[k] || v.name || k}" style="--p:${v.p || 0}"><b>${v.ic || IC[k] || '•'}</b>${v.ready ? `<i>${v.ready}</i>` : ''}</button>`; }).join('');
+    const h = Object.keys(DK).filter(k => DK[k] && !DK[k].off).map(k => { const v = DK[k]; return `<button type="button" class="qd qd-${k}${v.ready ? ' hot' : ''}" data-dk="${k}" aria-label="${v.name || NM[k] || k}" data-n="${SN[k] || v.name || k}" style="--p:${v.p || 0}"><b>${v.ic || IC[k] || '•'}</b>${v.ready ? `<i>${v.ready}</i>` : ''}</button>`; }).join(''); if (d.lkH !== h) { d.lkH = h; d.innerHTML = h; }
   }
   B.dock = (k, v) => { DK[k] = v; dock(); B.onDock && B.onDock(DK); }; B.docks = DK; B.tasksState = () => TK;
   function taskCard() {

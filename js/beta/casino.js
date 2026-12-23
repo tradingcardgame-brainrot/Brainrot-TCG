@@ -132,7 +132,7 @@
     $('#csView').innerHTML = wmSw() + '<p class="empty-note">Lädt …</p>';
     try { PW = await API.get('/api/casino/pwheel'); } catch (e) { $('#csView').innerHTML = `<p class="empty-note">${esc(e.message)}</p>`; return; }
     if (!PW.unlocked) { $('#csView').innerHTML = `${wmSw()}<div class="cs-head pw-lock"><h2>Premium-Rad</h2><p>Wie das Glücksrad, nur ist jedes Feld zehnmal so viel wert – bis ×10 Mio.</p>
-      <div class="pw-prog"><b>🔒 ${PW.have} / ${PW.need}</b><span>geöffnete Gold-Packs</span><i style="--f:${Math.min(100, PW.have / PW.need * 100).toFixed(1)}%"></i></div></div>`; return; }
+      <div class="pw-prog"><b>${PW.have} / ${PW.need}</b><span>geöffnete Gold-Packs</span><i style="--f:${Math.min(100, PW.have / PW.need * 100).toFixed(1)}%"></i></div></div>`; return; }
     renderWheel();
   }
   function renderWheel() {
@@ -264,7 +264,7 @@
     const owed = g.status === 'owed';
     $('#csView').innerHTML = `<div class="cs-head pk-h"><h2>Poker · ${esc(PK.levels.find(l => l.lvl === g.lvl).n)}</h2><span>Einsatz ${g.stake ? sAmt(g.stake.n, g.stake.c) : B.amount(5000)} · Gewinn ${g.stake ? '× ' + String((PK.levels.find(l => l.lvl === g.lvl) || {}).x || 1).replace('.', ',') + ' + ' : ''}${B.amount(g.reward)}</span></div>
       <div class="pk-side"><h4>Bot ${res ? `<b>${res.bot}</b>` : ''}</h4><div class="pk-row">${botCard(g.b1)}${res ? `<div class="pk-flip">${botCard(res.b2)}</div>` : botCard(g.b1, true)}</div></div>
-      <div class="pk-vs">${res ? (res.result === 'win' ? `<b class="cs-win">Gewonnen! +${fmtN(res.reward)} Coins + ${res.stake ? sAmt(res.sBack, res.stake.c) : 'Einsatz zurück'}${res.g2pack ? ' + 🎁 1 Gen-2-Pack!' : ''}</b>` : res.result === 'draw' ? '<b>Unentschieden – Einsatz zurück</b>' : `<b class="cs-lose">Verloren</b>`) : 'VS'}</div>
+      <div class="pk-vs">${res ? (res.result === 'win' ? `<b class="cs-win">Gewonnen! +${fmtN(res.reward)} Coins + ${res.stake ? sAmt(res.sBack, res.stake.c) : 'Einsatz zurück'}${res.g2pack ? ' + 1 Gen-2-Pack!' : ''}</b>` : res.result === 'draw' ? '<b>Unentschieden – Einsatz zurück</b>' : `<b class="cs-lose">Verloren</b>`) : 'VS'}</div>
       <div class="pk-side me"><h4>Du <b>${res ? res.my : my}</b></h4><div class="pk-row">${(res ? res.mine : [PSEL[0], PSEL[1]]).map((x, i) => res ? myCard(x, i).replace('<button', res.lost && res.lost.card === x.card && (res.lost.g || 0) === (x.g || 0) ? '<div data-lost="1"' : '<div').replace('</button>', '</div>') : myCard(x, i)).join('')}</div></div>
       ${owed ? `<div class="pk-owe"><p>Wähle die Karte, die du abgibst:</p><div class="pk-oweb">${res.mine.map((x, i) => `<button class="btn" type="button" data-pay="${i}">${esc(cname(x.card))}${x.grade ? ` · Note ${x.grade === 11 ? 'AWL' : x.grade}` : ''}</button>`).join('')}</div></div>`
         : res ? `<div class="pk-again"><button class="btn wide prime" type="button" id="pkSame"${PK.max && PK.left < 1 ? ' disabled' : ''}>Nochmal ${esc(PK.levels.find(l => l.lvl === g.lvl).n)}</button><button class="btn wide" type="button" id="pkAgain">Andere Stufe</button></div>`
