@@ -107,6 +107,7 @@
   const buy1 = () => G.startOpen({ fetch: () => API.post('/api/pack/buy'), sumText: n => `Gekauftes Pack · ${nw(n)}`, again: { label: `Nochmal 1× · ${amount(PACK_PRICE)}`, fn: buy1 } });
   const buy10 = () => G.startOpen({ fetch: () => API.post('/api/pack/buy10'), sumText: n => `10 gekaufte Packs · ${nw(n)}`, again: { label: `Nochmal 10× · ${amount(PACK10_PRICE)}`, fn: buy10 } });
   const buy100 = () => G.startOpen({ fetch: () => API.post('/api/pack/buy100'), sumText: n => `Beste 10 aus 100 Packs · ${nw(n)}`, again: { label: `Nochmal 100× · ${amount(PACK10_PRICE * 10)}`, fn: buy100 } });
+  B.packBuy = { 1: () => buy1(), 10: () => buy10(), 100: () => buy100(), 1000: () => buy1000(), price: { 1: PACK_PRICE, 10: PACK10_PRICE, 100: PACK10_PRICE * 10, 1000: PACK_PRICE * 1000 } }; // 23.12.2026: für die neue Pack-Ansicht (look.js)
   /* 21.12.2026: 1000 Packs (Admin + Jonas) – normaler Einzelpreis × 1000, beste 10 werden gezeigt, alle Karten bleiben */
   const buy1000 = () => G.startOpen({ fetch: () => API.post('/api/pack/buy100', { n: 1000 }), sumText: n => `Beste 10 aus 1000 Packs · alle Karten behalten · ${nw(n)}`, again: { label: `Nochmal 1000× · ${amount(PACK_PRICE * 1000)}`, fn: buy1000 } });
   let buyArm1000 = 0;

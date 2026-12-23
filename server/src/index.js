@@ -560,18 +560,20 @@ route('POST', '/api/open', async ({ db, u }) => {
   return openPack(db, u);
 });
 /* ab 1.23 (Test, nur Admin): gesammelte Packs in 10er-Chargen öffnen – erst Timer-Packs, dann Bonus-Packs */
-route('POST', '/api/open10', async ({ db, u }) => {
+route('POST', '/api/open10', async ({ db, u, body }) => {
   beta(u, 'open10');
+  const h = +(body && body.n) === 100; if (h) beta(u, 'p100'); // 23.12.2026: 100 geschenkte Packs auf einmal (beste 10)
   const now = Date.now(); tick(u, now);
   const test = u.admin && u.test;
-  const n = test ? 10 : Math.min(10, u.packs_n + u.bonus);
+  const n = h ? 100 : test ? 10 : Math.min(10, u.packs_n + u.bonus);
+  if (h && !test && u.packs_n + u.bonus < 100) fail(409, 'Dafür brauchst du 100 geschenkte Packs');
   if (n < 2) fail(409, 'Dafür brauchst du mindestens 2 Packs');
   if (!test) {
     const a = Math.min(u.packs_n, n);
     if (a > 0) { if (u.packs_n >= MAXP) u.packs_t = now; u.packs_n -= a; }
     u.bonus -= n - a;
   }
-  return openPacks(db, u, n);
+  return openPacks(db, u, n, [], h ? { best10: true } : {});
 });
 /* Pack ziehen und in die Sammlung legen (u ist bereits um das verbrauchte Pack verringert) */
 async function openPack(db, u, extra = []) {
@@ -819,6 +821,11 @@ async function openGold(db, u, n, extra, opt0 = {}) {
   const out = await finishPacks(db, u, n, rolls, [...extra, gBump(db, u.id, 'gpack', n), ...(hits ? [gBump(db, u.id, 'ghit', hits)] : [])], claimed, { kind: 'g1', best10: !!opt0.best10, keep: !!opt0.keep });
   out.gold = true; return out;
 }
+/* 23.12.2026: Chance je normalem Gen-1-Pack (mindestens eine Karte dieser Seltenheit) – aus denselben Tabellen gerechnet, mit denen gezogen wird */
+const N_ODDS = u => { const at = (T, k) => (T.find(x => x[0] === k) || [0, 0])[1] / 100, two = k => 1 - (1 - at(RATES.s4, k)) * (1 - at(RATES.s5, k));
+  return { s3: two('s3'), x2: two('x2'), s4: two('s4'), gold: two('s5'), x3: two('x3'), god: GOD_CHANCE, xmas: 5 / 2500, promo: (on(u, 'xev') ? 10 / 8000 : 10 / 20000) }; };
+const G_ODDS = (g, E) => { const f = T => { const l = T.filter(([r]) => g.by[r] && g.by[r].length), t = l.reduce((a, x) => a + x[1], 0) || 1; return Object.fromEntries(l.filter(([r]) => r[0] !== 'p').map(([r, w]) => [r === 's5' ? 'gold' : r === 'x4' ? 'promo' : r === 'd1' ? 'des' : r, w / t])); };
+  return { n: f(E.N5), g: { ...f(E.G5), ...((g.by.k1 || g.by.k2) ? { crown: E.crown } : {}) } }; };
 const GOLD_UNL = new Set(); // 20.12.2026: wer das Gold-Pack einmal freigeschaltet hat, behält es – nicht jedes Mal neu zählen
 async function goldState(db, u) {
   let have = SET_TOTAL;
@@ -829,7 +836,7 @@ async function goldState(db, u) {
   let gift = 0, free = fr ? fr.n : 0;
   if (unlocked) { const g = await db.prepare(`INSERT OR IGNORE INTO once (uid, k, t) VALUES (?, 'gold10', ?)`).bind(u.id, Date.now()).run();
     if (g.meta && g.meta.changes) { await run(db, 'INSERT INTO gfree (uid, n) VALUES (?, 10) ON CONFLICT (uid) DO UPDATE SET n = n + 10', u.id); gift = 10; free += 10; } }
-  return { have, total: SET_TOTAL, unlocked, price: GOLD_PRICE, gift,
+  return { have, total: SET_TOTAL, unlocked, price: GOLD_PRICE, gift, nodds: N_ODDS(u),
     odds: { x3: GOLD_ODDS.x3, gold: GOLD_ODDS.gold, xmas: GOLD_ODDS.xmas, promo: GOLD_ODDS.promo, crown: GOLD_ODDS.crown }, // 1 von 1 / 1 von 5 bleiben geheim
     tasks: GTASKS.map(t => ({ id: t.id, n: t.n, goal: t.goal, r: t.r, have: Math.min(t.goal, P[t.k] || 0), claimed: C.has(t.id) })),
     free, endsIn: GWEEK0 + (wk + 1) * 7 * 864e5 - Date.now() };
@@ -844,12 +851,13 @@ route('POST', '/api/gold/claim', async ({ db, u, body }) => {
   await run(db, 'INSERT INTO gfree (uid, n) VALUES (?, ?) ON CONFLICT (uid) DO UPDATE SET n = n + excluded.n', u.id, t.r);
   return goldState(db, u);
 });
-route('POST', '/api/gold/free', async ({ db, u }) => {
+route('POST', '/api/gold/free', async ({ db, u, body }) => {
   beta(u, 'gold');
-  const r = await db.prepare('UPDATE gfree SET n = n - 1 WHERE uid = ? AND n > 0').bind(u.id).run();
-  if (!r.meta || !r.meta.changes) fail(409, 'Kein Gratis-Gold-Pack übrig');
-  try { return await openPacks(db, u, 1, [], { gold: true }); }
-  catch (e) { await run(db, 'UPDATE gfree SET n = n + 1 WHERE uid = ?', u.id); throw e; }
+  const n = [10, 100].includes(+(body && body.n)) ? +body.n : 1; // 23.12.2026: 10 oder 100 geschenkte auf einmal
+  const r = await db.prepare('UPDATE gfree SET n = n - ? WHERE uid = ? AND n >= ?').bind(n, u.id, n).run();
+  if (!r.meta || !r.meta.changes) fail(409, n > 1 ? `Keine ${n} Gratis-Gold-Packs übrig` : 'Kein Gratis-Gold-Pack übrig');
+  try { return await openPacks(db, u, n, [], { gold: true, ...(n === 100 ? { best10: true } : {}) }); }
+  catch (e) { await run(db, 'UPDATE gfree SET n = n + ? WHERE uid = ?', n, u.id); throw e; }
 });
 /* ============ Promo-Pack (15.12.2026, für alle) ============
    1 Karte je Pack. Ein Tages-Pack alle 24 h (nicht kaufbar), dazu Promo-Packs aus dem Slot-Freispiel-Rad (bonus).
@@ -2250,7 +2258,7 @@ async function genPacks(db, u, gid) {
 async function gensState(db, u) {
   const out = [];
   for (const g of GEN_BY.values()) if (genSee(u, g)) { const E = GEN_ECO[g.id];
-    out.push({ id: g.id, name: g.name, sub: g.sub, live: g.live, count: g.count, ...(await genPacks(db, u, g.id)), ...(E ? { eco: { buy: E.buy, gold: E.gold, goldS: toSilver(u, E.gold), buyS: toSilver(u, E.buy), gfree: on(u, 'g2rew') ? (((await one(db, 'SELECT n FROM gfreeg WHERE uid = ? AND gen = ?', u.id, g.id)) || {}).n || 0) : 0, ...(await genGold(db, u, g)), ...(E.crowns ? { crowns: await crownsHad(db, u), crownsNeed: E.crowns, open: !!u.admin || (await crownsHad(db, u)) >= E.crowns } : { open: true }) } } : {}) }); }
+    out.push({ id: g.id, name: g.name, sub: g.sub, live: g.live, count: g.count, ...(await genPacks(db, u, g.id)), ...(E ? { eco: { odds: G_ODDS(g, E), buy: E.buy, gold: E.gold, goldS: toSilver(u, E.gold), buyS: toSilver(u, E.buy), gfree: on(u, 'g2rew') ? (((await one(db, 'SELECT n FROM gfreeg WHERE uid = ? AND gen = ?', u.id, g.id)) || {}).n || 0) : 0, ...(await genGold(db, u, g)), ...(E.crowns ? { crowns: await crownsHad(db, u), crownsNeed: E.crowns, open: !!u.admin || (await crownsHad(db, u)) >= E.crowns } : { open: true }) } } : {}) }); }
   return { gens: out.sort((a, b) => a.id - b.id), period: PERIOD, max: MAXP };
 }
 route('GET', '/api/gens', async ({ db, u }) => { beta(u, 'gens'); return gensState(db, u); });
@@ -2282,7 +2290,7 @@ async function genBuy(db, u, g, E, gold, n, free = false) {
   /* 19.12.2026 (Test Admin, g2rew): geschenkte Gen-Packs (Automat, Poker, Clan) bzw. Gratis-Gold-Packs ohne Coins öffnen */
   let use = null;
   if (free) { beta(u, 'g2rew');
-    if (gold) { const r = await one(db, 'SELECT n FROM gfreeg WHERE uid = ? AND gen = ?', u.id, g.id); if (!r || r.n < 1) fail(409, 'Kein Gratis-Gold-Pack übrig'); n = 1; use = db.prepare('INSERT INTO guard (x) SELECT 1 WHERE NOT EXISTS (SELECT 1 FROM gfreeg WHERE uid = ? AND gen = ? AND n >= 1)').bind(u.id, g.id); }
+    if (gold) { const r = await one(db, 'SELECT n FROM gfreeg WHERE uid = ? AND gen = ?', u.id, g.id); if (!r || r.n < 1) fail(409, 'Kein Gratis-Gold-Pack übrig'); n = r.n >= n ? n : 1; use = db.prepare('INSERT INTO guard (x) SELECT 1 WHERE NOT EXISTS (SELECT 1 FROM gfreeg WHERE uid = ? AND gen = ? AND n >= ?)').bind(u.id, g.id, n); }
     else { const st = await genPacks(db, u, g.id); n = Math.min(n, st.bonus); if (n < 1) fail(409, 'Keine geschenkten Packs übrig'); use = db.prepare('INSERT INTO guard (x) SELECT 1 WHERE NOT EXISTS (SELECT 1 FROM gpacks WHERE uid = ? AND gen = ? AND bonus >= ?)').bind(u.id, g.id, n); } }
   const unit = gold ? E.gold : E.buy, sv = free ? 0 : toSilver(u, unit) * n; // ab 1 Mio: Silber
   const cost = free || sv ? 0 : unit * n, what = `${n > 1 ? `${n} ${gold ? 'Gold-' : ''}Packs kosten` : `Ein ${gold ? 'Gold-' : ''}Pack kostet`} ${sv ? `${sv} Silber` : `${cost.toLocaleString('de-DE')} Freakcoins`}`;
@@ -2292,7 +2300,7 @@ async function genBuy(db, u, g, E, gold, n, free = false) {
   await abil(db, u); xpLuck(rolls, abv(u, gold ? 'gluck' : 'luck'), () => { const r = ecoRoll(g, E, gold); return r.ids[r.ids.length - 1]; }); // XP: Glück
   await limitRolls(db, u, rolls, claimed, id => { const l = (g.by[RAR_OF(id)] || []).filter(x => !limOf(x)); return l.length ? l[Math.floor(Math.random() * l.length)] : ecoPick(g, E.N); });
   await genPacks(db, u, g.id);
-  const extra = [...(use ? [use, gold ? db.prepare('UPDATE gfreeg SET n = n - 1 WHERE uid = ? AND gen = ?').bind(u.id, g.id) : db.prepare('UPDATE gpacks SET bonus = bonus - ? WHERE uid = ? AND gen = ?').bind(n, u.id, g.id)] : []),
+  const extra = [...(use ? [use, gold ? db.prepare('UPDATE gfreeg SET n = n - ? WHERE uid = ? AND gen = ?').bind(n, u.id, g.id) : db.prepare('UPDATE gpacks SET bonus = bonus - ? WHERE uid = ? AND gen = ?').bind(n, u.id, g.id)] : []),
     db.prepare('UPDATE gpacks SET opened = opened + ? WHERE uid = ? AND gen = ?').bind(n, u.id, g.id), ...(FREE(u) || !cost ? [] : [debit(db, u.id, cost)]), ...(svSt ? [svSt] : []), ...(gold ? [gBump(db, u.id, 'gpack', n)] : [])];
   let r; try { r = await finishPacks(db, u, n, rolls, extra, claimed, { kind: (gold ? 'g' : 'n') + g.id, best10: n === 100, keep: n === 1000 }); } catch (e) { if (lowCoins(e) || /CHECK/.test(String(e && e.message))) fail(409, what); throw e; }
   const gs = await gensState(db, u), coins = await coinsOf(db, u);

@@ -322,6 +322,7 @@
       SFX.play('tap'); E.level.fr = r.fr; if (LV[me]) LV[me][1] = r.fr; else LV[me] = [E.level.lv, r.fr]; sh.hidden = true; xpRender(); B.refreshAll && B.refreshAll(); };
     sh.hidden = false;
   }
+  B.openFrames = () => E && E.level && frameSheet(); B.xpClick = xpClick; B.myFrame = () => (E && E.level ? { fr: E.level.fr, n: FRN[E.level.fr] || 'Pappe', html: frameWrap(av0(G.S.name, 'big') || `<span class="av big">${esc([...G.S.name][0].toUpperCase())}</span>`, 0, E.level.fr, true) } : null); // 23.12.2026: für look.js
   function lvUp() {
     const L = E && E.level; if (!L || !G.S) return;
     const k = 'lvSeen:' + G.S.name; let old = 0; try { old = +localStorage.getItem(k) || 0; } catch { /* egal */ }

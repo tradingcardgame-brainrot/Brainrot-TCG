@@ -21,7 +21,7 @@
   const hv = $('#v-home'); let det = false, sig = '';
   hv.insertAdjacentHTML('beforeend', `<div id="lkHome"><div class="lk-tile lk-packs"><div class="lk-gen" id="lkGen"></div><div class="lk-row" id="lkRow"></div></div>
     <div class="lk-two"><button type="button" class="lk-card" id="lkLv"></button><div class="lk-card" id="lkVit"></div></div></div>
-    <div id="lkTop"><button type="button" class="lk-back" id="lkBack" aria-label="Zurück">${I.back}</button><b id="lkName"></b><span class="lk-own" id="lkOwn"></span></div><div class="lk-strip" id="lkStrip" data-noswipe></div>`);
+    <div id="lkTop"><button type="button" class="lk-back" id="lkBack" aria-label="Zurück">${I.back}</button><b id="lkName"></b><button type="button" class="lk-own" id="lkOwn" aria-label="Alle Karten im Album ansehen"></button></div><div class="lk-strip" id="lkStrip"></div><div id="lkBuy"></div>`);
   const g2 = () => (B.gen && B.gen.eco && B.gen.id() > 1 ? B.gen.state() : null);
   function packs() { // [Seite, Name, Zustand, bereit?, HTML]
     const S = G.S, L = [], g = g2(), Go = B.goldState && B.goldState(), P = B.promoState && B.promoState(), D = B.docks || {};
@@ -49,7 +49,7 @@
       if (s !== sig) { sig = s; row.className = 'lk-row n' + L.length; row.innerHTML = L.map(([p, n]) => `<button type="button" class="lk-p p${p}" data-lp="${p}" aria-label="${n}-Pack ansehen"><span class="lk-pk">${packPic(p)}</span><b>${n}</b><small></small></button>`).join(''); const g = g2(); if (g && G.gtHTML) row.querySelectorAll('.p-gt').forEach(t => { t.innerHTML = G.gtHTML(B.gen.name(), `Gen. ${B.gen.id()}`); }); }
       L.forEach(([p, , t, hot, lock]) => { const b = row.querySelector(`[data-lp="${p}"]`); if (!b) return; const m = b.querySelector('small'); if (m.textContent !== t) m.textContent = t; b.classList.toggle('hot', !!hot); b.classList.toggle('lock', !!lock); });
     }
-    lvTile(); vitTile();
+    lvTile(); vitTile(); if (det) buyBox();
   }
   $('#lkRow').addEventListener('click', e => { const b = e.target.closest('[data-lp]'); if (b) openDet(+b.dataset.lp); });
   function lvTile() {
@@ -57,36 +57,102 @@
     const pct = L.next ? Math.min(100, (L.xp - L.cur) / (L.next - L.cur) * 100) : 100, pts = Math.max(0, L.pts), k = `${L.lv}|${pct.toFixed(0)}|${pts}|${L.open.length}`; if (el.dataset.k === k) return; el.dataset.k = k;
     el.innerHTML = `<span class="lk-ring" style="--p:${pct.toFixed(1)}"><b>${L.lv}</b></span><b>Level</b><small>${pts ? `${pts} Skillpunkt${pts > 1 ? 'e' : ''} frei` : 'Skilltree öffnen'}</small>${L.open.length ? '<i class="lk-dot">!</i>' : ''}`;
   }
-  $('#lkLv').addEventListener('click', () => { SFX.play('tap'); document.querySelector('.tabs button[data-v="profile"]').click(); let n = 0; const t = setInterval(() => { const x = document.querySelector('[data-pf="x"]'); if (x || ++n > 30) { clearInterval(t); if (x) { x.click(); scrollTo(0, 0); } } }, 50); });
+  $('#lkLv').addEventListener('click', () => { SFX.play('tap'); document.querySelector('.tabs button[data-v="profile"]').click(); goPf('x'); });
   function vitTile() {
     const V = B.vitState && B.vitState(), el = $('#lkVit'); el.hidden = !(V && V.ok); if (!V || !V.ok) return;
     const can = V.live >= 1, k = `${V.rate}|${can}`; if (el.dataset.k === k) return; el.dataset.k = k;
-    el.innerHTML = `<button type="button" class="lk-vt" data-vo aria-label="Vitrine öffnen"><span class="lk-vn">${B.coin()}<b class="vp-n">${Math.floor(V.live).toLocaleString('de-DE')}</b></span><b>Vitrine</b><small>${V.rate ? `+${B.pf(V.rate)} pro Tag` : 'Karten reinlegen'}</small></button>${V.rate ? `<button type="button" class="btn small prime" data-vc ${can ? '' : 'disabled'}>Abholen</button>` : ''}`;
+    el.innerHTML = `<button type="button" class="lk-vt" data-vo aria-label="Vitrine öffnen"><span class="lk-vn">${B.coin()}<b class="vp-n">${Math.floor(V.live).toLocaleString('de-DE')}</b></span><b>Vitrine</b><small>${V.rate ? `+${B.pf(V.rate)} pro Tag` : 'noch leer'}</small></button>${V.rate ? `<button type="button" class="btn small prime" data-vc ${can ? '' : 'disabled'}>Abholen</button>` : ''}`;
   }
   $('#lkVit').addEventListener('click', e => { const c = e.target.closest('[data-vc]'); if (c) { B.vitClaim(c); return; } SFX.play('tap'); B.openVitrine(); });
   B.onVit = vitTile; B.onEcon = lvTile;
 
   /* ---------- Pack-Ansicht: großes Pack, oben eine Reihe mit den Karten daraus, darunter die Knöpfe ---------- */
-  const RK = ['p1', 'p2', 'p3', 'p4', 's1', 'x1', 's2', 's3', 'x2', 's4', 's5', 'x3', 'x5', 'x4', 'd1', 'k1', 'k2', 'u1', 'u2'], rk = c => RK.indexOf(c.rarity);
-  function strip(page) {
-    const g = g2(), n = g ? B.gen.name() : 'Gen 1', own = c => (G.S.col[c.id] || 0) > 0;
-    let L = g ? [...B.gen.cards()] : page === -1 ? G.promos.filter(c => c.rarity !== 'k1' && c.rarity !== 'k2') : page === 1 ? [...G.cards.filter(c => rk(c) >= 9), ...G.promos.filter(c => !c.excl)] : [...G.cards];
-    const all = L.length, have = L.filter(own).length; $('#lkName').textContent = `${page === -1 ? 'Promo-Pack' : page === 1 ? 'Gold-Pack' : 'Normales Pack'}`; $('#lkOwn').textContent = `${have} / ${all}`;
-    L = L.sort((a, b) => own(b) - own(a) || rk(b) - rk(a) || a.id - b.id).slice(0, 14);
-    const el = $('#lkStrip'); el.innerHTML = L.map(c => (own(c) ? `<button class="slotc lz" type="button" data-id="${c.id}" aria-label="${esc(G.cname(c))} ansehen"></button>` : `<div class="slotc"><div class="miss"><span class="q">?</span><span class="mr">${B.sym(c.rarity)}</span></div></div>`)).join('') + `<button type="button" class="lk-all" data-all>Alle<br>${all}</button>`;
-    el.scrollLeft = 0; if (window.LZ_WATCH) LZ_WATCH(el);
+  const pg = () => (window.GP ? GP.page() : 0), rnd = L => L[Math.floor(Math.random() * L.length)], EX = {};
+  function strip(page) { // vier Beispiele aus dem Pack – nie Kronen, Diamant oder noch seltener
+    const g = g2(), own = c => (G.S.col[c.id] || 0) > 0, L = g ? [...B.gen.cards()] : page === -1 ? G.promos.filter(c => c.rarity !== 'k1' && c.rarity !== 'k2') : page === 1 ? [...G.cards, ...G.promos.filter(c => !c.excl)] : [...G.cards];
+    $('#lkName').textContent = `${page === -1 ? 'Promo-Pack' : page === 1 ? 'Gold-Pack' : 'Normales Pack'}`; $('#lkOwn').textContent = `${L.filter(own).length} / ${L.length}`;
+    const key = `${g ? B.gen.id() : 1}|${page}`;
+    if (!EX[key]) { // je eine Karte aus vier verschiedenen Seltenheiten, sonst auffüllen
+      const want = g ? (page === 1 ? ['x2', 's4', 'x3', 's5'] : ['s1', 'x1', 's1', 'x1']) : page === -1 ? ['x4', 'x5', 'x4', 'x4'] : page === 1 ? ['s5', 'x3', 'x5', 'x4'] : ['s3', 'x2', 's4', 's5'];
+      const pool = g || page !== 0 ? L : G.cards, out = []; want.forEach(r => { const c = pool.filter(x => x.rarity === r && !out.includes(x) && !(x.lim > 0) && !x.excl); if (c.length) out.push(rnd(c)); });
+      EX[key] = out;
+    }
+    const el = $('#lkStrip'); if (el.dataset.k === key && el.firstChild) return; el.dataset.k = key;
+    el.innerHTML = EX[key].map(c => `<button class="slotc" type="button" data-id="${c.id}" aria-label="${esc(G.cname(c))} ansehen">${G.draw(c, 'mini')}</button>`).join('');
   }
-  $('#lkStrip').addEventListener('click', e => { if (e.target.closest('[data-all]')) { const g = g2(); document.querySelector('.tabs button[data-v="album"]').click(); if (B.setGenF) B.setGenF(g ? String(B.gen.id()) : '1'); return; } const b = e.target.closest('[data-id]'); if (b) G.openViewer(+b.dataset.id); });
+  $('#lkStrip').addEventListener('click', e => { const b = e.target.closest('[data-id]'); if (b) G.openViewer(+b.dataset.id); });
+  $('#lkOwn').addEventListener('click', () => { const g = g2(); document.querySelector('.tabs button[data-v="album"]').click(); if (B.setGenF) B.setGenF(g ? String(B.gen.id()) : '1'); });
+
+  /* Kaufen und Öffnen: ein großer Knopf, darunter 10 / 100 / 1000, darunter die Wahrscheinlichkeiten.
+     Geschenkte Packs gehen immer zuerst weg – ohne eigenen Knopf. */
+  const NOTE = { 10: '', 100: 'beste 10', 1000: 'max. Promo' }, SY = { s1: '★', s2: '★★', s3: '★★★', s4: '★★★★', x1: '✦', x2: '✦✦', x3: '✦✦✦', gold: 'Gold', des: 'Design', promo: 'Promo', xmas: 'Weihnachten', crown: 'Krone', god: 'God Pack', bh: '1 von 5', one: '1 von 1', trio: 'Trilogie' };
+  const pct = x => (x >= .0005 ? (x * 100).toLocaleString('de-DE', { maximumFractionDigits: x >= .1 ? 0 : x >= .01 ? 1 : 2 }) + ' %' : '1 : ' + fmtN(Math.round(1 / x)));
+  let ar = 0, arT = 0;
+  function model(p) {
+    const S = G.S, g = g2(), Go = B.goldState && B.goldState(), P = B.promoState && B.promoState(), vip = B.vip && B.vip(), N = vip ? [1, 10, 100, 1000] : [1, 10, 100];
+    const make = (o) => { // o: free, price(n) → [Betrag, Münze], open(n, frei)
+      const b = n => { const fr = o.free >= n && n < 1000, [m, c] = o.price(n); return { n, free: fr, m, c, can: fr || (c === 's' ? (B.getCoins() || {}).inf || (B.w2 && B.w2().s >= m) : B.canPay(m)), fn: () => o.open(n, fr) }; };
+      const L = N.map(b); return { main: L[0], row: L.slice(1), free: o.free, odds: o.odds, gold: o.gold, wait: o.wait };
+    };
+    if (p === -1) { if (!P) return null; const n = Math.min(10, P.bonus), o = P.odds || {};
+      return { promo: P, main: P.ready ? { n: 1, free: 1, t: 'Tages-Pack öffnen', s: 'gratis', can: 1, fn: () => B.promoOpen('daily') } : P.bonus ? { n: 1, free: 1, t: 'Pack öffnen', s: `geschenkt · noch ${fmtN(P.bonus)}`, can: 1, fn: () => B.promoOpen('bonus') } : { n: 1, off: 1, t: `Nächstes in ${P.wait}`, s: 'jeden Tag ein Pack gratis' },
+        row: n > 1 ? [{ n: 10, free: 1, t: `${n} Packs`, can: 1, fn: () => B.promoOpen('bonus10') }] : [], odds: { promo: o.promo, xmas: o.xmas, des: o.des, crown: o.crown, bh: o.bh, one: o.one, trio: o.trio } }; }
+    if (!g && p === 0) { const pr = B.packBuy && B.packBuy.price; if (!pr) return null; const free = S.test ? Infinity : G.avail();
+      return make({ free, price: n => [pr[n], 'b'], odds: Go && Go.nodds, wait: free ? '' : ($('#timer b, #timer strong:last-of-type') || {}).textContent, open: (n, f) => { if (!f) B.packBuy[n](); else if (n === 1) $('#openBtn').click(); else if (n === 10) $('#open10Btn').click(); else G.startOpen({ fetch: () => API.post('/api/open10', { n: 100 }), sumText: k => `Beste 10 aus 100 geschenkten Packs · ${k ? `${k} neue Karte${k > 1 ? 'n' : ''}` : 'keine neuen Karten'}` }); } }); }
+    if (!g) { if (!Go) return null; if (!Go.unlocked) return { lock: [`Sammle alle ${Go.total} Karten des Sets, dann ist das Gold-Pack frei.`, Go.have, Go.total], odds: Go.odds };
+      return make({ gold: 1, free: Go.free, price: n => [Go.price * n, 'b'], odds: Go.odds, open: (n, f) => (f ? B.goldFree(n) : B.goldBuy(n)) }); }
+    const E = g.eco, O = E.odds || {}; const go = (n, f) => { if (p === 1) H.classList.add('gpk'); B.gen.open(n, p === 1, f); };
+    if (p === 0) return E.open === false ? { lock: [E.crownsNeed === 1 ? 'Ziehe erst eine Kronen-Karte aus Gen 1.' : `Ziehe erst ${E.crownsNeed} verschiedene Kronen-Karten aus Gen 1.`, E.crowns, E.crownsNeed], odds: O.n } : make({ free: g.bonus || 0, price: n => [E.buy * n, 'b'], odds: O.n, open: go });
+    if (!E.unlocked) { const m = E.gfree ? make({ gold: 1, free: E.gfree, price: n => [E.gold * n, 'b'], open: go }) : {}; return { main: m.main, row: (m.row || []).filter(x => x.free), free: E.gfree, gold: 1, lock: [`Sammle alle ${E.need} Karten aus dem normalen ${B.gen.name()}-Pack.`, E.have, E.need], odds: O.g }; }
+    return make({ gold: 1, free: E.gfree || 0, price: n => (E.goldS ? [E.goldS * n, 's'] : [E.gold * n, 'b']), odds: O.g, open: go });
+  }
+  function btn(x, M, big) {
+    const a = ar === x.n && Date.now() - arT < 3000, nm = M.gold ? 'Gold-Pack' : 'Pack';
+    const t = x.t || (big ? (x.free ? `${nm} öffnen` : `${nm} kaufen`) : `${fmtN(x.n)} Packs`), s = a ? 'Nochmal tippen' : x.s || (x.free ? (big ? `geschenkt · noch ${M.free === Infinity ? '∞' : fmtN(M.free)}` : 'Geschenkte öffnen') : B.cm(x.m, x.c));
+    return `<button type="button" class="${big ? 'cta ' : ''}lb${x.free ? ' fr' : ''}${a ? ' armed' : ''}${x.can || x.off ? '' : ' poor'}" data-lb="${x.n}"${x.off ? ' disabled' : ''}><b>${a ? 'Sicher?' : t}</b><span>${s}</span>${NOTE[x.n] && !a ? `<i>${NOTE[x.n]}</i>` : ''}</button>`;
+  }
+  let bSig = '';
+  function buyBox() {
+    if (!det || !G.S) return; const p = pg(), M = model(p), el = $('#lkBuy'); if (!M) { el.innerHTML = bSig = ''; return; }
+    const O = Object.entries(M.odds || {}).filter(([k, v]) => v > 0 && SY[k]).sort((a, b) => b[1] - a[1]);
+    const h = `${M.lock ? `<div class="lb-lock"><b>${M.lock[0]}</b><i style="--p:${Math.min(100, M.lock[1] / Math.max(1, M.lock[2]) * 100).toFixed(1)}%"></i><small>${M.lock[1]} / ${M.lock[2]}</small></div>` : ''}${M.main ? btn(M.main, M, true) : ''}${M.row && M.row.length ? `<div class="lb-row n${M.row.length}">${M.row.map(x => btn(x, M)).join('')}</div>` : ''}${M.wait != null && M.wait ? '<p class="lb-w">Nächstes Gratis-Pack in <b></b></p>' : ''}
+      ${M.promo ? `<div class="lb-pp"><span>${[...Array(10)].map((_, i) => `<i class="${i < M.promo.bar ? 'on' : ''}"></i>`).join('')}</span><small>${M.promo.guar ? 'Nächstes Tages-Pack: garantiert Promo' : `Noch ${10 - M.promo.bar} Tages-Packs bis zur garantierten Promo`}</small></div>` : ''}
+      ${O.length ? `<div class="lb-od"><h4>Wahrscheinlichkeiten</h4><div class="n${O.length}">${O.map(([k, v]) => `<span><b>${SY[k]}</b>${pct(v)}</span>`).join('')}</div></div>` : ''}`;
+    if (h !== bSig) { bSig = h; el.innerHTML = h; fit(); }
+    const w = el.querySelector('.lb-w b'); if (w && w.textContent !== M.wait) w.textContent = M.wait;
+  }
+  function press(n) {
+    if (G.opening) return; const M = model(pg()); if (!M) return; const x = [M.main, ...(M.row || [])].find(q => q && q.n === n);
+    if (!x || x.off) { SFX.play('tap'); if (M.lock) G.toast(M.lock[0]); return; }
+    if (!x.can) { G.toast(x.c === 's' ? 'Nicht genug Silber' : 'Nicht genug Freakcoins'); return; }
+    if (!x.free && !(n <= 10 && B.small(x.m, x.c)) && !(ar === n && Date.now() - arT < 3000)) { ar = n; arT = Date.now(); SFX.play('tap'); buyBox(); setTimeout(buyBox, 3050); return; }
+    ar = 0; x.fn(); buyBox();
+  }
+  $('#lkBuy').addEventListener('click', e => { const b = e.target.closest('[data-lb]'); if (b) press(+b.dataset.lb); });
+  addEventListener('click', e => { if (det && !G.opening && e.target.closest('#gpPager .pack')) { e.stopImmediatePropagation(); e.preventDefault(); press(1); } }, true); // Pack antippen = großer Knopf
+
+  /* Alles auf einen Blick: Pack so groß, wie Platz ist; was auf den Bildschirm passt, lässt sich nicht verschieben */
+  const tabs = document.querySelector('.tabs'), mainE = document.querySelector('main');
+  function fit() {
+    if (hv.hidden) return; const lim = innerHeight - tabs.offsetHeight;
+    if (!det) { const h = $('#lkHome'); H.style.setProperty('--hh', Math.max(380, Math.round(lim - 12 - (h.getBoundingClientRect().top + scrollY))) + 'px'); return; }
+    const pk = $('#homePack .pack'), max = Math.min(innerWidth * .56, 290); H.style.setProperty('--dpw', max + 'px');
+    const over = $('#lkBuy').getBoundingClientRect().bottom + scrollY + 12 - lim, q = pk && pk.offsetWidth ? pk.offsetHeight / pk.offsetWidth : 1.7;
+    if (over > 0) H.style.setProperty('--dpw', Math.max(96, max - over / q).toFixed(1) + 'px');
+  }
+  const lockS = () => { const f = H.scrollHeight - innerHeight <= 2; if (H.classList.contains('lk-fix') !== f) { H.classList.toggle('lk-fix', f); if (f) scrollTo(0, 0); } };
+  addEventListener('resize', () => { fit(); lockS(); }); if (window.ResizeObserver) new ResizeObserver(lockS).observe(mainE); setTimeout(() => { fit(); lockS(); }, 400);
+
   function openDet(p) {
-    det = true; H.classList.add('lk-det'); SFX.play('tap'); scrollTo(0, 0); G.renderHome();
-    if (window.GP) { GP.set(-(p + 1) * GP.w()); GP.snap(p); } strip(p);
+    det = true; bSig = ''; H.classList.add('lk-det'); SFX.play('tap'); scrollTo(0, 0); G.renderHome();
+    if (window.GP) { GP.set(-(p + 1) * GP.w()); GP.snap(p); } strip(p); buyBox(); fit();
   }
-  function closeDet() { if (!det) return; det = false; H.classList.remove('lk-det'); $('#lkStrip').innerHTML = ''; if (window.GP && GP.page() !== 0) GP.snap(0); home(); }
+  function closeDet() { if (!det) return; det = false; H.classList.remove('lk-det'); $('#lkStrip').innerHTML = ''; if (window.GP && GP.page() !== 0) GP.snap(0); home(); fit(); }
   $('#lkBack').addEventListener('click', () => { SFX.play('tap'); closeDet(); scrollTo(0, 0); });
   addEventListener('keydown', e => { if (e.key === 'Escape' && det && !document.querySelector('.sheet:not([hidden])')) closeDet(); });
-  B.onPage = p => { if (det) strip(p); };
-  const opE = $('#op'); if (opE) new MutationObserver(() => { if (opE.hidden && det && window.GP) strip(GP.page()); }).observe(opE, { attributes: true, attributeFilter: ['hidden'] }); // neue Karten nach dem Öffnen zeigen
-  const oh = G.onHome; G.onHome = () => { oh && oh(); home(); };
+  B.onPage = p => { if (det) { ar = 0; strip(p); buyBox(); fit(); } };
+  const opE = $('#op'); if (opE) new MutationObserver(() => { if (opE.hidden && det) { $('#lkStrip').dataset.k = ''; strip(pg()); buyBox(); } }).observe(opE, { attributes: true, attributeFilter: ['hidden'] }); // Zähler nach dem Öffnen
+  const oh = G.onHome; G.onHome = () => { oh && oh(); home(); if (!H.style.getPropertyValue('--hh')) fit(); };
 
   /* ================= Aufgaben: ein Knopf unten rechts, alles in einer Übersicht ================= */
   document.body.insertAdjacentHTML('beforeend', `<button type="button" id="lkFab" class="lk-fab" aria-label="Aufgaben">${I.task}<i hidden></i></button>`);
@@ -155,7 +221,9 @@
   document.addEventListener('click', e => { if (!fp.hidden && !e.target.closest('#lkFp,#lkFlt')) { fltClose(); } });
   /* Suche und Filter gelten auch für Promo-, Kronen- und First-Edition-Reihen */
   const aa = window.ALB_AFTER; window.ALB_AFTER = () => {
-    aa && aa(); place(); fltN(); const f = window.ALB_F ? ALB_F() : 'all', on = window.ALB_ON && ALB_ON(), SEC = { crown: 'crown-h', promo: 'promo-h', xmas: 'xmas-h', design: 'excl-h', clan: 'clan-h', fe: 'fe-h', lim: 'one-h' }, xf = window.ALB_XF ? ALB_XF() : '';
+    aa && aa(); place(); fltN();
+    const ld = $('#albLad'); if (ld && G.promos && !ld.querySelector('.sp')) { const all = G.promos.length, got = G.promos.filter(c => (G.S.col[c.id] || 0) > 0).length; ld.insertAdjacentHTML('beforeend', `<div class="lad sp"><span>Special</span><span class="bar"><b style="--w:${all ? got / all * 100 : 0}%"></b></span><span>${got}/${all}</span></div>`); }
+    const f = window.ALB_F ? ALB_F() : 'all', on = window.ALB_ON && ALB_ON(), SEC = { crown: 'crown-h', promo: 'promo-h', xmas: 'xmas-h', design: 'excl-h', clan: 'clan-h', fe: 'fe-h', lim: 'one-h' }, xf = window.ALB_XF ? ALB_XF() : '';
     document.querySelectorAll('#albPromo > .alb-grid').forEach(gr => { let n = 0; const h0 = gr.previousElementSibling, full = f === 'all' && xf && h0 && (xf === 'spec' || h0.classList.contains(SEC[xf])); gr.querySelectorAll('.slotc').forEach(x => { const id = +x.dataset.id, c = id && G.byId.get(id); const ok = (f === 'all' || (f === 'own' ? !!c : f === 'miss' ? !c : false)) && (!on || full || (c && ALB_HIT(c))); x.hidden = !ok; if (ok) n++; }); gr.hidden = !n; const t = gr.previousElementSibling; if (t && t.classList.contains('sec-h')) t.hidden = !n; });
     document.querySelectorAll('#albGens .gn-sec').forEach(s => { s.hidden = !s.querySelector('.slotc'); });
     const gd = $('#albGrid'); if (gd && !gd.querySelector('.slotc')) gd.innerHTML = '';
@@ -182,17 +250,24 @@
     const nd = ([x, y], i) => { const st = i < nx ? 'on' : i === nx && !lock ? 'nx' : 'off', k = t.ab[i][0][0], big = i === 4 || i === 9, r = big ? 30 : 25, [v] = abShort(t.ab[i][0]);
       return `<g class="nd ${st}${NSEL === i ? ' sel' : ''}" data-n="${i}" transform="translate(${x} ${y})">${st === 'nx' ? `<circle class="pul" r="${r + 7}"/>` : ''}<circle class="bg" r="${r}"/><g class="ico" transform="translate(${big ? -15 : -12.5} ${big ? -15 : -12.5}) scale(${big ? 1.25 : 1.04})" fill="none" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round">${P[k] || ''}</g>${v === '★' ? '' : `<g transform="translate(0 ${r + 5})"><rect x="-23" y="-9" width="46" height="18" rx="9"/><text y="4.500">${esc(v)}</text></g>`}</g>`; };
     return `<svg class="xt" viewBox="0 0 340 540" style="--c:${c}" role="img" aria-label="${esc(t.n)}-Tree">
-      <path class="hill h2" d="M-10 500 Q 90 462 190 492 T 350 478 V 550 H -10z"/><path class="hill" d="M-10 518 Q 120 488 230 512 T 350 506 V 550 H -10z"/>
+      <path class="hill h2" d="M-400 496 Q -150 470 -10 500 Q 90 462 190 492 T 350 478 Q 520 470 760 500 V 700 H -400z"/><path class="hill" d="M-400 512 Q -150 526 -10 518 Q 120 488 230 512 T 350 506 Q 540 500 760 516 V 700 H -400z"/>
       <g class="lf0">${leaf(170, 74, 78, .5)}${leaf(92, 140, 62, .42)}${leaf(250, 170, 66, .42)}${leaf(86, 250, 54, .34)}${leaf(256, 296, 54, .34)}</g>
       <g class="lf1">${POS.map(([x, y], i) => (i < nx ? leaf(x, y, i === 9 ? 62 : 46, .85) : '')).join('')}</g>
       <path class="tr" d="M146 522 C 160 430, 163 300, 168 96 L 174 96 C 180 300, 182 430, 200 522 Q 172 508 146 522z"/><path class="tr2" d="M172 516 C 176 420, 176 300, 173 110"/>
       ${POS.map(br).join('')}${POS.map(nd).join('')}</svg>`;
   }
   const allAb = D => { const m = new Map(); D.E.trees.forEach(t => t.ab.forEach((L, i) => L.forEach(([k, v]) => { const x = m.get(k) || { k, n: 0, h: 0, max: 0 }; x.n++; x.max = Math.max(x.max, v); if (i < t.lvl) x.h++; m.set(k, x); }))); return [...m.values()]; };
-  let LD = null;
+  let LD = null, full = false;
+  const AN = { coin: 'Coins', vit: 'Vitrine', grade: 'Grading', boss: 'Boss', poker: 'Poker', gpack: 'Goldene Hand', nolose: 'Schutz', instant: 'Zeitdieb', clone: 'Kopie', bonus6: 'Zwilling', tribS: 'Tribut', tribK: 'Kronen-Tribut', task: 'Aufgaben', ab: 'Auto-Öffner', one: '1 von X', abspd: 'Öffner-Tempo', abq: 'Öffner-Glück', gluck: 'Gold-Glück', luck: 'Pack-Glück', qs: 'Schnellverkauf', gmin: 'Mindestnote', wheel: 'Glücksrad', crown: 'Kronen' };
+  /* Tree als eigenes Fenster über den ganzen Bildschirm */
+  document.body.insertAdjacentHTML('beforeend', '<div id="xpFull" data-noswipe role="dialog" aria-modal="true" aria-label="Skilltree" hidden></div>');
+  const xf = $('#xpFull'), xfClose = () => { full = false; xf.hidden = true; H.classList.remove('xf-on'); };
+  addEventListener('click', e => { if (e.target.closest('#xpView [data-t]')) { full = true; xf.hidden = false; H.classList.add('xf-on'); } }, true);
+  xf.addEventListener('click', e => { if (e.target.closest('[data-xfc]')) { SFX.play('tap'); xfClose(); return; } B.xpClick(e); });
+  addEventListener('keydown', e => { if (e.key === 'Escape' && full && !document.querySelector('.sheet:not([hidden])')) xfClose(); });
   B.lkXp = (el, D) => {
     LD = D; const { E, t, NSEL, abTxt, abShort, RK: R, gNeed } = D, lock = t.open === false, i = NSEL >= 0 ? NSEL : Math.min(9, t.lvl), done = i < t.lvl, next = i === t.lvl, co = t.co ? t.co[i] : 1, pts = E.level ? E.level.pts : 99, c = COL[t.i];
-    const tabs = `<div class="xp-tabs lkx">${E.trees.map(x => `<button type="button" class="xp-t${x.i === D.TSEL ? ' on' : ''}${x.open === false ? ' lock' : ''}" data-t="${x.i}" style="--c:${COL[x.i]};--p:${x.lvl * 10}"><span class="xr">${x.open === false ? I.lock : `<b>${x.lvl}</b>`}</span><small>${esc(x.n)}</small></button>`).join('')}</div>`;
+    const tiers = `<div class="xp-tiers">${E.trees.map(x => `<button type="button" class="xp-t${x.open === false ? ' lock' : ''}" data-t="${x.i}" style="--c:${COL[x.i]};--p:${x.lvl * 10}"><span class="xr">${x.open === false ? I.lock : `<b>${x.lvl}</b>`}</span><b>${esc(x.n)}</b><small>${x.open === false ? (x.canOpen ? 'freischaltbar' : 'gesperrt') : `${x.lvl} / 10`}</small></button>`).join('')}</div>`;
     const gr = gNeed(t, i), req = t.req === 'promo' ? 'Promo' : t.req === 'special' ? 'Design' : t.req === 'crown' ? 'Krone' : `ab ${R[t.rk[i]]}`;
     const [v, nm] = abShort(t.ab[i][0]), can = pts >= co;
     const info = lock ? `<div class="xi-top"><span class="xi-ic">${I.lock}</span><div><b>${esc(t.n)} ist gesperrt</b><small>${t.canOpen ? 'Jetzt freischaltbar' : `Erst ${esc(E.trees[t.i - 1].n)} fertig machen`}</small></div></div>
@@ -201,27 +276,83 @@
         ${done ? '' : `<div class="xi-c"><span class="${can ? '' : 'no'}">${I.star}${co} Skillpunkt${co > 1 ? 'e' : ''}</span><span>${I.card}${esc(req)}</span><span>${pi('grade')}${gr >= 11 ? 'ALL WHITE' : gr >= 10 ? 'PSA 10' : `PSA ${gr}+`}</span></div>`}
         ${next ? (can ? '<button class="cta" type="button" data-use>Karte einsetzen</button>' : `<button class="cta" type="button" disabled>${co - Math.max(0, pts)} Skillpunkt${co - pts > 1 ? 'e' : ''} fehlen</button>`) : ''}`;
     const A = allAb(D), got = A.filter(x => x.h), tot = E.trees.reduce((a, x) => a + x.lvl, 0);
-    el.innerHTML = `${lvl(D)}${tabs}<div class="xp-stage lkx${lock ? ' lock' : ''}" style="--c:${c}">${treeSVG(D)}</div><div class="xp-info lkx" style="--c:${c}">${info}</div>
-      <button type="button" class="lk-ab" data-ab><span class="ab-r">${(got.length ? got : A).slice(0, 5).map(x => `<i class="${x.h ? 'on' : ''}">${pi(x.k)}</i>`).join('')}</span><span class="ab-t"><b>Fähigkeiten</b><small>${tot} / 50 Stufen</small></span></button>`;
+    const own = got.length ? got : A, show = own.length > 8 ? own.slice(0, 7) : own;
+    el.innerHTML = `${lvl(D)}${tiers}<button type="button" class="lk-ab" data-ab><span class="ab-h"><b>${got.length ? 'Meine Fähigkeiten' : 'Noch keine Fähigkeit'}</b><small>${tot} / 50 Stufen</small></span><span class="ab-g">${show.map(x => `<span class="${x.h ? 'on' : ''}"><i>${pi(x.k)}</i><small>${esc(AN[x.k] || (D.AB[x.k] || [])[1] || x.k)}</small></span>`).join('')}${own.length > 8 ? `<span class="mo"><i>+${own.length - 7}</i><small>alle</small></span>` : ''}</span></button>`;
+    if (full) $('#xpFull').innerHTML = `<div class="xf-top"><button type="button" class="lk-back" data-xfc aria-label="Zurück">${I.back}</button><b>${esc(t.n)}<small>${t.lvl} / 10 Stufen</small></b><span class="xf-p"><b>${Math.max(0, pts)}</b>Punkte</span></div><div class="xf-s xp-stage lkx${lock ? ' lock' : ''}" style="--c:${c}">${treeSVG(D)}</div><div class="xp-info lkx" style="--c:${c}">${info}</div>`;
   };
   function lvl(D) {
     const L = D.E.level; if (!L) return ''; const me = G.S.name, pct = L.next ? Math.min(100, (L.xp - L.cur) / (L.next - L.cur) * 100) : 100, sum = L.open.reduce((a, x) => ({ p1: a.p1 + x.p1, g: a.g + x.g, p2: a.p2 + x.p2 }), { p1: 0, g: 0, p2: 0 });
-    return `<div class="lv-card lkx"><div class="lv-top"><button type="button" class="lv-fr" data-lvf aria-label="Rahmen ändern">${D.frameWrap(D.av0(me, 'lvav') || `<span class="av lvav">${esc([...me][0].toUpperCase())}</span>`, 0, L.fr, true)}</button>
+    return `<div class="lv-card lkx"><div class="lv-top"><span class="lv-fr">${D.frameWrap(D.av0(me, 'lvav') || `<span class="av lvav">${esc([...me][0].toUpperCase())}</span>`, 0, L.fr, true)}</span>
       <div class="lv-t"><b>Level ${L.lv}</b><div class="lv-bar"><i style="width:${pct.toFixed(1)}%"></i></div><small>${fmtN(L.xp)} / ${L.next ? fmtN(L.next) : 'max'} XP</small></div><div class="lv-pts"><b>${Math.max(0, L.pts)}</b><small>Skillpunkte</small></div></div>
-      ${L.open.length ? `<button class="cta lv-claim" type="button" data-lvc>${D.rewTxt(sum)} abholen</button>` : ''}
-      <div class="lv-row"><button class="btn small" type="button" data-lvf>Rahmen</button><button class="btn small" type="button" data-xi>${I.info}So gibt es XP</button></div></div>`;
+      ${L.open.length ? `<button class="cta lv-claim" type="button" data-lvc><b>Belohnung abholen</b><small>${D.rewTxt(sum)}</small></button>` : ''}
+      <div class="lv-row"><button class="btn small" type="button" data-xi>${I.info}So gibt es XP</button></div></div>`;
   }
   document.addEventListener('click', e => {
     if (e.target.closest('[data-xi]') && LD) { const w = LD.E.level.w, s = B.sheet('xiSheet', ''); SFX.play('tap'); s.body.innerHTML = `<h3>So gibt es XP</h3><div class="ab-grid xg">${[['gpack', 'Pack', w.opened], ['crown', 'God Pack', w.god], ['qs', 'Verkauf', w.sales], ['clone', 'Tausch', w.trades], ['grade', 'Grading', w.graded]].map(([k, n, x]) => `<div class="ab-k"><span class="xi-ic on">${pi(k)}</span><b>+${x}</b><small>${n}</small></div>`).join('')}</div>`; s.hidden = false; return; }
     if (e.target.closest('[data-ab]') && LD) {
       const D = LD, s = B.sheet('abSheet'), nm = k => (D.AB[k] ? D.AB[k][1] : k); SFX.play('tap');
-      const N = { task: 'Aufgaben', ab: 'Auto-Öffner', one: '1 von X', abspd: 'Öffner-Tempo', abq: 'Öffner-Glück', gluck: 'Gold-Glück', luck: 'Pack-Glück', qs: 'Schnellverkauf', gmin: 'Mindestnote', wheel: 'Glücksrad', crown: 'Kronen' };
+      const N = AN;
       const A = allAb(D).sort((a, b) => (b.h > 0) - (a.h > 0)), val = x => { const v = (D.E.abil || {})[x.k]; if (!x.h || v == null) return '–'; return D.SPECIAL.has(x.k) && x.k !== 'gpack' && x.k !== 'bonus6' ? 'aktiv' : D.abShort([x.k, v])[0]; };
       s.body.innerHTML = `<h3>Fähigkeiten</h3><p class="ab-d">Tippe auf eine Fähigkeit.</p><div class="ab-grid">${A.map(x => `<button type="button" class="ab-k${x.h ? ' on' : ''}" data-abi="${x.k}"><span class="xi-ic${x.h ? ' on' : ''}">${pi(x.k)}</span><b>${val(x)}</b><small>${esc(N[x.k] || nm(x.k))}</small><span class="ab-p">${'<i class="on"></i>'.repeat(x.h)}${'<i></i>'.repeat(x.n - x.h)}</span></button>`).join('')}</div>`;
       s.body.onclick = ev => { const b = ev.target.closest('[data-abi]'); if (!b) return; const x = A.find(q => q.k === b.dataset.abi), d = s.body.querySelector('.ab-d'), v = (D.E.abil || {})[x.k]; d.textContent = D.abTxt([x.k, x.h && v != null ? v : x.max]) + (x.h ? '' : ' (noch nicht freigeschaltet)'); s.body.querySelectorAll('.ab-k').forEach(q => q.classList.toggle('sel', q === b)); };
       s.hidden = false;
     }
   });
+
+  /* ================= Profil: Profil · XP-Tree · Vitrine · Einstellung ================= */
+  const pv = $('#v-profile'), pb = $('#profBody');
+  function pfSeg() {
+    const s = $('#pfSeg'); if (!s || s.dataset.lk) return; s.dataset.lk = 1; pv.dataset.pf = 'p';
+    s.innerHTML = [['p', 'Profil'], ['x', 'XP-Tree'], ['v', 'Vitrine'], ['s', 'Einstellung']].map(([k, n]) => `<button type="button" data-pf="${k}" aria-selected="${k === 'p'}">${n}</button>`).join('');
+    s.addEventListener('click', e => { const b = e.target.closest('[data-pf]'); if (b) { pv.dataset.pf = b.dataset.pf; scrollTo(0, 0); if (b.dataset.pf === 's') setTab(); } });
+  }
+  new MutationObserver(pfSeg).observe(pv, { childList: true }); pfSeg();
+  const tile = (v, n) => `<div><b>${v}</b><span>${n}</span></div>`;
+  function setTab() { const F = B.myFrame && B.myFrame(); let b = $('#pfFr'); if (!F) return; if (!b) { pb.insertAdjacentHTML('beforeend', '<button type="button" id="pfFr" class="pg-s"></button>'); b = $('#pfFr'); } const h = `${F.html}<span><b>Rahmen</b><small>${esc(F.n)}</small></span><em>Ändern</em>`; if (b.dataset.h !== h) { b.dataset.h = h; b.innerHTML = h; }
+    let q = $('#pfBg'); if (!q) { pb.insertAdjacentHTML('beforeend', '<button type="button" id="pfBg" class="pg-s"></button>'); q = $('#pfBg'); } const on = document.querySelector('#bgSet [aria-pressed="true"]'), k = on ? on.dataset.bg : 'std', h2 = `<span class="bg-o" data-bg="${k}"><i></i></span><span><b>Spielhintergrund</b><small>${on ? esc(on.querySelector('b').textContent) : 'Standard'}</small></span><em>Ändern</em>`; if (q.dataset.h !== h2) { q.dataset.h = h2; q.innerHTML = h2; } }
+  function sortProf() { // jedem Teil sagen, in welchen Reiter er gehört
+    const vit = pb.querySelector('.vit'); if (!vit) return;
+    [...pb.children].forEach(x => { const k = x === vit || x.id === 'vitBar' || (x.classList.contains('sec-h') && x.parentNode === pb) ? 'v' : /^(fxqSet|stOpen|pfFr|pfBg)$/.test(x.id) ? 's' : x.id === 'findForm' || x.id === 'bgSet' ? 'n' : 'p'; x.classList.add('pg-' + k); });
+    if (!$('#pfMore')) {
+      const S = G.S, col = S.col || {}, ids = Object.keys(col).filter(k => col[k] > 0), pc = S.pc || {}, sum = f => Object.entries(pc).filter(([k]) => f(k)).reduce((a, x) => a + (+x[1] || 0), 0), Pm = G.promos || [], have = f => Pm.filter(f).filter(c => col[c.id] > 0).length;
+      const gd = B.gradedDone ? B.gradedDone() : [], V = B.vitState && B.vitState(), top = window.WERT ? ids.map(k => [k, WERT.val(+k) || 0]).sort((a, b) => b[1] - a[1])[0] : null, tc = top && B.cardOf(+top[0]), K = c => c.rarity === 'k1' || c.rarity === 'k2';
+      pb.querySelector('.ph-stats').insertAdjacentHTML('afterend', `<div id="pfMore" class="ph-stats pg-p">${tile(B.pf(ids.reduce((a, k) => a + col[k], 0)), 'Karten insgesamt')}${tile(`${have(() => 1)} / ${Pm.length}`, 'Special-Karten')}${tile(`${have(K)} / ${Pm.filter(K).length}`, 'Kronen')}${tile(B.pf(sum(k => k[0] === 'g')), 'Gold-Packs')}${tile(fmtN(gd.length), 'Gegradet')}${tile(gd.filter(g => g.grade >= 10).length, 'PSA 10 und besser')}</div>${tc ? `<button type="button" id="pfTop" class="pg-p" data-id="${top[0]}"><span class="pt-c">${G.draw(tc, 'mini')}</span><span><small>Wertvollste Karte</small><b>${esc(G.cname(tc))}</b><small>${B.pf(top[1])} Coins${V && V.ok && V.rate ? ` · Vitrine +${B.pf(V.rate)} pro Tag` : ''}</small></span></button>` : ''}`);
+    }
+    setTab();
+  }
+  new MutationObserver(sortProf).observe(pb, { childList: true }); sortProf();
+  pb.addEventListener('click', e => { if (e.target.closest('#pfFr')) { SFX.play('tap'); B.openFrames(); return; } if (e.target.closest('#pfBg')) { SFX.play('tap'); const x = $('#bgSet'), q = B.sheet('bgSheet'); if (x && x.parentNode !== q.body) q.body.appendChild(x); q.hidden = false; return; } const t = e.target.closest('#pfTop'); if (t) G.openViewer(+t.dataset.id); });
+  const goPf = (k, n = 0) => { const x = document.querySelector(`#pfSeg [data-pf="${k}"]`); if (x) x.click(); else if (n < 30) setTimeout(() => goPf(k, n + 1), 60); };
+  document.addEventListener('click', e => { if (e.target.closest('#vitEdit')) setTimeout(() => goPf('v'), 60); });
+  addEventListener('click', e => { if (e.target.closest('#frSheet [data-fr],#bgSheet')) [400, 1500].forEach(t => setTimeout(setTab, t)); }, true);
+
+  /* ================= Social: Chats als zwei Spalten mit Suche, Tausch mit großem Startknopf ================= */
+  const sb = $('#socBody'), sg = () => (document.querySelector('#segBar [aria-selected="true"]') || { dataset: {} }).dataset.s;
+  const Q = document.createElement('div'); Q.className = 'ch-q'; Q.innerHTML = '<input class="inp" type="search" maxlength="16" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="Name suchen" aria-label="Chat suchen"><button type="button" class="btn wide" hidden></button>'; const Qi = Q.firstChild, Qb = Q.lastChild;
+  function chFilter() { const q = Qi.value.trim().toLowerCase(); let n = 0; sb.querySelectorAll('.li-btn[data-chat]').forEach(b => { const ok = b.dataset.chat.toLowerCase().includes(q); b.hidden = !ok; if (ok) n++; }); Qb.hidden = !q || n > 0; Qb.textContent = `Profil von „${Qi.value.trim()}“ ansehen`; }
+  Qi.addEventListener('input', chFilter); Qb.addEventListener('click', e => { e.stopPropagation(); G.showUser(Qi.value.trim()); });
+  function social() {
+    const k = sg(); if (sb.dataset.s !== k) sb.dataset.s = k;
+    if (k === 'chats') { const act = document.activeElement === Qi, g = sb.querySelector('#gcOpen'); if (Q.parentNode !== sb) { if (g) g.after(Q); else sb.prepend(Q); if (act) Qi.focus(); } sb.querySelectorAll('.li-btn[data-chat]').forEach(b => { b.style.order = b.querySelector('.cnt') ? 3 : 4; }); chFilter(); }
+    if (k === 'trades' && !sb.querySelector('#trStart')) sb.insertAdjacentHTML('afterbegin', '<button type="button" class="cta" id="trStart">Tausch starten</button>'); if (k === 'trades') sb.querySelectorAll('.empty-note').forEach(x => { if (/Starte einen/.test(x.textContent)) x.textContent = 'Keine offenen Tausche'; });
+  }
+  new MutationObserver(social).observe(sb, { childList: true }); social();
+  document.addEventListener('click', async e => {
+    if (e.target.closest('#trStart')) {
+      SFX.play('tap'); const s = B.sheet('trWho'); s.body.innerHTML = '<h3>Tauschen mit</h3><p class="loading">Lädt …</p>'; s.hidden = false; let r; try { r = await API.get('/api/friends'); } catch (er) { G.toast(er.message); s.hidden = true; return; }
+      s.body.innerHTML = `<h3>Tauschen mit</h3>${r.friends.length ? `<div class="who-g">${r.friends.map(f => `<button type="button" class="li" data-who="${esc(f.name)}">${B.av(f.name, '') || `<span class="av">${esc([...f.name][0].toUpperCase())}</span>`}<span class="li-n">${esc(f.name)}</span></button>`).join('')}</div>` : '<p class="empty-note">Füge erst unter „Freunde“ jemanden hinzu.</p>'}`; return;
+    }
+    const w = e.target.closest('#trWho [data-who]'); if (w) { $('#trWho').hidden = true; const b = document.createElement('button'); b.dataset.trade = w.dataset.who; b.hidden = true; sb.appendChild(b); b.click(); b.remove(); }
+  });
+
+  /* ================= Casino: Regeln und Chancen in ein Fenster, damit das Spiel auf den Bildschirm passt ================= */
+  const mk = $('#v-market');
+  function casino() {
+    const cv = $('#csView'); if (!cv) return;
+    cv.querySelectorAll('details.cs-how').forEach(d => { const b = document.createElement('button'); b.type = 'button'; b.className = 'btn small cs-i'; b.textContent = 'Regeln'; b.lkHtml = `<h3>Regeln</h3>${[...d.children].slice(1).map(x => x.outerHTML).join('')}`; d.replaceWith(b); });
+    const o = cv.querySelector('ul.cs-odds'); if (o) { const b = document.createElement('button'); b.type = 'button'; b.className = 'btn small cs-i'; b.textContent = 'Chancen'; b.lkHtml = `<h3>Chancen</h3>${o.outerHTML}`; o.remove(); const a = cv.querySelector('.wh-auto'); if (a) a.appendChild(b); else cv.appendChild(b); }
+  }
+  if (mk) { new MutationObserver(casino).observe(mk, { childList: true, subtree: true }); mk.addEventListener('click', e => { const b = e.target.closest('.cs-i'); if (b && b.lkHtml) { SFX.play('tap'); const s = B.sheet('csInfo'); s.body.innerHTML = b.lkHtml; s.hidden = false; } }); }
 
   /* ================= Start ================= */
   setV(); if (B.getCoins && B.getCoins()) B.setCoins(B.getCoins()); fabN();

@@ -98,9 +98,9 @@
       try { ST = await API.post('/api/gold/claim', { task: +b.dataset.gclaim }); SFX.play('god'); G.toast('Gratis-Gold-Pack erhalten!'); tasksSheet(); ctl(); } catch (er) { G.toast(er.message); b.disabled = false; }
     };
   }
-  function openFree() {
+  function openFree(n = 1) {
     if (G.opening || !ST || !ST.free) return; H.classList.add('gpk');
-    G.startOpen({ fetch: () => API.post('/api/gold/free'), sumText: k => `Gratis-Gold-Pack · ${k ? `${k} neue Karte${k > 1 ? 'n' : ''}` : 'keine neuen Karten'}` });
+    G.startOpen({ fetch: () => API.post('/api/gold/free', n > 1 ? { n } : undefined), sumText: k => `${n === 100 ? 'Beste 10 aus 100 Gratis-Gold-Packs' : n > 1 ? `${n} Gratis-Gold-Packs` : 'Gratis-Gold-Pack'} · ${k ? `${k} neue Karte${k > 1 ? 'n' : ''}` : 'keine neuen Karten'}` });
     setTimeout(load, 1500);
   }
   function buy(n) {
@@ -120,6 +120,6 @@
   }
   const oh = G.onHome; G.onHome = () => { oh && oh(); if (!G.opening) H.classList.remove('gpk'); if (ST) { if (!$('#gpPager')) mount(); else ctl(); } };
   load();
-  B.goldLoad = load; B.goldState = () => ST;
+  B.goldFree = openFree; B.goldBuy = goldOpen; B.goldLoad = load; B.goldState = () => ST;
   B.goldRefresh = () => { if (!ST) return; if ($('#gpPager')) { drawPack(); apply(); } };
 })();
