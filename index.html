@@ -32,7 +32,7 @@
 <body>
 <div id="splash" hidden><div class="sp-in"><img src="icons/icon-512.png" alt=""><i class="sp-ring"></i><span class="sp-tx" id="spTx">Lädt …</span></div></div>
 <script>(function () { var s = document.getElementById('splash'), on = false; try { on = localStorage.getItem('tcg.splash') === '1'; } catch (e) {}
-  try { if (localStorage.getItem('tcg.look') === '1') s.classList.add('lk'); } catch (e) {}
+  try { if (localStorage.getItem('tcg.dark') === '1') s.style.background = '#10161f'; else if (localStorage.getItem('tcg.look') === '1') s.classList.add('lk'); } catch (e) {}
   if (!on) return; s.hidden = false; var t0 = Date.now();
   window.SPLASH_DONE = function () { if (!s || s.classList.contains('out')) return; s.classList.add('out'); setTimeout(function () { s.remove(); }, 500); };
   var iv = setInterval(function () { var lg = document.getElementById('login');

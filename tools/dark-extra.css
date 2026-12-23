@@ -1,0 +1,16 @@
+/* Dark Mode – von Hand (wird von tools/mkdark.py angehängt) */
+:root{color-scheme:dark;--dic:#cfd9e6;--deep:#50627c}
+/* leere Balken, Punkte und Level müssen auf dunklen Kacheln zu sehen sein */
+.charges i:not(.full),.pp-bar i:not(.on),.lad .bar,.tk .tk-bar,.gp-bar,.xp-bar,.cl-dots i:not(.ready){background-color:#3b495e!important}
+.tr-lv .tr-rk i:not(.on):not(.nx){background:#46556c!important;box-shadow:inset 0 0 0 1px rgba(170,195,230,.22)!important}
+.tr-lv .tr-rk i.nx{background:#e9f0f8!important}
+.tgl:not(:checked){background:#3b495e!important}.tgl::before,.tgl::after{background:#fff!important}
+/* Preise auf gelben Knöpfen */
+:is(.btn.prime,.cta,.gr-btn,.gr-mass,.gp-b.free) .fcv{color:inherit!important}
+.st-fe{color:#1c2430!important}.ab-p i:not(.on){background:#46556c!important}
+/* Pack-Öffnen ohne gewählten Hintergrund */
+html:not([data-bg]) .op-bg{background:radial-gradient(75% 58% at 50% 45%,#36506f,#182435 62%,#0c121b)!important}
+/* helle Spielhintergründe (Silber, Regenbogen, Roségold, First Edition) abdunkeln */
+html:is([data-bg=s3],[data-bg=x3],[data-bg=x4],[data-bg=first]){--veil:.72;--ink:#fff;--mut:rgba(255,255,255,.86)}
+:root:is([data-bg=s3],[data-bg=x3],[data-bg=x4],[data-bg=first])[data-view=home][data-bg] .sky::after{opacity:.48!important}
+.xt .off .ico{stroke:#a9b7c9}

@@ -177,3 +177,7 @@ html.in-cs .pk-c.empty{background:rgba(255,255,255,.72)!important;box-shadow:ins
 .sl3-wov{gap:13px!important}.sl3-wov h4{font-size:17px!important}.sl3-wov h4 b{font-size:21px!important}.sl3-wh{width:min(calc(var(--cw)*3 - 50px),230px)!important}
 .hp-t small{background:rgba(32,43,62,.86);border-radius:14px;padding:6px 13px;font:600 15px/1.200 var(--fu)!important;text-shadow:none!important}
 .sl3-cab.sg2 .sl3-cell:has(.sy-m)::before{content:'';position:absolute;width:calc(var(--cw)*.9);height:calc(var(--cw)*.9);border-radius:6px;box-shadow:inset 0 0 0 1.500px rgba(110,140,185,.32)}.sl3-cab.sg2 .sl3-cell:has(.sy-m){position:relative}
+/* Schalter Dark Mode in Profil → Einstellung (unter Rahmen und Spielhintergrund) */
+#pfDk{width:100%;box-sizing:border-box;background:var(--tile);box-shadow:var(--sh2);border-radius:18px;padding:10px 14px;display:grid;grid-template-columns:70px 1fr auto;gap:14px;align-items:center;text-align:left;font-family:var(--fu);color:#35414f;cursor:pointer;text-shadow:none;order:1}
+#v-profile:not([data-pf=s]) #pfDk{display:none}
+#pfDk b{display:block;font-size:17px}#pfDk small{font-size:13px;color:#5d6d82}.dk-i{width:70px;aspect-ratio:1.25;border-radius:9px;background:#1c2a4a;display:grid;place-items:center}.dk-i svg{width:28px;height:28px;fill:#ffe49a}

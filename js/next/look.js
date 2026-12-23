@@ -320,10 +320,15 @@
   new MutationObserver(pfSeg).observe(pv, { childList: true }); pfSeg();
   const tile = (v, n) => `<div><b>${v}</b><span>${n}</span></div>`;
   function setTab() { const F = B.myFrame && B.myFrame(); let b = $('#pfFr'); if (!F) return; if (!b) { pb.insertAdjacentHTML('beforeend', '<button type="button" id="pfFr" class="pg-s"></button>'); b = $('#pfFr'); } const h = `${F.html}<span><b>Rahmen</b><small>${esc(F.n)}</small></span><em>Ändern</em>`; if (b.dataset.h !== h) { b.dataset.h = h; b.innerHTML = h; }
-    let q = $('#pfBg'); if (!q) { pb.insertAdjacentHTML('beforeend', '<button type="button" id="pfBg" class="pg-s"></button>'); q = $('#pfBg'); } const on = document.querySelector('#bgSet [aria-pressed="true"]'), k = on ? on.dataset.bg : 'std', h2 = `<span class="bg-o" data-bg="${k}"><i></i></span><span><b>Spielhintergrund</b><small>${on ? esc(on.querySelector('b').textContent) : 'Standard'}</small></span><em>Ändern</em>`; if (q.dataset.h !== h2) { q.dataset.h = h2; q.innerHTML = h2; } }
+    let q = $('#pfBg'); if (!q) { pb.insertAdjacentHTML('beforeend', '<button type="button" id="pfBg" class="pg-s"></button>'); q = $('#pfBg'); } const on = document.querySelector('#bgSet [aria-pressed="true"]'), k = on ? on.dataset.bg : 'std', h2 = `<span class="bg-o" data-bg="${k}"><i></i></span><span><b>Spielhintergrund</b><small>${on ? esc(on.querySelector('b').textContent) : 'Standard'}</small></span><em>Ändern</em>`; if (q.dataset.h !== h2) { q.dataset.h = h2; q.innerHTML = h2; }
+    if (window.DARK && !$('#pfDk')) { // 23.12.2026: Dark Mode, direkt unter Rahmen und Spielhintergrund
+      pb.insertAdjacentHTML('beforeend', `<label id="pfDk" class="pg-s"><span class="dk-i"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 14.200A8.200 8.200 0 1 1 9.800 4a6.600 6.600 0 0 0 10.200 10.200z"/></svg></span><span><b>Dark Mode</b><small></small></span><input type="checkbox" class="tgl" aria-label="Dark Mode"></label>`);
+      const d = $('#pfDk'), t = d.querySelector('input'), tx = () => { t.checked = DARK.on; d.querySelector('small').textContent = DARK.on ? 'An' : 'Aus'; }; tx();
+      t.addEventListener('change', () => { SFX.play('tap'); DARK.set(t.checked); tx(); });
+    } }
   function sortProf() { // jedem Teil sagen, in welchen Reiter er gehört
     const vit = pb.querySelector('.vit'); if (!vit) return;
-    [...pb.children].forEach(x => { const k = x === vit || x.id === 'vitBar' || (x.classList.contains('sec-h') && x.parentNode === pb) ? 'v' : /^(fxqSet|stOpen|pfFr|pfBg)$/.test(x.id) ? 's' : x.id === 'findForm' || x.id === 'bgSet' ? 'n' : 'p'; x.classList.add('pg-' + k); });
+    [...pb.children].forEach(x => { const k = x === vit || x.id === 'vitBar' || (x.classList.contains('sec-h') && x.parentNode === pb) ? 'v' : /^(fxqSet|stOpen|pfFr|pfBg|pfDk)$/.test(x.id) ? 's' : x.id === 'findForm' || x.id === 'bgSet' ? 'n' : 'p'; x.classList.add('pg-' + k); });
     if (!$('#pfMore')) {
       const S = G.S, col = S.col || {}, ids = Object.keys(col).filter(k => col[k] > 0), pc = S.pc || {}, sum = f => Object.entries(pc).filter(([k]) => f(k)).reduce((a, x) => a + (+x[1] || 0), 0), Pm = G.promos || [], have = f => Pm.filter(f).filter(c => col[c.id] > 0).length;
       const gd = B.gradedDone ? B.gradedDone() : [], V = B.vitState && B.vitState(), top = window.WERT ? ids.map(k => [k, WERT.val(+k) || 0]).sort((a, b) => b[1] - a[1])[0] : null, tc = top && B.cardOf(+top[0]), K = c => c.rarity === 'k1' || c.rarity === 'k2';

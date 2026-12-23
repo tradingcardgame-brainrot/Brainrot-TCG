@@ -721,7 +721,8 @@ async function finishPacks(db, u, n, rolls, extra, claimed, opt) {
     const el = [...cnt.keys()].filter(id => (feAble(id) || PDES.has(id)) && !(VIP(u) && GEN_ID.has(id) && GEN_ID.get(id).gen >= 2)); // 21.12.2026: Jonas nimmt die Gen-2-FE nicht weg // 19.12.2026: + Gen-2-✦✦✦/Gold/Design/1 von 1 // + exklusive Design-Karten aus dem Promo-Pack
     for (const id of el) { const r = await db.prepare('INSERT OR IGNORE INTO fe_first (card, uid, t) VALUES (?, ?, ?)').bind(id, u.id, now).run(); if (r.meta && r.meta.changes) { feNew.push(id); await run(db, `INSERT OR IGNORE INTO fe_info (card, n) SELECT ?, COALESCE((SELECT json_extract(v, '$."' || ? || '"') FROM meta WHERE k = 'pstat'), (SELECT n FROM pullstat WHERE card = ?), 1)`, id, id, id); FE_CACHE.t = 0; } }
   }
-  const feGot = feNew.length ? await giveFE(db, u) : [];
+  const vfe = VIP(u) ? [...cnt.keys()].filter(id => GEN_ID.has(id) && GEN_ID.get(id).gen >= 3 && feAble(id)) : []; // ab Gen 3: First Edition erst beim Ziehen
+  const feGot = feNew.length || vfe.length ? await giveFE(db, u, vfe) : [];
   if (buf && Object.keys(buf).length > 1500) await colFlush(db.raw || db, u.id); // großer Puffer → gleich übertragen (1000er: im Puffer lassen, sonst ~300 Zeilen je Kauf)
   try { await bufSweepOld(db.raw || db); } catch { /* egal */ }
   // Event-/Gold-Zähler „packs“/„rare“ jetzt im Zähler-Puffer (cbX)
@@ -762,10 +763,11 @@ async function gfeInit(db) { // 19.12.2026: Gen-2-First-Edition rückwirkend –
     if (r.meta && r.meta.changes) await db.prepare(`INSERT OR IGNORE INTO fe_first (card, uid, t) SELECT card, uid, t FROM cfirst WHERE card IN (${ids.join(',')})`).run(); }
   gfeDone = true;
 }
-async function giveFE(db, u) {
+async function giveFE(db, u, pulled = []) {
   if (!on(u, 'fe')) return [];
   await statInit(db); await gfeInit(db);
-  const g2fe = VIP(u) ? [...GEN_ID.keys()].filter(id => GEN_ID.get(id).gen >= 2 && feAble(id)) : []; // 21.12.2026: VIP bekommt jede Gen-2-FE
+  /* VIP (Admin + Jonas): Gen 2 = jede First Edition direkt (21.12.2026). Ab Gen 3 (23.12.2026): eigene First Edition erst, wenn sie die Karte selbst aus einem Pack ziehen (pulled, aus finishPacks) */
+  const g2fe = VIP(u) ? [...[...GEN_ID.keys()].filter(id => GEN_ID.get(id).gen === 2 && feAble(id)), ...pulled] : [];
   const want = [...new Set([...(u.admin ? [...FE_IDS, ...PDES] : (await all(db, 'SELECT card FROM fe_first WHERE uid = ?', u.id)).map(r => r.card)), ...g2fe])];
   if (!want.length) return [];
   const had = new Set((await all(db, 'SELECT card FROM fe_given WHERE uid = ?', u.id)).map(r => r.card)), todo = want.filter(id => !had.has(id));

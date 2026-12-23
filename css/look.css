@@ -804,3 +804,5 @@ html[data-bg].op-vis .sky::after{opacity:.28!important}
 html[data-bg] .op-bg{background:linear-gradient(180deg,rgba(6,9,22,.45),rgba(6,9,22,0) 16%,rgba(6,9,22,0) 70%,rgba(6,9,22,.6)),radial-gradient(70% 52% at 50% 46%,rgba(8,12,28,.5),rgba(8,12,28,.66) 60%,rgba(6,9,22,.8))!important}
 /* Leistung: Hintergrund ruht beim Scrollen, in den Casino-Spielen, unter dem Tree-Fenster und auf schwachen Handys (Grafik „Spar“) */
 html:is(.scrl,.in-cs,.xf-on,.q1) .bgx *{animation-play-state:paused!important}
+/* 23.12.2026: Regel-Text im Fenster war unsichtbar (nur der lose Text auf der Seite soll weg) */
+html.in-cs .sheet .cs-note{display:block!important}

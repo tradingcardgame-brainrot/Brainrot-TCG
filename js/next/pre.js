@@ -58,7 +58,7 @@
     let s = document.getElementById('splash');
     if (!s || s.classList.contains('out')) {
       s && s.remove();
-      s = document.createElement('div'); s.id = 'splash'; if (ls.get('tcg.look') === '1') s.className = 'lk';
+      s = document.createElement('div'); s.id = 'splash'; if (ls.get('tcg.dark') === '1') s.style.background = '#10161f'; else if (ls.get('tcg.look') === '1') s.className = 'lk';
       s.innerHTML = '<div class="sp-in"><img src="icons/icon-512.png" alt=""><i class="sp-ring"></i><span class="sp-tx" id="spTx">Lädt …</span></div>';
       document.body.appendChild(s);
     }
