@@ -4,9 +4,11 @@
   const B = window.BETA, G = window.G, D = window.CHIPD, IC = window.CHIPI; if (!B || !D || !IC || !document.querySelector('.tabs')) return;
   const $ = B.$, esc = B.esc, fmtN = B.fmtN, H = document.documentElement, wait = ms => new Promise(r => setTimeout(r, ms)), pf = n => (B.pf || fmtN)(n);
   const CN = Object.fromEntries(D.cr.map(([k, n]) => [k, n])), tot = D.cr.reduce((a, x) => a + x[2], 0);
-  const SKN = B.SKN = { '': 'Standard', arcade: 'Spielhalle 1984', tempel: 'Tempel der Augen', uboot: 'Tiefsee-U-Boot', bonbon: 'Bonbonfabrik', block: 'Kritzelblock' }, BGN = { roulette: 'Roulette-Kosmos', lava: 'Lavalampe', kaleido: 'Kaleidoskop', blutmond: 'Blutmond' };
+  const SKN = B.SKN = { '': 'Standard', arcade: 'Spielhalle 1984', tempel: 'Tempel der Augen', uboot: 'Tiefsee-U-Boot', bonbon: 'Bonbonfabrik', block: 'Kritzelblock', blut: 'Schlachthaus', dom: 'Kathedrale', seance: 'Séance', gras: 'Growzelt', traum: 'Fiebertraum' }, BGN = { roulette: 'Roulette-Kosmos', lava: 'Lavalampe', kaleido: 'Kaleidoskop', blutmond: 'Blutmond' };
   const bk = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg>';
-  for (const f of ['chip', 'skins']) { const k = document.createElement('link'); k.rel = 'stylesheet'; k.href = `css/${f}.css` + ((document.querySelector('link[data-look]') || {}).href || '').replace(/^[^?]*/, ''); document.head.appendChild(k); }
+  const css = f => { const k = document.createElement('link'); k.rel = 'stylesheet'; k.href = `css/${f}.css` + ((document.querySelector('link[data-look]') || {}).href || '').replace(/^[^?]*/, ''); document.head.appendChild(k); }; css('chip');
+  let skP = null; const needSk = () => (skP ||= (css('skins'), css('skins2'), B.lazy(['skins', 'skins2']))); // Slot-Looks (Zeichnungen + Gestaltung) erst, wenn einer angelegt ist
+  const setSk = k => { if (k) needSk().then(() => { if (S && (S.skin || '') === k && window.SLSKIN) SLSKIN.set(k); }); else if (window.SLSKIN) SLSKIN.set(''); };
   let S = null, skew = 0, tL = 0;
   const now = () => Date.now() - skew;
   const own = k => !!S && S.own.includes(k);
@@ -14,10 +16,10 @@
 
   /* ================= Stand vom Server ================= */
   function set(st, quiet) {
-    if (!st) return; const k0 = B.k1k(); S = st; if (B.k1k() !== k0) setTimeout(() => { G.renderHome && G.renderHome(); B.goldRefresh && B.goldRefresh(); }, 0); // 1.000er-Knopf erscheint sofort
+    if (!st) return; if (!st.inv) { st.inv = { ...(S ? S.inv : {}) }; for (const k in st.invd || {}) st.inv[k] = (st.inv[k] || 0) + st.invd[k]; } const k0 = B.k1k(); S = st; if (B.k1k() !== k0) setTimeout(() => { G.renderHome && G.renderHome(); B.goldRefresh && B.goldRefresh(); }, 0); // 1.000er-Knopf erscheint sofort
     skew = Date.now() - st.now;
-    if (B.unlockBg) st.own.filter(k => k.startsWith('bg:')).forEach(k => B.unlockBg(k.slice(3)));
-    if (window.SLSKIN) SLSKIN.set(st.skin && own(st.skin) ? st.skin : ''); if (!quiet) fab(); if (!INV.hidden) inv(); if (!TR.hidden) tree(); if (!CM.hidden) cmTop(); B.onChipState && B.onChipState();
+    if (B.syncBg) B.syncBg(st.own);
+    if (st.skin && !own(st.skin)) st.skin = ''; setSk(st.skin); if (!quiet) fab(); if (!INV.hidden) inv(); if (!SKW.hidden) skins(); if (!TR.hidden) tree(); if (!CM.hidden) cmTop(); B.onChipState && B.onChipState();
   }
   async function load() { if (tL) return; tL = 1; try { set(await API.get('/api/chip')); } catch { /* nicht freigegeben */ } tL = 0; }
   /* Antwort eines Casino-Spiels: Chip-EP zählen sichtbar hoch */
@@ -49,10 +51,10 @@
 
   /* ================= Fenster ================= */
   const win = (id, label) => { document.body.insertAdjacentHTML('beforeend', `<div id="${id}" class="cwin" data-noswipe role="dialog" aria-modal="true" aria-label="${label}" hidden></div>`); return $('#' + id); };
-  const CM = win('chMach', 'Chip-Automat'), INV = win('chInv', 'Inventar'), TR = win('chTree', 'Casino-Tree');
-  const show = w => { w.hidden = false; H.classList.add('cw-on'); }, hide = w => { w.hidden = true; if ([CM, INV, TR].every(x => x.hidden)) H.classList.remove('cw-on'); };
+  const CM = win('chMach', 'Chip-Automat'), INV = win('chInv', 'Inventar'), TR = win('chTree', 'Casino-Tree'), SKW = win('chSkin', 'Slot-Looks');
+  const show = w => { w.hidden = false; H.classList.add('cw-on'); }, hide = w => { w.hidden = true; if ([CM, INV, TR, SKW].every(x => x.hidden)) H.classList.remove('cw-on'); };
   document.addEventListener('click', e => { const x = e.target.closest('[data-cwx]'); if (!x) return; if (busy) return; SFX.play('tap'); hide(x.closest('.cwin')); fab(); });
-  addEventListener('keydown', e => { if (e.key === 'Escape' && !busy && !document.querySelector('.sheet:not([hidden])')) [TR, INV, CM].filter(w => !w.hidden).slice(0, 1).forEach(hide); });
+  addEventListener('keydown', e => { if (e.key === 'Escape' && !busy && !document.querySelector('.sheet:not([hidden])')) [SKW, TR, INV, CM].filter(w => !w.hidden).slice(0, 1).forEach(hide); });
   const top = (t, sub, right) => `<div class="cw-top"><button type="button" class="lk-back" data-cwx aria-label="Zurück">${bk}</button><b>${t}${sub ? `<small>${sub}</small>` : ''}</b><div class="cw-r">${right}</div></div>`;
 
   /* ================= Chip-Automat ================= */
@@ -86,6 +88,7 @@
     if (e.target.closest('.cm-go') && !busy) { play(); return; }
     if (e.target.closest('[data-cmu]')) { const k = e.target.closest('[data-cmu]').dataset.cmu; closeWin(); use(k); return; }
     if (e.target.closest('[data-cme]')) { const k = e.target.closest('[data-cme]').dataset.cme; closeWin(); equip(k); return; }
+    const cb = e.target.closest('[data-cmb]'); if (cb) { closeWin(); SFX.play('reveal2'); if (B.setBg) B.setBg(cb.dataset.cmb); G.toast(`Hintergrund: ${BGN[cb.dataset.cmb]}`); return; }
     if (e.target.closest('[data-cma]')) { closeWin(); play(); return; }
     if (e.target.closest('[data-cmo]')) { SFX.play('tap'); closeWin(); return; }
     if (busy) skip = true; // Tippen überspringt die Walze
@@ -117,11 +120,11 @@
     const T = st.children[hit - first]; T.classList.add('hit'); SFX.play('impact'); CM.querySelector('.cm-win').classList.add('r-' + P.r, 'lit'); await wait(skip ? 200 : 520);
     await reveal(P, T); set(r.chip); busy = false; CM.querySelector('.cm-m').classList.remove('on'); CM.querySelector('.cm-win').className = 'cm-win'; cmTop();
   }
-  const label = P => P.kind === 'shard' ? [`${P.n} Tree Shard${P.n > 1 ? 's' : ''}`, 'Für Level im Casino-Tree', 'shard'] : P.kind === 'skin' ? [SKN[P.k], 'Neuer Look für deinen Slot-Automaten', 'sk:' + P.k] : P.kind === 'bg' ? [BGN[P.k], 'Neuer Spielhintergrund', 'bg:' + P.k] : [D.items[P.k].n, D.items[P.k].d, P.k];
+  const label = P => P.kind === 'shard' ? [`${P.n} Tree Shard${P.n > 1 ? 's' : ''}`, 'Für Level im Casino-Tree', 'shard'] : P.kind === 'skin' ? [SKN[P.k], 'Neuer Look für den Slot. Später wechseln: Profil, Einstellung', 'sk:' + P.k] : P.kind === 'bg' ? [BGN[P.k], 'Neuer Spielhintergrund. Später wechseln: Profil, Einstellung', 'bg:' + P.k] : [D.items[P.k].n, D.items[P.k].d, P.k];
   /* Geschenk kommt aus der Walze nach vorn, wackelt, Deckel fliegt weg, Item steigt heraus */
   async function reveal(P, T) {
     const o = CM.querySelector('.cm-win2'), [n, d, ic] = label(P), hot = P.r === 'g' || P.r === 'e', pal = P.r === 'g' ? 'gold' : P.r === 'e' ? 'rainbow' : 'white', q = T.querySelector('.ici').getBoundingClientRect();
-    o.className = 'cm-win2 r-' + P.r; o.innerHTML = `<i class="cr-bg"></i><i class="cr-ray"></i><div class="cr-box">${IC.gift(P.r)}</div><div class="cr-it">${IC.ico(ic)}${P.n > 1 ? `<em>×${P.n}</em>` : ''}</div><div class="cr-tx"><span>${CN[P.r]}</span><h3>${esc(n)}</h3><p>${esc(d)}</p><div class="cr-bt">${P.kind === 'item' ? `<button type="button" class="btn" data-cmu="${P.k}">Benutzen</button>` : P.kind === 'skin' ? `<button type="button" class="btn" data-cme="${P.k}">Anlegen</button>` : ''}<button type="button" class="btn" data-cmo>Einpacken</button><button type="button" class="btn prime" data-cma>Nochmal</button></div></div>`; o.hidden = false;
+    o.className = 'cm-win2 r-' + P.r; o.innerHTML = `<i class="cr-bg"></i><i class="cr-ray"></i><div class="cr-box">${IC.gift(P.r)}</div><div class="cr-it">${IC.ico(ic)}${P.n > 1 ? `<em>×${P.n}</em>` : ''}</div><div class="cr-tx"><span>${CN[P.r]}</span><h3>${esc(n)}</h3><p>${esc(d)}</p><div class="cr-bt">${P.kind === 'item' ? `<button type="button" class="btn" data-cmu="${P.k}">Benutzen</button>` : P.kind === 'skin' ? `<button type="button" class="btn" data-cme="${P.k}">Anlegen</button>` : P.kind === 'bg' ? `<button type="button" class="btn" data-cmb="${P.k}">Anwenden</button>` : ''}<button type="button" class="btn" data-cmo>Einpacken</button><button type="button" class="btn prime" data-cma>Nochmal</button></div></div>`; o.hidden = false;
     const bx = o.querySelector('.cr-box'), g = bx.getBoundingClientRect(); const c = (a, b) => a + b / 2;
     await bx.animate([{ transform: `translate3d(${c(q.left, q.width) - c(g.left, g.width)}px,${c(q.top, q.height) - c(g.top, g.height)}px,0) scale(${(q.width / g.width).toFixed(3)})` }, { transform: 'none' }], { duration: skip ? 200 : 520, easing: 'cubic-bezier(.3,1.300,.5,1)' }).finished.catch(() => {});
     if (!skip) { if (hot) SFX.play('riser'); for (let i = 0; i < (hot ? 5 : 2); i++) { SFX.play('tick', .5); if (navigator.vibrate) navigator.vibrate(12); await bx.animate([{ transform: 'none' }, { transform: `rotate(${-5 - i}deg) translateY(-5px)` }, { transform: `rotate(${5 + i}deg)` }, { transform: 'none' }], { duration: 250 - i * 16 }).finished.catch(() => {}); } }
@@ -131,31 +134,32 @@
 
   /* ================= Inventar (oben rechts, wo vorher das Zahnrad war) ================= */
   const sb = $('#setBtn'); sb.insertAdjacentHTML('beforebegin', `<button class="icon" id="invBtn" type="button" aria-label="Inventar">${IC.ico('bag')}<i hidden></i></button>`); sb.classList.add('gone');
-  $('#invBtn').addEventListener('click', async () => { SFX.play('tap'); if (!S) await load(); if (S) { iv = 'i'; sel = null; inv(); show(INV); load(); } else G.toast('Das Inventar lädt noch'); });
-  let iv = 'i', sel = null; const OR = { g: 0, e: 1, r: 2, u: 3, c: 4 };
+  $('#invBtn').addEventListener('click', async () => { SFX.play('tap'); if (!S) await load(); if (S) { sel = null; inv(); show(INV); load(); } else G.toast('Das Inventar lädt noch'); });
+  let sel = null; const OR = { g: 0, e: 1, r: 2, u: 3, c: 4 };
   const active = () => Object.entries(S.bf).filter(([k, v]) => D.items[k] && (D.items[k].h ? v > (k === 'kapsel' ? 0 : now()) : v > 0));
   const left = (k, v) => { if (!D.items[k].h) return `noch ${v}×`; const s = Math.max(0, v - now()) / 6e4; return s <= 0 ? 'fertig' : s >= 60 ? `${Math.floor(s / 60)} Std ${Math.floor(s % 60)} Min` : `${Math.ceil(s)} Min`; };
   function inv() {
     const L = Object.entries(S.inv).filter(([k, n]) => n > 0 && D.items[k]).sort((a, b) => OR[D.items[a[0]].r] - OR[D.items[b[0]].r] || D.items[a[0]].n.localeCompare(D.items[b[0]].n)), A = active(), y = (INV.querySelector('.iv-s') || {}).scrollTop || 0; if (sel && !(S.inv[sel] > 0)) sel = null;
     const it = sel && D.items[sel];
     INV.innerHTML = `${top('Inventar', '', `<span class="iv-w">${IC.ico('chip')}<b>${fmtN(S.chips)}</b></span><span class="iv-w">${IC.ico('shard')}<b>${fmtN(S.sh)}</b></span>`)}
-      <div class="seg iv-t"><button type="button" data-ivt="i" aria-selected="${iv === 'i'}">Items</button><button type="button" data-ivt="s" aria-selected="${iv === 's'}">Slot-Skins</button><button type="button" data-ivt="b" aria-selected="${iv === 'b'}">Hintergründe</button></div>
-      ${iv === 'i' && A.length ? `<div class="iv-a" data-noswipe>${A.map(([k, v]) => `<${k === 'kapsel' && v <= now() ? 'button type="button" data-dig' : 'span'} class="r-${D.items[k].r}">${IC.ico(k)}<b>${esc(D.items[k].n)}</b><small>${k === 'kapsel' && v <= now() ? 'Ausgraben' : left(k, v)}</small></${k === 'kapsel' && v <= now() ? 'button' : 'span'}>`).join('')}</div>` : ''}
-      <div class="iv-s">${iv === 'i' ? (L.length ? `<div class="iv-g">${L.map(([k, n]) => `<button type="button" class="iv-i r-${D.items[k].r}${sel === k ? ' sel' : ''}" data-iv="${k}">${IC.ico(k)}<b>${esc(D.items[k].n)}</b>${n > 1 ? `<em>${n}</em>` : ''}</button>`).join('')}</div>` : `<div class="iv-e">${IC.gift('g')}<b>Noch keine Items</b><p>Im Casino sammelst du Chips. Jeder Chip bringt am Chip-Automaten ein Geschenk.</p><button type="button" class="btn prime" data-ivc>Zum Chip-Automaten</button></div>`)
-        : iv === 's' ? `<div class="iv-g sk">${['', ...D.skins].map(k => { const ok = !k || own(k), on = (S.skin || '') === k; return `<button type="button" class="iv-i r-${k ? 'g' : 'c'}${on ? ' sel' : ''}${ok ? '' : ' off'}" data-sk="${k}"${ok ? '' : ' aria-disabled="true"'}>${IC.ico('sk:' + k)}<b>${SKN[k]}</b><small>${on ? 'Angelegt' : ok ? 'Anlegen' : 'Noch nicht gewonnen'}</small></button>`; }).join('')}</div>`
-        : `<div class="iv-g sk">${D.bgs.map(k => { const ok = own('bg:' + k), on = H.dataset.bg === k; return `<button type="button" class="iv-i r-g${on ? ' sel' : ''}${ok ? '' : ' off'}" data-bk="${k}"${ok ? '' : ' aria-disabled="true"'}>${IC.ico('bg:' + k)}<b>${BGN[k]}</b><small>${on ? 'Aktiv' : ok ? 'Anwenden' : 'Noch nicht gewonnen'}</small></button>`; }).join('')}</div>`}</div>
-      ${it && iv === 'i' ? `<div class="iv-d r-${it.r}">${IC.ico(sel)}<div><span>${CN[it.r]}</span><b>${esc(it.n)}</b><p>${esc(it.d)}${sel === 'echo' && S.echo ? ` Jetzt wert: ${S.echo.c === 'b' ? fmtN(S.echo.n) + ' Bronze' : fmtN(S.echo.n / 1000) + ' ' + ({ s: 'Silber', g: 'Gold', d: 'Diamant' })[S.echo.c]}.` : ''}</p></div><button type="button" class="cta" data-use>Benutzen</button></div>` : ''}`;
+      ${A.length ? `<div class="iv-a" data-noswipe>${A.map(([k, v]) => `<${k === 'kapsel' && v <= now() ? 'button type="button" data-dig' : 'span'} class="r-${D.items[k].r}">${IC.ico(k)}<b>${esc(D.items[k].n)}</b><small>${k === 'kapsel' && v <= now() ? 'Ausgraben' : left(k, v)}</small></${k === 'kapsel' && v <= now() ? 'button' : 'span'}>`).join('')}</div>` : ''}
+      <div class="iv-s">${L.length ? `<div class="iv-g">${L.map(([k, n]) => `<button type="button" class="iv-i r-${D.items[k].r}${sel === k ? ' sel' : ''}" data-iv="${k}">${IC.ico(k)}<b>${esc(D.items[k].n)}</b>${n > 1 ? `<em>${n}</em>` : ''}</button>`).join('')}</div>` : `<div class="iv-e">${IC.gift('g')}<b>Noch keine Items</b><p>Im Casino sammelst du Chips. Jeder Chip bringt am Chip-Automaten ein Geschenk.</p><button type="button" class="btn prime" data-ivc>Zum Chip-Automaten</button></div>`}</div>
+      ${it ? `<div class="iv-d r-${it.r}">${IC.ico(sel)}<div><span>${CN[it.r]}</span><b>${esc(it.n)}</b><p>${esc(it.d)}${it.fr ? `. Gilt bis ${pf(Math.min(1e8, Math.max(1e5, S.wag / 1000)))} Einsatz, je mehr du insgesamt setzt, desto höher` : ''}${sel === 'echo' && S.echo ? ` Jetzt wert: ${S.echo.c === 'b' ? fmtN(S.echo.n) + ' Bronze' : fmtN(S.echo.n / 1000) + ' ' + ({ s: 'Silber', g: 'Gold', d: 'Diamant' })[S.echo.c]}.` : ''}</p></div><button type="button" class="cta" data-use>Benutzen</button></div>` : ''}`;
     INV.querySelector('.iv-s').scrollTop = y;
   }
   INV.addEventListener('click', e => {
-    const t = e.target.closest('[data-ivt]'), i = e.target.closest('[data-iv]'), s = e.target.closest('[data-sk]'), b = e.target.closest('[data-bk]');
-    if (t) { SFX.play('tap'); iv = t.dataset.ivt; inv(); return; } if (i) { SFX.play('tap'); sel = sel === i.dataset.iv ? null : i.dataset.iv; inv(); return; }
-    if (e.target.closest('[data-use]')) { use(sel, e.target.closest('[data-use]')); return; } if (e.target.closest('[data-dig]')) { dig(); return; } if (e.target.closest('[data-ivc]')) { hide(INV); openCM(); return; }
-    if (s) { if (s.classList.contains('off')) { G.toast('Diesen Skin gibt es im legendären Geschenk'); return; } equip(s.dataset.sk); return; }
-    if (b) { if (b.classList.contains('off')) { G.toast('Diesen Hintergrund gibt es im legendären Geschenk'); return; } SFX.play('tap'); if (B.setBg) B.setBg(b.dataset.bk); inv(); }
+    const i = e.target.closest('[data-iv]'); if (i) { SFX.play('tap'); sel = sel === i.dataset.iv ? null : i.dataset.iv; inv(); return; }
+    if (e.target.closest('[data-use]')) { use(sel, e.target.closest('[data-use]')); return; } if (e.target.closest('[data-dig]')) { dig(); return; } if (e.target.closest('[data-ivc]')) { hide(INV); openCM(); }
   });
-  async function equip(k) { if (!S) return; try { const r = await API.post('/api/chip/skin', { k }); S.skin = r.skin; if (window.SLSKIN) SLSKIN.set(r.skin); SFX.play('reveal2'); G.toast(`Slot: ${SKN[k]}`); if (!INV.hidden) inv(); B.onChipState && B.onChipState(); } catch (e) { G.toast(e.message); } }
-  B.equipSkin = equip; B.openSkins = async () => { if (!S) await load(); if (!S) return; iv = 's'; inv(); show(INV); };
+  /* Slot-Looks: eigenes Fenster, geöffnet aus Profil → Einstellung (im Inventar stehen nur Items) */
+  function skins() {
+    const y = (SKW.querySelector('.iv-s') || {}).scrollTop || 0, n = D.skins.filter(own).length;
+    SKW.innerHTML = `${top('Slot-Looks', `${n} / ${D.skins.length}`, '')}<div class="iv-s"><div class="iv-g sk">${['', ...D.skins].map(k => { const ok = !k || own(k), on = (S.skin || '') === k; return `<button type="button" class="iv-i r-${k ? 'g' : 'c'}${on ? ' sel' : ''}${ok ? '' : ' off'}" data-sk="${k}"${ok ? '' : ' aria-disabled="true"'}>${IC.ico('sk:' + k)}<b>${SKN[k]}</b><small>${on ? 'Angelegt' : ok ? 'Anlegen' : 'Noch nicht gewonnen'}</small></button>`; }).join('')}</div></div>`;
+    SKW.querySelector('.iv-s').scrollTop = y;
+  }
+  SKW.addEventListener('click', e => { const s = e.target.closest('[data-sk]'); if (!s) return; if (s.classList.contains('off')) { G.toast('Diesen Look gibt es im legendären Geschenk'); return; } equip(s.dataset.sk); });
+  async function equip(k) { if (!S) return; try { const r = await API.post('/api/chip/skin', { k }); S.skin = r.skin; setSk(r.skin); SFX.play('reveal2'); G.toast(`Slot: ${SKN[k]}`); if (!SKW.hidden) skins(); B.onChipState && B.onChipState(); } catch (e) { G.toast(e.message); } }
+  B.equipSkin = equip; B.openSkins = async () => { if (!S) await load(); if (!S) return; skins(); show(SKW); };
   let ub = false;
   async function use(k, btn) {
     if (ub || !k) return; ub = true; if (btn) btn.disabled = true; let r; try { r = await API.post('/api/inv/use', { k }); } catch (e) { G.toast(e.message); ub = false; if (btn) btn.disabled = false; return; }
@@ -206,7 +210,7 @@
   }
   function tree(jump) {
     const pct = Math.min(1, S.wag / D.wag);
-    if (!S.op) { tSig = ''; TR.innerHTML = `${top('Casino-Tree', '', `<span class="iv-w">${IC.ico('shard')}<b>${fmtN(S.sh)}</b></span>`)}<div class="ct-lock"><div class="cl-cr">${IC.ico('shard')}</div><h3>${pct >= 1 ? 'Du bist drin' : 'Noch verschlossen'}</h3><p>${pct >= 1 ? 'Der Casino-Tree hat 60 Level und vier Abzweigungen. Je höher dein Spieler-Level, desto weiter oben startest du.' : 'Setze insgesamt 1 Mrd Bronze oder 1.000 Silber am Slot.'}</p><div class="cl-b"><i style="width:${(pct * 100).toFixed(2)}%"></i></div><small>${pf(S.wag)} / 1 Mrd gesetzt</small><button type="button" class="cta" data-cto${pct >= 1 ? '' : ' disabled'}>Freischalten</button></div>`; return; }
+    if (!S.op) { tSig = ''; TR.innerHTML = `${top('Casino-Tree', '', `<span class="iv-w">${IC.ico('shard')}<b>${fmtN(S.sh)}</b></span>`)}<div class="ct-lock"><div class="cl-cr">${IC.ico('shard')}</div><h3>${pct >= 1 ? 'Du bist drin' : 'Noch verschlossen'}</h3><p>${pct >= 1 ? 'Der Casino-Tree hat 60 Level und vier Abzweigungen.' : 'Setze insgesamt 100 Mio Bronze oder 100 Silber am Slot.'}</p><div class="cl-b"><i style="width:${(pct * 100).toFixed(2)}%"></i></div><small>${pf(S.wag)} / 100 Mio gesetzt</small><button type="button" class="cta" data-cto${pct >= 1 ? '' : ' disabled'}>Freischalten</button></div>`; return; }
     if (!nd) nd = ['m', Math.min(LV - 1, S.lvl)]; const [s, i] = nd, lv = nLvl(s), b = s === 'm' ? null : D.cb.find(q => q.k === s), done = i < lv, next = i === lv && (!b || S.lvl >= b.at), C = nCost(s, i), o = nk(s, i), k0 = Object.keys(o)[0], sg = `${S.lvl}|${JSON.stringify(S.br)}|${nd}`;
     if (!TR.querySelector('.ct')) { jump = true; TR.innerHTML = `${top('Casino-Tree', ' ', `<span class="iv-w">${IC.ico('shard')}<b class="ct-sh"></b></span>`)}<div class="ct-s"></div><div class="ct-i"></div>`; }
     const sc = TR.querySelector('.ct-s'), y = sc.scrollTop; if (sg !== tSig) { tSig = sg; sc.innerHTML = treeSVG(); sc.scrollTop = y; } TR.querySelector('.cw-top small').textContent = `Level ${S.lvl} / ${LV}`; TR.querySelector('.ct-sh').textContent = fmtN(S.sh);
@@ -233,7 +237,7 @@
   B.openCTree = async () => { SFX.play('tap'); if (!S) await load(); if (!S) return; nd = null; tSig = ''; TR.innerHTML = ''; show(TR); tree(true); load(); };
   TR.addEventListener('click', async e => {
     const n = e.target.closest('[data-cn]'); if (n) { const [s, i] = n.dataset.cn.split(':'); nd = [s, +i]; SFX.play('tap'); tree(); return; }
-    const o = e.target.closest('[data-cto]'); if (o) { o.disabled = true; try { const r = await API.post('/api/ctree/open'); nd = null; set(r.chip); tree(true); SFX.play('god'); FX.burst(innerWidth / 2, innerHeight * .4, { n: 200, pal: 'gold', speed: 16 }); G.toast(r.start ? `Spieler-Level ${r.level}: Du startest auf Casino-Level ${r.start}` : 'Der Casino-Tree ist frei'); } catch (er) { G.toast(er.message); o.disabled = false; } return; }
+    const o = e.target.closest('[data-cto]'); if (o) { o.disabled = true; try { const r = await API.post('/api/ctree/open'); nd = null; set(r.chip); tree(true); SFX.play('god'); FX.burst(innerWidth / 2, innerHeight * .4, { n: 200, pal: 'gold', speed: 16 }); G.toast('Der Casino-Tree ist frei'); } catch (er) { G.toast(er.message); o.disabled = false; } return; }
     const u = e.target.closest('[data-ctu]'); if (u) pick(u);
   });
   async function pick(btn) {
@@ -245,6 +249,6 @@
       try { const r = await API.post('/api/ctree', { g: +b.dataset.cg, ...(s === 'm' ? {} : { br: s }) }); if (B.loadGrading) B.loadGrading(); sh.hidden = true; nd = s === 'm' ? ['m', Math.min(LV - 1, r.up)] : [s, Math.min(r.up, D.cb.find(q => q.k === s).ab.length - 1)]; set(r.chip); SFX.play('god'); SFX.play('impact'); FX.burst(innerWidth / 2, innerHeight * .45, { n: 160, pal: 'gold', speed: 15 }); if (s === 'fab' && window.ECON) ECON.load(true); G.toast(s === 'm' ? `Casino-Level ${r.up}` : `${D.cb.find(q => q.k === s).n} Stufe ${r.up}`); } catch (er) { b.disabled = false; G.toast(er.message); } };
   }
   /* Kachel im XP-Bereich neben „Experte“ */
-  B.ctTile = () => { if (!S) return ''; const p = S.op ? S.lvl / LV * 100 : Math.min(100, S.wag / D.wag * 100); return `<button type="button" class="xp-t ct-tile${S.op ? '' : ' lock'}" data-ctree style="--c:#e0283f;--p:${p.toFixed(1)}"><span class="xr">${S.op ? `<b>${S.lvl}</b>` : `<svg class="li-ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${PI.lock}</svg>`}</span><b>Casino</b><small>${S.op ? `${S.lvl} / ${LV}` : p >= 100 ? 'freischaltbar' : `${pf(S.wag)} / 1 Mrd`}</small></button>`; };
+  B.ctTile = () => { if (!S) return ''; const p = S.op ? S.lvl / LV * 100 : Math.min(100, S.wag / D.wag * 100); return `<button type="button" class="xp-t ct-tile${S.op ? '' : ' lock'}" data-ctree style="--c:#e0283f;--p:${p.toFixed(1)}"><span class="xr">${S.op ? `<b>${S.lvl}</b>` : `<svg class="li-ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${PI.lock}</svg>`}</span><b>Casino</b><small>${S.op ? `${S.lvl} / ${LV}` : p >= 100 ? 'freischaltbar' : `${pf(S.wag)} / 100 Mio`}</small></button>`; };
   addEventListener('click', e => { if (e.target.closest('[data-ctree]')) { e.stopPropagation(); e.preventDefault(); B.openCTree(); } }, true);
 })();

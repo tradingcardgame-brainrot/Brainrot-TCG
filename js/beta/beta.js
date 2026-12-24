@@ -4,7 +4,7 @@
 (function () {
   const $ = s => document.querySelector(s);
   const T = window.TCG, esc = T.esc;
-  const VERSION = '1.38';
+  const VERSION = '1.39';
   const SELF = (document.currentScript && document.currentScript.src) || '';
   const busy = (b, on) => { if (b) { b.disabled = on; b.classList.toggle('busy', on); } };
   async function act(btn, fn) { busy(btn, true); try { return await fn(); } catch (e) { G.toast(e.message); return null; } finally { busy(btn, false); } }
@@ -117,8 +117,7 @@
     };
   }
   async function maybeInstallHint() {
-    let flags = [];
-    try { flags = (await API.get('/api/flags')).flags; } catch { return; }
+    const fl = await (BETA.flagsP = API.get('/api/flags').catch(() => null)); if (!fl) return; const flags = fl.flags; // auch für die Führung (tour.js)
     if (flags.includes('install')) return;
     if (standalone()) { API.post('/api/flags', { k: 'install' }).catch(() => {}); return; } // läuft schon als App
     setTimeout(() => { if ($('#gift') && !$('#gift').hidden) { const w = setInterval(() => { if ($('#gift').hidden) { clearInterval(w); installSheet(); } }, 500); } else installSheet(); }, 900);
@@ -294,12 +293,15 @@
 
   /* Module der Version 1.20 nacheinander laden */
   const base = SELF.replace(/beta\.js(\?.*)?$/, ''), v = (SELF.split('?')[1] || '');
-  const mods = ['perf', 'pre', 'ui', 'img', 'coins', 'market', 'clan', 'grading', 'casino', 'slot', 'xmas', 'gold', 'promo', 'bgfx', 'wert', 'stats', 'gchat', 'gens', 'seen', 'econ'];
-  if (window.LOOK) mods.push('lkbg', 'look'); // 23.12.2026: neues Aussehen (für alle)
+  const mods = ['perf', 'pre', 'ui', 'img', 'coins', 'market', 'clan', 'grading', 'casino', 'slot', 'xmas', 'gold', 'promo', 'wert', 'stats', 'gchat', 'gens', 'seen', 'econ'];
+  window.CHIP_ON = true; // 24.12.2026 für alle: Slot-Chips, Items, Casino-Tree
+  if (window.LOOK) mods.push('chipdata', 'chipicons', 'chip', 'look', 'tour'); // 23.12.2026: neues Aussehen (für alle)
+  /* 24.12.2026: Große Module erst laden, wenn man sie braucht (Hintergründe, Slot-Looks) – spart beim Start rund 160 KB Code */
+  const LZ = {}; BETA.lazy = list => Promise.all(list.map(m => (LZ[m] ||= new Promise(ok => { const sc = document.createElement('script'); sc.src = `${base}${m}.js?${v}`; sc.async = false; sc.onload = ok; sc.onerror = () => { delete LZ[m]; ok(); }; document.body.appendChild(sc); }))));
   /* 14.12.2026: alle Module gleichzeitig laden (async=false hält die Reihenfolge beim Ausführen ein) – vorher nacheinander, je eine Netzwerk-Runde pro Modul */
   let left = mods.length;
   /* 20.12.2026 23:30: beim Start die /api/me-Antwort vom Spiel mitbenutzen statt ein zweites Mal zu laden (liest die ganze Sammlung) */
-  const done = () => { if (--left) return; const m0 = window.ME0; if (m0 && Date.now() - m0.t < 60000) { onMe(m0.r); refreshAll(); } else API.get('/api/me').then(() => { refreshAll(); }).catch(() => {}); maybeInstallHint(); BETA.ready && BETA.ready.forEach(f => f()); requestAnimationFrame(() => requestAnimationFrame(() => window.SPLASH_DONE && window.SPLASH_DONE())); }; // Startbildschirm weg, sobald alle Module da sind und einmal gezeichnet wurde
+  const done = () => { if (--left) return; const m0 = window.ME0; if (m0 && Date.now() - m0.t < 60000) { onMe(m0.r); refreshAll(); } else API.get('/api/me').then(r => { window.ME0 = { t: Date.now(), r }; refreshAll(); }).catch(() => {}); maybeInstallHint(); BETA.ready && BETA.ready.forEach(f => f()); requestAnimationFrame(() => requestAnimationFrame(() => window.SPLASH_DONE && window.SPLASH_DONE())); }; // Startbildschirm weg, sobald alle Module da sind und einmal gezeichnet wurde
   for (const m of mods) { const sc = document.createElement('script'); sc.src = `${base}${m}.js?${v}`; sc.async = false; sc.onload = done; sc.onerror = done; document.body.appendChild(sc); }
 })();
 

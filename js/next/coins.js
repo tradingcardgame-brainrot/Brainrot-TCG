@@ -246,7 +246,8 @@
   B.badge = badge;
   let lastTk = -1;
   async function poll() {
-    let s; try { s = await API.get('/api/beta/summary'); } catch { return; }
+    B.pollT = Date.now();
+    let s; try { s = await API.get('/api/beta/summary?s=1'); } catch { return; } if (s.soc && G.setSum) G.setSum(s.soc);
     if (!B.hold && !(window.SLOT && SLOT.busy && SLOT.busy())) B.setCoins(s.coins); // nicht mitten im Dreh
     badge('.tabs button[data-v="home"]', s.tasks, 'badge bb');
     badge('.tabs button[data-v="market"]', s.market, 'badge bb');
@@ -256,7 +257,7 @@
     B.onPoll && B.onPoll(s);
   }
   B.poll = poll;
-  setInterval(() => { if (G.S && !document.hidden) poll(); }, 45000); // 20.12.2026: 30 → 45 s (Server entlasten)
+  setInterval(() => { if (G.S && !document.hidden && !document.documentElement.classList.contains('zz')) poll(); }, 45000); // liegt das Handy nur da (Ruhemodus), wird nicht gefragt // 20.12.2026: 30 → 45 s (Server entlasten)
   document.addEventListener('visibilitychange', () => { if (!document.hidden && G.S) poll(); });
   (B.ready ||= []).push(() => { poll(); loadTasks(); G.renderHome(); });
 })();

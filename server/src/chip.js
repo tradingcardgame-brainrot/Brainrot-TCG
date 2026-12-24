@@ -1,6 +1,6 @@
 /* 24.12.2026: Slot-Chips, Items und Casino-Tree – Daten und reine Rechenfunktionen (kein Datenbank-Zugriff).
    Chips: jedes Casino-Spiel gibt Chip-EP (mehr Einsatz = mehr, Gewinn = mehr). EP_CHIP voll → 1 Chip für den Chip-Automaten. */
-export const EP_CHIP = 2000;
+export const EP_CHIP = 1500; // 24.12.2026: 1.500 statt 2.000 – ein Drittel schneller
 /* v = Einsatz in Bronze-Wert (1 Silber = 1 Mio usw.), win = Gewinn / Einsatz. Wächst mit den Stellen des Einsatzes, nicht mit dem Betrag. */
 export const epOf = (v, win, game = 1) => Math.max(1, Math.round(20 * Math.max(1, Math.log10(Math.max(100, v)) - 1) * (win >= 15 ? 3 : win >= 1 ? 1.5 : win > 0 ? 1 : .7) * game));
 
@@ -11,11 +11,11 @@ export const epPacks = (n, gold) => Math.max(1, Math.round(6 * Math.pow(Math.max
 export const CR = [['c', 'Gewöhnlich', 520], ['u', 'Ungewöhnlich', 270], ['r', 'Selten', 135], ['e', 'Episch', 53], ['g', 'Legendär', 22]];
 /* Legendär: Tree Shards, Skins und Hintergründe (jeweils nur, was noch fehlt), sonst ein legendäres Item */
 export const GOLD_W = { shard: 46, item: 34, skin: 12, bg: 8 };
-export const SKINS = ['arcade', 'tempel', 'uboot', 'bonbon', 'block'], BGS = ['roulette', 'lava', 'kaleido', 'blutmond'];
+export const SKINS = ['arcade', 'tempel', 'uboot', 'bonbon', 'block', 'blut', 'dom', 'seance', 'gras', 'traum'], BGS = ['roulette', 'lava', 'kaleido', 'blutmond'];
 
 /* ---------- Items ----------
    s = Bereich, in dem es wirkt · c = wie oft es wirkt · fx = Wirkung · now = wirkt sofort beim Benutzen · h = wirkt h Stunden lang
-   fx: luck × Glück, pay × Auszahlung, back = Anteil Einsatz zurück bei Niete, free = Einsatz gratis (bis 100 Silber Wert), force = Ereignis sicher,
+   fx: luck × Glück, pay × Auszahlung, back = Anteil Einsatz zurück bei Niete, free = Einsatz gratis (bis freeCap), force = Ereignis sicher,
        ep × Chip-EP, dice = Auszahlung ×1–6, flip = halb/halb ×n oder nichts, nozero, extra = Zusatz-Kugeln, safe = Poker-Schutz, gmin = Mindestnote, god, dbl = Item doppelt */
 export const ITEMS = {
   // Gewöhnlich
@@ -37,7 +37,7 @@ export const ITEMS = {
   hufeisen: { r: 'u', s: 'slot', c: 10, fx: { luck: 2 }, n: 'Rostiges Hufeisen', d: 'Slot: doppeltes Glück für 10 Drehs' },
   magnet: { r: 'u', s: 'slot', c: 5, fx: { pay: 1.5 }, n: 'Münzmagnet', d: 'Slot: +50 % Gewinn für 5 Drehs' },
   boden: { r: 'u', s: 'slot', c: 10, fx: { back: .5 }, n: 'Doppelter Boden', d: 'Slot: bei einer Niete kommt der halbe Einsatz zurück, 10 Drehs' },
-  gutschein: { r: 'u', s: 'slot', c: 3, fx: { free: 1 }, n: 'Freidreh-Gutschein', d: 'Slot: 3 Drehs gratis (Einsatz bis 100 Silber)' },
+  gutschein: { r: 'u', s: 'slot', c: 3, fx: { free: 1 }, n: 'Freidreh-Gutschein', d: 'Slot: 3 Drehs gratis' },
   schaltplan: { r: 'u', s: 'wheel', c: 1, fx: { luck: 3 }, n: 'Geheimer Schaltplan', d: 'Glücksrad: dreht heimlich 3-mal, das beste Feld zählt' },
   kleber: { r: 'u', s: 'wheel', c: 2, fx: { nozero: 1 }, n: 'Nullkleber', d: 'Glücksrad: 2 Drehs ohne ×0' },
   magnetkugel: { r: 'u', s: 'gum', c: 1, fx: { luck: 3 }, n: 'Magnetische Kugel', d: 'Automat: jede Kugel wird 3-mal gezogen, die beste zählt' },
@@ -73,7 +73,7 @@ export const ITEMS = {
   // Legendär
   hebel: { r: 'g', s: 'slot', c: 3, fx: { luck: 50, pay: 5 }, n: 'Jackpot-Hebel', d: 'Slot: 50-faches Glück und 5-facher Gewinn für 3 Drehs' },
   stunde: { r: 'g', s: 'any', h: 1, fx: { ep: 3, pay: 2 }, n: 'Goldene Stunde', d: '60 Minuten: doppelter Gewinn im ganzen Casino und dreifache Chip-EP' },
-  goldregen: { r: 'g', s: 'slot', c: 15, fx: { free: 1, pay: 2 }, n: 'Goldregen', d: 'Slot: 15 Drehs gratis (Einsatz bis 100 Silber), jeder mit doppeltem Gewinn' },
+  goldregen: { r: 'g', s: 'slot', c: 15, fx: { free: 1, pay: 2 }, n: 'Goldregen', d: 'Slot: 15 Drehs gratis, jeder mit doppeltem Gewinn' },
   zepter: { r: 'g', now: 'crown', n: 'Königszepter', d: 'Eine zufällige Kronen-Karte' },
   weiss: { r: 'g', s: 'grade', c: 1, fx: { gmin: 11 }, n: 'Weißer Handschuh', d: 'Einzel-Grading: nächste Karte wird sicher ALL WHITE' },
   wurmloch: { r: 'g', now: 'chips', v: 12, n: 'Wurmloch', d: 'Spuckt 12 Slot-Chips aus' }
@@ -136,9 +136,9 @@ export const CB = [
 export const brOf = br => { const o = { cap: 1, spd: 1, q: 0, lk: 1, bulk: 0, e2: 1, c2: 0, hi: 1, ms: 1, vit: 1, qs: 1, gr: 1, gm: 0, gs: 0, vh: 1, zi: 0, tr: 0, rf: 0 }; CB.forEach(b => { const l = (br || {})[b.k] | 0; for (let i = 0; i < l && i < b.ab.length; i++) Object.assign(o, b.ab[i]); }); return o; };
 /* Balance: Auto-Verkauf höchstens 35 % vom Richtwert (im Schnitt weniger, als das Grading kostet), Zinsen höchstens 50 Mio (Level 0) bis 3,65 Mrd (Level 60) am Tag */
 export const pawnPct = (gs, lvl) => (gs ? gs + lvl * .35 : 0), ziCap = lvl => Math.round(5e7 * (1 + lvl * lvl / 50));
-export const CT_WAG = 1e9; // so viel Bronze-Wert muss am Slot gesetzt sein
-/* Start-Level beim Freischalten nach Spieler-Level – Level 120 ≈ 20 von 60 (33 %), Level 133 ≈ 23 (38 %) */
-export const ctStart = L => Math.max(0, Math.min(24, Math.round(21 * Math.pow(L / 125, 1.5))));
+export const CT_WAG = 1e8; // so viel Bronze-Wert muss am Slot gesetzt sein (24.12.2026: 100 Mio statt 1 Mrd). Danach starten alle bei Level 0
+/* Gratis-Drehs (Gutschein, Goldregen) gelten bis zu diesem Einsatz in Bronze-Wert: wächst mit dem bisher Gesetzten, sonst würden Chips aus Mini-Einsätzen Millionen-Drehs bezahlen */
+export const freeCap = wag => Math.min(1e8, Math.max(1e5, wag / 1000));
 
 /* ---------- Glück ---------- */
 /* Glück L beim Rad/Automaten: wie das beste Ergebnis aus L Versuchen. list = [[Ergebnis, Gewicht]], aufsteigend nach Wert sortieren über val */

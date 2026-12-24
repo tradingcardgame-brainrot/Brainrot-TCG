@@ -312,7 +312,7 @@
   async function lvClaim(btn) {
     const r = await B.act(btn, () => API.post('/api/level/claim', {})); if (!r) return;
     SFX.play('reveal3'); G.toast(`Level-Belohnung: ${rewTxt(r.got)}`);
-    if (G.S) G.S.bonus = (G.S.bonus || 0) + r.got.p1; apply(r); API.get('/api/me').catch(() => {});
+    if (G.S) G.S.bonus = (G.S.bonus || 0) + r.got.p1; apply(r);
   }
   function frameSheet() {
     const L = E.level, sh = B.sheet('frSheet'), me = G.S.name, inner = av0(me, 'big') || `<span class="av big">${esc([...me][0].toUpperCase())}</span>`;

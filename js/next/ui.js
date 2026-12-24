@@ -31,10 +31,10 @@ window.MYTHIC_FX = (c, op) => {
      15 s ohne Berührung (und nichts läuft gerade) → html.zz: Dauer-Animationen pausieren, Karten-Wackeln schläft,
      Audio-Chip schläft nach 6 s Stille. Jede Berührung weckt sofort alles auf. */
   window.ECO = true;
-  { const H = document.documentElement; let tm = 0;
+  { const H = document.documentElement, B2 = window.BETA || {}; let tm = 0;
     const busy = () => (window.SLOT && SLOT.busy && SLOT.busy()) || H.classList.contains('op-open') || (window.FX && FX.busy && FX.busy());
     const nap = () => { if (busy()) { tm = setTimeout(nap, 4000); return; } H.classList.add('zz'); };
-    const poke = () => { if (H.classList.contains('zz')) { H.classList.remove('zz'); window.TCG && TCG.resume && TCG.resume(); } clearTimeout(tm); tm = setTimeout(nap, 15000); };
+    const poke = () => { if (H.classList.contains('zz')) { H.classList.remove('zz'); window.TCG && TCG.resume && TCG.resume(); if (B2.poll && Date.now() - (B2.pollT || 0) > 45000) B2.poll(); } clearTimeout(tm); tm = setTimeout(nap, H.dataset.bg ? 60000 : 15000); }; // mit lebendem Hintergrund erst nach 60 s ruhen
     ['pointerdown', 'touchstart', 'keydown', 'wheel', 'scroll'].forEach(ev => addEventListener(ev, poke, { passive: true, capture: true }));
     document.addEventListener('visibilitychange', () => { if (document.hidden) { clearTimeout(tm); H.classList.add('zz'); } else poke(); });
     poke(); }
@@ -124,12 +124,14 @@ window.MYTHIC_FX = (c, op) => {
   const lsSet = (k, v) => { try { localStorage.setItem(k, JSON.stringify(v)); } catch { /* egal */ } };
   let U = new Set(lsGet(UK, []));
   const addCards = ids => { let ch = []; for (const id of ids) { const c = B.cardOf(+id); if (!c) continue; for (const o of OPTS.filter(x => (x[2] && (x[2] === c.rarity || (x[0] === 'clan' && c.rarity[0] === 'c'))) || (x[3] && c.design === x[3]))) if (!U.has(o[0])) { U.add(o[0]); ch.push(o); } } if (ch.length) lsSet(UK, [...U]); return ch; };
-  const unlocked = k => k === 'std' || U.has(k) || !!(G.S && G.S.admin); // 23.12.2026: Admin kann alle ansehen
+  const unlocked = k => k === 'std' || U.has(k); // 24.12.2026: auch der Admin nur, was er wirklich freigeschaltet hat
   const get = () => { try { return JSON.parse(localStorage.getItem(KEY)) || 'std'; } catch { try { return localStorage.getItem(KEY) || 'std'; } catch { return 'std'; } } };
   const set = v => { lsSet(KEY, v); apply(); };
+  B.syncBg = own => { let ch = 0; for (const k of ['roulette', 'lava', 'kaleido', 'blutmond']) { const h = own.includes('bg:' + k); if (h !== U.has(k)) { h ? U.add(k) : U.delete(k); ch = 1; } } if (ch) { lsSet(UK, [...U]); apply(); profRow(); } }; // Stand vom Server gilt
   B.unlockBg = k => { if (U.has(k) || !OPTS.some(o => o[0] === k)) return; U.add(k); lsSet(UK, [...U]); apply(); profRow(); }; B.setBg = k => { if (unlocked(k)) { set(k); profRow(); } }; // 24.12.2026: Hintergründe aus dem Chip-Automaten
   function apply() {
     let v = get(); if (!unlocked(v)) v = 'std';
+    if (window.LOOK && v !== 'std' && B.lazy) B.lazy(['bgfx', 'lkbg', ...(/^(roulette|lava|kaleido|blutmond)$/.test(v) ? ['chipbg'] : [])]); // Hintergründe erst laden, wenn einer gewählt ist
     const h = document.documentElement; h.classList.toggle('bg-galaxy', v === 'galaxy'); h.classList.toggle('bg-diamond', v === 'diamond');
     if (window.LOOK && v !== 'std') { h.classList.remove('bg-galaxy', 'bg-diamond'); h.dataset.bg = v; return; } // 23.12.2026: neue lebende Hintergründe (js/next/lkbg.js)
     if (v === 'std' || v === 'galaxy' || v === 'diamond') h.removeAttribute('data-bg'); else h.dataset.bg = v;

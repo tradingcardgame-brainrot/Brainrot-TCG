@@ -120,7 +120,6 @@
       const c = e.target.closest('[data-wf]'); if (c) { const k = c.dataset.wf; WF.off = WF.off.includes(k) ? WF.off.filter(x => x !== k) : [...WF.off, k]; saveWF(); draw(); return; }
       const bp = e.target.closest('[data-bpick]'); if (bp) { const k = bp.dataset.bpick; BPICK = BPICK.includes(k) ? BPICK.filter(x => x !== k) : [...BPICK, k]; SFX.play('tap'); draw(); return; }
       if (e.target.closest('#bpGo') && BPICK.length && !spinning) { sh.hidden = true; BULK = [...BPICK]; WSEL = []; whArm = 0; SFX.play('tap'); renderWheel(); return; }
-      const bl = e.target.closest('[data-bulk]'); if (bl && !spinning) { sh.hidden = true; BULK = bl.dataset.bulk; WSEL = []; whArm = 0; SFX.play('tap'); renderWheel(); return; }
       if (e.target.closest('#wfGo')) { sh.hidden = true; autofill(); }
     };
     sh.body.onchange = () => { WF.dup = sh.body.querySelector('#wfDup').checked; WF.low = sh.body.querySelector('#wfLow').checked; saveWF(); };
@@ -139,6 +138,7 @@
     renderWheel();
   }
   function renderWheel() {
+    if (mode !== 'wheel') return; // Dreh läuft aus, während man schon woanders ist
     const SEG = PREM ? WHEEL_SEG.map(m => m * 10) : WHEEL_SEG;
     const sum = WSEL.reduce((a, x) => a + rk(x.card), 0), n = SEG.length;
     const wv = BULK ? bulkOf(BULK).v : sum, fmtS = v => (B.pf ? B.pf(v) : fmtN(v));
@@ -153,18 +153,17 @@
   }
   /* 19.12.2026 (Test Admin): alle doppelten ◆ / ◆◆ / ◆◆◆ in einem Dreh – je eine Karte bleibt */
   let BULK = null;
-  const bulkOf = r => { const c = G.S.col || {}; let k = 0, v = 0; for (const id in c) { if (+id > 1000 && +id < 10000) continue; const x = B.cardOf(+id); if (x && [].concat(r).includes(x.rarity) && c[id] > 1) { k += c[id] - 1; v += (c[id] - 1) * rk(+id); } } return { k, v }; };
-  /* 24.12.2026: Admin + Jonas wählen selbst, welche Seltenheiten – alle unter Gold und ✦✦✦, auch mehrere */
-  const BVIP = ['p1', 'p2', 'p3', 'p4', 's1', 's2', 's3', 's4', 'x1', 'x2']; let BPICK = [];
-  const vipB = () => !!(window.BETA && BETA.vip && BETA.vip());
-  const bulkHTML = () => vipB() ? (() => { BPICK = BPICK.filter(r => bulkOf(r).k); const t = bulkOf(BPICK); return `<div class="wh-bulk vip"><h4>Oder alle Doppelten auf einmal</h4><p class="cs-sub">Seltenheiten antippen. Je eine Karte bleibt.</p>${BVIP.map(r => { const b = bulkOf(r); return `<button type="button" class="btn${BPICK.includes(r) ? ' on' : ''}" data-bpick="${r}" aria-pressed="${BPICK.includes(r)}"${b.k ? '' : ' disabled'}>${B.sym(r)}<b>${fmtN(b.k)}</b></button>`; }).join('')}<button type="button" class="btn prime wide" id="bpGo"${t.k ? '' : ' disabled'}>${t.k ? `${fmtN(t.k)} Karten ins Rad · Wert ${fmtN(t.v)}` : 'Seltenheit wählen'}</button></div>`; })() : true ? `<div class="wh-bulk"><h4>Oder alle Doppelten auf einmal</h4>${['p1', 'p2', 'p3'].map((r, i) => { const b = bulkOf(r); return `<button type="button" class="btn${BULK === r ? ' on' : ''}" data-bulk="${r}"${b.k ? '' : ' disabled'}>${'◆'.repeat(i + 1)} <b>${fmtN(b.k)}</b></button>`; }).join('')}</div>` : '';
+  const bulkOf = r => { const c = G.S.col || {}; let k = 0, v = 0; for (const id in c) { if ((+id > 1000 && +id < 10000) || +id > 500000) continue; const x = B.cardOf(+id); if (x && [].concat(r).includes(x.rarity) && c[id] > 1) { k += c[id] - 1; v += (c[id] - 1) * rk(+id); } } return { k, v }; };
+  /* 24.12.2026 (für alle): selbst wählen, welche Seltenheiten – alle unter Gold und ✦✦✦, auch mehrere zusammen */
+  const BRAR = ['p1', 'p2', 'p3', 'p4', 's1', 's2', 's3', 's4', 'x1', 'x2']; let BPICK = [];
+  const bulkHTML = () => { BPICK = BPICK.filter(r => bulkOf(r).k); const t = bulkOf(BPICK); return `<div class="wh-bulk vip"><h4>Oder alle Doppelten auf einmal</h4><p class="cs-sub">Seltenheiten antippen. Je eine Karte bleibt.</p>${BRAR.map(r => { const b = bulkOf(r); return `<button type="button" class="btn${BPICK.includes(r) ? ' on' : ''}" data-bpick="${r}" aria-pressed="${BPICK.includes(r)}"${b.k ? '' : ' disabled'}>${B.sym(r)}<b>${fmtN(b.k)}</b></button>`; }).join('')}<button type="button" class="btn prime wide" id="bpGo"${t.k ? '' : ' disabled'}>${t.k ? `${fmtN(t.k)} Karten ins Rad · Wert ${fmtN(t.v)}` : 'Seltenheit wählen'}</button></div>`; };
   let whArm = 0;
   async function spin() {
     if (spinning || !(WSEL.length || BULK)) return;
     const bk = BULK ? bulkOf(BULK) : null, label = BULK ? `${fmtN(bk.k)} Karten` : `${WSEL.length} Karte${WSEL.length > 1 ? 'n' : ''}`;
     if (Date.now() - whArm > 3000) { whArm = Date.now(); $('#whGo').textContent = `Sicher? ${label} sind danach weg`; $('#whGo').classList.add('armed'); SFX.play('tap'); return; }
-    whArm = 0; spinning = B.hold = true; $('#whGo').disabled = true;
-    let r; try { r = await API.post('/api/casino/wheel', { ...(BULK ? { bulk: BULK } : { cards: WSEL.map(x => x.card) }), ...(PREM ? { premium: true } : {}) }); BULK = null; } catch (e) { G.toast(e.message); spinning = B.hold = false; renderWheel(); return; }
+    whArm = 0; spinning = B.hold = true; document.documentElement.classList.add('cs-bz'); $('#whGo').disabled = true;
+    let r; try { r = await API.post('/api/casino/wheel', { ...(BULK ? { bulk: BULK } : { cards: WSEL.map(x => x.card) }), ...(PREM ? { premium: true } : {}) }); BULK = null; } catch (e) { G.toast(e.message); spinning = B.hold = false; document.documentElement.classList.remove('cs-bz'); renderWheel(); return; }
     G.S.col = r.col; WSEL = [];
     const SEG = PREM ? WHEEL_SEG.map(m => m * 10) : WHEEL_SEG, n = SEG.length, idx = SEG.map((m, i) => [m, i]).filter(([m]) => m === r.mult).map(([, i]) => i), seg = idx[Math.floor(Math.random() * idx.length)];
     const target = 360 - (seg + .5) * 360 / n + (Math.random() - .5) * (300 / n);
@@ -173,12 +172,13 @@
     wh.style.transition = 'transform 4.6s cubic-bezier(.12,.75,.12,1)'; wh.style.transform = `rotate(${wRot}deg)`;
     let tk = 0; const iv = setInterval(() => { if (++tk < 40) SFX.play('tick', Math.max(.1, 1 - tk / 40)); }, 110);
     await wait(4700); clearInterval(iv);
-    spinning = B.hold = false; if (B.syncBal) B.syncBal(r); B.setCoins(r.coins); if (B.onChip) B.onChip(r.chip);
+    spinning = B.hold = false; document.documentElement.classList.remove('cs-bz'); if (B.syncBal) B.syncBal(r); B.setCoins(r.coins); if (B.onChip) B.onChip(r.chip);
     const big = r.mult >= (PREM ? 10000 : 1000);
     if (r.win) { SFX.play(big ? 'god' : r.mult >= (PREM ? 2000 : 200) ? 'reveal3' : 'reveal2'); burst(wh, big ? 'rainbow' : 'gold', big ? 160 : 80); if (big) FX.rain('gold', 120); }
     else SFX.play('tap');
     renderWheel();
-    $('#csView .wh-sum').classList.remove('off'); $('#csView .wh-sum').innerHTML = (r.k ? `${fmtN(r.k)} Karten · Wert ${fmtN(r.sum)} · ` : '') + (r.win ? `<b class="cs-win">×${fmtN(r.mult)} · +${fmtN(r.win)} Coins</b>` : '<b class="cs-lose">×0 · leider nichts</b>');
+    const wsum = $('#csView .wh-sum'); if (!wsum) { if (r.win) G.toast(`Glücksrad: ×${fmtN(r.mult)}, +${fmtN(r.win)} Bronze`); return; }
+    wsum.classList.remove('off'); wsum.innerHTML = (r.k ? `${fmtN(r.k)} Karten · Wert ${fmtN(r.sum)} · ` : '') + (r.win ? `<b class="cs-win">×${fmtN(r.mult)} · +${fmtN(r.win)} Coins</b>` : '<b class="cs-lose">×0 · leider nichts</b>');
     G.renderAlbum && !$('#v-album').hidden && G.renderAlbum();
   }
 
@@ -190,6 +190,7 @@
   const gSil = () => GUMR && E2(), gLbl = n => (gSil() ? sAmt(n) : B.amount(gPrice() * n)); // 20.12.2026: seltene Kugel = 1 Silber
   const ballCSS = (c, i) => `--c:${c};--r:${(i * 47) % 360}deg`;
   function renderGum(prizes) {
+    if (mode !== 'gum') { if (prizes) G.toast(`Automat: ${prizes.length} Gewinn${prizes.length > 1 ? 'e' : ''} gutgeschrieben`); return; }
     const pos = []; for (let row = 0; row < 6; row++) { const y = 80 - row * 12.5, half = Math.sqrt(Math.max(0, 46 * 46 - (y - 50) * (y - 50))) - 9; for (let x = 50 - half; x <= 50 + half; x += 15) pos.push([x + (row % 2 ? 7 : 0) - 8.5, y - 8.5]); }
     const balls = pos.slice(0, 30).map(([x, y], i) => `<i class="gb" style="left:${x.toFixed(1)}%;top:${y.toFixed(1)}%;${ballCSS(BALLS[(i * 7) % BALLS.length], i)}"></i>`).join('');
     $('#csView').innerHTML = `<div class="cs-head"><h2>Kaugummi-Automat</h2><p>Coins, Packs oder Karten${NEWC() ? ' · mit Glück Promo' : ''}</p></div>
@@ -223,12 +224,12 @@
     const price = gPrice() * n, btn = $(n === 10 ? '#gmGo10' : '#gmGo');
     if (gSil() ? !G.S.admin && B.w2().s < n : !B.canPay(price)) { G.toast(gSil() ? `Nicht genug Silber – ${n === 10 ? '10 Kugeln kosten 10' : 'eine Kugel kostet 1'} Silber` : `Nicht genug Freakcoins – ${n === 10 ? '10 Kugeln kosten' : 'eine Kugel kostet'} ${fmtN(price)}`); return; }
     if (!(gSil() ? B.small(n, 's') : B.small(price)) && (Date.now() - gumArm > 3000 || gumArmN !== n)) { gumArm = Date.now(); gumArmN = n; renderGum(); const b2 = $(n === 10 ? '#gmGo10' : '#gmGo'); b2.innerHTML = `Sicher? ${gLbl(n)}`; b2.classList.add('armed'); SFX.play('tap'); return; }
-    gumArm = 0; gumBusy = B.hold = true; btn.disabled = true; $('#gmRes').innerHTML = ''; $('#gmRes').classList.remove('on');
-    let r; try { r = await API.post('/api/casino/gum', { n, rare: GUMR }); } catch (e) { G.toast(e.message); gumBusy = B.hold = false; renderGum(); return; }
-    const m = $('#gmMachine'); m.classList.add('turn'); SFX.play('tick', .6);
+    gumArm = 0; gumBusy = B.hold = true; document.documentElement.classList.add('cs-bz'); btn.disabled = true; $('#gmRes').innerHTML = ''; $('#gmRes').classList.remove('on');
+    let r; try { r = await API.post('/api/casino/gum', { n, rare: GUMR }); } catch (e) { G.toast(e.message); gumBusy = B.hold = false; document.documentElement.classList.remove('cs-bz'); renderGum(); return; }
+    const m = $('#gmMachine') || document.createElement('div'); m.classList.add('turn'); SFX.play('tick', .6);
     for (let i = 0; i < 6; i++) { await wait(110); SFX.play('tick', .3 + i * .1); }
     m.classList.add('shake'); await wait(420);
-    const chute = $('#gmChute'), best = r.prizes.some(p => p.promo || (p.big && p.kind !== 'card')) ? 'promo' : r.prizes.some(p => p.kind === 'card' && RANK[B.cardOf(p.id).rarity] >= 5) ? 'rare' : '';
+    const chute = $('#gmChute') || document.createElement('div') /* schon weggewechselt */, best = r.prizes.some(p => p.promo || (p.big && p.kind !== 'card')) ? 'promo' : r.prizes.some(p => p.kind === 'card' && RANK[B.cardOf(p.id).rarity] >= 5) ? 'rare' : '';
     for (let i = 0; i < r.prizes.length; i++) {
       const p = r.prizes[i];
       chute.insertAdjacentHTML('beforeend', `<i class="gb gm-ball${p.promo ? ' promo' : ''}" style="${ballCSS(p.promo ? '#ffb3a6' : p.kind === 'card' ? '#8f6bff' : p.kind === 'packs' ? '#3cb7ff' : '#ffc53d', i)};--dx:${(i % 5 - 2) * 9}px"></i>`);
@@ -239,7 +240,7 @@
     SFX.play(best === 'promo' ? 'god' : best === 'rare' ? 'reveal3' : 'reveal2');
     burst(chute, best === 'promo' ? 'rainbow' : 'gold', best === 'promo' ? 180 : n > 1 ? 100 : 60); if (best === 'promo') FX.rain('rainbow', 160);
     await wait(380);
-    B.hold = false; if (B.syncBal) B.syncBal(r); B.setCoins(r.coins); if (B.onChip) B.onChip(r.chip); if (r.me) G.setMe(r.me); G.S.col = r.col; G.renderHome && G.renderHome();
+    B.hold = false; document.documentElement.classList.remove('cs-bz'); if (B.syncBal) B.syncBal(r); B.setCoins(r.coins); if (B.onChip) B.onChip(r.chip); if (r.me) G.setMe(r.me); G.S.col = r.col; G.renderHome && G.renderHome();
     gumBusy = false; renderGum(r.prizes);
   }
 
@@ -257,6 +258,7 @@
   const myCard = (x, i) => x ? `<button type="button" class="pk-c mine" data-rm="${i}"><span class="pk-v">${val(x.card, x.grade)}<small>${rk(x.card)} × ${x.grade ? (x.grade === 11 ? 'AWL' : 'Note ' + x.grade) : '5'}</small></span>${x.g ? B.slab({ id: x.g, card: x.card, grade: x.grade, seed: (B.GC[x.g] || {}).seed || x.g, year: (B.GC[x.g] || {}).year || 2026, status: 'done' }, 'mini') : G.draw(B.cardOf(x.card), 'mini')}</button>`
     : `<button type="button" class="pk-c empty" data-add="1"><span>+</span><small>Karte legen</small></button>`;
   function renderPoker() {
+    if (mode !== 'poker') return;
     const g = PK && PK.game;
     if (!g || (!PRES && g.status !== 'open' && g.status !== 'owed')) {
       $('#csView').innerHTML = `<div class="cs-line">${PK && PK.max ? `<p class="cs-sub">Heute noch <b>${PK.left} von ${PK.max}</b> Spielen</p>` : ''}<details class="cs-how"><summary>So funktioniert Poker</summary><p class="cs-sub">Wert = Seltenheitswert (◆ = 1 … ✦✦✦ = 12${NEWC() ? ', Promo = 13' : ''}) × Note. Karten ohne Grading zählen × 5. ${PK && PK.stakeLim ? 'Du wählst Münze und Einsatz – gewinnst du, bekommst du den Einsatz × Faktor zurück plus Preisgeld, bei Unentschieden den Einsatz.' : 'Jedes Spiel kostet <b>5.000 Coins Einsatz</b> – gewinnst du, bekommst du ihn zurück plus Preisgeld, bei Unentschieden zurück.'} Verlierst du, ist der Einsatz weg und eine deiner beiden Karten wird zufällig abgezogen. Auch auf Einfach gewinnt der Bot manchmal.</p><p class="cs-sub">Das Tageslimit gilt für alle Stufen zusammen und ist ab 0 Uhr wieder voll.</p></details></div>

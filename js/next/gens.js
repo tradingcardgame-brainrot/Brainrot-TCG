@@ -160,5 +160,5 @@
   B.genChips = (val, attr = 'data-gf') => { const vis = DATA.filter(d => genOf(d.id) && d.cards.length); return vis.length ? `<div class="chips gn-chips">${[['all', 'Alle Gens'], ['1', 'Gen 1'], ...vis.map(d => [String(d.id), `Gen ${d.id}`])].map(([k, l]) => `<button class="chip" type="button" ${attr}="${k}" aria-pressed="${k === val}">${l}</button>`).join('')}</div>` : ''; };
   B.gen = { open: (n, gold, free) => open(n, gold, free), state: () => genOf(cur), cards: () => (DATA.find(x => x.id === cur) || { cards: [] }).cards, goldFree: () => open(1, true, true), eco: () => (genAct() && (genOf(cur) || {}).eco) || null, cover: () => ((DATA.find(x => x.id === cur) || {}).pack) || null, name: () => (genOf(cur) || {}).name || '', id: () => cur, gold: n => open(n, true) };
   loadCards().then(load);
-  setInterval(() => { if (!document.hidden && !off) API.get('/api/gens').then(r => { GS = r; picker(); }).catch(() => { }); }, 120000);
+  setInterval(() => { if (!document.hidden && !off && !$('#v-home').hidden && !document.documentElement.classList.contains('zz')) API.get('/api/gens').then(r => { GS = r; picker(); }).catch(() => { }); }, 300000);
 })();

@@ -31,7 +31,10 @@
   const RIM = { A: 'bronze', B: 'silver', C: 'gold' };
   const ALL = ['T', 'J', 'Q', 'K', 'A', 'B', 'C', 'W', 'S'];
   let CFG = null, ART = { A: {}, B: {}, C: {}, M: {}, S: {}, W: {} }, bet = 1000, busy = false, root = null, grid = null, cyc = 0;
-  const wait = ms => new Promise(r => setTimeout(r, ms));
+  /* 24.12.2026: Wer mitten in einer Animation die Seite wechselt, bricht sie sauber ab (vorher blieb der Slot bis zum Neuladen hängen) */
+  const GONE = 'slot-weg', here = () => !!(root && root.isConnected && (document.hidden || root.offsetParent));
+  const wait = ms => new Promise((r, no) => setTimeout(() => (busy && !here() ? no(new Error(GONE)) : r()), ms));
+  addEventListener('unhandledrejection', e => { if (e.reason && e.reason.message === GONE) e.preventDefault(); });
   fetch('data/slot.json', { cache: 'no-cache' }).then(r => r.json()).then(j => { ART = { ...ART, ...j }; if (root && root.isConnected && !busy) paint(); }).catch(() => {});
 
   /* 24.12.2026: Slot-Skins (skins.js) – dieselbe Zeichnung wie beim Drehen, als Bild gemerkt */
@@ -120,8 +123,8 @@
   const autoUI = () => { const el = $('#slAuto'); if (el) el.innerHTML = autoHTML(); };
   function autoNext() {
     if (!auto) return;
-    if (!root || !root.isConnected || document.hidden || !curPay(bet)) { auto = 0; autoUI(); return; }
-    setTimeout(() => { if (auto && !busy && root && root.isConnected) { if (auto !== Infinity) auto--; autoUI(); spin(null, true); } }, 450);
+    if (!here() || document.hidden || !curPay(bet)) { auto = 0; autoUI(); return; }
+    setTimeout(() => { if (auto && !busy && here()) { if (auto !== Infinity) auto--; autoUI(); spin(null, true); } }, 450);
   }
   const info = (h, cls = '') => { const el = $('#slInfo'); if (el) { el.innerHTML = h; el.className = 'sl3-info ' + cls; } };
   const winTxt = (v, cls = '') => { const el = $('#slWin'); if (el) { el.textContent = v; el.className = cls; } };
@@ -314,8 +317,8 @@
     if (drawSym(x, k, S)) SPR[key] = cv; return cv;
   }
   function warm() {
-    if (!root || !root.isConnected || busy) return;
-    const cv = canvasOf(0), S = cv.width, ks = [...ALL, ''];
+    if (!here() || document.hidden || busy) return;
+    const cv = canvasOf(0), S = cv.width, ks = [...ALL, '']; if (S < 8) return;
     [1, 2, 3, 4].forEach(canvasOf);
     let i = 0; const step = () => { if (i >= ks.length * 2) return; const k = ks[i >> 1]; sprite(k, i & 1, S); i++; setTimeout(step, 0); }; step();
   }
@@ -619,17 +622,22 @@
     return sum;
   }
 
+  /* Dreh abgebrochen (Seite verlassen): gewonnen ist gewonnen, der Automat steht danach wieder bereit */
+  function leave(r) {
+    RL.forEach(R => { if (R) R.on = false; }); clearInterval(cyc); auto = 0; busy = false; skLate = false; document.documentElement.classList.remove('cs-bz');
+    grid = ((r.sg2 && r.sg2.final && r.sg2.final.grid) || r.grid).map((c, i) => c.map(k => (!k || k === 'M' ? rndN(i) : k))); paint(); if (r.win) G.toast(`Slot: +${fmtN(r.win)} ${CN[curOk()]}`);
+  }
   async function spin(buy, fromAuto) {
     if (busy || !CFG) return;
     if (!fromAuto && auto) { auto = 0; autoUI(); }
     if (!curPay(buy ? buyP(buy) : bet)) { G.toast(curOk() === 'b' ? 'Nicht genug Freakcoins' : 'Nicht genug ' + ({ s: 'Silber', g: 'Gold', d: 'Diamant' })[curOk()]); return; }
-    busy = true; $('#slGo').disabled = true; $('#slGo').classList.add('spinning'); clearWins(); info(''); winTxt('…');
+    busy = true; document.documentElement.classList.add('cs-bz'); $('#slGo').disabled = true; $('#slGo').classList.add('spinning'); clearWins(); info(''); winTxt('…');
     fx().innerHTML = ''; $('#slCab').classList.remove('mega', 'sg2', 'fs'); root.querySelectorAll('#slPay .gone').forEach(x => x.classList.remove('gone'));
     [0, 1, 2, 3, 4].forEach(c => prep(c)); SFX.play('whoosh');
     if (buy) info(`<b>BONUS GEKAUFT</b><span>${BUYS.find(x => x[0] === buy)[1]}</span>`, 'hot');
     let r; try { r = await API.post(buy ? '/api/casino/slot/buy' : '/api/casino/slot/spin', { bet: curOk() === 'b' ? bet : bet / 1000, ...(curOk() !== 'b' ? { cur: curOk() } : {}), ...(buy ? { kind: buy } : {}) }); } catch (e) { r = { error: e.message }; }
-    if (r.error) { G.toast(r.error); auto = 0; autoUI(); await Promise.all([0, 1, 2, 3, 4].map(c => land(c, grid[c], 300, 3))); busy = false; $('#slGo').disabled = false; $('#slGo').classList.remove('spinning'); winTxt('–'); return; }
-    const g = r.grid;
+    if (r.error) { G.toast(r.error); auto = 0; autoUI(); await Promise.all([0, 1, 2, 3, 4].map(c => land(c, grid[c], 300, 3))); busy = false; document.documentElement.classList.remove('cs-bz'); $('#slGo').disabled = false; $('#slGo').classList.remove('spinning'); winTxt('–'); return; }
+    let gone = false; try { const g = r.grid;
     if (r.ring) { fx().insertAdjacentHTML('beforeend', '<i class="sl3-ring fall" style="left:50%;top:50%"></i>'); SFX.play('whoosh'); await wait(700); SFX.play('impact'); if (navigator.vibrate) navigator.vibrate(40); }
     if (r.mega && r.kind === 'mega') { // 3×3-Spin: Walze 1 → Walze 5 → die mittleren drei
       $('#slCab').classList.add('mega', 'ev'); info('<b>SPEZIAL-SPIN!</b>', 'hot'); hype('SPEZIAL-SPIN!', '3×3-Symbol kommt …', 'rainbow', 1200);
@@ -643,18 +651,20 @@
     if (r.sg2) await sg2(r.sg2);
     if (r.ring) await ring(r.ring);
     if (r.fs) await freeSpins(r.fs);
+    await wait(0); } catch (e) { gone = true; if (e.message !== GONE && here()) console.error(e); }
     if (r.col) { G.S.col = r.col; G.renderAlbum && !$('#v-album').hidden && G.renderAlbum(); }
     if (B.syncBal) B.syncBal(r); B.setCoins(r.coins); if (B.onChip) B.onChip(r.chip);
+    if (gone) { leave(r); return; }
     const total = r.win, x = total / bet;
     if (total) {
       const tier = TIERS.filter(([m]) => x >= m).pop();
-      if (tier) await bigWin(total);
+      if (tier) try { await bigWin(total); await wait(0); } catch { leave(r); return; }
       winCount(total, x >= 15 ? 'big' : x >= 1 ? 'plus' : '');
       info(tier ? `<b>${tier[1]}!</b><span>${(Math.round(x * 10) / 10).toLocaleString('de-DE')}× Einsatz</span>` : x >= 1 ? `<b>${(Math.round(x * 10) / 10).toLocaleString('de-DE')}× Einsatz</b>` : 'Ein Teil zurück', tier ? 'hot' : '');
     } else { winTxt('–'); if (!r.ring && !r.sg2 && !(r.fs && r.fs.card)) info(r.flip === -1 ? 'Alles oder Nichts: diesmal nichts' : r.back ? `Niete, aber ${fmtN(r.back)} zurück` : r.fs ? 'Freispiele vorbei' : ''); }
     if (total && (r.dice || r.flip > 0)) G.toast(r.dice ? `Würfel: Gewinn ×${r.dice}` : `Alles oder Nichts: Gewinn ×${r.flip}!`); if (r.free) G.toast('Gratis-Dreh');
     $('#slCab').classList.remove('mega', 'sg2', 'fs', 'ev');
-    busy = false; $('#slGo').disabled = false; $('#slGo').classList.remove('spinning'); if (skLate) { skLate = false; reSkin(); } else if (fit.late) { fit(); warm(); }
+    busy = false; document.documentElement.classList.remove('cs-bz'); $('#slGo').disabled = false; $('#slGo').classList.remove('spinning'); if (skLate) { skLate = false; reSkin(); } else if (fit.late) { fit(); warm(); }
     autoNext();
   }
   window.SLOT = { reSkin, render, stop: () => { clearInterval(cyc); untip(); auto = 0; }, busy: () => busy };

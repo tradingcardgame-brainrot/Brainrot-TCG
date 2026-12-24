@@ -98,7 +98,7 @@
     let t100 = $('#gn100'); if (!t100) { t10.insertAdjacentHTML('afterend', '<button class="btn gn10" type="button" id="gn100" hidden></button>'); t100 = $('#gn100'); }
     if (t100) { t100.hidden = lock; t100.textContent = `100 Packs (beste 10) · ${mio(E.buy * 100)}`; }
     let t1k = $('#gn1000'); if (!t1k && t100) { t100.insertAdjacentHTML('afterend', '<button class="btn gn10" type="button" id="gn1000" hidden></button>'); t1k = $('#gn1000'); } // 21.12.2026: Admin + Jonas
-    if (t1k) { t1k.hidden = lock || !B.vip(); t1k.textContent = Date.now() - arm1k < 3000 ? `Sicher? ${mio(E.buy * 1000)} bezahlen` : `1000 Packs (max. Promo) · ${mio(E.buy * 1000)}`; }
+    if (t1k) { t1k.hidden = lock || !(B.k1k || B.vip)(); t1k.textContent = Date.now() - arm1k < 3000 ? `Sicher? ${mio(E.buy * 1000)} bezahlen` : `1000 Packs (max. Promo) · ${mio(E.buy * 1000)}`; }
     const cards = DATA.find(x => x.id === cur), own = cards ? cards.cards.filter(c => (G.S.col[c.id] || 0) > 0).length : 0;
     $('#stats').textContent = `Sammlung ${own} / ${g.count} · ${(G.S.pc && G.S.pc['n' + cur]) != null ? G.S.pc['n' + cur] : (g.opened || 0)} Packs geöffnet`;
   }
@@ -160,5 +160,5 @@
   B.genChips = (val, attr = 'data-gf') => { const vis = DATA.filter(d => genOf(d.id) && d.cards.length); return vis.length ? `<div class="chips gn-chips">${[['all', 'Alle Gens'], ['1', 'Gen 1'], ...vis.map(d => [String(d.id), `Gen ${d.id}`])].map(([k, l]) => `<button class="chip" type="button" ${attr}="${k}" aria-pressed="${k === val}">${l}</button>`).join('')}</div>` : ''; };
   B.gen = { open: (n, gold, free) => open(n, gold, free), state: () => genOf(cur), cards: () => (DATA.find(x => x.id === cur) || { cards: [] }).cards, goldFree: () => open(1, true, true), eco: () => (genAct() && (genOf(cur) || {}).eco) || null, cover: () => ((DATA.find(x => x.id === cur) || {}).pack) || null, name: () => (genOf(cur) || {}).name || '', id: () => cur, gold: n => open(n, true) };
   loadCards().then(load);
-  setInterval(() => { if (!document.hidden && !off) API.get('/api/gens').then(r => { GS = r; picker(); }).catch(() => { }); }, 120000);
+  setInterval(() => { if (!document.hidden && !off && !$('#v-home').hidden && !document.documentElement.classList.contains('zz')) API.get('/api/gens').then(r => { GS = r; picker(); }).catch(() => { }); }, 300000);
 })();

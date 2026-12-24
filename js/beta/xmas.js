@@ -1,4 +1,4 @@
-/* Weihnachts-Event 2026 (Test Admin, 12.12.2026) + Neuigkeiten-Meldung nach dem Update
+/* Weihnachts-Event 2026 (12.12.2026)
    Banner auf der Startseite → Fenster mit 8 Aufgaben (2 pro Woche), Einlösen gibt Packs mit leicht erhöhter Weihnachts-Chance,
    alle 8 → Weihnachts-Pack (garantierte Weihnachtskarte). Server: /api/xmas, /api/xmas/claim, /api/xmas/open */
 (function () {
@@ -56,23 +56,5 @@
   (B.ready ||= []).push(load); B.xmasOpen = open; B.xmasState = () => ST; B.xmasLoad = load;
   setInterval(() => { if (!document.hidden && !$('#v-home').hidden && ST && (ST.active || ST.xpack)) load(); }, 300000); // 20.12.2026: 2 → 5 Min., nur während des Events
 
-  /* ---------- Neuigkeiten nach dem Update (einmal pro Gerät) ---------- */
-  const NEWS = '2026-12-23b';
-  const seen = () => { try { localStorage.setItem('tcg.news', NEWS); } catch { /* egal */ } };
-  function news() {
-    try { if (localStorage.getItem('tcg.news') === NEWS) return; } catch { return; }
-    const sh = B.sheet('newsSheet');
-    sh.body.innerHTML = `<div class="nw-head"><h3>Neu im Spiel</h3><p>Version 1.38 – das ist neu:</p></div><ul class="nw-list">
-      <li><b>Auktionen</b> Markt → Auktionen: Karte mit Mindestgebot und Laufzeit einstellen, alle können bieten. Das höchste Gebot gewinnt. Wirst du überboten, sind deine Coins sofort zurück</li>
-      <li><b>Dark Mode</b> Ist jetzt an. Ausschalten geht unter Profil → Einstellung</li>
-      <li><b>Casino</b> Neues Aussehen, größere Walzen, Autospin und Bonus als runde Knöpfe</li>
-      <li><b>Händler</b> Tippe eine Münze an und du siehst alle ihre Tausche. Neu: Bronze ↔ Gold und Silber ↔ Diamant</li>
-      <li><b>Neue Ware</b> Mit einer Promo-Karte (PSA 10) füllst du den Händler sofort auf</li></ul>
-      <button class="btn wide prime" type="button" id="nwOk">Los geht's</button>`;
-    sh.hidden = false; seen(); // gilt als gelesen, egal ob X, Wischen oder Knopf – kommt nicht wieder
-    sh.body.querySelector('#nwOk').onclick = () => { sh.hidden = true; };
-  }
-  // erst zeigen, wenn kein anderes Fenster (Geschenk, App-Hinweis …) offen ist
-  const tryNews = (n = 0) => { const busy = [...document.querySelectorAll('.sheet')].some(x => !x.hidden) || !document.getElementById('op').hidden || !!document.getElementById('feR') /* nicht während der First-Edition-Enthüllung */; if (busy && n < 40) setTimeout(() => tryNews(n + 1), 1500); else if (!busy) news(); };
-  (B.ready ||= []).push(() => setTimeout(tryNews, 2500));
+  /* Neuigkeiten zeigt seit 24.12.2026 die Führung (tour.js) */
 })();

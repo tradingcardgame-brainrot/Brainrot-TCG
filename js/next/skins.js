@@ -80,7 +80,7 @@
     bonbon: () => `<svg class="k-dr" viewBox="0 0 400 40" preserveAspectRatio="none"><path d="M0 0H400V14Q392 36 380 16 372 6 362 22 350 42 338 18 326 6 314 26 302 40 290 16 276 4 262 20 250 34 238 16 222 6 208 28 194 44 182 18 168 6 154 22 142 34 130 16 116 4 102 24 90 42 78 18 64 4 50 20 38 36 26 18 12 8 0 24z" fill="#fff"/></svg><i class="k-kl"></i><i class="k-kr"></i>${[...Array(16)].map((_, i) => `<i class="k-st" style="left:${(i * 41 + 5) % 97}%;top:${(i * 29 + 11) % 94}%;rotate:${i * 47}deg;background:${['#ff5fa2', '#5ac8ff', '#ffe23a', '#7ae05a', '#b06bff'][i % 5]}"></i>`).join('')}`,
     block: () => `<div class="k-sp">${'<i></i>'.repeat(13)}</div><svg class="k-dd" viewBox="0 0 400 600" preserveAspectRatio="none"><g fill="none" stroke="#2c4f9e" stroke-width="2.200" stroke-linecap="round" stroke-linejoin="round" opacity=".6" vector-effect="non-scaling-stroke"><path d="M22 548l14-26 14 26-28-16h30z"/><path d="M352 60q12-14 22 0t-10 24q-22-10-12-24z"/><path d="M340 566q10-16 20 0t20 0"/><path d="M18 70q8-12 16 0t16 0 16 0"/></g></svg>`
   };
-  const X = window.SLSKIN = { cur: '',
+  const X = window.SLSKIN = { cur: '', add(k, draw, font, deco) { SK[k] = draw; FONT[k] = font; DECO[k] = deco; }, H: { T2, lin, rad, rr, cover, tx, LW, seed, rn }, // Bausteine für skins2.js
     set(k) { k = SK[k] ? k : ''; if (k === X.cur) return; X.cur = k; const go = () => window.SLOT && SLOT.reSkin && SLOT.reSkin(); if (k && document.fonts) document.fonts.load(`40px '${FONT[k]}'`, 'BONUS10JQKWild!').then(go, go); go(); },
     draw(g, k, S, im) { g.save(); const ok = SK[X.cur](g, k, S, im); g.restore(); return ok || !isImg(k); }, deco: () => (X.cur ? `<div class="sk-deco" aria-hidden="true">${DECO[X.cur]()}</div>` : '') };
 })();

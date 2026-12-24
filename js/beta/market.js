@@ -23,8 +23,7 @@
   if (!document.querySelector('.tabs button[data-v="market"]')) albumTab.insertAdjacentHTML('afterend', `<button type="button" data-v="market">
     <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3.5 4h17l-1.2 5.2a3 3 0 0 1-5.3 1.3 3 3 0 0 1-4.9 0A3 3 0 0 1 3.9 9.4zM5 12.6a4.6 4.6 0 0 0 2.6.6c1 0 2-.3 2.8-.9.8.6 1.7.9 2.6.9s1.9-.3 2.6-.9c.8.6 1.8.9 2.8.9.9 0 1.7-.2 2.6-.6V20H5zm4.5 2.4V20h5v-5z"/></svg>Markt</button>`);
   document.querySelector('main').insertAdjacentHTML('beforeend', `<section class="view" id="v-market" hidden>
-    <div class="mk-top"><h2>Markt</h2><div class="mk-acts"><button class="btn" type="button" id="mkMine">Meine<i class="dot" id="mkDot" hidden></i></button><button class="btn prime" type="button" id="mkSell">Verkaufen</button></div></div>
-    <div class="seg cs-seg mk-kind" id="mkKind"><button type="button" data-kind="" aria-selected="true">Sofort kaufen</button><button type="button" data-kind="1" aria-selected="false">Auktionen</button><button type="button" id="mkFq" aria-label="Suchen und filtern" aria-expanded="false"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="6"/><path d="M15.500 15.500L20 20"/></svg></button></div>
+    <div class="seg cs-seg mk-kind" id="mkKind"><button type="button" data-kind="" aria-selected="true">Kaufen</button><button type="button" data-kind="1" aria-selected="false">Auktionen</button><span class="mk-rds"><button type="button" class="sl3-rd" id="mkFq" aria-label="Suchen und filtern" aria-expanded="false"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="6"/><path d="M15.500 15.500L20 20"/></svg><small>Suche</small></button><button type="button" class="sl3-rd" id="mkMine"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="8" r="3.800"/><path d="M4.500 20c.800-4 3.700-6 7.500-6s6.700 2 7.500 6"/></svg><small>Meine</small><i class="dot" id="mkDot" hidden></i></button><button type="button" class="sl3-rd" id="mkSell"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5.500v13M5.500 12h13"/></svg><small>Verkauf</small></button></span></div>
     <div class="mk-filter">
       <div class="mk-search"><input class="inp" id="mkQ" maxlength="30" autocomplete="off" spellcheck="false" placeholder="Karte suchen – Name oder Nummer" aria-label="Karte suchen">
         <select class="inp" id="mkSort" aria-label="Sortieren"><option value="new">Neueste</option><option value="cheap">Günstigste</option><option value="rare">Seltenste</option><option value="exp">Endet bald</option></select></div>
@@ -76,7 +75,7 @@
   function renderRow() {
     const row = $('#mkRow');
     if (!LIST.length) {
-      row.innerHTML = `<div class="mk-empty"><p>${F.q || F.rar || F.miss ? F.auc ? 'Keine passenden Auktionen.' : 'Keine passenden Karten auf dem Markt.' : F.auc ? 'Gerade läuft keine Auktion. Starte die erste über „Verkaufen“!' : 'Noch keine Karten auf dem Markt. Stell als Erster eine rein!'}</p></div>`;
+      row.innerHTML = `<div class="mk-empty"><p>${F.q || F.rar || F.miss ? F.auc ? 'Keine passenden Auktionen.' : 'Keine passenden Karten auf dem Markt.' : F.auc ? 'Gerade läuft keine Auktion. Starte die erste über „Verkauf“!' : 'Noch keine Karten auf dem Markt. Stell als Erster eine rein!'}</p></div>`;
       $('#mkInfo').innerHTML = ''; return;
     }
     row.innerHTML = LIST.map((l, i) => `<button class="mk-item${l.g ? ' gr' : ''}" type="button" data-i="${i}" aria-label="${esc(cname(cid(l)))}, ${fmtN(l.best || l.price)} Freakcoins">

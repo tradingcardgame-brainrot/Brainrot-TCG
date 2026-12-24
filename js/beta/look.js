@@ -90,7 +90,7 @@
   const pct = x => (x >= .0005 ? (x * 100).toLocaleString('de-DE', { maximumFractionDigits: x >= .1 ? 0 : x >= .01 ? 1 : 2 }) + ' %' : '1 : ' + fmtN(Math.round(1 / x)));
   let ar = 0, arT = 0;
   function model(p) {
-    const S = G.S, g = g2(), Go = B.goldState && B.goldState(), P = B.promoState && B.promoState(), vip = B.vip && B.vip(), N = vip ? [1, 10, 100, 1000] : [1, 10, 100];
+    const S = G.S, g = g2(), Go = B.goldState && B.goldState(), P = B.promoState && B.promoState(), N = (B.k1k || B.vip)() ? [1, 10, 100, 1000] : [1, 10, 100];
     const make = (o) => { // o: free, price(n) → [Betrag, Münze], open(n, frei)
       const b = n => { const fr = o.free >= n && n < 1000, [m, c] = o.price(n); return { n, free: fr, m, c, can: fr || (c === 's' ? (B.getCoins() || {}).inf || (B.w2 && B.w2().s >= m) : B.canPay(m)), fn: () => o.open(n, fr) }; };
       const L = N.map(b); return { main: L[0], row: L.slice(1), free: o.free, odds: o.odds, gold: o.gold, wait: o.wait };
@@ -278,7 +278,7 @@
   addEventListener('keydown', e => { if (e.key === 'Escape' && full && !document.querySelector('.sheet:not([hidden])')) xfClose(); });
   B.lkXp = (el, D) => {
     LD = D; const { E, t, NSEL, abTxt, abShort, RK: R, gNeed } = D, lock = t.open === false, i = NSEL >= 0 ? NSEL : Math.min(9, t.lvl), done = i < t.lvl, next = i === t.lvl, co = t.co ? t.co[i] : 1, pts = E.level ? E.level.pts : 99, c = COL[t.i];
-    const tiers = `<div class="xp-tiers">${E.trees.map(x => `<button type="button" class="xp-t${x.open === false ? ' lock' : ''}" data-t="${x.i}" style="--c:${COL[x.i]};--p:${x.lvl * 10}"><span class="xr">${x.open === false ? I.lock : `<b>${x.lvl}</b>`}</span><b>${esc(x.n)}</b><small>${x.open === false ? (x.canOpen ? 'freischaltbar' : 'gesperrt') : `${x.lvl} / 10`}</small></button>`).join('')}</div>`;
+    const tiers = `<div class="xp-tiers">${E.trees.map(x => `<button type="button" class="xp-t${x.open === false ? ' lock' : ''}" data-t="${x.i}" style="--c:${COL[x.i]};--p:${x.lvl * 10}"><span class="xr">${x.open === false ? I.lock : `<b>${x.lvl}</b>`}</span><b>${esc(x.n)}</b><small>${x.open === false ? (x.canOpen ? 'freischaltbar' : 'gesperrt') : `${x.lvl} / 10`}</small></button>`).join('')}${B.ctTile ? B.ctTile() : ''}</div>`;
     const gr = gNeed(t, i), req = t.req === 'promo' ? 'Promo' : t.req === 'special' ? 'Design' : t.req === 'crown' ? 'Krone' : `ab ${R[t.rk[i]]}`;
     const [v, nm] = abShort(t.ab[i][0]), can = pts >= co;
     const info = lock ? `<div class="xi-top"><span class="xi-ic">${I.lock}</span><div><b>${esc(t.n)} ist gesperrt</b><small>${t.canOpen ? 'Jetzt freischaltbar' : `Erst ${esc(E.trees[t.i - 1].n)} fertig machen`}</small></div></div>
@@ -325,10 +325,16 @@
       pb.insertAdjacentHTML('beforeend', `<label id="pfDk" class="pg-s"><span class="dk-i"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 14.200A8.200 8.200 0 1 1 9.800 4a6.600 6.600 0 0 0 10.200 10.200z"/></svg></span><span><b>Dark Mode</b><small></small></span><input type="checkbox" class="tgl" aria-label="Dark Mode"></label>`);
       const d = $('#pfDk'), t = d.querySelector('input'), tx = () => { t.checked = DARK.on; d.querySelector('small').textContent = DARK.on ? 'An' : 'Aus'; }; tx();
       t.addEventListener('change', () => { SFX.play('tap'); DARK.set(t.checked); tx(); });
-    } }
+    }
+    if (B.chip && B.chip()) { // 24.12.2026: Slot-Skin + allgemeine Einstellungen (Zahnrad oben ist jetzt das Inventar)
+      let k = $('#pfSk'); if (!k) { q.insertAdjacentHTML('afterend', '<button type="button" id="pfSk" class="pg-s"></button>'); k = $('#pfSk'); k.addEventListener('click', () => { SFX.play('tap'); B.openSkins(); }); } const h3 = `<span class="sk-i">${CHIPI.ico('sk:' + (B.chip().skin || ''))}</span><span><b>Slot-Automat</b><small>${esc(B.SKN[B.chip().skin || ''])}</small></span><em>Ändern</em>`; if (k.dataset.h !== h3) { k.dataset.h = h3; k.innerHTML = h3; } }
+    if (B.chip && !$('#pfSt')) { pb.insertAdjacentHTML('beforeend', '<button type="button" id="pfSt" class="pg-s"><span class="sk-i"><svg class="st-i" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h9M17 7h3M4 17h3M11 17h9"/><circle cx="15" cy="7" r="2.500"/><circle cx="9" cy="17" r="2.500"/></svg></span><span><b>Allgemein</b><small>Ton, Konto, Abmelden</small></span><em>Öffnen</em></button>'); $('#pfSt').addEventListener('click', () => $('#setBtn').click());
+      pb.insertAdjacentHTML('beforeend', '<button type="button" id="pfTr" class="pg-s"><span class="sk-i"><svg class="st-i" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="8.500"/><path d="M14.800 9.200l-1.700 3.900-3.900 1.700 1.700-3.900z"/></svg></span><span><b>Führung</b><small>Alles Neue kurz erklärt</small></span><em>Starten</em></button>'); $('#pfTr').addEventListener('click', () => { SFX.play('tap'); B.tour && B.tour(); }); }
+  }
+  B.onChipState = () => { if (pv.dataset.pf === 's') setTab(); const x = $('#xpView'); if (x && !x.hidden && LD) B.lkXp(x, LD); };
   function sortProf() { // jedem Teil sagen, in welchen Reiter er gehört
     const vit = pb.querySelector('.vit'); if (!vit) return;
-    [...pb.children].forEach(x => { const k = x === vit || x.id === 'vitBar' || (x.classList.contains('sec-h') && x.parentNode === pb) ? 'v' : /^(fxqSet|stOpen|pfFr|pfBg|pfDk)$/.test(x.id) ? 's' : x.id === 'findForm' || x.id === 'bgSet' ? 'n' : 'p'; x.classList.add('pg-' + k); });
+    [...pb.children].forEach(x => { const k = x === vit || x.id === 'vitBar' || (x.classList.contains('sec-h') && x.parentNode === pb) ? 'v' : /^(fxqSet|stOpen|pfFr|pfBg|pfDk|pfSk|pfSt|pfTr)$/.test(x.id) ? 's' : x.id === 'findForm' || x.id === 'bgSet' ? 'n' : 'p'; x.classList.add('pg-' + k); });
     if (!$('#pfMore')) {
       const S = G.S, col = S.col || {}, ids = Object.keys(col).filter(k => col[k] > 0), pc = S.pc || {}, sum = f => Object.entries(pc).filter(([k]) => f(k)).reduce((a, x) => a + (+x[1] || 0), 0), Pm = G.promos || [], have = f => Pm.filter(f).filter(c => col[c.id] > 0).length;
       const gd = B.gradedDone ? B.gradedDone() : [], V = B.vitState && B.vitState(), top = window.WERT ? ids.map(k => [k, WERT.val(+k) || 0]).sort((a, b) => b[1] - a[1])[0] : null, tc = top && B.cardOf(+top[0]), K = c => c.rarity === 'k1' || c.rarity === 'k2';
@@ -378,12 +384,42 @@
   function casino() {
     const cv = $('#csView'); if (!cv) return;
     cv.querySelectorAll('details.cs-how').forEach(d => { const b = document.createElement('button'); b.type = 'button'; b.className = 'btn small cs-i'; b.textContent = 'Regeln'; b.lkHtml = `<h3>Regeln</h3>${[...d.children].slice(1).map(x => x.outerHTML).join('')}`; d.replaceWith(b); });
-    const o = cv.querySelector('ul.cs-odds'); if (o) { const b = document.createElement('button'); b.type = 'button'; b.className = 'btn small cs-i'; b.textContent = 'Chancen'; b.lkHtml = `<h3>Chancen</h3>${o.outerHTML}`; o.remove(); const a = cv.querySelector('.wh-auto'); if (a) a.appendChild(b); else cv.appendChild(b); }
+    const o = cv.querySelector('ul.cs-odds'); if (o) { const b = document.createElement('button'); b.type = 'button'; b.className = 'btn small cs-i'; b.textContent = 'Chancen'; b.lkHtml = `<h3>Chancen</h3>${o.outerHTML}`; o.remove(); const a = cv.querySelector('.cs-od'); if (a) { b.className = 'sl3-rd cs-i'; b.innerHTML = '<b>?</b><small>Chancen</small>'; a.appendChild(b); } else cv.appendChild(b); }
+    grow(); cancelAnimationFrame(casino.r); casino.r = requestAnimationFrame(grow);
+    clearTimeout(casino.t); casino.t = setTimeout(() => { grow(); casino.t = setTimeout(grow, 450); }, 150); // beim ersten Öffnen verschiebt sich der Inhalt noch
+    if (!casino.o && window.ResizeObserver) { casino.o = new ResizeObserver(() => { clearTimeout(casino.d); casino.d = setTimeout(grow, 80); }); casino.o.observe($('#csView')); }
   }
+  /* 24.12.2026: Rad, Automat und Markt-Karte werden so groß, wie bis zur unteren Leiste wirklich Platz ist (gemessen, nicht geschätzt) */
+  B.lim = lim; let gSig = '', infoH = 0;
+  function grow() {
+    const cv = $('#csView'), cas = cv && !cv.hidden, wh = cas && cv.querySelector('.wh-wrap'), gm = cas && cv.querySelector('.gm'), it = !cas && mk.querySelector('.mk-item');
+    if (mk.hidden || !(wh || gm || it)) return; // Slot usw.: nichts messen
+    const W = document.documentElement.clientWidth, L = lim() - 12, put = (n, v) => { const t = v.toFixed(1) + 'px'; if (mk.style.getPropertyValue(n) !== t) mk.style.setProperty(n, t); }, bot = e => e.getBoundingClientRect().bottom + scrollY;
+    if (wh || gm) {
+      const go = cv.querySelector(wh ? '#whGo' : '.gm-btns'); if (!go || !go.offsetHeight) return;
+      put('--gp', 0); let f = L - bot(go);
+      if (wh) {
+        const max = Math.min(W - 44, 460), sMax = Math.min(90, (Math.min(W, 560) - 36 - 108 - 34 - 18) / 3), v = Math.max(140, Math.min(max, wh.offsetWidth + f)); put('--ww', v); f = L - bot(go);
+        const s = cv.querySelector('.wh-slot').offsetWidth; put('--ws', Math.max(44, Math.min(sMax, v < max && f >= 0 ? Math.max(s, 58) : s + f / 1.4))); f = L - bot(go); if (f < 0) put('--ww', Math.max(140, v + f)); else if (v < max) { put('--ww', Math.min(max, v + f)); }
+      } else {
+        const max = Math.min(W - 60, 420); put('--gb', 120); f = L - bot(go); const v = Math.max(130, Math.min(max, gm.offsetWidth + f)); put('--gw', v); f = L - bot(go); if (f > 0) put('--gb', 120 + Math.min(40, f));
+      }
+      put('--gp', Math.max(0, Math.min(28, (L - bot(go)) / 3))); return;
+    }
+    const inf = $('#mkInfo'); if (!inf.offsetHeight || mk.classList.contains('flt')) return;
+    const h = Math.max(infoH, inf.offsetHeight), sig = [innerHeight, W, Math.round(L), h].join(); if (sig === gSig) return; gSig = sig; infoH = h; // Kasten unter der Karte immer in voller Höhe rechnen, sonst springt die Karte beim Wischen
+    const row = $('#mkRow'), now = parseFloat(getComputedStyle(mk).getPropertyValue('--mw')) || it.offsetWidth, mx = Math.min(W * .72, 340);
+    const fr = () => L - (bot(row) + (inf.getBoundingClientRect().top - row.getBoundingClientRect().bottom) + h);
+    let c = it.offsetWidth / (it.classList.contains('gr') ? .86 : 1); for (let k = 0; k < 2; k++) { c = Math.max(104, Math.min(mx, c + fr() / 1.42)); put('--mw', c); }
+  }
+  addEventListener('resize', () => { gSig = ''; infoH = 0; requestAnimationFrame(grow); });
   if (mk) { new MutationObserver(casino).observe(mk, { childList: true, subtree: true }); mk.addEventListener('click', e => { const b = e.target.closest('.cs-i'); if (b && b.lkHtml) { SFX.play('tap'); const s = B.sheet('csInfo'); s.body.innerHTML = b.lkHtml; s.hidden = false; } }); }
 
   /* ================= Start ================= */
   setV(); if (B.getCoins && B.getCoins()) B.setCoins(B.getCoins()); fabN();
-  document.addEventListener('click', e => { const c = e.target.closest('[data-top],[data-cs]'); if (c) setTimeout(() => { const cs = $('#csView'); H.classList.toggle('in-cs', !!(cs && !cs.hidden && cs.offsetParent)); }, 0); });
+  /* 24.12.2026: auch beim Wechsel der Seite prüfen – vorher blieb „im Casino“ nach dem Verlassen gesetzt und alle Spielhintergründe standen still */
+  const inCs = () => { const cs = $('#csView'), on = H.dataset.view === 'market' && !!(cs && !cs.hidden && cs.offsetParent); if (H.classList.contains('in-cs') !== on) H.classList.toggle('in-cs', on); };
+  document.addEventListener('click', e => { if (e.target.closest('[data-top],[data-cs]')) setTimeout(inCs, 0); });
+  new MutationObserver(() => { inCs(); setTimeout(inCs, 60); }).observe(H, { attributes: true, attributeFilter: ['data-view'] });
   G.renderHome();
 })();

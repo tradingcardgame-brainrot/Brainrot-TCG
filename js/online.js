@@ -46,8 +46,10 @@ function renderProfile() {
     + `<form class="find" id="findForm"><input class="inp" id="findIn" maxlength="16" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="Spieler suchen …" aria-label="Spieler suchen"><button class="btn" type="submit">Ansehen</button></form>`;
   TROPHY.mount($('#profBody'));
 }
-async function refreshTrophies() {
-  try { const r = await API.get('/api/me'); G.S.trophies = r.trophies; G.S.col = r.col; if (!$('#v-profile').hidden) renderProfile(); } catch { /* egal */ }
+let troT = 0;
+async function refreshTrophies(all) { // all = auch die Sammlung neu laden (nach einem Tausch, den der andere angenommen hat)
+  if (!all && Date.now() - troT < 60000) return; troT = Date.now();
+  try { const r = await API.get(all ? '/api/me' : '/api/trophies'); G.S.trophies = r.trophies; if (r.col) G.S.col = r.col; if (!$('#v-profile').hidden) renderProfile(); } catch { /* egal */ }
 }
 let troCache = {};
 $('#profBody').addEventListener('click', e => {
@@ -245,7 +247,7 @@ function openSwap(id) {
   const s = SW.find(x => x.id === id); if (!s) return;
   if (s.act === 'seen') { // Ergebnis ansehen
     API.post(`/api/swaps/${id}/seen`).then(() => refreshSocial()).catch(() => {});
-    if (s.status === 'accepted') { const mine = s.mine ? s.cardSrc : s.cardDst, theirs = s.mine ? s.cardDst : s.cardSrc; swapFx(mine, theirs, s.other); refreshTrophies(); return; }
+    if (s.status === 'accepted') { const mine = s.mine ? s.cardSrc : s.cardDst, theirs = s.mine ? s.cardDst : s.cardSrc; swapFx(mine, theirs, s.other); refreshTrophies(true); return; }
     G.toast(s.status === 'failed' ? `Tausch mit ${s.other} ist fehlgeschlagen – eine Karte war nicht mehr da` : `${s.other} hat den Tausch abgelehnt`); return;
   }
   SWP = { mode: s.act === 'counter' ? 'counter' : s.act === 'decide' ? 'decide' : 'view', s, pick: null };
@@ -335,7 +337,11 @@ function swapFx(outId, inId, other) {
 let sumTimer = 0;
 async function pollSummary() {
   if (!G.S) return;
+  if (window.BETA && BETA.poll) return; // seit 24.12.2026 kommt das mit der gemeinsamen Abfrage in coins.js
   let s; try { s = await API.get('/api/summary'); } catch { return; }
+  setSum(s);
+}
+function setSum(s) {
   const total = s.unread + s.requests + s.trades;
   const tb = $('#tabBadge'); tb.hidden = !total; tb.textContent = total > 9 ? '9+' : total;
   $('#dotFriends').hidden = !s.requests; $('#dotChats').hidden = !s.unread; $('#dotTrades').hidden = !s.trades;
@@ -350,7 +356,7 @@ function startPolling() {
 }
 document.addEventListener('visibilitychange', () => { if (!document.hidden && G.S) pollSummary(); });
 
-Object.assign(G, { showUser, refreshSocial, renderProfile, renderSocial });
+Object.assign(G, { setSum, showUser, refreshSocial, renderProfile, renderSocial });
 G.onStart = () => { startPolling(); API.get('/api/swaps').then(r => { SW = r.swaps; }).catch(() => {}); if (!$('#v-profile').hidden) renderProfile(); if (!$('#v-social').hidden) { renderSocial(); refreshSocial(); } };
 G.onView = v => { if (v === 'profile') { renderProfile(); refreshTrophies(); } if (v === 'social') { renderSocial(); refreshSocial(); } };
 G.onMe = () => { if (!$('#v-profile').hidden) renderProfile(); };
