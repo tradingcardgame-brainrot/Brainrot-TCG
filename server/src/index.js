@@ -933,9 +933,12 @@ route('POST', '/api/promo/open', async ({ db, u, body }) => {
   return { god, pulls, ...res, guar, promo: await ppState(db, u) };
 });
 route('GET', '/api/gold', async ({ db, u }) => { beta(u, 'gold'); return goldState(db, u); });
+/* 24.12.2026: 1.000 Packs auf einmal schaltet der Casino-Tree frei (m1k), Admin und Jonas haben sie immer. Gesperrt = klare Absage, nie still nur 100 Packs verkaufen */
+const M1K_AT = CT.findIndex(x => x.m1k) + 1;
+async function want1k(db, u, body) { if (+(body && body.n) !== 1000) return false; if (VIP(u)) return true; const c = await casOf(db, u); if (!(c && c.t.m1k)) fail(403, `1.000 Packs auf einmal gibt es ab Casino-Level ${M1K_AT}`); return true; }
 route('POST', '/api/pack/buy100', async ({ db, u, body }) => {
   beta(u, 'p100'); tick(u, Date.now());
-  const k = +(body && body.n) === 1000 && VIP(u); // 21.12.2026: 1000er nur Admin + Jonas – normaler Einzelpreis × 1000, alle Karten bleiben
+  const k = await want1k(db, u, body); // 21.12.2026: 1000er für Admin + Jonas, alle anderen ab Casino-Level 50 – normaler Einzelpreis × 1000, alle Karten bleiben
   const N = k ? 1000 : 100, cost = k ? PACK_PRICE * 1000 : PACK10_PRICE * 10, what = `${N} Packs kosten ${cost.toLocaleString('de-DE')} Freakcoins`;
   await needCoins(db, u, cost, what);
   const extra = FREE(u) ? [] : [debit(db, u.id, cost)];
@@ -945,7 +948,7 @@ route('POST', '/api/pack/buy100', async ({ db, u, body }) => {
 route('POST', '/api/gold/buy', async ({ db, u, body }) => {
   beta(u, 'gold');
   const b100 = +(body && body.n) === 100; if (b100) beta(u, 'p100');
-  const k = +(body && body.n) === 1000 && VIP(u);
+  const k = await want1k(db, u, body);
   const n = k ? 1000 : b100 ? 100 : +(body && body.n) === 10 ? 10 : 1, cost = GOLD_PRICE * n;
   if (!(await goldState(db, u)).unlocked) fail(403, 'Das Gold-Pack schaltest du frei, wenn du das ganze Set gesammelt hast');
   const what = `${n > 1 ? `${n} Gold-Packs kosten` : 'Ein Gold-Pack kostet'} ${cost.toLocaleString('de-DE')} Freakcoins`;
@@ -2330,7 +2333,7 @@ route('POST', '/api/gen/open', async ({ db, u, body }) => {
   const gid = +(body && body.gen), g = GEN_BY.get(gid); if (!genSee(u, g)) fail(404, 'Diese Gen gibt es nicht');
   if (!g.count) fail(409, 'Diese Gen hat noch keine fertigen Karten – erst im Editor eine Karte fertig machen (grün) und ins Spiel übertragen');
   if (GEN_ECO[gid] && +(body && body.n) === 100) beta(u, 'p100');
-  if (GEN_ECO[gid]) return genBuy(db, u, g, GEN_ECO[gid], !!(body && body.gold), +(body && body.n) === 1000 && VIP(u) && !(body && body.free) ? 1000 : +(body && body.n) === 100 ? 100 : +(body && body.n) === 10 ? 10 : 1, !!(body && body.free));
+  if (GEN_ECO[gid]) return genBuy(db, u, g, GEN_ECO[gid], !!(body && body.gold), !(body && body.free) && (await want1k(db, u, body)) ? 1000 : +(body && body.n) === 100 ? 100 : +(body && body.n) === 10 ? 10 : 1, !!(body && body.free));
   const st = await genPacks(db, u, gid), test = u.admin && u.test, want = +(body && body.n) === 10 ? 10 : 1;
   let n = want, a = 0;
   if (!test) {

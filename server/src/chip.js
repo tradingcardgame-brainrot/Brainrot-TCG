@@ -106,17 +106,17 @@ export function buffs(bf, scope, now = Date.now()) {
 
 /* ---------- Casino-Tree: 60 Level. Jeder Eintrag setzt den neuen Gesamtwert ----------
    p Slot-Gewinn · l Slot-Glück · f Chance auf Freispiele je Dreh (%) · w Glücksrad-Gewinn · g Automat-Gewinn · k Poker-Gewinn
-   e Chip-EP · r Einsatz zurück bei Niete (%) · b Bonus-Kauf günstiger (%) · c Item doppelt (%) · x Items halten länger (+n) */
+   e Chip-EP · r Einsatz zurück bei Niete (%) · b Bonus-Kauf günstiger (%) · c Item doppelt (%) · x Items halten länger (+n) · m1k = 1.000 Packs auf einmal (Level 50) */
 export const CT = [
   { p: 1.05 }, { e: 1.1 }, { l: 1.1 }, { w: 1.1 }, { p: 1.1 }, { r: 3 }, { g: 1.1 }, { l: 1.2 }, { p: 1.15 }, { f: .15 },
   { k: 1.1 }, { e: 1.2 }, { p: 1.2 }, { b: 5 }, { l: 1.3 }, { w: 1.25 }, { p: 1.25 }, { c: 5 }, { r: 6 }, { f: .3 },
   { g: 1.3 }, { l: 1.45 }, { p: 1.35 }, { x: 1 }, { e: 1.3 }, { p: 1.5 }, { w: 1.6 }, { l: 1.7 }, { k: 1.3 }, { f: .6 },
   { b: 10 }, { g: 1.8 }, { l: 2.1 }, { p: 1.8 }, { c: 10 }, { e: 1.4 }, { w: 2.5 }, { p: 2.3 }, { l: 3 }, { f: 1.2 },
-  { r: 10 }, { g: 3 }, { k: 1.8 }, { p: 3.5 }, { l: 5 }, { w: 6 }, { p: 6 }, { x: 2 }, { l: 10 }, { f: 3 },
+  { r: 10 }, { g: 3 }, { k: 1.8 }, { p: 3.5 }, { l: 5 }, { w: 6 }, { p: 6 }, { x: 2 }, { l: 10 }, { m1k: 1, f: 3 },
   { g: 10, k: 3 }, { p: 15 }, { l: 25 }, { w: 60 }, { f: 8 }, { l: 70 }, { p: 60, g: 80 }, { l: 250, k: 20 }, { p: 600, w: 800, g: 800 }, { p: 10000, w: 10000, g: 10000, k: 10000, l: 1000, f: 100 }
 ];
 export const CT_MAX = CT.length;
-export const ctOf = lvl => { const o = { p: 1, l: 1, f: 0, w: 1, g: 1, k: 1, e: 1, r: 0, b: 0, c: 0, x: 0 }; for (let i = 0; i < lvl && i < CT.length; i++) Object.assign(o, CT[i]); return o; };
+export const ctOf = lvl => { const o = { p: 1, l: 1, f: 0, w: 1, g: 1, k: 1, e: 1, r: 0, b: 0, c: 0, x: 0, m1k: 0 }; for (let i = 0; i < lvl && i < CT.length; i++) Object.assign(o, CT[i]); return o; };
 /* Kosten für Level n (1–60): Tree Shards + gegradete Karte mit 10, Mindest-Rang der Seltenheit (Skala RANK im Server) */
 const SH = [[20, 1], [30, 2], [38, 3], [45, 4], [50, 5], [55, 7], [59, 9], [60, 15]];
 const CK = [[5, 5], [10, 7], [15, 8], [20, 10], [25, 11], [30, 12], [37, 13], [44, 14], [50, 15], [55, 16], [60, 18]];

@@ -90,7 +90,7 @@
   const pct = x => (x >= .0005 ? (x * 100).toLocaleString('de-DE', { maximumFractionDigits: x >= .1 ? 0 : x >= .01 ? 1 : 2 }) + ' %' : '1 : ' + fmtN(Math.round(1 / x)));
   let ar = 0, arT = 0;
   function model(p) {
-    const S = G.S, g = g2(), Go = B.goldState && B.goldState(), P = B.promoState && B.promoState(), vip = B.vip && B.vip(), N = vip ? [1, 10, 100, 1000] : [1, 10, 100];
+    const S = G.S, g = g2(), Go = B.goldState && B.goldState(), P = B.promoState && B.promoState(), N = (B.k1k || B.vip)() ? [1, 10, 100, 1000] : [1, 10, 100];
     const make = (o) => { // o: free, price(n) → [Betrag, Münze], open(n, frei)
       const b = n => { const fr = o.free >= n && n < 1000, [m, c] = o.price(n); return { n, free: fr, m, c, can: fr || (c === 's' ? (B.getCoins() || {}).inf || (B.w2 && B.w2().s >= m) : B.canPay(m)), fn: () => o.open(n, fr) }; };
       const L = N.map(b); return { main: L[0], row: L.slice(1), free: o.free, odds: o.odds, gold: o.gold, wait: o.wait };

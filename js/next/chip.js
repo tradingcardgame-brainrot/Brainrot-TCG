@@ -10,11 +10,12 @@
   let S = null, skew = 0, tL = 0;
   const now = () => Date.now() - skew;
   const own = k => !!S && S.own.includes(k);
-  B.chip = () => S; B.cBuy = () => (S && S.op ? D.ct.slice(0, S.lvl).reduce((a, x) => x.b || a, 0) : 0);
+  B.chip = () => S; B.k1k = () => (B.vip && B.vip()) || !!(S && S.op && D.ct.slice(0, S.lvl).some(x => x.m1k)); B.cBuy = () => (S && S.op ? D.ct.slice(0, S.lvl).reduce((a, x) => x.b || a, 0) : 0);
 
   /* ================= Stand vom Server ================= */
   function set(st, quiet) {
-    if (!st) return; S = st; skew = Date.now() - st.now;
+    if (!st) return; const k0 = B.k1k(); S = st; if (B.k1k() !== k0) setTimeout(() => { G.renderHome && G.renderHome(); B.goldRefresh && B.goldRefresh(); }, 0); // 1.000er-Knopf erscheint sofort
+    skew = Date.now() - st.now;
     if (B.unlockBg) st.own.filter(k => k.startsWith('bg:')).forEach(k => B.unlockBg(k.slice(3)));
     if (window.SLSKIN) SLSKIN.set(st.skin && own(st.skin) ? st.skin : ''); if (!quiet) fab(); if (!INV.hidden) inv(); if (!TR.hidden) tree(); if (!CM.hidden) cmTop(); B.onChipState && B.onChipState();
   }
@@ -172,7 +173,7 @@
   const rk = id => { const b = base(+id), c = B.cardOf(b) || {}; return c.lim > 0 ? 20 : c.rarity === 'd1' && b > 20000 ? 16 : RK2[c.rarity] || 1; };
   const RN = { 5: '★', 7: '★★', 8: '★★★', 10: '✦✦', 11: 'Gold', 12: '✦✦✦', 13: 'Weihnachten', 14: 'Promo', 15: 'Design', 16: 'Spezial', 18: 'Krone' };
   const X = v => '×' + fmtN(v).replace(/(\d),(\d+)/, '$1,$2'), dec = v => '×' + v.toLocaleString('de-DE');
-  const AT = { p: [v => `${dec(v)} Gewinn am Slot`, dec, 'Slot', 'slot'], l: [v => `${dec(v)} Glück im Casino`, dec, 'Glück', 'luck'], f: [v => (v >= 100 ? 'Freispiele bei jedem Dreh' : `+${v.toLocaleString('de-DE')} % Chance auf Freispiele je Dreh`), v => (v >= 100 ? 'immer' : v.toLocaleString('de-DE') + ' %'), 'Freispiele', 'fs'], w: [v => `${dec(v)} Gewinn am Glücksrad`, dec, 'Rad', 'wheel'], g: [v => `${dec(v)} Gewinn am Automaten`, dec, 'Automat', 'gum'], k: [v => `${dec(v)} Gewinn beim Poker`, dec, 'Poker', 'poker'],
+  const AT = { m1k: [() => '1.000 Packs auf einmal kaufen' + (B.vip && B.vip() ? ', hast du schon' : ', bei jeder Pack-Sorte'), () => '1.000 Packs', 'Packs', 'box'], p: [v => `${dec(v)} Gewinn am Slot`, dec, 'Slot', 'slot'], l: [v => `${dec(v)} Glück im Casino`, dec, 'Glück', 'luck'], f: [v => (v >= 100 ? 'Freispiele bei jedem Dreh' : `+${v.toLocaleString('de-DE')} % Chance auf Freispiele je Dreh`), v => (v >= 100 ? 'immer' : v.toLocaleString('de-DE') + ' %'), 'Freispiele', 'fs'], w: [v => `${dec(v)} Gewinn am Glücksrad`, dec, 'Rad', 'wheel'], g: [v => `${dec(v)} Gewinn am Automaten`, dec, 'Automat', 'gum'], k: [v => `${dec(v)} Gewinn beim Poker`, dec, 'Poker', 'poker'],
     e: [v => `${dec(v)} Chip-EP`, dec, 'Chip-EP', 'chip'], r: [v => `${v} % Einsatz zurück bei einer Niete`, v => v + ' %', 'Schutz', 'back'], b: [v => `Bonus-Kauf ${v} % günstiger`, v => '−' + v + ' %', 'Bonus', 'buy'], c: [v => `${v} % Chance, dass ein Item doppelt kommt`, v => v + ' %', 'Doppelt', 'dbl'], x: [v => `Items mit mehreren Anwendungen halten länger (Stufe ${v})`, v => 'Stufe ' + v, 'Haltbar', 'long'],
     cap: [v => `Auto-Öffner fasst ${v}-mal so viele Packs`, dec, 'Platz', 'box'], spd: [v => `Auto-Öffner ist ${v}-mal so schnell`, dec, 'Tempo', 'fast'], q: [v => `Auto-Öffner behält ${v} % mehr gute Karten`, v => '+' + v + ' %', 'Qualität', 'gem'], lk: [v => `Auto-Öffner zieht die beste Karte ${v}-mal, die seltenste zählt`, dec, 'Glück', 'luck'], bulk: [() => 'Doppelte ◆-Karten laufen beim Abholen automatisch durchs Premium-Rad. Du sammelst nur noch die Coins ein', () => 'Auto-Rad', 'Rad', 'wheel'],
     e2: [v => `${dec(v)} Chip-EP zusätzlich`, dec, 'Chip-EP', 'chip'], c2: [v => `+${v} % Chance auf doppelte Items`, v => '+' + v + ' %', 'Doppelt', 'dbl'], hi: [v => `${dec(v)} Chance auf epische und legendäre Geschenke`, dec, 'Geschenke', 'gift'], ms: [v => `Mindestens ${v} Tree Shards pro Fund`, v => 'min. ' + v, 'Shards', 'shard'],

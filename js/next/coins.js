@@ -117,7 +117,7 @@
     if (!b) { b100.insertAdjacentHTML('afterend', '<button class="cta buy ten b100" id="buy1000Btn" type="button" hidden></button>'); b = $('#buy1000Btn');
       b.addEventListener('click', () => { if (G.opening) return; if (!canPay(PACK_PRICE * 1000)) { G.toast('Nicht genug Freakcoins'); return; }
         if (Date.now() - buyArm1000 > 3000) { buyArm1000 = Date.now(); renderBuy1000(); SFX.play('tap'); setTimeout(renderBuy1000, 3050); return; } buyArm1000 = 0; renderBuy1000(); buy1000(); }); }
-    b.hidden = b100.hidden || !B.vip();
+    b.hidden = b100.hidden || !(B.k1k || B.vip)();
     const armed = Date.now() - buyArm1000 < 3000; b.innerHTML = armed ? `Sicher? ${amount(PACK_PRICE * 1000)} bezahlen` : `<span class="bq">1000 Packs <small>max. Promo</small></span><span class="bp">${amount(PACK_PRICE * 1000)}</span>`; b.classList.toggle('armed', armed);
   }
   let buyArm100 = 0;
