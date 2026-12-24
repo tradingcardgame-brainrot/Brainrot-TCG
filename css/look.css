@@ -802,8 +802,8 @@ html[data-bg].op-vis .sky::after{opacity:.28!important}
 #v-profile .ph-head>div{display:grid!important;grid-template-columns:auto auto;justify-content:center;align-items:center;gap:4px 10px}#v-profile .ph-head h2{grid-column:1/-1;justify-self:center;margin-inline:0!important}
 .op-bg{animation:none!important}
 html[data-bg] .op-bg{background:linear-gradient(180deg,rgba(6,9,22,.45),rgba(6,9,22,0) 16%,rgba(6,9,22,0) 70%,rgba(6,9,22,.6)),radial-gradient(70% 52% at 50% 46%,rgba(8,12,28,.5),rgba(8,12,28,.66) 60%,rgba(6,9,22,.8))!important}
-/* Leistung: Hintergrund ruht beim Scrollen, in den Casino-Spielen, unter dem Tree-Fenster und auf schwachen Handys (Grafik „Spar“) */
-html:is(.scrl,.in-cs,.xf-on,.q1) .bgx *{animation-play-state:paused!important}
+/* Leistung: Hintergrund ruht beim Scrollen, während sich Walzen, Rad oder Kugeln drehen (cs-bz), unter ganzen Fenstern und auf schwachen Handys (Grafik „Spar“) */
+html:is(.scrl,.cs-bz,.cw-on,.xf-on,.q1,.q2.in-cs) .bgx *{animation-play-state:paused!important}
 /* 23.12.2026: Regel-Text im Fenster war unsichtbar (nur der lose Text auf der Seite soll weg) */
 html.in-cs .sheet .cs-note{display:block!important}
 /* ================= 1.38 (23.12.2026): Casino und Händler hell ================= */
@@ -1014,3 +1014,15 @@ html.in-cs .pk-c.empty{background:rgba(255,255,255,.72)!important;box-shadow:ins
 html[data-view=market] #lkFab{display:none!important}
 .mk-empty{width:min(76vw,300px)!important;margin-inline:auto!important}.mk-row:has(.mk-empty){padding-inline:0!important}
 .mk-item.gr{width:calc(var(--mw)*.86)!important;margin-inline:calc(var(--mw)*.07)}.mk-gr{color:#9a5b00!important}.mk-info .mk-stats div{background:var(--tile2)!important}#mkMineSheet .rk-head{justify-content:center!important}
+
+/* 24.12.2026: Der Slot füllt die ganze Seite (Maße --cw/--ch/--cabh setzt fit() in slot.js). Auto und Bonus sitzen neben dem Dreh-Knopf */
+.sl3{--ch:var(--cw)}
+.sl3-cab{box-sizing:border-box;height:var(--cabh,auto);justify-content:space-between!important;padding:9px 6px 12px!important;gap:6px!important}
+.sl3-col{height:calc(var(--ch)*3)!important}.sl3-cell{height:var(--ch)!important;align-content:center}.sl3-cell>.sy:not(.sy-mp){height:auto;aspect-ratio:1}.sl3-mc{height:var(--ch)!important}.sl3-mc>.sy{height:auto;aspect-ratio:1}
+.sl3-hd{position:relative;width:100%;display:flex;flex-direction:column;align-items:center}.sl3-pay{--pi:min(calc((100vw - 90px)/7),38px);transition:opacity .2s}
+.sl3-info:empty::before{content:none!important}.sl3-cab:not(.fs,.sg2) .sl3-info{position:absolute;inset:0;height:auto!important;min-height:0!important;pointer-events:none}.sl3-cab:not(.fs,.sg2) .sl3-hd:has(.sl3-info:not(:empty)) .sl3-pay{opacity:0}
+.sl3-cab:is(.fs,.sg2) .sl3-info{height:auto!important;min-height:44px!important}
+.sl3-row{display:flex!important;justify-content:center;align-items:center;position:relative;width:100%}.sl3-cur{justify-content:center}
+.sl3-ctl{gap:clamp(6px,2.600vw,14px)!important}.sl3-go{width:84px!important;height:84px!important;flex:none}.sl3-b,.sl3-rd{flex:none}
+.sl3-cab:is(.fs,.sg2) #slBuy{visibility:hidden}
+@media(max-height:730px){.sl3-pay{--pi:30px}.sl3-go{width:74px!important;height:74px!important}.sl3-cur button{width:36px!important;height:36px!important}.sl3-rd,.sl3-b{width:48px!important;height:48px!important}}

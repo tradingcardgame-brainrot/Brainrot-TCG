@@ -389,7 +389,7 @@
     if (!casino.o && window.ResizeObserver) { casino.o = new ResizeObserver(() => { clearTimeout(casino.d); casino.d = setTimeout(grow, 80); }); casino.o.observe($('#csView')); }
   }
   /* 24.12.2026: Rad, Automat und Markt-Karte werden so groß, wie bis zur unteren Leiste wirklich Platz ist (gemessen, nicht geschätzt) */
-  let gSig = '', infoH = 0;
+  B.lim = lim; let gSig = '', infoH = 0;
   function grow() {
     const cv = $('#csView'), cas = cv && !cv.hidden, wh = cas && cv.querySelector('.wh-wrap'), gm = cas && cv.querySelector('.gm'), it = !cas && mk.querySelector('.mk-item');
     if (mk.hidden || !(wh || gm || it)) return; // Slot usw.: nichts messen
@@ -416,6 +416,9 @@
 
   /* ================= Start ================= */
   setV(); if (B.getCoins && B.getCoins()) B.setCoins(B.getCoins()); fabN();
-  document.addEventListener('click', e => { const c = e.target.closest('[data-top],[data-cs]'); if (c) setTimeout(() => { const cs = $('#csView'); H.classList.toggle('in-cs', !!(cs && !cs.hidden && cs.offsetParent)); }, 0); });
+  /* 24.12.2026: auch beim Wechsel der Seite prüfen – vorher blieb „im Casino“ nach dem Verlassen gesetzt und alle Spielhintergründe standen still */
+  const inCs = () => { const cs = $('#csView'), on = H.dataset.view === 'market' && !!(cs && !cs.hidden && cs.offsetParent); if (H.classList.contains('in-cs') !== on) H.classList.toggle('in-cs', on); };
+  document.addEventListener('click', e => { if (e.target.closest('[data-top],[data-cs]')) setTimeout(inCs, 0); });
+  new MutationObserver(() => { inCs(); setTimeout(inCs, 60); }).observe(H, { attributes: true, attributeFilter: ['data-view'] });
   G.renderHome();
 })();

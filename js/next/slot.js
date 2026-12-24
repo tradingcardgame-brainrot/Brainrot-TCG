@@ -67,7 +67,7 @@
 
   async function load() { if (!CFG) CFG = await API.get('/api/casino/slot'); }
   function render(el) {
-    if (root && root.querySelector('.sl3')) { if (root.parentNode !== el) { el.innerHTML = ''; el.appendChild(root); } return; } // schon gebaut → nur wieder einhängen
+    if (root && root.querySelector('.sl3')) { if (root.parentNode !== el) { el.innerHTML = ''; el.appendChild(root); } fit(); requestAnimationFrame(fit); return; } // schon gebaut → nur wieder einhängen
     if (!root) { root = document.createElement('div'); root.className = 'sl3-box'; }
     el.innerHTML = ''; el.appendChild(root); root.innerHTML = '<p class="empty-note">Lädt …</p>';
     load().then(() => { if (!grid) grid = [0, 1, 2, 3, 4].map(c => [0, 1, 2].map(() => rnd(c))); paint(); }).catch(e => { root.innerHTML = `<p class="empty-note">${esc(e.message)}</p>`; });
@@ -80,8 +80,8 @@
     if (!CFG || !root) return;
     root.innerHTML = `<div class="sl3"${skin() ? ` data-sk="${skin()}"` : ''}>
       <div class="sl3-cab" id="slCab">${window.SLSKIN ? SLSKIN.deco() : ''}
-        <div class="sl3-pay" id="slPay">${['C', 'B', 'A', 'K', 'Q', 'J', 'T'].map(k => `<button type="button" class="sl3-pi" data-sym="${k}" data-k="${k}">${sym(k)}</button>`).join('')}</div>
-        <div class="sl3-info" id="slInfo"></div>
+        <div class="sl3-hd"><div class="sl3-pay" id="slPay">${['C', 'B', 'A', 'K', 'Q', 'J', 'T'].map(k => `<button type="button" class="sl3-pi" data-sym="${k}" data-k="${k}">${sym(k)}</button>`).join('')}</div>
+        <div class="sl3-info" id="slInfo"></div></div>
         <div class="sl3-mach" id="slMach">${LED}
           <div class="sl3-reels" id="slReels">${grid.map((col, c) => `<div class="sl3-col${c >= 1 && c <= 3 ? ' mid' : ''}" data-c="${c}"><div class="sl3-strip">${col.map(cellHTML).join('')}</div></div>`).join('')}
             <div class="sl3-fx" id="slFx"></div></div>
@@ -89,14 +89,22 @@
         <div class="sl3-meter"><div><small>Gewinn</small><b id="slWin">–</b></div>
           <details class="cs-how"><summary>Regeln</summary><p class="cs-note">10 Linien · ab 3 gleichen von links · Wild ersetzt alles außer Scatter · 3 Scatter (Walze 1, 3, 5) = Freispiel-Rad · Symbol gedrückt halten = Gewinne</p></details>
           <div><small>Einsatz</small><b id="slBet">${ico()}${fmtN(bet)}</b></div></div>
-        <div class="sl3-row"><div id="slAuto">${autoHTML()}</div>
-          ${CFG.curs ? `<div class="sl3-cur">${CFG.curs.map(c => `<button type="button" class="${c === curOk() ? 'on' : ''}" data-slc="${c}" aria-label="${CN[c]}">${B.mcoin(c, 'sm')}</button>`).join('')}</div>` : ''}
-          ${CFG.buy ? `<button class="sl3-rd" type="button" id="slBuy">${IC.star}<small>Bonus</small></button>` : '<i class="sl3-rd no"></i>'}</div>
-        <div class="sl3-ctl"><button class="sl3-b" type="button" data-bet="-1" aria-label="Einsatz runter">${IC.minus}</button>
+        ${CFG.curs ? `<div class="sl3-row"><div class="sl3-cur">${CFG.curs.map(c => `<button type="button" class="${c === curOk() ? 'on' : ''}" data-slc="${c}" aria-label="${CN[c]}">${B.mcoin(c, 'sm')}</button>`).join('')}</div></div>` : ''}
+        <div class="sl3-ctl"><div id="slAuto">${autoHTML()}</div><button class="sl3-b" type="button" data-bet="-1" aria-label="Einsatz runter">${IC.minus}</button>
           <button class="sl3-go" type="button" id="slGo" aria-label="Drehen"><span class="sl3-gc"><svg viewBox="0 0 24 24"><path d="M20 12a8 8 0 1 1-2.34-5.66" /><path d="M20 4v5h-5" /></svg><b>SPIN</b></span></button>
-          <button class="sl3-b" type="button" data-bet="1" aria-label="Einsatz hoch">${IC.plus}</button></div>
+          <button class="sl3-b" type="button" data-bet="1" aria-label="Einsatz hoch">${IC.plus}</button>${CFG.buy ? `<button class="sl3-rd" type="button" id="slBuy">${IC.star}<small>Bonus</small></button>` : '<i class="sl3-rd no"></i>'}</div>
       </div></div>`;
-    setTimeout(warm, 80);
+    B.chDock && B.chDock(); fit(); requestAnimationFrame(fit); setTimeout(fit, 260); setTimeout(warm, 80);
+  }
+  /* 24.12.2026: Der Automat füllt die Seite bis zur unteren Leiste. Gemessen statt geschätzt: Felder so breit wie möglich, die restliche Höhe geht in höhere Felder (--ch) */
+  function fit() {
+    if (!root || !root.isConnected) return; if (busy) { fit.late = 1; return; } fit.late = 0; const sl = root.querySelector('.sl3'), cab = $('#slCab'), re = $('#slReels'); if (!cab || !cab.offsetHeight) return;
+    const set = (n, v) => sl.style.setProperty(n, v, 'important'), px = v => v.toFixed(1) + 'px', cs = getComputedStyle(re);
+    set('--cw', '40px'); set('--ch', '40px'); set('--cabh', 'auto');
+    const W = Math.min(cab.clientWidth, 496) - parseFloat(getComputedStyle(cab).paddingLeft) - parseFloat(getComputedStyle(cab).paddingRight) - (re.parentNode.offsetWidth - 200), free = (B.lim ? B.lim() : innerHeight - 80) - 8 - (cab.getBoundingClientRect().top + scrollY) - (cab.offsetHeight - 120);
+    const wMax = Math.min(104, W / 5), ch0 = free / 3, cw = Math.max(40, Math.min(wMax, ch0)), ch = Math.max(cw, Math.min(ch0, cw * 1.32));
+    set('--cw', px(cw)); set('--ch', px(ch)); CH = 0; const h = cab.offsetHeight + Math.max(0, free - 3 * ch); set('--cabh', px(Math.min(h, cab.offsetHeight + 90)));
+    if (!fit.o && window.ResizeObserver) { let w = 0; fit.o = new ResizeObserver(() => { const k = innerWidth + 'x' + innerHeight; if (k !== w) { w = k; clearTimeout(fit.t); fit.t = setTimeout(() => { fit(); warm(); }, 90); } }); fit.o.observe(document.documentElement); addEventListener('resize', () => { clearTimeout(fit.t); fit.t = setTimeout(() => { fit(); warm(); }, 90); }); }
   }
   /* 19.12.2026 (Test Admin): Autospin – 10 / 25 / 50 / 100 Drehungen oder endlos, Stopp jederzeit; hört auf bei zu wenig Coins oder Fehler */
   let auto = 0;
@@ -307,7 +315,7 @@
   }
   function warm() {
     if (!root || !root.isConnected || busy) return;
-    const cv = canvasOf(0), S = Math.round(cv.height / 3), ks = [...ALL, ''];
+    const cv = canvasOf(0), S = cv.width, ks = [...ALL, ''];
     [1, 2, 3, 4].forEach(canvasOf);
     let i = 0; const step = () => { if (i >= ks.length * 2) return; const k = ks[i >> 1]; sprite(k, i & 1, S); i++; setTimeout(step, 0); }; step();
   }
@@ -341,7 +349,8 @@
   function draw(R, blur) {
     const cv = R.cv, x = R.x, H = cv.height / 3, S = Math.round(H), i0 = Math.floor(R.pos);
     x.clearRect(0, 0, cv.width, cv.height);
-    for (let i = i0; i <= i0 + 3; i++) x.drawImage(sprite(symAt(R, i), blur, S), 0, Math.round((i - R.pos) * H), cv.width, H);
+    const W = cv.width, gy = Math.round((H - W) / 2);
+    for (let i = i0; i <= i0 + 3; i++) { const k = symAt(R, i), y = Math.round((i - R.pos) * H); if (k && k[0] === 'M') x.drawImage(sprite(k, blur, S), 0, y, W, H); else x.drawImage(sprite(k, blur, W), 0, y + gy, W, W); }
   }
   function canvasOf(c) {
     const col = colEl(c); let cv = col.querySelector('.sl3-cv');
@@ -645,7 +654,7 @@
     } else { winTxt('–'); if (!r.ring && !r.sg2 && !(r.fs && r.fs.card)) info(r.flip === -1 ? 'Alles oder Nichts: diesmal nichts' : r.back ? `Niete, aber ${fmtN(r.back)} zurück` : r.fs ? 'Freispiele vorbei' : ''); }
     if (total && (r.dice || r.flip > 0)) G.toast(r.dice ? `Würfel: Gewinn ×${r.dice}` : `Alles oder Nichts: Gewinn ×${r.flip}!`); if (r.free) G.toast('Gratis-Dreh');
     $('#slCab').classList.remove('mega', 'sg2', 'fs', 'ev');
-    busy = false; $('#slGo').disabled = false; $('#slGo').classList.remove('spinning'); if (skLate) { skLate = false; reSkin(); }
+    busy = false; $('#slGo').disabled = false; $('#slGo').classList.remove('spinning'); if (skLate) { skLate = false; reSkin(); } else if (fit.late) { fit(); warm(); }
     autoNext();
   }
   window.SLOT = { reSkin, render, stop: () => { clearInterval(cyc); untip(); auto = 0; }, busy: () => busy };

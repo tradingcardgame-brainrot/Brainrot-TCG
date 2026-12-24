@@ -35,12 +35,14 @@
   FB.addEventListener('click', () => { SFX.play('tap'); openCM(); });
   function fab(got, up) {
     const cs = H.classList.contains('in-cs') && !!document.querySelector('#csView .sl3, #csView .wh-wrap, #csView .gm, #csView .pw-lock, #csView [class*="pk-"]'), vis = !!S && cs && H.dataset.view === 'market' && !document.querySelector('#csSub[hidden]');
+    const dk = vis && document.querySelector('#csView .sl3-row') || document.body; if (FB.parentNode !== dk) dk.appendChild(FB); FB.classList.toggle('dk', dk !== document.body); // am Slot sitzt der Knopf in der Münz-Reihe, sonst schwebt er unten rechts
     FB.hidden = !vis; H.classList.toggle('ch-on', vis); if (!S) return;
     FB.querySelector('.v').setAttribute('stroke-dasharray', `${(S.ep / D.ep * 100).toFixed(1)} 100`);
     const i = FB.querySelector('i'); i.hidden = !S.chips; i.textContent = S.chips > 99 ? '99+' : S.chips;
     if (got && vis) { const f = document.createElement('span'); f.className = 'cf-fl'; f.textContent = '+' + got; FB.appendChild(f); setTimeout(() => f.remove(), 1300); }
     if (up && vis) { FB.classList.remove('new'); void FB.offsetWidth; FB.classList.add('new'); SFX.play('reveal2'); const r = FB.getBoundingClientRect(); FX.burst(r.left + r.width / 2, r.top + r.height / 2, { n: 60, pal: 'gold', speed: 9 }); }
   }
+  B.chDock = () => fab();
   const mk = $('#v-market'); new MutationObserver(() => fab()).observe(mk, { childList: true, subtree: false, attributes: true, attributeFilter: ['hidden', 'class'] });
   const cvO = new MutationObserver(() => { clearTimeout(cvO.t); cvO.t = setTimeout(fab, 60); }); const cvW = () => { const v = $('#csView'), s = $('#csSub'); if (!v) return setTimeout(cvW, 500); cvO.observe(v, { childList: true, attributes: true, attributeFilter: ['hidden'] }); if (s) cvO.observe(s, { attributes: true }); fab(); }; cvW();
   new MutationObserver(() => fab()).observe(H, { attributes: true, attributeFilter: ['data-view'] });
