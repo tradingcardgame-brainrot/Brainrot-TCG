@@ -173,7 +173,7 @@
     wh.style.transition = 'transform 4.6s cubic-bezier(.12,.75,.12,1)'; wh.style.transform = `rotate(${wRot}deg)`;
     let tk = 0; const iv = setInterval(() => { if (++tk < 40) SFX.play('tick', Math.max(.1, 1 - tk / 40)); }, 110);
     await wait(4700); clearInterval(iv);
-    spinning = B.hold = false; if (B.syncBal) B.syncBal(r); B.setCoins(r.coins);
+    spinning = B.hold = false; if (B.syncBal) B.syncBal(r); B.setCoins(r.coins); if (B.onChip) B.onChip(r.chip);
     const big = r.mult >= (PREM ? 10000 : 1000);
     if (r.win) { SFX.play(big ? 'god' : r.mult >= (PREM ? 2000 : 200) ? 'reveal3' : 'reveal2'); burst(wh, big ? 'rainbow' : 'gold', big ? 160 : 80); if (big) FX.rain('gold', 120); }
     else SFX.play('tap');
@@ -239,7 +239,7 @@
     SFX.play(best === 'promo' ? 'god' : best === 'rare' ? 'reveal3' : 'reveal2');
     burst(chute, best === 'promo' ? 'rainbow' : 'gold', best === 'promo' ? 180 : n > 1 ? 100 : 60); if (best === 'promo') FX.rain('rainbow', 160);
     await wait(380);
-    B.hold = false; if (B.syncBal) B.syncBal(r); B.setCoins(r.coins); if (r.me) G.setMe(r.me); G.S.col = r.col; G.renderHome && G.renderHome();
+    B.hold = false; if (B.syncBal) B.syncBal(r); B.setCoins(r.coins); if (B.onChip) B.onChip(r.chip); if (r.me) G.setMe(r.me); G.S.col = r.col; G.renderHome && G.renderHome();
     gumBusy = false; renderGum(r.prizes);
   }
 
@@ -306,8 +306,8 @@
   async function pokerPlay() {
     const g = PK.game; $('#pkGo').disabled = true;
     let r; try { r = await API.post('/api/casino/poker/play', { game: g.id, picks: PSEL.map(x => (x.g ? { g: x.g } : { card: x.card })) }); } catch (e) { G.toast(e.message); renderPoker(); return; }
-    SFX.play('flip'); PRES = r; B.setCoins(r.coins);
-    g.status = 'done';
+    SFX.play('flip'); PRES = r; B.setCoins(r.coins); if (B.onChip) B.onChip(r.chip);
+    g.status = 'done'; if (r.safe) G.toast('Ass im Ärmel: Einsatz und Karte zurück');
     if (r.lost) { G.S.col = r.col; GRADED = []; }
     renderPoker();
     SFX.play(r.result === 'win' ? 'reveal3' : r.result === 'lose' ? 'tap' : 'reveal2');

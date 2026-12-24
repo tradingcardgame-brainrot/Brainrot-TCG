@@ -55,7 +55,7 @@
   function apply(r) {
     if (!r || !r.w2) return; if (!B._coin0) { B._coin0 = B.coin; B.coin = cls => B.mcoin('b', cls); } // Bronze-Beträge überall mit Bronze-Münze
     const kinds = E && E.abox && E.abox.kinds; E = r; if (!E.abox.kinds && kinds) E.abox.kinds = kinds;
-    (r.daily || []).forEach((d, i) => setTimeout(() => { SFX.play('reveal3'); G.toast(d.k === 'tribS' ? 'Täglicher Tribut: +1 Silber' : `Königlicher Tribut: ${G.cname ? G.cname(B.cardOf(d.id)) : 'Kronen-Karte'} ist in deiner Sammlung`); if (d.id && G.S.col) G.S.col[d.id] = (G.S.col[d.id] || 0) + 1; }, 800 + i * 2200));
+    (r.daily || []).forEach((d, i) => setTimeout(() => { SFX.play('reveal3'); G.toast(d.k === 'zins' ? `Pfandhaus: +${fmtN(d.n)} Bronze Zinsen` : d.k === 'tribS' ? 'Täglicher Tribut: +1 Silber' : `Königlicher Tribut: ${G.cname ? G.cname(B.cardOf(d.id)) : 'Kronen-Karte'} ist in deiner Sammlung`); if (d.id && G.S.col) G.S.col[d.id] = (G.S.col[d.id] || 0) + 1; }, 800 + i * 2200));
     lvUp(); pill(); if (r.coins) B.setCoins(r.coins); homeTabs(); if (HV && !HV.hidden && !busy) abxRender();
     if (XV && !XV.hidden) xpRender(); if (TV && TV.isConnected) trRender(TV);
     B.onEcon && B.onEcon(E);
@@ -157,16 +157,18 @@
     try {
       let r;
       let first = true;
-      do { r = await API.post('/api/abox/collect', now ? { now: 1 } : inst && first ? { instant: 1 } : {}); first = false; if (!r.fin) btn.textContent = `Öffne … ${r.done} / ${r.n}`; } while (!r.fin);
+      do { r = await API.post('/api/abox/collect', { ...(now ? { now: 1 } : inst && first ? { instant: 1 } : {}), ...(B.cAuto && !B.cAuto('bulk') ? { bulk: false } : {}) }); first = false; if (!r.fin) btn.textContent = `Öffne … ${r.done} / ${r.n}`; } while (!r.fin);
       if (r.col) G.S.col = r.col; if (r.me) G.setMe(r.me); if (r.pc) G.S.pc = r.pc;
-      busy = false; apply(r); showTop(r);
+      const kd = E && E.abox.run && E.abox.run.kind, nn = r.n; busy = false; apply(r); if (B.onChip) B.onChip(r.chip); showTop(r);
+      if (B.cAuto && B.cAuto('rf') && kd) { const K = kindOf(kd), pr = K && (K.s || K.price), have = K && (K.s ? E.w2.s : (B.getCoins() || {}).c || 0), m = K ? Math.min(nn, E.abox.cap, Math.floor(have / pr)) : 0; // 24.12.2026 Pfandhaus: gleich wieder auffüllen
+        if (m > 0 && K.ok !== false) try { apply(await API.post('/api/abox/fill', { kind: kd, n: m })); G.toast(`Auto-Öffner nachgefüllt: ${fmtN(m)} Packs`); } catch (e2) { G.toast(e2.message); } }
     } catch (e) { G.toast(e.message); load(); } finally { busy = false; }
   }
   function showTop(r) {
     const sh = B.sheet('abxTop'); SFX.play('reveal3');
-    sh.body.innerHTML = `<h3>${r.n} Packs abgeholt</h3><p class="abx-info">${fmtN(r.got)} Karten sind in deiner Sammlung${r.nw ? `, ${r.nw} davon neu` : ''}.${r.clone ? ' Klon-Maschine: die besten 20 hast du doppelt bekommen.' : ''} Die besten 20:</p>
+    sh.body.innerHTML = `<h3>${r.n} Packs abgeholt</h3>${r.bulk ? `<div class="abx-bulk"><small>Bulk im Premium-Rad</small><b>+${B.pf(r.bulk.win)}${B.mcoin('b', 'sm')}</b><span>Wert ${fmtN(r.bulk.sum)} × ${B.pf(r.bulk.mult)}${r.bulk.win > r.bulk.sum * r.bulk.mult ? ' · mit Bonus' : ''}</span></div>` : ''}<p class="abx-info">${fmtN(r.got)} Karten sind in deiner Sammlung${r.nw ? `, ${r.nw} davon neu` : ''}.${r.clone ? ' Klon-Maschine: die besten 20 hast du doppelt bekommen.' : ''} Die besten 20:</p>
       <div class="cs-pgrid abx-top">${r.top.map(x => `<div class="cs-pi abx-t">${G.draw(B.cardOf(x.id), 'mini')}${x.nw ? '<i class="abx-new">neu</i>' : ''}</div>`).join('')}</div>
-      <button class="btn prime" type="button" data-close>Fertig</button>`;
+      <button class="btn prime" type="button" data-close>${r.bulk ? 'Einsammeln' : 'Fertig'}</button>`;
     sh.hidden = false;
   }
 

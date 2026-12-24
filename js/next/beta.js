@@ -295,7 +295,8 @@
   /* Module der Version 1.20 nacheinander laden */
   const base = SELF.replace(/beta\.js(\?.*)?$/, ''), v = (SELF.split('?')[1] || '');
   const mods = ['perf', 'pre', 'ui', 'img', 'coins', 'market', 'clan', 'grading', 'casino', 'slot', 'xmas', 'gold', 'promo', 'bgfx', 'wert', 'stats', 'gchat', 'gens', 'seen', 'econ'];
-  if (window.LOOK) mods.push('lkbg', 'look'); // 23.12.2026: neues Aussehen (für alle)
+  window.CHIP_ON = !!(BETA.vip && BETA.vip()); // 24.12.2026 Test (Admin + Jonas): Slot-Chips, Items, Casino-Tree
+  if (window.LOOK) mods.push('lkbg', ...(window.CHIP_ON ? ['chipdata', 'chipicons', 'skins', 'chip', 'chipbg'] : []), 'look'); // 23.12.2026: neues Aussehen (für alle)
   /* 14.12.2026: alle Module gleichzeitig laden (async=false hält die Reihenfolge beim Ausführen ein) – vorher nacheinander, je eine Netzwerk-Runde pro Modul */
   let left = mods.length;
   /* 20.12.2026 23:30: beim Start die /api/me-Antwort vom Spiel mitbenutzen statt ein zweites Mal zu laden (liest die ganze Sammlung) */

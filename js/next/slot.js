@@ -34,8 +34,17 @@
   const wait = ms => new Promise(r => setTimeout(r, ms));
   fetch('data/slot.json', { cache: 'no-cache' }).then(r => r.json()).then(j => { ART = { ...ART, ...j }; if (root && root.isConnected && !busy) paint(); }).catch(() => {});
 
+  /* 24.12.2026: Slot-Skins (skins.js) – dieselbe Zeichnung wie beim Drehen, als Bild gemerkt */
+  const skin = () => (window.SLSKIN ? SLSKIN.cur : ''), URI = {};
+  function skSym(k) {
+    let u = URI[k]; if (!u) { const c = document.createElement('canvas'); c.width = c.height = 220; const ok = drawSym(c.getContext('2d'), k, 220); u = c.toDataURL('image/webp', .9); if (ok) URI[k] = u; }
+    return `<span class="sy sk" style="background-image:url(${u})"></span>`;
+  }
+  const reSkin = () => { for (const k in URI) delete URI[k]; for (const k in SPR) delete SPR[k]; if (root && root.querySelector('.sl3') && !busy) { const w = $('#slWin') ? $('#slWin').textContent : ''; clearWins(); paint(); if (w) winTxt(w); } else skLate = true; };
+  let skLate = false;
   function sym(k) {
     if (k === 'M' || !k) return '<span class="sy sy-m"></span>';
+    if (skin() && k !== 'X') return skSym(k);
     if (LOW[k]) { return `<span class="sy sy-low" style="--c1:${LOW[k][1]}"><svg aria-hidden="true"><use href="#slS${k}"/></svg></span>`; }
     if (k === 'W') { const a = ART.W || {}; return a.img ? `<span class="sy sy-w sy-wi"><img src="${esc(a.img)}" alt="" draggable="false"><b>WILD</b></span>` : '<span class="sy sy-w"><b>WILD</b></span>'; }
     if (k === 'S') { const a = ART.S || {}; return `<span class="sy sy-s">${a.img ? `<img src="${esc(a.img)}" alt="" draggable="false">` : '<em></em>'}<b>BONUS</b></span>`; }
@@ -69,8 +78,8 @@
   const LED = ['a', 'b'].map(x => `<svg class="sl3-bulb ${x}" aria-hidden="true"><rect width="100%" height="100%" rx="13" pathLength="120"/></svg>`).join('');
   function paint() {
     if (!CFG || !root) return;
-    root.innerHTML = `<div class="sl3">
-      <div class="sl3-cab" id="slCab">
+    root.innerHTML = `<div class="sl3"${skin() ? ` data-sk="${skin()}"` : ''}>
+      <div class="sl3-cab" id="slCab">${window.SLSKIN ? SLSKIN.deco() : ''}
         <div class="sl3-pay" id="slPay">${['C', 'B', 'A', 'K', 'Q', 'J', 'T'].map(k => `<button type="button" class="sl3-pi" data-sym="${k}" data-k="${k}">${sym(k)}</button>`).join('')}</div>
         <div class="sl3-info" id="slInfo"></div>
         <div class="sl3-mach" id="slMach">${LED}
@@ -216,9 +225,9 @@
     const sh = B.sheet('slBuyS'); let arm = '';
     const draw = () => {
       sh.body.innerHTML = `<h3>Bonus kaufen</h3><p class="cs-sub">Einsatz ${fmtN(bet)} · Preis = Faktor × Einsatz. Im Schnitt bekommt man weniger zurück, als der Kauf kostet.</p>
-        <div class="sl3-bl">${BUYS.map(([k, t, d, avg]) => { const pr = CFG.buy[k] * bet; return `<button type="button" class="sl3-bo${arm === k ? ' arm' : ''}" data-buy="${k}"${curPay(pr) ? '' : ' disabled'}>
+        <div class="sl3-bl">${BUYS.map(([k, t, d, avg]) => { const pr = buyP(k); return `<button type="button" class="sl3-bo${arm === k ? ' arm' : ''}" data-buy="${k}"${curPay(pr) ? '' : ' disabled'}>
           <span class="sl3-bi bi-${k}"${k === 'sg2' && (ART.M || {}).img ? ` style="background:url('${esc(ART.M.img)}') center/cover"` : ''}>${k === 'fs' ? sym('S') : ''}</span><span class="sl3-bt"><b>${t}</b><small>${d}</small><small class="muted">Ø Gewinn ca. ${avg}× Einsatz</small></span>
-          <span class="sl3-bp"><b>${arm === k ? 'Sicher?' : fmtN(pr)}</b><small>${arm === k ? 'nochmal tippen' : CFG.buy[k] + '× Einsatz'}</small></span></button>`; }).join('')}</div>`;
+          <span class="sl3-bp"><b>${arm === k ? 'Sicher?' : fmtN(pr)}</b><small>${arm === k ? 'nochmal tippen' : (pr / bet).toLocaleString('de-DE', { maximumFractionDigits: 1 }) + '× Einsatz'}</small></span></button>`; }).join('')}</div>`;
     };
     draw(); sh.hidden = false;
     sh.body.onclick = e => {
@@ -241,7 +250,7 @@
   const LOOPV = 16; // Felder pro Sekunde
   const DPR = Math.min(window.devicePixelRatio || 1, 3);
   const SPR = {}, IMG = {};
-  const imgOf = src => { if (!src) return null; let im = IMG[src]; if (!im) { im = IMG[src] = new Image(); im.onload = () => { for (const k in SPR) delete SPR[k]; setTimeout(warm, 50); }; im.src = src; } return im.complete && im.naturalWidth ? im : null; };
+  const imgOf = src => { if (!src) return null; let im = IMG[src]; if (!im) { im = IMG[src] = new Image(); im.onload = () => { for (const k in SPR) delete SPR[k]; setTimeout(warm, 50); if (skin()) { clearTimeout(imgOf.t); imgOf.t = setTimeout(reSkin, 120); } }; im.src = src; } return im.complete && im.naturalWidth ? im : null; };
   if (document.fonts && document.fonts.load) Promise.all(["700 40px Cabin", "400 40px 'Bungee'"].map(f => document.fonts.load(f).catch(() => {}))).then(() => { for (const k in SPR) delete SPR[k]; setTimeout(warm, 50); });
   const mix = (hex, w) => { const n = parseInt(hex.slice(1), 16), f = x => Math.round(x + (255 - x) * w); return `rgb(${f(n >> 16)},${f((n >> 8) & 255)},${f(n & 255)})`; };
   function rrect(x, a, b, w, h, r) { x.beginPath(); x.moveTo(a + r, b); x.arcTo(a + w, b, a + w, b + h, r); x.arcTo(a + w, b + h, a, b + h, r); x.arcTo(a, b + h, a, b, r); x.arcTo(a, b, a + w, b, r); x.closePath(); }
@@ -259,6 +268,7 @@
       x.strokeStyle = 'rgba(255,212,59,.35)'; x.lineWidth = 1; x.strokeRect(.5, .5, S - 1, S - 1); return true;
     }
     if (!k) { return true; }
+    if (skin() && k !== 'X') { const src = LOW[k] ? '' : (ART[k] || {}).img; return SLSKIN.draw(x, k, S, imgOf(src)) || !src; } // 24.12.2026: Skins zeichnen selbst
     if (LOW[k]) {
       const [, c, d, z] = LOW[k], q = S / 100;
       card(x, p, w, r, mix(c, .93)); rrect(x, p + S * .045, p + S * .045, w - S * .09, w - S * .09, r * .7); x.lineWidth = Math.max(1, S * .014); x.strokeStyle = mix(c, .55); x.stroke();
@@ -407,6 +417,7 @@
     };
     step(); if (all.length > 1) cyc = setInterval(step, 1300);
   }
+  const buyP = k => { const f = CFG.buy[k] * (1 - (B.cBuy ? B.cBuy() : 0) / 100), v = f * bet; return curOk() === 'b' ? Math.round(v) : Math.ceil(v / 1000 - 1e-9) * 1000; }; // Casino-Tree: Bonus-Kauf günstiger
   const fx = () => $('#slFx');
   const boom = (pal = 'gold', n = 120) => { const m = $('#slMach').getBoundingClientRect(); FX.burst(m.left + m.width / 2, m.top + m.height / 2, { n, pal, speed: 14 }); };
 
@@ -602,7 +613,7 @@
   async function spin(buy, fromAuto) {
     if (busy || !CFG) return;
     if (!fromAuto && auto) { auto = 0; autoUI(); }
-    if (!curPay(buy ? CFG.buy[buy] * bet : bet)) { G.toast(curOk() === 'b' ? 'Nicht genug Freakcoins' : 'Nicht genug ' + ({ s: 'Silber', g: 'Gold', d: 'Diamant' })[curOk()]); return; }
+    if (!curPay(buy ? buyP(buy) : bet)) { G.toast(curOk() === 'b' ? 'Nicht genug Freakcoins' : 'Nicht genug ' + ({ s: 'Silber', g: 'Gold', d: 'Diamant' })[curOk()]); return; }
     busy = true; $('#slGo').disabled = true; $('#slGo').classList.add('spinning'); clearWins(); info(''); winTxt('…');
     fx().innerHTML = ''; $('#slCab').classList.remove('mega', 'sg2', 'fs'); root.querySelectorAll('#slPay .gone').forEach(x => x.classList.remove('gone'));
     [0, 1, 2, 3, 4].forEach(c => prep(c)); SFX.play('whoosh');
@@ -624,17 +635,18 @@
     if (r.ring) await ring(r.ring);
     if (r.fs) await freeSpins(r.fs);
     if (r.col) { G.S.col = r.col; G.renderAlbum && !$('#v-album').hidden && G.renderAlbum(); }
-    if (B.syncBal) B.syncBal(r); B.setCoins(r.coins);
+    if (B.syncBal) B.syncBal(r); B.setCoins(r.coins); if (B.onChip) B.onChip(r.chip);
     const total = r.win, x = total / bet;
     if (total) {
       const tier = TIERS.filter(([m]) => x >= m).pop();
       if (tier) await bigWin(total);
       winCount(total, x >= 15 ? 'big' : x >= 1 ? 'plus' : '');
       info(tier ? `<b>${tier[1]}!</b><span>${(Math.round(x * 10) / 10).toLocaleString('de-DE')}× Einsatz</span>` : x >= 1 ? `<b>${(Math.round(x * 10) / 10).toLocaleString('de-DE')}× Einsatz</b>` : 'Ein Teil zurück', tier ? 'hot' : '');
-    } else { winTxt('–'); if (!r.ring && !r.sg2 && !(r.fs && r.fs.card)) info(r.fs ? 'Freispiele vorbei' : ''); }
+    } else { winTxt('–'); if (!r.ring && !r.sg2 && !(r.fs && r.fs.card)) info(r.flip === -1 ? 'Alles oder Nichts: diesmal nichts' : r.back ? `Niete, aber ${fmtN(r.back)} zurück` : r.fs ? 'Freispiele vorbei' : ''); }
+    if (total && (r.dice || r.flip > 0)) G.toast(r.dice ? `Würfel: Gewinn ×${r.dice}` : `Alles oder Nichts: Gewinn ×${r.flip}!`); if (r.free) G.toast('Gratis-Dreh');
     $('#slCab').classList.remove('mega', 'sg2', 'fs', 'ev');
-    busy = false; $('#slGo').disabled = false; $('#slGo').classList.remove('spinning');
+    busy = false; $('#slGo').disabled = false; $('#slGo').classList.remove('spinning'); if (skLate) { skLate = false; reSkin(); }
     autoNext();
   }
-  window.SLOT = { render, stop: () => { clearInterval(cyc); untip(); auto = 0; }, busy: () => busy };
+  window.SLOT = { reSkin, render, stop: () => { clearInterval(cyc); untip(); auto = 0; }, busy: () => busy };
 })();

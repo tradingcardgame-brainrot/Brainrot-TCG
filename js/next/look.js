@@ -278,7 +278,7 @@
   addEventListener('keydown', e => { if (e.key === 'Escape' && full && !document.querySelector('.sheet:not([hidden])')) xfClose(); });
   B.lkXp = (el, D) => {
     LD = D; const { E, t, NSEL, abTxt, abShort, RK: R, gNeed } = D, lock = t.open === false, i = NSEL >= 0 ? NSEL : Math.min(9, t.lvl), done = i < t.lvl, next = i === t.lvl, co = t.co ? t.co[i] : 1, pts = E.level ? E.level.pts : 99, c = COL[t.i];
-    const tiers = `<div class="xp-tiers">${E.trees.map(x => `<button type="button" class="xp-t${x.open === false ? ' lock' : ''}" data-t="${x.i}" style="--c:${COL[x.i]};--p:${x.lvl * 10}"><span class="xr">${x.open === false ? I.lock : `<b>${x.lvl}</b>`}</span><b>${esc(x.n)}</b><small>${x.open === false ? (x.canOpen ? 'freischaltbar' : 'gesperrt') : `${x.lvl} / 10`}</small></button>`).join('')}</div>`;
+    const tiers = `<div class="xp-tiers">${E.trees.map(x => `<button type="button" class="xp-t${x.open === false ? ' lock' : ''}" data-t="${x.i}" style="--c:${COL[x.i]};--p:${x.lvl * 10}"><span class="xr">${x.open === false ? I.lock : `<b>${x.lvl}</b>`}</span><b>${esc(x.n)}</b><small>${x.open === false ? (x.canOpen ? 'freischaltbar' : 'gesperrt') : `${x.lvl} / 10`}</small></button>`).join('')}${B.ctTile ? B.ctTile() : ''}</div>`;
     const gr = gNeed(t, i), req = t.req === 'promo' ? 'Promo' : t.req === 'special' ? 'Design' : t.req === 'crown' ? 'Krone' : `ab ${R[t.rk[i]]}`;
     const [v, nm] = abShort(t.ab[i][0]), can = pts >= co;
     const info = lock ? `<div class="xi-top"><span class="xi-ic">${I.lock}</span><div><b>${esc(t.n)} ist gesperrt</b><small>${t.canOpen ? 'Jetzt freischaltbar' : `Erst ${esc(E.trees[t.i - 1].n)} fertig machen`}</small></div></div>
@@ -325,10 +325,15 @@
       pb.insertAdjacentHTML('beforeend', `<label id="pfDk" class="pg-s"><span class="dk-i"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 14.200A8.200 8.200 0 1 1 9.800 4a6.600 6.600 0 0 0 10.200 10.200z"/></svg></span><span><b>Dark Mode</b><small></small></span><input type="checkbox" class="tgl" aria-label="Dark Mode"></label>`);
       const d = $('#pfDk'), t = d.querySelector('input'), tx = () => { t.checked = DARK.on; d.querySelector('small').textContent = DARK.on ? 'An' : 'Aus'; }; tx();
       t.addEventListener('change', () => { SFX.play('tap'); DARK.set(t.checked); tx(); });
-    } }
+    }
+    if (B.chip && B.chip()) { // 24.12.2026: Slot-Skin + allgemeine Einstellungen (Zahnrad oben ist jetzt das Inventar)
+      let k = $('#pfSk'); if (!k) { q.insertAdjacentHTML('afterend', '<button type="button" id="pfSk" class="pg-s"></button>'); k = $('#pfSk'); k.addEventListener('click', () => { SFX.play('tap'); B.openSkins(); }); } const h3 = `<span class="sk-i">${CHIPI.ico('sk:' + (B.chip().skin || ''))}</span><span><b>Slot-Automat</b><small>${esc(B.SKN[B.chip().skin || ''])}</small></span><em>Ändern</em>`; if (k.dataset.h !== h3) { k.dataset.h = h3; k.innerHTML = h3; } }
+    if (B.chip && !$('#pfSt')) { pb.insertAdjacentHTML('beforeend', '<button type="button" id="pfSt" class="pg-s"><span class="sk-i"><svg class="st-i" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h9M17 7h3M4 17h3M11 17h9"/><circle cx="15" cy="7" r="2.500"/><circle cx="9" cy="17" r="2.500"/></svg></span><span><b>Allgemein</b><small>Ton, Konto, Abmelden</small></span><em>Öffnen</em></button>'); $('#pfSt').addEventListener('click', () => $('#setBtn').click()); }
+  }
+  B.onChipState = () => { if (pv.dataset.pf === 's') setTab(); const x = $('#xpView'); if (x && !x.hidden && LD) B.lkXp(x, LD); };
   function sortProf() { // jedem Teil sagen, in welchen Reiter er gehört
     const vit = pb.querySelector('.vit'); if (!vit) return;
-    [...pb.children].forEach(x => { const k = x === vit || x.id === 'vitBar' || (x.classList.contains('sec-h') && x.parentNode === pb) ? 'v' : /^(fxqSet|stOpen|pfFr|pfBg|pfDk)$/.test(x.id) ? 's' : x.id === 'findForm' || x.id === 'bgSet' ? 'n' : 'p'; x.classList.add('pg-' + k); });
+    [...pb.children].forEach(x => { const k = x === vit || x.id === 'vitBar' || (x.classList.contains('sec-h') && x.parentNode === pb) ? 'v' : /^(fxqSet|stOpen|pfFr|pfBg|pfDk|pfSk|pfSt)$/.test(x.id) ? 's' : x.id === 'findForm' || x.id === 'bgSet' ? 'n' : 'p'; x.classList.add('pg-' + k); });
     if (!$('#pfMore')) {
       const S = G.S, col = S.col || {}, ids = Object.keys(col).filter(k => col[k] > 0), pc = S.pc || {}, sum = f => Object.entries(pc).filter(([k]) => f(k)).reduce((a, x) => a + (+x[1] || 0), 0), Pm = G.promos || [], have = f => Pm.filter(f).filter(c => col[c.id] > 0).length;
       const gd = B.gradedDone ? B.gradedDone() : [], V = B.vitState && B.vitState(), top = window.WERT ? ids.map(k => [k, WERT.val(+k) || 0]).sort((a, b) => b[1] - a[1])[0] : null, tc = top && B.cardOf(+top[0]), K = c => c.rarity === 'k1' || c.rarity === 'k2';

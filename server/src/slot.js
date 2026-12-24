@@ -16,7 +16,7 @@ export const SL = {
   LINES: [[1, 1, 1, 1, 1], [0, 0, 0, 0, 0], [2, 2, 2, 2, 2], [0, 1, 2, 1, 0], [2, 1, 0, 1, 2], [1, 2, 2, 2, 1], [1, 0, 0, 0, 1], [2, 2, 1, 0, 0], [0, 0, 1, 2, 2], [0, 1, 1, 1, 2]],
   ORDER: ['T', 'J', 'Q', 'K', 'A', 'B', 'C'],
   SCAT: 0, MAX: 5000, // 3 Scatter = Freispiel-Rad (kein Sofortgewinn)
-  P_RING: .00263, P_MEGA: 1 / 55, P_MEGA_NAT: 1 / 4000,
+  P_RING: .00263, P_MEGA: 1 / 55, P_MEGA_NAT: 1 / 4000, P_FS: 0, // P_FS: zusätzliche Chance auf sichere Freispiele (Glück, Casino-Tree)
   MEGA_OUT: [['center', 35], ['off', 10], ['part', 30], ['none', 25]],
   RING_BOOST: 2, RING_SCAT: .16, SCAT_FS: 10,
   SG2_W: .017, SG2_X: .008,
@@ -130,6 +130,7 @@ export function play(bet, R = Math.random, ov, force) {
 }
 /* force (Bonus-Kauf): 'fs' = 3 Scatter → Freispiel-Rad, 'ring' = goldener Ring, 'sg2' = 3×3 mittig → Spezialspiel */
 function play0(bet, R, force) {
+  if (!force && SL.P_FS && R() < SL.P_FS) force = 'fs';
   const out = { bet, kind: 'base', win: 0 };
   let g = grid(R);
   if (force === 'fs') for (const c of [0, 2, 4]) { const rr = Math.floor(R() * 3); if (!g[c].includes('S')) g[c][rr] = 'S'; }

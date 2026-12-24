@@ -118,8 +118,8 @@ window.MYTHIC_FX = (c, op) => {
   const OPTS = [['std', window.LOOK ? 'Standard' : 'Schwarz', null], ['s3', '★★★ Silber', 's3'], ['s4', '★★★★ Saphir', 's4'], ['s5', 'Gold', 's5'], ['x1', '✦ Shiny', 'x1'], ['x2', '✦✦ Shiny', 'x2'],
     ['x3', '✦✦✦ Regenbogen', 'x3'], ['x4', 'Roségold', 'x4'], ['x5', 'Weihnachten', 'x5'], ['galaxy', 'Galaxy', 'k1'], ['diamond', 'Diamant', 'k2'], ['u1', 'Black Hole', 'u1'], ['u2', 'Iced Out', 'u2'],
     ['wind', 'Sturm', null, 'wind'], ['meer', 'Tiefsee', null, 'meer'], ['trio', 'Trilogie', null, 'trio']
-    , ...(window.LOOK ? [['ring', 'Runenring', null, 'ring'], ['riss', 'Realitätsriss', null, 'riss'], ['zeit', 'Zeitraffer', null, 'zeit'], ['hoelle', 'Höllenfeuer', null, 'hoelle'], ['erde', 'Fels & Erde', null, 'erde'], ['elemente', 'Vier Elemente', null, 'elemente'], ['usa', 'America', null, 'usa'], ['turbo', 'Turbo-Tech', null, 'turbo'], ['allmacht', 'Allmacht', null, 'allmacht'], ['clan', 'Kriegsschmiede', 'c1'], ['first', 'First Edition', 'fe'], ['obsidian', 'Obsidian', null, 'obsidian']] : [])]; // 23.12.2026: ein Hintergrund je Kartentyp (nur Admin) // 15.12.2026: für die neuen Exklusiv-Karten (nach Design)
-  const RNAME = { s3: '★★★', s4: '★★★★', s5: 'Gold', x1: '✦', x2: '✦✦', x3: '✦✦✦', x4: 'Promo', x5: 'Weihnachts', k1: 'Galaxy-Kronen', k2: 'Diamant-Kronen', u1: 'Black-Hole', u2: 'Iced-Out', wind: 'Sturm', meer: 'Tiefsee', trio: 'Trilogie', ...Object.fromEntries(OPTS.slice(16).map(o => [o[2] || o[3], o[1]])) };
+    , ...(window.LOOK ? [['ring', 'Runenring', null, 'ring'], ['riss', 'Realitätsriss', null, 'riss'], ['zeit', 'Zeitraffer', null, 'zeit'], ['hoelle', 'Höllenfeuer', null, 'hoelle'], ['erde', 'Fels & Erde', null, 'erde'], ['elemente', 'Vier Elemente', null, 'elemente'], ['usa', 'America', null, 'usa'], ['turbo', 'Turbo-Tech', null, 'turbo'], ['allmacht', 'Allmacht', null, 'allmacht'], ['clan', 'Kriegsschmiede', 'c1'], ['first', 'First Edition', 'fe'], ['obsidian', 'Obsidian', null, 'obsidian']] : []), ...(window.CHIP_ON ? [['roulette', 'Roulette-Kosmos'], ['lava', 'Lavalampe'], ['kaleido', 'Kaleidoskop'], ['blutmond', 'Blutmond']] : [])]; // 23.12.2026: ein Hintergrund je Kartentyp (nur Admin) // 15.12.2026: für die neuen Exklusiv-Karten (nach Design)
+  const RNAME = { s3: '★★★', s4: '★★★★', s5: 'Gold', x1: '✦', x2: '✦✦', x3: '✦✦✦', x4: 'Promo', x5: 'Weihnachts', k1: 'Galaxy-Kronen', k2: 'Diamant-Kronen', u1: 'Black-Hole', u2: 'Iced-Out', wind: 'Sturm', meer: 'Tiefsee', trio: 'Trilogie', ...Object.fromEntries(OPTS.slice(16).filter(o => o[2] || o[3]).map(o => [o[2] || o[3], o[1]])) };
   const lsGet = (k, d) => { try { return JSON.parse(localStorage.getItem(k)) ?? d; } catch { return d; } };
   const lsSet = (k, v) => { try { localStorage.setItem(k, JSON.stringify(v)); } catch { /* egal */ } };
   let U = new Set(lsGet(UK, []));
@@ -127,6 +127,7 @@ window.MYTHIC_FX = (c, op) => {
   const unlocked = k => k === 'std' || U.has(k) || !!(G.S && G.S.admin); // 23.12.2026: Admin kann alle ansehen
   const get = () => { try { return JSON.parse(localStorage.getItem(KEY)) || 'std'; } catch { try { return localStorage.getItem(KEY) || 'std'; } catch { return 'std'; } } };
   const set = v => { lsSet(KEY, v); apply(); };
+  B.unlockBg = k => { if (U.has(k) || !OPTS.some(o => o[0] === k)) return; U.add(k); lsSet(UK, [...U]); apply(); profRow(); }; B.setBg = k => { if (unlocked(k)) { set(k); profRow(); } }; // 24.12.2026: Hintergründe aus dem Chip-Automaten
   function apply() {
     let v = get(); if (!unlocked(v)) v = 'std';
     const h = document.documentElement; h.classList.toggle('bg-galaxy', v === 'galaxy'); h.classList.toggle('bg-diamond', v === 'diamond');
@@ -148,7 +149,7 @@ window.MYTHIC_FX = (c, op) => {
     if (!box) { body.insertAdjacentHTML('beforeend', '<div id="bgSet" class="bgset"></div>'); box = document.getElementById('bgSet');
       box.addEventListener('click', e => { const b = e.target.closest('[data-bg]'); if (!b || b.disabled) return; SFX.play('tap'); set(b.dataset.bg); profRow(); }); }
     const cur = unlocked(get()) ? get() : 'std';
-    box.innerHTML = `<div class="sec-h"><h3>Spielhintergrund</h3><span>${U.size + 1}/${OPTS.length}</span></div><div class="bg-opts">${OPTS.map(([k, n]) => `<button type="button" class="bg-o bg-o-${k}" data-bg="${k}" aria-pressed="${cur === k}"${unlocked(k) ? '' : ' disabled'}><i></i><b>${n}</b><small>${unlocked(k) ? (cur === k ? 'Aktiv' : 'Tippen zum Wählen') : `Ziehe eine ${RNAME[k === 'galaxy' ? 'k1' : k === 'diamond' ? 'k2' : k]}-Karte`}</small></button>`).join('')}</div>`;
+    box.innerHTML = `<div class="sec-h"><h3>Spielhintergrund</h3><span>${U.size + 1}/${OPTS.length}</span></div><div class="bg-opts">${OPTS.map(([k, n]) => `<button type="button" class="bg-o bg-o-${k}" data-bg="${k}" aria-pressed="${cur === k}"${unlocked(k) ? '' : ' disabled'}><i></i><b>${n}</b><small>${unlocked(k) ? (cur === k ? 'Aktiv' : 'Tippen zum Wählen') : RNAME[k === 'galaxy' ? 'k1' : k === 'diamond' ? 'k2' : k] === undefined ? 'Aus dem Chip-Automaten' : `Ziehe eine ${RNAME[k === 'galaxy' ? 'k1' : k === 'diamond' ? 'k2' : k]}-Karte`}</small></button>`).join('')}</div>`;
   }
   new MutationObserver(() => { if (!document.getElementById('bgSet')) profRow(); }).observe(document.getElementById('profBody'), { childList: true });
   const op = G.onPack; G.onPack = (res, src) => { op && op(res, src); setTimeout(check, 400); };
