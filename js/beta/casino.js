@@ -158,8 +158,8 @@
     if (spinning || !(WSEL.length || BULK)) return;
     const bk = BULK ? bulkOf(BULK) : null, label = BULK ? `alle ${fmtN(bk.k)} doppelten ${'◆'.repeat(+BULK[1])}` : `${WSEL.length} Karte${WSEL.length > 1 ? 'n' : ''}`;
     if (Date.now() - whArm > 3000) { whArm = Date.now(); $('#whGo').textContent = `Sicher? ${label} sind danach weg`; $('#whGo').classList.add('armed'); SFX.play('tap'); return; }
-    whArm = 0; spinning = true; $('#whGo').disabled = true;
-    let r; try { r = await API.post('/api/casino/wheel', { ...(BULK ? { bulk: BULK } : { cards: WSEL.map(x => x.card) }), ...(PREM ? { premium: true } : {}) }); BULK = null; } catch (e) { G.toast(e.message); spinning = false; renderWheel(); return; }
+    whArm = 0; spinning = B.hold = true; $('#whGo').disabled = true;
+    let r; try { r = await API.post('/api/casino/wheel', { ...(BULK ? { bulk: BULK } : { cards: WSEL.map(x => x.card) }), ...(PREM ? { premium: true } : {}) }); BULK = null; } catch (e) { G.toast(e.message); spinning = B.hold = false; renderWheel(); return; }
     G.S.col = r.col; WSEL = [];
     const SEG = PREM ? WHEEL_SEG.map(m => m * 10) : WHEEL_SEG, n = SEG.length, idx = SEG.map((m, i) => [m, i]).filter(([m]) => m === r.mult).map(([, i]) => i), seg = idx[Math.floor(Math.random() * idx.length)];
     const target = 360 - (seg + .5) * 360 / n + (Math.random() - .5) * (300 / n);
@@ -168,7 +168,7 @@
     wh.style.transition = 'transform 4.6s cubic-bezier(.12,.75,.12,1)'; wh.style.transform = `rotate(${wRot}deg)`;
     let tk = 0; const iv = setInterval(() => { if (++tk < 40) SFX.play('tick', Math.max(.1, 1 - tk / 40)); }, 110);
     await wait(4700); clearInterval(iv);
-    spinning = false; B.setCoins(r.coins);
+    spinning = B.hold = false; if (B.syncBal) B.syncBal(r); B.setCoins(r.coins);
     const big = r.mult >= (PREM ? 10000 : 1000);
     if (r.win) { SFX.play(big ? 'god' : r.mult >= (PREM ? 2000 : 200) ? 'reveal3' : 'reveal2'); burst(wh, big ? 'rainbow' : 'gold', big ? 160 : 80); if (big) FX.rain('gold', 120); }
     else SFX.play('tap');
@@ -218,8 +218,8 @@
     const price = gPrice() * n, btn = $(n === 10 ? '#gmGo10' : '#gmGo');
     if (gSil() ? !G.S.admin && B.w2().s < n : !B.canPay(price)) { G.toast(gSil() ? `Nicht genug Silber – ${n === 10 ? '10 Kugeln kosten 10' : 'eine Kugel kostet 1'} Silber` : `Nicht genug Freakcoins – ${n === 10 ? '10 Kugeln kosten' : 'eine Kugel kostet'} ${fmtN(price)}`); return; }
     if (!(gSil() ? B.small(n, 's') : B.small(price)) && (Date.now() - gumArm > 3000 || gumArmN !== n)) { gumArm = Date.now(); gumArmN = n; renderGum(); const b2 = $(n === 10 ? '#gmGo10' : '#gmGo'); b2.innerHTML = `Sicher? ${gLbl(n)}`; b2.classList.add('armed'); SFX.play('tap'); return; }
-    gumArm = 0; gumBusy = true; btn.disabled = true; $('#gmRes').innerHTML = ''; $('#gmRes').classList.remove('on');
-    let r; try { r = await API.post('/api/casino/gum', { n, rare: GUMR }); } catch (e) { G.toast(e.message); gumBusy = false; renderGum(); return; }
+    gumArm = 0; gumBusy = B.hold = true; btn.disabled = true; $('#gmRes').innerHTML = ''; $('#gmRes').classList.remove('on');
+    let r; try { r = await API.post('/api/casino/gum', { n, rare: GUMR }); } catch (e) { G.toast(e.message); gumBusy = B.hold = false; renderGum(); return; }
     const m = $('#gmMachine'); m.classList.add('turn'); SFX.play('tick', .6);
     for (let i = 0; i < 6; i++) { await wait(110); SFX.play('tick', .3 + i * .1); }
     m.classList.add('shake'); await wait(420);
@@ -234,7 +234,7 @@
     SFX.play(best === 'promo' ? 'god' : best === 'rare' ? 'reveal3' : 'reveal2');
     burst(chute, best === 'promo' ? 'rainbow' : 'gold', best === 'promo' ? 180 : n > 1 ? 100 : 60); if (best === 'promo') FX.rain('rainbow', 160);
     await wait(380);
-    B.setCoins(r.coins); if (r.me) G.setMe(r.me); G.S.col = r.col; G.renderHome && G.renderHome();
+    B.hold = false; if (B.syncBal) B.syncBal(r); B.setCoins(r.coins); if (r.me) G.setMe(r.me); G.S.col = r.col; G.renderHome && G.renderHome();
     gumBusy = false; renderGum(r.prizes);
   }
 

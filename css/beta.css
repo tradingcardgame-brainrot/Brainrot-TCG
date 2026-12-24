@@ -1102,11 +1102,11 @@ body{background:#000}
 .sl3-mega img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
 .sl3-mega.pic i{opacity:.35;mix-blend-mode:screen}
 .sl3-mega s{position:absolute;inset:0;border-radius:inherit;pointer-events:none;box-shadow:inset 0 0 0 3px #ffd43b,inset 0 0 0 5px #7a3d00,inset 0 0 26px rgba(255,200,0,.6),0 0 30px rgba(255,80,220,.6)}
-.sl3-cell.mp{padding:0}
+.sl3-cell.mg3{padding:0}
 .sy-mp{border-radius:0;background-size:300% 300%;background-repeat:no-repeat;box-shadow:inset 0 0 0 1px rgba(255,212,59,.35)}
 .sy-mp.np{background-image:radial-gradient(circle at 50% 50%,#ff4fd8,#7a1cff 45%,#1a0640);display:grid;place-items:center}
 .sy-mp.np b{font:400 calc(var(--cw) * .42)/1 'Bungee','Arial Black',sans-serif;color:#ffd43b;text-shadow:0 0 12px #ff2bd6,0 3px 0 #3a1080}
-.sl3-col.spin .sl3-cell.mp .sy{transform:none;opacity:1}
+.sl3-col.spin .sl3-cell.mg3 .sy{transform:none;opacity:1}
 .sy-s em{width:68%;top:40%;filter:drop-shadow(0 0 8px #ffcc00) drop-shadow(0 0 2px #fff)}
 .sy-s i{background:repeating-conic-gradient(from 0deg,rgba(255,225,110,.8) 0 6deg,rgba(255,60,200,.25) 6deg 12deg,transparent 12deg 22deg)}
 /* 12.12.2026 flüssig: keine Stiländerung der Symbole während der Drehung */

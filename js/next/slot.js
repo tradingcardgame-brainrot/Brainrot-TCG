@@ -53,7 +53,7 @@
     const my = r - MOFF, mi = (ART.M || {}).img;
     if (c < 1 || c > 3 || my < 0 || my > 2) return cellHTML(rndN(c)); // 15.12.2026: über/unter dem verrutschten 3×3 stehen normale Symbole
     const pos = `background-position:${(c - 1) * 50}% ${my * 50}%`;
-    return `<div class="sl3-cell mp" data-sym="M"><span class="sy sy-mp${mi ? '' : ' np'}" style="${mi ? `background-image:url('${esc(mi)}');` : ''}${pos}">${!mi && c === 2 && my === 1 ? '<b>3×3</b>' : ''}</span></div>`;
+    return `<div class="sl3-cell mg3" data-sym="M"><span class="sy sy-mp${mi ? '' : ' np'}" style="${mi ? `background-image:url('${esc(mi)}');` : ''}${pos}">${!mi && c === 2 && my === 1 ? '<b>3×3</b>' : ''}</span></div>`;
   }
 
   async function load() { if (!CFG) CFG = await API.get('/api/casino/slot'); }
@@ -529,19 +529,22 @@
     const g = [0, 1, 2, 3, 4].map(() => ['', '', '']);
     [0, 1, 2, 3, 4].forEach(c => setCol(c, g[c].map(() => cellHTML('')).join('')));
     const dots = n => `<span class="sl3-dots">${[0, 1, 2].map(i => `<i class="${i < n ? 'on' : ''}"></i>`).join('')}</span>`;
+    let left3 = 3; const showDots = n => { left3 = n; info(`<b>SPEZIALSPIEL</b>${dots(n)}`, 'hot'); }; // 24.12.2026: Punkte ändern sich erst, wenn die Felder stehen
     for (const rd of s.rounds) {
-      info(`<b>SPEZIALSPIEL</b>${dots(rd.spins)}`, 'hot');
+      showDots(left3);
       for (let c = 0; c < 5; c++) for (let r = 0; r < 3; r++) if (g[c][r] !== 'W') cellSpin(cell(c, r), c, 520);
       SFX.play('whoosh'); await wait(1100);
       const hit = new Set(rd.hits.map(([c, r]) => c * 3 + r));
       for (let c = 0; c < 5; c++) { let any = 0; for (let r = 0; r < 3; r++) if (g[c][r] !== 'W' && !hit.has(c * 3 + r)) { cellStop(cell(c, r), ''); any = 1; } if (any) { SFX.play('tap', .5); await wait(110); } }
       for (const [c, r, k, gone] of rd.hits) {
         const el = cell(c, r); await wait(350); cellStop(el, k); el.classList.add('pop');
+        if (left3 !== 3) showDots(3);
         if (k === 'W') { g[c][r] = 'W'; SFX.play('reveal2'); cellFx(el, 'rainbow', 50); shake(.5); }
         else { SFX.play('impact'); cellFx(el, 'white', 50); shake(.7); const pi = $(`#slPay [data-k="${gone}"]`); if (pi) { pi.classList.add('gone'); cellFx(pi, 'white', 30); } }
         await wait(260);
       }
-      await wait(rd.hits.length ? 450 : 300);
+      if (!rd.hits.length) showDots(rd.spins);
+      await wait(rd.hits.length ? 450 : 500);
       for (let c = 0; c < 5; c++) for (let r = 0; r < 3; r++) if (g[c][r] !== 'W') cell(c, r).innerHTML = sym('');
     }
     info(`<b>LETZTER DREH</b><span>Übrig: ${s.left.map(k => name(k)).join(', ')}</span>`, 'hot'); await wait(900);
@@ -621,7 +624,7 @@
     if (r.ring) await ring(r.ring);
     if (r.fs) await freeSpins(r.fs);
     if (r.col) { G.S.col = r.col; G.renderAlbum && !$('#v-album').hidden && G.renderAlbum(); }
-    B.setCoins(r.coins);
+    if (B.syncBal) B.syncBal(r); B.setCoins(r.coins);
     const total = r.win, x = total / bet;
     if (total) {
       const tier = TIERS.filter(([m]) => x >= m).pop();

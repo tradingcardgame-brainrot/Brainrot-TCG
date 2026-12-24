@@ -404,7 +404,7 @@
   B.econOn = () => !!E;
   /* Kontostand oben ohne Neuladen: jede Antwort mit w2 (Silber/Gold/Diamant) oder coins aktualisiert die Anzeige – keine zusätzlichen Abfragen */
   const syncBal = r => { try { if (r && r.w2 && E && typeof r.w2.s === 'number') { E.w2 = r.w2; pill(); } if (r && r.coins && typeof r.coins === 'object' && 'c' in r.coins && B.setCoins) B.setCoins(r.coins); } catch { /* egal */ } return r; };
-  const pG = API.get, pP = API.post; API.get = async (...a) => syncBal(await pG(...a)); API.post = async (...a) => syncBal(await pP(...a));
+  const pG = API.get, pP = API.post; API.get = async (...a) => syncBal(await pG(...a)); API.post = async (...a) => { const r = await pP(...a); return /^\/api\/casino\/(wheel|slot\/|gum)/.test(a[0]) ? r : syncBal(r); }; B.syncBal = syncBal; // 24.12.2026: im Casino erst nach der Animation (sonst sieht man den Gewinn schon oben)
   B.w2 = () => (E ? E.w2 : { s: 0, g: 0, d: 0 });
 
   /* ---------- Übersicht beim Tippen auf den Kontostand ---------- */

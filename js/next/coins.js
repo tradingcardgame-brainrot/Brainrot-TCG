@@ -247,7 +247,7 @@
   let lastTk = -1;
   async function poll() {
     let s; try { s = await API.get('/api/beta/summary'); } catch { return; }
-    B.setCoins(s.coins);
+    if (!B.hold && !(window.SLOT && SLOT.busy && SLOT.busy())) B.setCoins(s.coins); // nicht mitten im Dreh
     badge('.tabs button[data-v="home"]', s.tasks, 'badge bb');
     badge('.tabs button[data-v="market"]', s.market, 'badge bb');
     badge('.tabs button[data-v="social"]', s.clan, 'badge bc');
