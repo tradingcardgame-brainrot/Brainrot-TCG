@@ -41,7 +41,7 @@
     FB.hidden = !vis; H.classList.toggle('ch-on', vis); if (!S) return;
     FB.querySelector('.v').setAttribute('stroke-dasharray', `${(S.ep / D.ep * 100).toFixed(1)} 100`);
     const i = FB.querySelector('i'); i.hidden = !S.chips; i.textContent = S.chips > 99 ? '99+' : S.chips;
-    if (got && vis) { const f = document.createElement('span'); f.className = 'cf-fl'; f.textContent = '+' + got; FB.appendChild(f); setTimeout(() => f.remove(), 1300); }
+    if (got && vis) { const f = document.createElement('span'); f.className = 'cf-fl'; f.textContent = '+' + got.toLocaleString('de-DE'); FB.appendChild(f); setTimeout(() => f.remove(), 1300); }
     if (up && vis) { FB.classList.remove('new'); void FB.offsetWidth; FB.classList.add('new'); SFX.play('reveal2'); const r = FB.getBoundingClientRect(); FX.burst(r.left + r.width / 2, r.top + r.height / 2, { n: 60, pal: 'gold', speed: 9 }); }
   }
   B.chDock = () => fab();

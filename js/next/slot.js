@@ -237,7 +237,7 @@
     const draw = () => {
       sh.body.innerHTML = `<h3>Bonus kaufen</h3><p class="cs-sub">Einsatz ${fmtN(bet)} · Preis = Faktor × Einsatz. Im Schnitt bekommt man weniger zurück, als der Kauf kostet.</p>
         <div class="sl3-bl">${BUYS.map(([k, t, d, avg]) => { const pr = buyP(k); return `<button type="button" class="sl3-bo${arm === k ? ' arm' : ''}" data-buy="${k}"${curPay(pr) ? '' : ' disabled'}>
-          <span class="sl3-bi bi-${k}"${k === 'sg2' && (ART.M || {}).img ? ` style="background:url('${esc(ART.M.img)}') center/cover"` : ''}>${k === 'fs' ? sym('S') : ''}</span><span class="sl3-bt"><b>${t}</b><small>${d}</small><small class="muted">Ø Gewinn ca. ${avg}× Einsatz</small></span>
+          <span class="sl3-bi bi-${k}"${k === 'sg2' && (ART.M || {}).img ? ` style="background:url('${esc(ART.M.img)}') center/cover"` : ''}>${k === 'fs' ? sym('S') : ''}</span><span class="sl3-bt"><b>${t}</b><small>${d}</small><small class="muted">Ø Gewinn ca. ${avg}× Einsatz${CFG.bep ? ` · Chips wie ${CFG.buy[k]} Drehs` : ''}</small></span>
           <span class="sl3-bp"><b>${arm === k ? 'Sicher?' : fmtN(pr)}</b><small>${arm === k ? 'nochmal tippen' : (pr / bet).toLocaleString('de-DE', { maximumFractionDigits: 1 }) + '× Einsatz'}</small></span></button>`; }).join('')}</div>`;
     };
     draw(); sh.hidden = false;

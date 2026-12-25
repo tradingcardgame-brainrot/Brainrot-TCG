@@ -4,6 +4,11 @@ export const EP_CHIP = 1500; // 24.12.2026: 1.500 statt 2.000 – ein Drittel sc
 /* v = Einsatz in Bronze-Wert (1 Silber = 1 Mio usw.), win = Gewinn / Einsatz. Wächst mit den Stellen des Einsatzes, nicht mit dem Betrag. */
 export const epOf = (v, win, game = 1) => Math.max(1, Math.round(20 * Math.max(1, Math.log10(Math.max(100, v)) - 1) * (win >= 15 ? 3 : win >= 1 ? 1.5 : win > 0 ? 1 : .7) * game));
 
+/* 25.12.2026: Bonus-Kauf (n× Einsatz) = so viele Chip-EP wie n einzelne Drehs mit diesem Einsatz, dazu der gleiche Gewinn-Faktor (Gewinn / Kaufpreis).
+   Items mit begrenzten Spielen („15 Spiele dreifach“) decken nur so viele der n Drehs ab, wie sie noch haben, und werden entsprechend verbraucht. */
+export const epBuy = (v, win, n) => epOf(v, win) * n;
+export function epItems(fx, bf, n) { let m = fx.ep; const use = {}; for (const k of fx.use) { const e = ITEMS[k].fx.ep; if (!e) { use[k] = 1; continue; } const h = Math.min(n, bf[k] || 0); use[k] = h; m = m / e * (1 + (e - 1) * h / n); } return { ep: m, use }; }
+
 /* Packs geben auch etwas, aber deutlich weniger als der Slot; die Menge zählt nur gebremst: 1 Pack 6, 10 → 12, 100 → 24, 1.000 → 48, 20.000 → 117 */
 export const epPacks = (n, gold) => Math.max(1, Math.round(6 * Math.pow(Math.max(1, n), .3) * (gold ? 1.5 : 1)));
 
