@@ -96,6 +96,7 @@ async function showUser(name) {
        ${rel === 'friends' ? '<button class="btn" type="button" data-a="trade">Tauschen</button><button class="btn danger" type="button" data-a="remove">Entfernen</button>' : ''}</div>`;
   $('#psBody').innerHTML = profHead(p) + acts + `<div class="sec-h"><h3>Vitrine</h3></div>` + vitrine(p.showcase, false);
   if (rel !== 'me' && window.PROF_HOOK) try { window.PROF_HOOK(p, $('#psBody .ps-acts')); } catch { /* egal */ }
+  if (window.PROF_VIEW) try { window.PROF_VIEW(p, $('#psBody')); } catch { /* egal */ } // 27.12.2026: Reiter Looks + Hintergrund des Spielers
   TROPHY.mount($('#psBody'));
 }
 $('#psBody').addEventListener('click', async e => {

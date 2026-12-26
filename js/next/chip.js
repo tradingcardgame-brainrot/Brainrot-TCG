@@ -4,15 +4,15 @@
   const B = window.BETA, G = window.G, D = window.CHIPD, IC = window.CHIPI; if (!B || !D || !IC || !document.querySelector('.tabs')) return;
   const $ = B.$, esc = B.esc, fmtN = B.fmtN, H = document.documentElement, wait = ms => new Promise(r => setTimeout(r, ms)), pf = n => (B.pf || fmtN)(n);
   const CN = Object.fromEntries(D.cr.map(([k, n]) => [k, n])), tot = D.cr.reduce((a, x) => a + x[2], 0);
-  const SKN = B.SKN = { '': 'Standard', arcade: 'Spielhalle 1984', tempel: 'Tempel der Augen', uboot: 'Tiefsee-U-Boot', bonbon: 'Bonbonfabrik', block: 'Kritzelblock', blut: 'Schlachthaus', dom: 'Kathedrale', seance: 'Séance', gras: 'Growzelt', traum: 'Fiebertraum', metall: 'Lebendes Metall' }, BGN = { roulette: 'Roulette-Kosmos', lava: 'Lavalampe', kaleido: 'Kaleidoskop', blutmond: 'Blutmond' };
+  const SKN = B.SKN = { '': 'Standard', holz: 'Holzkiste', tafel: 'Schultafel', beton: 'Beton', marmor: 'Marmor', denim: 'Denim', karbon: 'Carbon', arcade: 'Spielhalle 1984', tempel: 'Tempel der Augen', uboot: 'Tiefsee-U-Boot', bonbon: 'Bonbonfabrik', block: 'Kritzelblock', blut: 'Schlachthaus', dom: 'Kathedrale', seance: 'Séance', gras: 'Growzelt', traum: 'Fiebertraum', metall: 'Lebendes Metall' }, BGN = { roulette: 'Roulette-Kosmos', lava: 'Lavalampe', kaleido: 'Kaleidoskop', blutmond: 'Blutmond' };
   const bk = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg>';
   const css = f => { const k = document.createElement('link'); k.rel = 'stylesheet'; k.href = `css/${f}.css` + ((document.querySelector('link[data-look]') || {}).href || '').replace(/^[^?]*/, ''); document.head.appendChild(k); }; css('chip');
-  let skP = null; const needSk = () => (skP ||= (B.skCss = 1, css('skins'), css('skins2'), css('skins3'), B.lazy(['skins', 'skins2', 'skins3']))); // Slot-Looks (Zeichnungen + Gestaltung) erst, wenn einer angelegt ist
+  let skP = null; const needSk = () => (skP ||= (B.skCss = 1, css('skins'), css('skins0'), css('skins2'), css('skins3'), B.lazy(['skins', 'skins0', 'skins2', 'skins3']))); // Slot-Looks (Zeichnungen + Gestaltung) erst, wenn einer angelegt ist
   const setSk = k => { if (k) needSk().then(() => { if (S && (S.skin || '') === k && window.SLSKIN) SLSKIN.set(k); }); else if (window.SLSKIN) SLSKIN.set(''); };
   let S = null, skew = 0, tL = 0;
   const now = () => Date.now() - skew;
   const own = k => !!S && S.own.includes(k);
-  B.chip = () => S; B.k1k = () => (B.vip && B.vip()) || !!(S && S.op && D.ct.slice(0, S.lvl).some(x => x.m1k)); B.cBuy = () => (S && S.op ? D.ct.slice(0, S.lvl).reduce((a, x) => x.b || a, 0) : 0);
+  B.chip = () => S; B.chipSet = st => set(st); B.k1k = () => (B.vip && B.vip()) || !!(S && S.op && D.ct.slice(0, S.lvl).some(x => x.m1k)); B.cBuy = () => (S && S.op ? D.ct.slice(0, S.lvl).reduce((a, x) => x.b || a, 0) : 0);
 
   /* ================= Stand vom Server ================= */
   function set(st, quiet) {
@@ -103,9 +103,9 @@
   });
   const closeWin = () => { const w = CM.querySelector('.cm-win2'); w.hidden = true; w.innerHTML = ''; };
   function odds() {
-    const s = B.sheet('cmOdds'), pc = x => x.toLocaleString('de-DE', { maximumFractionDigits: x < 1 ? 2 : 1 }) + ' %', NM = { item: ['stunde', 'Item'], split: ['splitter', 'Splitter'], shard: ['shard', 'Tree Shards'], skin: ['sk:arcade', 'Slot-Look'], bg: ['bg:kaleido', 'Hintergrund'] }, EX = { e: { item: 'puppe', skin: 'sk:arcade', bg: 'bg:roulette' }, g: { skin: 'sk:dom' }, m: { item: 'tropfen', skin: 'sk:metall' } };
+    const s = B.sheet('cmOdds'), pc = x => x.toLocaleString('de-DE', { maximumFractionDigits: x < 1 ? 2 : 1 }) + ' %', NM = { item: ['stunde', 'Item'], split: ['splitter', 'Splitter'], shard: ['shard', 'Tree Shards'], skin: ['sk:arcade', 'Slot-Look'], bg: ['bg:kaleido', 'Hintergrund'] }, EX = { c: { item: 'pommes', skin: 'sk:holz' }, r: { item: 'energy', skin: 'sk:marmor' }, e: { item: 'puppe', skin: 'sk:arcade', bg: 'bg:roulette' }, g: { skin: 'sk:dom' }, m: { item: 'tropfen', skin: 'sk:metall' } };
     s.body.innerHTML = `<h3>Chancen</h3><div class="cm-od six">${D.cr.map(([k, n, w]) => `<div class="r-${k}">${IC.gift(k)}<b>${n}</b><span>${pc(w / tot * 100)}</span></div>`).join('')}</div>
-      ${['e', 'g', 'm'].map(r => { const W = Object.entries(D.rw[r]), g = W.reduce((a, x) => a + x[1], 0); return `<h4>${CN[r]}</h4><div class="cm-od n${W.length}">${W.map(([k, w]) => `<div class="r-${r}">${IC.ico((EX[r] || {})[k] || NM[k][0])}<b>${NM[k][1]}</b><span>${pc(w / g * 100)}</span></div>`).join('')}</div>`; }).join('')}
+      ${['c', 'r', 'e', 'g', 'm'].map(r => { const W = Object.entries(D.rw[r]), g = W.reduce((a, x) => a + x[1], 0); return `<h4>${CN[r]}</h4><div class="cm-od n${W.length}">${W.map(([k, w]) => `<div class="r-${r}">${IC.ico((EX[r] || {})[k] || NM[k][0])}<b>${NM[k][1]}</b><span>${pc(w / g * 100)}</span></div>`).join('')}</div>`; }).join('')}
       <p class="cs-note">Looks und Hintergründe kommen nie doppelt.${S.op ? ' Boni aus deinem Casino-Tree sind nicht eingerechnet.' : ''}</p>`; s.hidden = false;
   }
   /* Chip fliegt vom Knopf in den Schlitz und verschwindet darin */

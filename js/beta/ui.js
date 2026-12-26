@@ -129,8 +129,9 @@ window.MYTHIC_FX = (c, op) => {
   const set = v => { lsSet(KEY, v); apply(); };
   B.syncBg = own => { let ch = 0; for (const k of ['roulette', 'lava', 'kaleido', 'blutmond']) { const h = own.includes('bg:' + k); if (h !== U.has(k)) { h ? U.add(k) : U.delete(k); ch = 1; } } if (ch) { lsSet(UK, [...U]); apply(); profRow(); } }; // Stand vom Server gilt
   B.unlockBg = k => { if (U.has(k) || !OPTS.some(o => o[0] === k)) return; U.add(k); lsSet(UK, [...U]); apply(); profRow(); }; B.setBg = k => { if (unlocked(k)) { set(k); profRow(); } }; // 24.12.2026: Hintergründe aus dem Chip-Automaten
+  B.bgName = k => (OPTS.find(o => o[0] === k) || OPTS[0])[1];
   function apply() {
-    let v = get(); if (!unlocked(v)) v = 'std';
+    let v = get(); if (!unlocked(v)) v = 'std'; if (B.bgNow !== v) { B.bgNow = v; B.onBg && B.onBg(v); } // aktiver Hintergrund (looks.js merkt ihn am Server)
     if (window.LOOK && v !== 'std' && B.lazy) B.lazy(['bgfx', 'lkbg', ...(/^(roulette|lava|kaleido|blutmond)$/.test(v) ? ['chipbg'] : [])]); // Hintergründe erst laden, wenn einer gewählt ist
     const h = document.documentElement; h.classList.toggle('bg-galaxy', v === 'galaxy'); h.classList.toggle('bg-diamond', v === 'diamond');
     if (window.LOOK && v !== 'std') { h.classList.remove('bg-galaxy', 'bg-diamond'); h.dataset.bg = v; return; } // 23.12.2026: neue lebende Hintergründe (js/next/lkbg.js)

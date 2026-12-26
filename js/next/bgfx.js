@@ -179,6 +179,11 @@
   }
   const SCENES = { wind, meer, trio };
   /* 23.12.2026: Werkzeugkasten für js/next/lkbg.js (Hintergrund je Kartentyp, nur Admin) */
-  const X = window.BGFX = { cv, el, anim, N, Q, rnd, pick, spin, S: SCENES, W: () => W, H: () => Hh, more: false, check: () => { stop(); check(); } };
+  /* 27.12.2026: Szene in einen eigenen Kasten zeichnen (fremdes Profil), unabhängig vom eigenen Spielhintergrund. Rückgabe: Aufräumen */
+  function into(host, k) {
+    if (!SCENES[k]) return null; const s0 = [W, Hh, kf], b = el(`bgx bgx-in bgx-${k}`), st = document.createElement('style'); W = host.clientWidth; Hh = host.clientHeight; kf = '';
+    try { host.appendChild(b); SCENES[k](b); st.textContent = kf; b.appendChild(st); } catch (e) { console.warn('Hintergrund', e.message); b.remove(); [W, Hh, kf] = s0; return null; } [W, Hh, kf] = s0; return () => b.remove();
+  }
+  const X = window.BGFX = { into, cv, el, anim, N, Q, rnd, pick, spin, S: SCENES, W: () => W, H: () => Hh, more: false, check: () => { stop(); check(); } };
   check();
 })();

@@ -4,7 +4,7 @@
 (function () {
   const $ = s => document.querySelector(s);
   const T = window.TCG, esc = T.esc;
-  const VERSION = '1.39';
+  const VERSION = '1.40';
   const SELF = (document.currentScript && document.currentScript.src) || '';
   const busy = (b, on) => { if (b) { b.disabled = on; b.classList.toggle('busy', on); } };
   async function act(btn, fn) { busy(btn, true); try { return await fn(); } catch (e) { G.toast(e.message); return null; } finally { busy(btn, false); } }
@@ -295,7 +295,7 @@
   const base = SELF.replace(/beta\.js(\?.*)?$/, ''), v = (SELF.split('?')[1] || '');
   const mods = ['perf', 'pre', 'ui', 'img', 'coins', 'market', 'clan', 'grading', 'casino', 'slot', 'xmas', 'gold', 'promo', 'wert', 'stats', 'gchat', 'gens', 'seen', 'econ'];
   window.CHIP_ON = true; // 24.12.2026 für alle: Slot-Chips, Items, Casino-Tree
-  if (window.LOOK) mods.push('chipdata', 'chipicons', 'chip', 'look', 'tour'); // 23.12.2026: neues Aussehen (für alle)
+  if (window.LOOK) mods.push('chipdata', 'chipicons', 'chip', 'look', 'looks', 'tour'); // 23.12.2026: neues Aussehen (für alle)
   /* 24.12.2026: Große Module erst laden, wenn man sie braucht (Hintergründe, Slot-Looks) – spart beim Start rund 160 KB Code */
   const LZ = {}; BETA.lazy = list => Promise.all(list.map(m => (LZ[m] ||= new Promise(ok => { const sc = document.createElement('script'); sc.src = `${base}${m}.js?${v}`; sc.async = false; sc.onload = ok; sc.onerror = () => { delete LZ[m]; ok(); }; document.body.appendChild(sc); }))));
   /* 14.12.2026: alle Module gleichzeitig laden (async=false hält die Reihenfolge beim Ausführen ein) – vorher nacheinander, je eine Netzwerk-Runde pro Modul */

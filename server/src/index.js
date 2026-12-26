@@ -51,7 +51,7 @@ const SWAPS_PER_DAY = 5;                     // Tausche pro Tag mit derselben Pe
 const TIERS = ['Pappe', 'Bronze', 'Silber', 'Titan', 'Gold', 'Roségold', 'Chrom', 'Rainbow', 'Shiny', 'Iced out'];
 const QUARTER = 91.3125 * 864e5;             // 3 Monate
 /* Versionen: 1.20 ist live (inkl. 1.10). Neue Funktionen gelten nur für den Admin, bis sie hier freigegeben werden. */
-const RELEASED = new Set(['flags', 'avatar', 'leaderboard', 'coins', 'market', 'clans', 'grading', 'mgrade', 'casino', 'open10', 'promo', 'xmas', 'crown', 'one', 'upset', 'pfee', 'wheel3', 'mkall', 'rgum', 'bh5', 'slot', 'xev', 'clan2', 'slot2', 'sbuy', 'gold', 'cstats', 'fe', 'gchat', 'clan3', 'gens', 'online', 'uniq', 'slot3', 'wheel4', 'wheel5', 'rawval', 'vitrine', 'tradeall', 'nocrown', 'qsell', 'np2', 'pwheel', 'p100', 'wbulk', 'g2rew', 'cpack', 'lim2', 'econ2', 'g2x', 'trx', 'trreset', 'chip']); /* 24.12.2026 für alle: Slot-Chips, Items, Casino-Tree, Slot-Looks */ /* 23.12.2026 22:30 für alle: Direktkurse und „Jetzt auffüllen“ beim Händler */ /* 20.12.2026 22:55 für alle: Wirtschaft 2 (Silber/Gold/Diamant, Händler, Auto-Öffner, XP-Trees, Spieler-Level, Poker-/Slot-Münzwahl) + Gen 2 bringt mehr */ /* 19.12.2026 18:06 für alle: 100er-Packs, Rad-Bulk, Gen-2-Belohnungen, Clan-Packs */ /* 16.12.2026 16:22 für alle: Premium-Rad ab 25 Gold-Packs */ /* 16.12.2026 11:36 für alle: normale Packs nur Promo + Weihnachten */ /* 16.12.2026 11:17 für alle: Kronen nur Gold/Promo, Schnellverkauf */ /* 16.12.2026 08:55 für alle: alle Karten handelbar */ /* 16.12.2026 für alle: Markt-Richtwerte, Vitrine-Einkommen */ /* 15.12.2026 22:05 für alle: Glücksrad seltener leer */ /* 15.12.2026 18:45 für alle (1.30): Design-Karten 601–699 in normalen Packs, Slot-Fixes (Ring-Scatter, Mega-Wilds), neue Hintergründe */ /* 14.12.2026 für alle: Gold-Pack + Gold-Aufgaben, Diamant-Kronen; 22:40 Live-Statistik + First Edition */ /* 12.12.2026 für alle: neues Glücksrad, Markt ohne Grenze, seltene Kugeln, Black Hole 1 von 5, Slot, Weihnachts-Event, Clan 2.0 */ /* 11.12.2026: neue Karten für alle außer Diamant (k2) */ // 1.10 + 1.20 am 10.12.2026, 1.23 (Casino, 10 Packs öffnen) am 11.12.2026 – Promo/Krone/Weihnachten noch nur Admin
+const RELEASED = new Set(['flags', 'avatar', 'leaderboard', 'coins', 'market', 'clans', 'grading', 'mgrade', 'casino', 'open10', 'promo', 'xmas', 'crown', 'one', 'upset', 'pfee', 'wheel3', 'mkall', 'rgum', 'bh5', 'slot', 'xev', 'clan2', 'slot2', 'sbuy', 'gold', 'cstats', 'fe', 'gchat', 'clan3', 'gens', 'online', 'uniq', 'slot3', 'wheel4', 'wheel5', 'rawval', 'vitrine', 'tradeall', 'nocrown', 'qsell', 'np2', 'pwheel', 'p100', 'wbulk', 'g2rew', 'cpack', 'lim2', 'econ2', 'g2x', 'trx', 'trreset', 'chip', 'myth', 'buyep']); /* 27.12.2026 für alle: Super-Freispiele, Mythisch, Craften, 5 Chips, Chips beim Bonus-Kauf, Looks im Profil */ /* 24.12.2026 für alle: Slot-Chips, Items, Casino-Tree, Slot-Looks */ /* 23.12.2026 22:30 für alle: Direktkurse und „Jetzt auffüllen“ beim Händler */ /* 20.12.2026 22:55 für alle: Wirtschaft 2 (Silber/Gold/Diamant, Händler, Auto-Öffner, XP-Trees, Spieler-Level, Poker-/Slot-Münzwahl) + Gen 2 bringt mehr */ /* 19.12.2026 18:06 für alle: 100er-Packs, Rad-Bulk, Gen-2-Belohnungen, Clan-Packs */ /* 16.12.2026 16:22 für alle: Premium-Rad ab 25 Gold-Packs */ /* 16.12.2026 11:36 für alle: normale Packs nur Promo + Weihnachten */ /* 16.12.2026 11:17 für alle: Kronen nur Gold/Promo, Schnellverkauf */ /* 16.12.2026 08:55 für alle: alle Karten handelbar */ /* 16.12.2026 für alle: Markt-Richtwerte, Vitrine-Einkommen */ /* 15.12.2026 22:05 für alle: Glücksrad seltener leer */ /* 15.12.2026 18:45 für alle (1.30): Design-Karten 601–699 in normalen Packs, Slot-Fixes (Ring-Scatter, Mega-Wilds), neue Hintergründe */ /* 14.12.2026 für alle: Gold-Pack + Gold-Aufgaben, Diamant-Kronen; 22:40 Live-Statistik + First Edition */ /* 12.12.2026 für alle: neues Glücksrad, Markt ohne Grenze, seltene Kugeln, Black Hole 1 von 5, Slot, Weihnachts-Event, Clan 2.0 */ /* 11.12.2026: neue Karten für alle außer Diamant (k2) */ // 1.10 + 1.20 am 10.12.2026, 1.23 (Casino, 10 Packs öffnen) am 11.12.2026 – Promo/Krone/Weihnachten noch nur Admin
 /* 20.12.2026: Tester sehen alle noch nicht freigegebenen Funktionen wie der Admin (ohne Admin-Rechte) */
 const TESTERS = new Set(['jonas']);
 const on = (u, f) => RELEASED.has(f) || !!u.admin || TESTERS.has(String(u.name || '').toLowerCase());
@@ -190,6 +190,7 @@ const SCHEMA = [
      own/skin = Slot-Skins + Hintergründe, lw/lc/lb = letzter Slot-Gewinn (Echo), pk = Poker-Überstunden, ab = Bulk-Wert im Auto-Öffner */
   `CREATE TABLE IF NOT EXISTS cas (uid INTEGER PRIMARY KEY, wag REAL NOT NULL DEFAULT 0, ep INTEGER NOT NULL DEFAULT 0, chips INTEGER NOT NULL DEFAULT 0 CHECK (chips >= 0), sh INTEGER NOT NULL DEFAULT 0 CHECK (sh >= 0), lvl INTEGER NOT NULL DEFAULT 0, op INTEGER NOT NULL DEFAULT 0, n INTEGER NOT NULL DEFAULT 0,
     bf TEXT NOT NULL DEFAULT '{}', br TEXT NOT NULL DEFAULT '{}', own TEXT NOT NULL DEFAULT '[]', skin TEXT NOT NULL DEFAULT '', lw REAL NOT NULL DEFAULT 0, lc TEXT NOT NULL DEFAULT 'b', lb REAL NOT NULL DEFAULT 0, pk TEXT NOT NULL DEFAULT '', ab REAL NOT NULL DEFAULT 0)`,
+  `CREATE TABLE IF NOT EXISTS pbg (uid INTEGER PRIMARY KEY, bg TEXT NOT NULL)`, // 27.12.2026: aktiver Spielhintergrund (fremdes Profil)
   `CREATE TABLE IF NOT EXISTS inv (uid INTEGER NOT NULL, k TEXT NOT NULL, n INTEGER NOT NULL CHECK (n >= 0), PRIMARY KEY (uid, k))`,
   /* Sperre für den Tausch: Einfügen schlägt immer fehl → ganzer Tausch wird zurückgerollt */
   `CREATE TABLE IF NOT EXISTS guard (x INTEGER CHECK (x = 0))`,
@@ -1068,7 +1069,7 @@ route('GET', '/api/user/:name', async ({ db, u, p }) => {
   const sc = raw.map(id => (typeof id === 'string' ? (gMap[id] ? id : null) : id && col[id] > 0 ? id : null));
   return { name: o.name, created: o.created, opened: o.opened, god: o.god, own: new Set(Object.keys(col).map(k => (SPECIAL[k] ? SPECIAL[k].base : +k)).filter(k => !EXCLUDED.has(k) && k <= TOTAL)).size, total: SET_TOTAL,
     showcase: sc, admin: !!o.admin, rel: o.id === u.id ? 'me' : await friendship(db, u.id, o.id), trophies: trophies(o, await statsOf(db, o.id)), clan: on(u, 'clans') ? ((await clanOfUser(db, o.id)) || {}).name || null : null,
-    avatar: await avatarOf(db, o.id), ...(gRows.length ? { graded: gMap } : {}) };
+    ...(on(u, 'myth') ? { looks: await looksOf(db, o.id) } : {}), avatar: await avatarOf(db, o.id), ...(gRows.length ? { graded: gMap } : {}) };
 });
 
 route('GET', '/api/user/:name/col', async ({ db, p }) => {
@@ -1305,7 +1306,7 @@ route('GET', '/api/trophies', async ({ db, u }) => ({ trophies: trophies(u, awai
 /* Einmalige Hinweise (z. B. „Als App installieren“) pro Account merken */
 route('GET', '/api/flags', async ({ db, u }) => {
   beta(u, 'flags');
-  const L = await all(db, 'SELECT k, t FROM flags WHERE uid = ?', u.id), T = L.find(r => r.k === 'tour'); return { flags: L.map(r => r.k), tour: T ? T.t : 0 }; // tour = wann die letzte Führung war
+  const L = await all(db, 'SELECT k, t FROM flags WHERE uid = ?', u.id), T = L.find(r => r.k === 'tour'); return { flags: L.map(r => r.k), tour: T ? T.t : 0, ...(xgOk(u) && !L.some(r => r.k === XG.k) ? { gift: 1 } : {}) }; // tour = wann die letzte Führung war
 });
 route('POST', '/api/flags', async ({ db, u, body }) => {
   beta(u, 'flags');
@@ -3300,7 +3301,8 @@ const invTake = (db, uid, k, n = 1) => [db.prepare('INSERT INTO guard (x) SELECT
 route('GET', '/api/chip', async ({ db, u }) => { beta(u, 'chip'); return casState(db, u); });
 /* Chip einwerfen: der Server würfelt, die App zeigt nur die Walze */
 route('POST', '/api/chip/spin', async ({ db, u, body }) => {
-  beta(u, 'chip'); const c = await casOf(db, u), v2 = on(u, 'myth'), fix = v2 && Object.hasOwn(ITEMS, 'chip_' + body.fix) ? String(body.fix) : '', N = v2 && !fix ? Math.max(1, Math.min(5, body.n | 0 || 1)) : 1;
+  beta(u, 'chip'); const c = await casOf(db, u), v2 = on(u, 'myth') && (body.n || body.fix), // alte, noch offene Seiten schicken keine Anzahl und kennen Mythisch nicht
+    fix = v2 && Object.hasOwn(ITEMS, 'chip_' + body.fix) ? String(body.fix) : '', N = v2 && !fix ? Math.max(1, Math.min(5, body.n | 0 || 1)) : 1;
   if (!fix && c.chips < N) fail(409, N > 1 ? `Du hast nur ${c.chips} Slot-Chip${c.chips === 1 ? '' : 's'}` : 'Du hast keinen Slot-Chip');
   /* 26.12.2026: bis zu 5 Chips in einer Anfrage – alles zusammen in einem Schreibvorgang (cas) plus eine Zeile je Item-Sorte */
   const own = new Set(c.own), fx = buffs(c.bf, 'case'), P = [], inv = {}, add = []; let sh = 0, dbl = fx.dbl ? 1 : 0;
@@ -3315,6 +3317,19 @@ route('POST', '/api/chip/spin', async ({ db, u, body }) => {
   if (fix) inv['chip_' + fix] = -1;
   const nc = { ...c, chips: c.chips - (fix ? 0 : N), n: c.n + N, sh: c.sh + sh, own: [...c.own, ...add], bf: dbl === 2 ? { ...c.bf, spiegel: Math.max(0, (c.bf.spiegel || 0) - 1) } : c.bf };
   return { pull: P[0], ...(N > 1 ? { pulls: P } : {}), chip: await casState(db, u, { c: nc, inv }) };
+});
+/* 27.12.2026: aktiven Spielhintergrund merken + Looks eines Spielers (eine Abfrage) */
+route('POST', '/api/bg', async ({ db, u, body }) => {
+  beta(u, 'myth'); const k = String(body.k || ''); if (!/^[a-z0-9]{2,12}$/.test(k)) fail(400, 'Ungültig'); if (BGS.includes(k) && !(await casOf(db, u)).own.includes('bg:' + k)) fail(403, 'Diesen Hintergrund hast du noch nicht');
+  await run(db, 'INSERT INTO pbg (uid, bg) VALUES (?, ?) ON CONFLICT (uid) DO UPDATE SET bg = excluded.bg', u.id, k); return { bg: k };
+});
+async function looksOf(db, uid) { const r = await one(db, 'SELECT c.skin, c.own, b.bg FROM (SELECT ? AS id) x LEFT JOIN cas c ON c.uid = x.id LEFT JOIN pbg b ON b.uid = x.id', uid) || {}, own = jp(r.own, []); return { bg: r.bg && (!BGS.includes(r.bg) || own.includes('bg:' + r.bg)) ? r.bg : 'std', skin: r.skin && own.includes(r.skin) ? r.skin : '', own: own.filter(k => SKR[k]) }; }
+/* Weihnachtsgeschenk 2026: je Konto genau einmal 1 Lebender Tropfen (Admin 5) + 1 Slot-Look (95 % episch, 5 % legendär, 0,01 % mythisch, nur einer, der noch fehlt; sonst 10 Splitter) */
+const XG = { k: 'xgift26', till: Date.parse('2027-01-01T00:00:00+01:00') }, xgOk = u => on(u, 'myth') && u.created < XG.till;
+route('POST', '/api/xgift', async ({ db, u }) => {
+  beta(u, 'myth'); if (!xgOk(u)) fail(403, 'Das Weihnachtsgeschenk gibt es für dich nicht'); const c = await casOf(db, u), x = Math.random(), r = x < .0001 ? 'm' : x < .0501 ? 'g' : 'e', L = SKINS.filter(k => SKR[k] === r && !c.own.includes(k)), skin = L.length ? L[Math.floor(Math.random() * L.length)] : '', n = u.admin ? 5 : 1, inv = { tropfen: n, ...(skin ? {} : { splitter: 10 }) };
+  try { await db.batch([db.prepare('INSERT INTO flags (uid, k, t) VALUES (?, ?, ?)').bind(u.id, XG.k, Date.now()), ...Object.entries(inv).map(([k, q]) => invAdd(db, u.id, k, q)), ...(skin ? [db.prepare("UPDATE cas SET own = json_insert(own, '$[#]', ?) WHERE uid = ?").bind(skin, u.id)] : [])]); } catch (e) { if (/constraint/i.test(String(e && e.message))) fail(409, 'Dein Geschenk hast du schon'); throw e; }
+  return { skin, n, ...(skin ? {} : { split: 10 }), chip: await casState(db, u, { c: { ...c, own: skin ? [...c.own, skin] : c.own }, inv }) };
 });
 /* 26.12.2026: 10 Items einer Seltenheit → 1 Chip der nächsten, 10 Splitter → 1 Tree Shard */
 route('POST', '/api/inv/craft', async ({ db, u, body }) => {

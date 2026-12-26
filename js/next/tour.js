@@ -5,20 +5,20 @@
   const q = s => document.querySelector(s), tap = s => { const e = q(s); if (e) e.click(); return !!e; }, view = v => { if (H.dataset.view !== v) tap(`.tabs button[data-v="${v}"]`); };
   const prof = t => async () => { view('profile'); await wait(120); tap(`#pfSeg [data-pf="${t}"]`); }, mark = (t, c) => async () => { view('market'); await wait(120); tap(`[data-top="${t}"]`); if (c) { await wait(80); tap(`[data-cs="${c}"]`); } };
   const home = k => async () => { view('home'); await wait(120); tap(`#hmSeg [data-hm="${k}"]`); };
-  const NEU = D('2026-12-24T03:00');
+  const NEU = D('2026-12-24T03:00'), REL = D('2026-12-27T00:37'); // REL = Freigabe 1.40: diese Stationen bekommt jeder einmal
   const ST = [
     { id: 'xp', core: 1, d: D('2026-12-20T22:55'), t: 'Level und XP-Tree', go: prof('x'), el: '#xpView .xp-tiers', li: ['Packs, Grading, Verkäufe und Tausche geben XP', 'Jedes Level bringt 1 Skillpunkt', 'Damit holst du Fähigkeiten: mehr Coins, mehr Glück, besserer Auto-Öffner'] },
     { id: 'vit', core: 1, d: D('2026-12-16T08:55'), t: 'Vitrine: Geld im Schlaf', go: prof('v'), el: '#vitBar', li: ['Stell bis zu 9 Karten rein, sie verdienen jeden Tag Coins', 'Je seltener die Karte und je besser die Note, desto mehr', 'Sammelt 24 Stunden lang, dann abholen'] },
     { id: 'geld', core: 1, d: NEU, t: 'So machst du Geld', go: mark('casino', 'wheel'), el: '#csView .wh-cards', li: ['Doppelte Karten ins Glücksrad werfen', 'Neu: Autofill nimmt alle Doppelten der Seltenheiten, die du antippst', 'Dazu Vitrine, Markt und der Händler'] },
     { id: 'abx', d: D('2026-12-20T22:55'), t: 'Auto-Öffner', go: home('a'), el: '#hmSeg [data-hm="a"]', li: ['Packs einlegen, er öffnet sie von selbst', 'Läuft weiter, auch wenn die App zu ist', 'Mit Skillpunkten wird er schneller und größer'] },
     { id: 'trader', d: D('2026-12-20T22:55'), t: 'Händler', go: mark('trader'), el: '#csSeg [data-top="trader"]', li: ['Tauscht Bronze, Silber, Gold und Diamant', 'Kurse und Ware wechseln, reinschauen lohnt sich', 'Der erste Rang kostet 1 Mio Bronze'] },
-    { id: 'super', d: D('2026-12-26T23:30'), t: 'Mythisch und Super-Freispiele', go: mark('casino'), el: '#invBtn', li: ['Bis zu 5 Chips auf einmal einwerfen', '10 Items einer Seltenheit ergeben im Inventar einen besseren Chip', '4 oder 5 Scatter mit legendärem oder mythischem Look: Super-Freispiele'] },
     { id: 'auk', d: D('2026-12-23T20:00'), t: 'Auktionen', go: mark('market'), el: '#mkKind [data-kind="1"]', li: ['Karte mit Mindestgebot und Laufzeit einstellen', 'Das höchste Gebot gewinnt', 'Überboten? Deine Coins sind sofort zurück'] },
     { id: 'gen', d: D('2026-12-17T12:00'), t: 'Neue Generationen', go: home('p'), el: '#lkGen', li: ['Hier wechselst du die Generation', 'Gen 2 ist frei, sobald du eine Krone aus Gen 1 gezogen hast', 'Eigene Karten und eigene Gold-Packs'] },
-    { id: 'chip', core: 1, d: NEU, t: 'Neu: Slot-Chips', go: mark('casino', 'slot'), el: '#chFab', li: ['Jedes Casino-Spiel füllt den Ring, der Slot am schnellsten', 'Ring voll = 1 Chip für den Chip-Automaten', 'Darin stecken 54 Items, Slot-Looks, Hintergründe und Tree Shards'] },
-    { id: 'inv', d: NEU, t: 'Dein Inventar', go: home('p'), el: '#invBtn', li: ['Alle Items liegen hier im Beutel', 'Antippen und benutzen: mehr Glück, Gratis-Drehs, bessere Noten', 'Die Einstellungen findest du jetzt im Profil'] },
+    { id: 'chip', core: 1, d: REL, t: 'Slot-Chips', go: mark('casino', 'slot'), el: '#chFab', li: ['Jedes Casino-Spiel füllt den Ring, ein voller Ring ist 1 Chip', 'Gekaufte Freispiele füllen ihn besonders schnell', 'Hier tippen und bis zu 5 Chips auf einmal einwerfen'] },
+    { id: 'inv', core: 1, d: REL, t: 'Items', go: home('p'), el: '#invBtn', li: ['Alle Items liegen hier im Beutel, antippen und benutzen', '10 Items einer Seltenheit ergeben beim Craften einen besseren Chip', '10 Shard-Splitter ergeben einen Tree Shard'] },
+    { id: 'look', core: 1, d: REL, t: 'Slot-Looks', go: prof('s'), el: '#pfSk', li: ['Hier wechselst du das Aussehen vom Slot', 'Looks gibt es im Chip-Automaten, von gewöhnlich bis mythisch', 'Mit legendären und mythischen Looks gibt es ab 4 Scattern Super-Freispiele'] },
+    { id: 'prof', core: 1, d: REL, t: 'Dein Profil-Look', go: prof('l'), el: '#pfLooks .lo-a', li: ['Dein Spielhintergrund ist auch der Hintergrund von deinem Profil', 'Andere sehen hier deinen Slot-Look und deine Sammlung', 'Antippen zum Wechseln'] },
     { id: 'ctree', d: NEU, t: 'Casino-Tree', go: prof('x'), el: '#xpView [data-ctree]', li: ['Frei ab 100 Mio Bronze Einsatz am Slot', '60 Level: mehr Gewinn, mehr Glück, am Ende Freispiele bei jedem Dreh', 'Ein Level kostet Tree Shards und eine Karte mit PSA 10'] },
-    { id: 'look', d: NEU, t: 'Looks und Hintergründe', go: prof('s'), el: '#pfSk', li: ['Slot-Looks und bewegte Hintergründe', 'Gibt es im Chip-Automaten, die besten sind legendär oder mythisch', 'Wechseln kannst du sie hier'] }
   ];
   const KEY = 'tcg.tour', lget = () => { try { return +localStorage.getItem(KEY) || 0; } catch { return 0; } }, lset = v => { try { localStorage.setItem(KEY, v); } catch { /* egal */ } };
   let T = null, L = [], i = -1, back = 'home';
@@ -51,7 +51,7 @@
   }
   B.tour = () => { back = 'profile'; open(ST, 'Führung', 'Alles Wichtige einmal kurz gezeigt.'); };
   async function start() {
-    const f = await (B.flagsP || Promise.resolve(null)); if (!f) return; const m0 = (window.ME0 || {}).r || {}, me = m0.me || {}, last = +m0.last || 0; let seen = Math.max(+f.tour || 0, lget());
+    const f = await (B.flagsP || Promise.resolve(null)); if (!f) return; await (B.giftP || 0); /* erst das Weihnachtsgeschenk */ const m0 = (window.ME0 || {}).r || {}, me = m0.me || {}, last = +m0.last || 0; let seen = Math.max(+f.tour || 0, lget());
     let list, title, sub; const nm = esc(G.S.name), days = last ? Math.floor((Date.now() - last) / 864e5) : 0, fresh = me.created && Date.now() - me.created < 864e5;
     if (seen) { list = ST.filter(s => s.d > seen); title = 'Neu im Spiel'; }
     else if (fresh) { list = ST.filter(s => s.core); title = `Willkommen, ${nm}`; sub = 'Kurze Führung durch das Wichtigste.'; }

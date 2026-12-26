@@ -15,6 +15,7 @@
   const still = () => { const c = HT.classList; return document.hidden || PZ.some(x => c.contains(x)) || (c.contains('q2') && c.contains('in-cs')) || (HT.dataset.view === 'album' && innerWidth <= 760); };
   const GLH = 'precision highp float;uniform vec2 r;uniform float t;float h1(vec2 p){p=fract(p*vec2(123.34,456.21));p+=dot(p,p+45.32);return fract(p.x*p.y);}vec2 h2(vec2 p){float n=h1(p);return vec2(n,h1(p+n+7.1));}float ns(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);return mix(mix(h1(i),h1(i+vec2(1,0)),f.x),mix(h1(i+vec2(0,1)),h1(i+vec2(1,1)),f.x),f.y);}';
   function shade(b, frag, sc) {
+    const inn = b.classList.contains('bgx-in'), stl = () => (inn ? document.hidden || HT.classList.contains('zz') : still()); // im fremden Profil läuft er, auch wenn der eigene Hintergrund pausiert
     const c = document.createElement('canvas'), k = sc * [0, .6, .8, 1][Q()]; c.width = Math.round(W * k); c.height = Math.round(H * k); c.style.cssText = `position:absolute;left:0;top:0;width:${W}px;height:${H}px`;
     const g = c.getContext('webgl', { alpha: false, antialias: false, depth: false, stencil: false, powerPreference: 'low-power' }); if (!g) return false;
     const mk = (ty, src) => { const o = g.createShader(ty); g.shaderSource(o, src); g.compileShader(o); if (!g.getShaderParameter(o, g.COMPILE_STATUS)) throw new Error(g.getShaderInfoLog(o)); return o; };
@@ -24,8 +25,8 @@
     b.appendChild(c); let T = rnd(20, 60), last = 0, live = true, on = false; const gap = Q() === 3 ? 30 : 45;
     const draw = () => { g.uniform1f(ut, T); g.drawArrays(g.TRIANGLES, 0, 3); };
     const end = () => { live = false; mo.disconnect(); document.removeEventListener('visibilitychange', wake); const x = g.getExtension('WEBGL_lose_context'); if (x) x.loseContext(); };
-    const f = now => { if (!live) return; if (!c.isConnected) { end(); return; } if (still()) { on = false; last = 0; return; } requestAnimationFrame(f); if (last && now - last < gap) return; T += last ? Math.min(.1, (now - last) / 1000) : .033; last = now; draw(); };
-    const wake = () => { if (!live) return; if (!c.isConnected && c.wasIn) { end(); return; } if (!on && !still()) { on = true; last = 0; requestAnimationFrame(f); } };
+    const f = now => { if (!live) return; if (!c.isConnected) { end(); return; } if (stl()) { on = false; last = 0; return; } requestAnimationFrame(f); if (last && now - last < gap) return; T += last ? Math.min(.1, (now - last) / 1000) : .033; last = now; draw(); };
+    const wake = () => { if (!live) return; if (!c.isConnected && c.wasIn) { end(); return; } if (!on && !stl()) { on = true; last = 0; requestAnimationFrame(f); } };
     const mo = new MutationObserver(wake); mo.observe(HT, { attributes: true, attributeFilter: ['class', 'data-view', 'data-bg'] }); document.addEventListener('visibilitychange', wake);
     draw(); setTimeout(() => { c.wasIn = 1; wake(); }, 50); return true;
   }

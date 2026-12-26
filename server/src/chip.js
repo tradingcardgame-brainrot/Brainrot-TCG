@@ -18,10 +18,10 @@ export const CR = [['c', 'Gewöhnlich', 505], ['u', 'Ungewöhnlich', 268], ['r',
 /* Legendär (alt): Tree Shards, Skins und Hintergründe (jeweils nur, was noch fehlt), sonst ein legendäres Item */
 export const GOLD_W = { shard: 46, item: 34, skin: 12, bg: 8 };
 /* 26.12.2026: Inhalt je Seltenheit. split = Shard-Splitter. Looks und Hintergründe nur, was noch fehlt – sonst zählt ihr Anteil zu FILL */
-export const RW = { r: { item: 92, split: 8 }, e: { item: 56, split: 22, skin: 13, bg: 9 }, g: { shard: 46, item: 34, skin: 12, bg: 8 }, m: { item: 60, skin: 40 } };
-const FILL = { r: 'item', e: 'split', g: 'shard', m: 'item' }, SPLIT = [[2, 60], [3, 25], [4, 10], [5, 5]];
-export const SKINS = ['arcade', 'tempel', 'uboot', 'bonbon', 'block', 'blut', 'dom', 'seance', 'gras', 'traum', 'metall'], BGS = ['roulette', 'lava', 'kaleido', 'blutmond'];
-export const SKR = { arcade: 'e', tempel: 'e', uboot: 'e', bonbon: 'e', block: 'e', blut: 'g', dom: 'g', seance: 'g', gras: 'g', traum: 'g', metall: 'm' }, BGR = { roulette: 'e', lava: 'e', kaleido: 'g', blutmond: 'g' };
+export const RW = { c: { item: 96, skin: 4 }, r: { item: 84, split: 8, skin: 8 }, e: { item: 56, split: 22, skin: 13, bg: 9 }, g: { shard: 46, item: 34, skin: 12, bg: 8 }, m: { item: 60, skin: 40 } };
+const FILL = { c: 'item', r: 'item', e: 'split', g: 'shard', m: 'item' }, SPLIT = [[2, 60], [3, 25], [4, 10], [5, 5]];
+export const SKINS = ['holz', 'tafel', 'beton', 'marmor', 'denim', 'karbon', 'arcade', 'tempel', 'uboot', 'bonbon', 'block', 'blut', 'dom', 'seance', 'gras', 'traum', 'metall'], BGS = ['roulette', 'lava', 'kaleido', 'blutmond'];
+export const SKR = { holz: 'c', tafel: 'c', beton: 'c', marmor: 'r', denim: 'r', karbon: 'r', arcade: 'e', tempel: 'e', uboot: 'e', bonbon: 'e', block: 'e', blut: 'g', dom: 'g', seance: 'g', gras: 'g', traum: 'g', metall: 'm' }, BGR = { roulette: 'e', lava: 'e', kaleido: 'g', blutmond: 'g' };
 export const NEXT = { c: 'u', u: 'r', r: 'e', e: 'g', g: 'm' }, CRAFT = 10; // 10 gleiche → 1 Chip der nächsten Seltenheit, 10 Splitter → 1 Tree Shard
 
 /* ---------- Items ----------
@@ -89,7 +89,7 @@ export const ITEMS = {
   weiss: { r: 'g', s: 'grade', c: 1, fx: { gmin: 11 }, n: 'Weißer Handschuh', d: 'Einzel-Grading: nächste Karte wird sicher ALL WHITE' },
   wurmloch: { r: 'g', now: 'chips', v: 12, n: 'Wurmloch', d: 'Spuckt 12 Slot-Chips aus' },
   // Mythisch
-  tropfen: { r: 'm', s: 'slot', c: 1, fx: { force: 'sup' }, n: 'Lebender Tropfen', d: 'Slot: nächster Dreh startet sicher die mythischen Super-Freispiele, mit jedem Look' },
+  tropfen: { r: 'm', s: 'slot', c: 1, fx: { force: 'sup' }, n: 'Lebender Tropfen', d: 'Slot: nächster Dreh startet sicher die mythischen Super-Freispiele, mit jedem Look. Sehr selten, also mit Bedacht einsetzen' },
   // nx = kommt nicht als Zufalls-Item und lässt sich nicht vercraften
   splitter: { r: 'e', nx: 1, n: 'Shard-Splitter', d: '10 Splitter ergeben einen Tree Shard' },
   chip_u: { r: 'u', nx: 1, chip: 'u', n: 'Ungewöhnlicher Chip', d: 'Chip-Automat: ein Zug, der sicher ungewöhnlich ist' },
@@ -117,7 +117,7 @@ export function casePull2(own, { fix = '', hi = 1, my = 1, ms = 1 } = {}, R = Ma
 /* bis zur Freigabe: ein Zug am Chip-Automaten: { r, kind: item|shard|skin|bg, k, n } – own = Set der Skins/Hintergründe, die man schon hat */
 export function casePull(own, R = Math.random, hi = 1, ms = 1) {
   const r = pickR(R, hi > 1 ? CR0.map(x => (x[0] === 'e' || x[0] === 'g' ? [x[0], x[1], x[2] * hi] : x)) : CR0); if (r !== 'g') return { r, kind: 'item', k: pickItem(r, R), n: 1 };
-  const sk = SKINS.filter(k => SKR[k] !== 'm' && !own.has(k)), bg = BGS.filter(k => !own.has('bg:' + k)), W = [['shard', GOLD_W.shard + (sk.length ? 0 : GOLD_W.skin) + (bg.length ? 0 : GOLD_W.bg)], ['item', GOLD_W.item], ...(sk.length ? [['skin', GOLD_W.skin]] : []), ...(bg.length ? [['bg', GOLD_W.bg]] : [])];
+  const sk = SKINS.filter(k => 'eg'.includes(SKR[k]) && !own.has(k)), bg = BGS.filter(k => !own.has('bg:' + k)), W = [['shard', GOLD_W.shard + (sk.length ? 0 : GOLD_W.skin) + (bg.length ? 0 : GOLD_W.bg)], ['item', GOLD_W.item], ...(sk.length ? [['skin', GOLD_W.skin]] : []), ...(bg.length ? [['bg', GOLD_W.bg]] : [])];
   let x = R() * W.reduce((a, w) => a + w[1], 0), kind = 'shard'; for (const [k, w] of W) if ((x -= w) < 0) { kind = k; break; }
   if (kind === 'shard') return { r, kind, k: 'shard', n: Math.max(ms, 1 + Math.floor(R() * 3)) }; // 1–3 Shards
   if (kind === 'skin') return { r, kind, k: any(sk, R), n: 1 }; if (kind === 'bg') return { r, kind, k: any(bg, R), n: 1 };
