@@ -25,7 +25,8 @@ export const SL = {
   V3: false, // 15.12.2026 Test Admin (Server-Schlüssel slot3): Ring-Scatter → 4 Ring-Drehs ×n, mehr Wilds in 3×3-Freispielen
   FS_WILD: .08, FS_WBOOST: 2, // 3×3-Freispiele: Wild-Chance je Feld der Walzen 2–4 / Faktor für Wilds im Spezialspiel (16.12.2026: .05/1.6 → .08/2: Median 6× → 8,5× Einsatz, leer 7,9 % → 5,5 %)
   BOOK_SPINS: 10, BOOK_MAX: 60, BOOK_X: .7, BOOK_SYM: [['T', 20], ['J', 18], ['Q', 16], ['K', 14], ['A', 10], ['B', 7], ['C', 4]],
-  TURBO: [['none', 50], ['promo', 20], ['crown', 30]]
+  TURBO: [['none', 50], ['promo', 20], ['crown', 30]],
+  TIER: '', P_SUP: 0, P_SUPB: 0, S5: 1 / 6, MM: 0 // 26.12.2026: Super-Freispiele (nur legendäre 'g' und mythische 'm' Looks), siehe SUP
 };
 const wpick = (list, R) => { let r = R() * list.reduce((a, x) => a + x[1], 0); for (const x of list) if ((r -= x[1]) < 0) return x[0]; return list[list.length - 1][0]; };
 const pick = (c, R, W = SL.W) => wpick(Object.keys(W).filter(k => k !== 'S' || c % 2 === 0).map(k => [k, W[k]]), R);
@@ -120,6 +121,35 @@ function freeSpins(bet, R) {
   return fs;
 }
 
+/* ---------- Super-Freispiele (26.12.2026) ----------
+   4 oder 5 Scatter. Zwei große Walzen: Symbol und Multiplikator. Dann dreht jedes Feld einzeln, 50:50 ein Fragezeichen (bleibt liegen).
+   Kommt in einer Runde keins mehr, folgen die Enddrehs (4 Scatter: 1, 5 Scatter: 3). Ist das Feld voll: Multiplikator ×2, Feld leer, weiter.
+   Symbol Scatter (nur mythisch): erst 50:50 je Feld ein Scatter, die Anzahl sind Leben für leere Runden; die Fragezeichen werden Super-Wilds ('Z').
+   Bezahlt wird je Feld (nicht je Linie): Feldwert × Einsatz × Multiplikator, auch Felder, auf denen im Enddreh das Symbol oder ein Wild landet.
+   Wild = 10 × bestes Bild, Super-Wild = 100 × bestes Bild. Ausgabe klein halten: Runden sind Bitmasken (Bit = Walze × 3 + Reihe). */
+export const SUP = {
+  VAL: { T: .1, J: .125, Q: .15, K: .2, A: .3, B: .5, C: 1.5, W: 15, Z: 150 }, // × Einsatz je Feld (legendär zahlt ×2, dafür Multiplikator nur bis 10)
+  m: { x: 1, sym: [['A', 41], ['B', 33], ['C', 20], ['W', 4], ['S', .6]], top: 100, k: 5, cap: 25000, floor: 100 },
+  g: { x: 2, sym: [['T', 20], ['J', 19], ['Q', 18], ['K', 16], ['A', 13], ['B', 9], ['C', 5]], top: 10, k: 2, cap: 10000, floor: 20 }
+};
+/* Chancen je Look: SUPER natürlich, SUPER beim Freispiel-Kauf, zusätzliche Chance auf normale Freispiele (Simulation 26.12.2026, siehe Projekt-Doku) */
+export const TIERP = { g: { P_SUP: 1 / 2500, P_SUPB: 1 / 60, fs: 0 }, m: { P_SUP: 1 / 6000, P_SUPB: 1 / 500, fs: .0003 } };
+const FULL = 32767, bits = m => { let n = 0; for (; m; m &= m - 1) n++; return n; };
+export function superGame(bet, R, tier = 'm', sc = 4, mm = 0) {
+  const C = SUP[tier], one = () => {
+    const sym = wpick(C.sym, R), min = Math.min(C.top, tier === 'm' ? mm : Math.ceil(mm / 5)), m = Math.max(min, 1 + Math.floor(Math.pow(R(), C.k) * C.top)), o = { tier, sc, sym, m, rounds: [], dbl: 0 };
+    let mask = 0, lives = 1; if (sym === 'S') { do o.s0 = Math.floor(R() * 32768); while (bits(o.s0) < 3); lives = bits(o.s0); }
+    while (lives > 0 && o.rounds.length < 200) { const add = Math.floor(R() * 32768) & ~mask & FULL; o.rounds.push(add); if (!add) { lives--; continue; } mask |= add; if (mask === FULL) { o.dbl++; mask = 0; } }
+    const X = sym === 'S' ? 'Z' : sym, W = Object.entries(SL.W).filter(([k]) => k !== 'S'), v = SUP.VAL[X] * C.x * bet * m * Math.pow(2, o.dbl); o.mask = mask;
+    o.ends = Array.from({ length: sc >= 5 ? 3 : 1 }, () => { let g = '', n = 0; for (let i = 0; i < 15; i++) { const k = mask >> i & 1 ? X : wpick(W, R); g += k; if (k === X || k === 'W') n++; } return { g, n, win: Math.round(n * v) }; });
+    o.win = o.ends.reduce((a, e) => a + e.win, 0); return o;
+  };
+  let o = one(); for (let i = 0; i < 30 && o.win < C.floor * bet * (sc >= 5 ? 2 : 1); i++) o = one(); // „gönnt immer“: zu kleine Runden werden neu gezogen
+  if (o.win > C.cap * bet) { o.max = 1; o.win = C.cap * bet; } return o;
+}
+/* Legendär/mythisch: Scatter dürfen auf jeder Walze liegen – die fünf Walzen werden zufällig vertauscht, die Chance auf 3 bleibt genau gleich */
+const spread = (g, R) => { const a = [...g]; for (let i = 4; i > 0; i--) { const j = Math.floor(R() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a; };
+
 /* ---------- Ein kompletter Dreh inkl. Ereignissen ---------- */
 /* 12.12.2026 (Test Admin, Schlüssel slot2): etwas bessere Chancen – Freispiele ~1:585 statt ~1:690, Spezialspiel ~1:100 statt ~1:119; Quote ~96 % statt ~94 % */
 export const SL2 = { W: { ...SL.W, S: 2.75 }, P_MEGA: .02, MEGA_OUT: [['center', 37], ['off', 11], ['part', 30], ['none', 22]], BOOK_X: .6 };
@@ -133,6 +163,10 @@ function play0(bet, R, force) {
   if (!force && SL.P_FS && R() < SL.P_FS) force = 'fs';
   const out = { bet, kind: 'base', win: 0 };
   let g = grid(R);
+  if (force === 'sup' || (SL.TIER && (!force || force === 'fs') && R() < (force ? SL.P_SUPB : SL.P_SUP))) {
+    const sc = R() < SL.S5 ? 5 : 4, skip = sc === 5 ? -1 : Math.floor(R() * 5); for (let c = 0; c < 5; c++) { g[c] = g[c].map(k => (k === 'S' ? 'T' : k)); if (c !== skip) g[c][Math.floor(R() * 3)] = 'S'; }
+    const ev = evalGrid(g, bet); Object.assign(out, { kind: 'super', grid: g, base: ev, sup: superGame(bet, R, force === 'sup' ? 'm' : SL.TIER, sc, SL.MM) }); out.win = Math.round(ev.win + out.sup.win); return out;
+  }
   if (force === 'fs') for (const c of [0, 2, 4]) { const rr = Math.floor(R() * 3); if (!g[c].includes('S')) g[c][rr] = 'S'; }
   const r = force === 'ring' ? 0 : force === 'sg2' ? SL.P_RING : force ? 1 : R();
   if (r < SL.P_RING) {
@@ -153,6 +187,7 @@ function play0(bet, R, force) {
       const ev = evalGrid(g, bet); Object.assign(out, { grid: g, base: ev }); out.win += ev.win;
     }
   } else {
+    if (SL.TIER) g = spread(g, R);
     const ev = evalGrid(g, bet); Object.assign(out, { grid: g, base: ev }); out.win += ev.win;
   }
   if (out.base && out.base.scat.length >= 3) { out.fs = freeSpins(bet, R); out.win += out.fs.win; }

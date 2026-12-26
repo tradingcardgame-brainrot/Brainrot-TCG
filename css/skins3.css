@@ -1,0 +1,25 @@
+/* 26.12.2026: mythischer Slot-Look „Lebendes Metall“ (js/next/skins3.js). Das Gehäuse malt der Shader, hier nur Glas, Schrift und Knöpfe */
+@font-face{font-family:'SK Metall';font-display:swap;src:url(../fonts/sk-metall.woff2) format('woff2')}
+.sl3[data-sk=metall]{--sf:'SK Metall',serif;--k:#ff3fb4;--l1:#8ae8ff;--l2:#ff4fd0}
+.sl3[data-sk=metall] .sl3-cab{background:#06050c!important;border-radius:26px!important;box-shadow:0 0 0 1.500px #3b3352,0 14px 34px rgba(0,0,0,.6)!important;padding:20px 17px 14px!important;overflow:hidden}
+.sl3[data-sk=metall] .sl3-cab::before,.sl3[data-sk=metall] .sl3-cab::after,.sl3[data-sk=metall] .sl3-bulb{display:none!important}
+.sl3[data-sk=metall] .m-cv{position:absolute!important;left:0;top:0;width:100%;height:100%;z-index:0!important;pointer-events:none;border-radius:26px}
+.sl3[data-sk=metall] .sl3-mach{background:none!important;box-shadow:none!important;padding:8px!important;border-radius:16px!important}
+.sl3[data-sk=metall] .sl3-reels{background:#030208!important;border-radius:11px!important;gap:0!important;padding:0!important;overflow:hidden}
+.sl3[data-sk=metall] :is(.sl3-col,.sl3-col.mid){border-radius:0!important;background:linear-gradient(180deg,#05040b,#15112a 24%,#1d1838 50%,#15112a 76%,#05040b)!important;box-shadow:inset 1px 0 0 rgba(150,140,220,.13),inset -1px 0 0 rgba(0,0,0,.7)!important}
+.sl3[data-sk=metall] .sl3-col::before{background:linear-gradient(180deg,rgba(3,2,8,.72),transparent 15%,transparent 85%,rgba(3,2,8,.72))!important}
+.sl3[data-sk=metall] .sl3-cell.win .sy{box-shadow:none!important;animation:mtW .7s ease-in-out infinite alternate}.sl3[data-sk=metall] .sl3-cell.win{background:radial-gradient(circle,rgba(255,79,208,.55),rgba(120,232,255,.2) 45%,transparent 70%)!important}
+@keyframes mtW{from{transform:scale(1)}to{transform:scale(1.13)}}
+.sl3[data-sk=metall] .sl3-lines polyline{stroke:#fff!important;stroke-width:5;filter:drop-shadow(0 0 5px #ff4fd0)!important}
+.sl3[data-sk=metall] .sl3-pay{background:none!important;box-shadow:none!important}
+.sl3[data-sk=metall] .sl3-info{color:#cfc8ee;font:400 17px/1.150 var(--sf)}.sl3[data-sk=metall] .sl3-info b{font:400 26px/1 var(--sf);color:#fff;text-shadow:0 0 12px #ff4fd0,0 0 3px #8ae8ff}.sl3[data-sk=metall] .sl3-dots i{background:#2a2442}.sl3[data-sk=metall] .sl3-dots i.on{background:#fff;box-shadow:0 0 10px #ff4fd0}
+.sl3[data-sk=metall] .sl3-meter{margin-top:22px}.sl3[data-sk=metall] .sl3-meter>div{background:rgba(6,5,14,.82)!important;border-radius:20px!important;box-shadow:inset 0 0 0 1.500px rgba(190,200,255,.34),inset 0 3px 10px rgba(0,0,0,.8)!important}
+.sl3[data-sk=metall] .sl3-meter small{font:400 15px/1 var(--sf)!important;color:#b4abd9!important}.sl3[data-sk=metall] :is(.sl3-meter b,#slBet){font:400 23px/1.100 'Luckiest Guy',var(--fu)!important;color:#fff!important;letter-spacing:.300px!important}.sl3[data-sk=metall] #slWin:is(.plus,.count,.big){color:#fff!important;text-shadow:0 0 12px #ff4fd0,0 0 4px #8ae8ff!important}
+.sl3[data-sk=metall] :is(.sl3-rd,.sl3-b,.cs-i){background:var(--ma) center/100% 100% no-repeat!important;box-shadow:none!important;color:#fff!important}.sl3[data-sk=metall] :is(.sl3-rd,.sl3-b,.cs-i) svg{filter:drop-shadow(0 1px 2px #000)}.sl3[data-sk=metall] .sl3-rd small{font:400 14px/1 var(--sf)!important;color:#fff!important;text-shadow:0 1px 3px #000}
+.sl3[data-sk=metall] .sl3-cur button{background:var(--ma) center/100% 100% no-repeat!important;box-shadow:none!important}.sl3[data-sk=metall] .sl3-cur button.on{box-shadow:0 0 0 2px #fff,0 0 14px 3px #ff4fd0!important}
+.sl3[data-sk=metall] .sl3-go{background:none!important;box-shadow:none!important}.sl3[data-sk=metall] .sl3-gc{background:none!important;box-shadow:none!important;transition:transform .15s}.sl3[data-sk=metall] .sl3-gc::before{content:''!important;display:block!important;position:absolute;inset:0;border-radius:50%;border:0;background:var(--mb) center/100% 100% no-repeat;box-shadow:none;animation:none}.sl3[data-sk=metall] .sl3-gc>*{position:relative}.sl3[data-sk=metall] .sl3-go:active .sl3-gc{transform:scale(.9)}.sl3[data-sk=metall] .sl3-gc svg{display:none}.sl3[data-sk=metall] .sl3-gc b{font:400 29px/1 var(--sf)!important;color:#0d0718!important;letter-spacing:1px!important;text-shadow:0 1px 0 rgba(255,255,255,.75)!important}
+.sl3[data-sk=metall] .sl3-go.spinning .sl3-gc::before{animation:skS 1.100s linear infinite}
+.sl3[data-sk=metall] .cs-how summary{color:#fff!important}
+.sl3[data-sk=metall] .sl3-fl{background:linear-gradient(180deg,transparent,rgba(255,120,220,.4),transparent)!important}
+@media(max-height:730px){.sl3[data-sk=metall] .sl3-cab{padding:14px 15px 9px!important}.sl3[data-sk=metall] .sl3-meter{margin-top:16px}.sl3[data-sk=metall] .sl3-gc b{font-size:25px!important}}
+.sl3[data-sk=metall] .cs-i,.sl3[data-sk=metall] .cs-i::after{color:#fff!important}

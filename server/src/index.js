@@ -1,5 +1,5 @@
-import { SL, SL2, play as slotPlay } from './slot.js';
-import { EP_CHIP, epOf, epBuy, epItems, epPacks, CR, ITEMS, SKINS, BGS, casePull, pickItem, pickR, buffOn, buffs, CT, CT_MAX, ctOf, ctCost, CT_WAG, freeCap, CB, brOf, pawnPct, ziCap, luckPick, slotOdds } from './chip.js'; // 24.12.2026: Slot-Chips, Items, Casino-Tree
+import { SL, SL2, TIERP, play as slotPlay } from './slot.js';
+import { EP_CHIP, epOf, epBuy, epItems, epPacks, CR, ITEMS, SKINS, BGS, SKR, NEXT, CRAFT, casePull, casePull2, supOdds, pickItem, pickR, buffOn, buffs, CT, CT_MAX, ctOf, ctCost, CT_WAG, freeCap, CB, brOf, pawnPct, ziCap, luckPick, slotOdds } from './chip.js'; // 24.12.2026: Slot-Chips, Items, Casino-Tree
 /* Brainrot-TCG – Server (Cloudflare Worker + D1)
    Accounts, Spielstand, Packs (Ziehen auf dem Server), Profil mit Vitrine, Freunde, Chats, Tausch.
    Alles über JSON unter /api/…; Anmeldung per "Authorization: Bearer <token>". */
@@ -2719,6 +2719,7 @@ async function slotRun(db, u, body, force) {
   let pay = 1, roll6 = 0, flip = 0; const sure = !force && fx && fx.force ? fx.force : null;
   if (cs) { pay = cs.t.p * fx.pay; if (fx.dice) { roll6 = 1 + Math.floor(Math.random() * 6); pay *= roll6; } if (fx.flip) { flip = Math.random() < .5 ? fx.flip : -1; pay = flip > 0 ? pay * flip : 0; } }
   const odds = cs ? slotOdds({ ...SL, ...SL2 }, cs.t.l * fx.luck, cs.t.f) || {} : {}, betE = bet * pay, F = force || sure;
+  if (cs && on(u, 'myth')) { const T = SKR[cs.skin]; if (TIERP[T]) Object.assign(odds, supOdds(TIERP[T], T, cs.t.l * fx.luck, cs.f, odds.P_FS || 0)); else if (F === 'sup') odds.MM = cs.f.mm; } // 26.12.2026: Super-Freispiele mit legendärem/mythischem Look
   /* 21.12.2026: nach Freispielen/Ereignissen gesperrt, bis die Animation durch ist – Neuladen überspringt sie nicht mehr */
   const cd = await one(db, 'SELECT until FROM scd WHERE uid = ?', u.id);
   if (cd && cd.until > Date.now()) fail(429, `Die Bonus-Animation läuft noch – noch ${Math.ceil((cd.until - Date.now()) / 1000)} s`);
@@ -2747,13 +2748,13 @@ async function slotRun(db, u, body, force) {
   /* 21.12.2026: Promo-Packs aus dem Freispiel-Rad je Münze und Einsatz – Bronze 1–10 (höchster Einsatz 10), Silber 20–40, Gold 80–100, Diamant 140–160 */
   if (o.fs && o.fs.type === 'ppack') { o.fs.packs = slotPP(cur, bet); if (o.fs.packs) stmts.push(db.prepare('INSERT INTO ppack (uid, bonus) VALUES (?, ?) ON CONFLICT (uid) DO UPDATE SET bonus = bonus + excluded.bonus').bind(u.id, o.fs.packs)); }
   const sc = cs ? casPlay(db, u, cs, { ...(force && on(u, 'buyep') ? { v: bet * UV, n: SLOT_BUY[force] } : { v: cost * UV }), win: o.win / cost, game: force ? 1.5 : 1, fx: force ? { ...fx, use: fx.use.filter(k => !ITEMS[k].fx.force && !ITEMS[k].fx.free) } : { ...fx, use: fx.use.filter(k => free || !ITEMS[k].fx.free) }, wag: pays * UV, last: [o.win, cur, bet] }) : null; if (sc) stmts.push(sc.st);
-  const grids = (JSON.stringify(o).match(/"grid":/g) || []).length, cdMs = Math.min(60000, Math.max(0, grids - 1) * 700 + (o.fs ? 3000 : 0) + (o.mega || o.ring ? 1500 : 0));
+  const grids = (JSON.stringify(o).match(/"grid":/g) || []).length, cdMs = Math.min(60000, Math.max(0, grids - 1) * 700 + (o.fs ? 3000 : 0) + (o.mega || o.ring ? 1500 : 0) + (o.sup ? 5000 + o.sup.rounds.length * 60 : 0));
   if (cdMs >= 3000) stmts.push(db.prepare('INSERT INTO scd (uid, until) VALUES (?, ?) ON CONFLICT (uid) DO UPDATE SET until = excluded.until').bind(u.id, Date.now() + cdMs));
   { const cb = cbAdd(db, u.id, xCb(u, 'slot'), Date.now()); if (cb) stmts.push(cb); }
   let res; if (stmts.length) try { res = await db.batch(stmts); } catch (e) { if (!/CHECK/.test(String(e && e.message))) throw e; fail(409, cur === 'b' ? 'Nicht genug Freakcoins' : `Nicht genug ${W2N[cur]}`); }
   return { ...o, ...(sc ? { chip: sc.out } : {}), coins: backC(stmts, iw, res) || await coinsOf(db, u), ...(o.fs && o.fs.card ? await colRet(db, u, [[o.fs.card, 1]]) : {}) };
 }
-route('GET', '/api/casino/slot', async ({ u }) => { beta(u, 'slot'); return { ...(on(u, 'econ2') ? { curs: ['b', 's', 'g', 'd'] } : {}), bets: SL.BETS, pay: SL.PAY, lines: SL.LINES, scat: SL.SCAT, order: SL.ORDER, wheel: SL.FS_WHEEL, turbo: SL.TURBO, ...(on(u, 'sbuy') ? { buy: SLOT_BUY } : {}), ...(on(u, 'buyep') ? { bep: 1 } : {}) }; });
+route('GET', '/api/casino/slot', async ({ u }) => { beta(u, 'slot'); return { ...(on(u, 'econ2') ? { curs: ['b', 's', 'g', 'd'] } : {}), bets: SL.BETS, pay: SL.PAY, lines: SL.LINES, scat: SL.SCAT, order: SL.ORDER, wheel: SL.FS_WHEEL, turbo: SL.TURBO, ...(on(u, 'sbuy') ? { buy: SLOT_BUY } : {}), ...(on(u, 'buyep') ? { bep: 1 } : {}), ...(on(u, 'myth') ? { sup: 1 } : {}) }; });
 
 /* Poker gegen den Bot: Bot legt eine Karte offen, Spieler legt 2, Bot deckt seine 2. auf – höhere Summe gewinnt.
    Wert = Seltenheitswert × Note (ohne Grading × 5, All White Label × 11). Verlieren: eine der eigenen Karten abgeben. */
@@ -3298,16 +3299,34 @@ const invTake = (db, uid, k, n = 1) => [db.prepare('INSERT INTO guard (x) SELECT
 
 route('GET', '/api/chip', async ({ db, u }) => { beta(u, 'chip'); return casState(db, u); });
 /* Chip einwerfen: der Server würfelt, die App zeigt nur die Walze */
-route('POST', '/api/chip/spin', async ({ db, u }) => {
-  beta(u, 'chip'); const c = await casOf(db, u); if (c.chips < 1) fail(409, 'Du hast keinen Slot-Chip');
-  const p = casePull(new Set(c.own), Math.random, c.f.hi, c.f.ms), fx = buffs(c.bf, 'case'), st = [];
-  if (p.kind === 'item' && (fx.dbl || Math.random() < (c.t.c + c.f.c2) / 100)) p.n = 2;
-  const use = fx.dbl && p.kind === 'item' ? `, bf = ${bfDec({ spiegel: 1 })}` : '';
-  if (p.kind === 'item') st.push(invAdd(db, u.id, p.k, p.n)); else if (p.kind === 'shard') st.push(db.prepare('UPDATE cas SET sh = sh + ? WHERE uid = ?').bind(p.n, u.id));
-  else st.push(db.prepare("UPDATE cas SET own = json_insert(own, '$[#]', ?) WHERE uid = ?").bind(p.kind === 'bg' ? 'bg:' + p.k : p.k, u.id));
-  try { await db.batch([db.prepare(`UPDATE cas SET chips = chips - 1, n = n + 1${use} WHERE uid = ?`).bind(u.id), ...st]); } catch { fail(409, 'Du hast keinen Slot-Chip'); }
-  const nc = { ...c, chips: c.chips - 1, n: c.n + 1, sh: c.sh + (p.kind === 'shard' ? p.n : 0), own: p.kind === 'skin' || p.kind === 'bg' ? [...c.own, p.kind === 'bg' ? 'bg:' + p.k : p.k] : c.own, bf: use ? { ...c.bf, spiegel: Math.max(0, (c.bf.spiegel || 0) - 1) } : c.bf };
-  return { pull: p, chip: await casState(db, u, { c: nc, inv: p.kind === 'item' ? { [p.k]: p.n } : {} }) };
+route('POST', '/api/chip/spin', async ({ db, u, body }) => {
+  beta(u, 'chip'); const c = await casOf(db, u), v2 = on(u, 'myth'), fix = v2 && Object.hasOwn(ITEMS, 'chip_' + body.fix) ? String(body.fix) : '', N = v2 && !fix ? Math.max(1, Math.min(5, body.n | 0 || 1)) : 1;
+  if (!fix && c.chips < N) fail(409, N > 1 ? `Du hast nur ${c.chips} Slot-Chip${c.chips === 1 ? '' : 's'}` : 'Du hast keinen Slot-Chip');
+  /* 26.12.2026: bis zu 5 Chips in einer Anfrage – alles zusammen in einem Schreibvorgang (cas) plus eine Zeile je Item-Sorte */
+  const own = new Set(c.own), fx = buffs(c.bf, 'case'), P = [], inv = {}, add = []; let sh = 0, dbl = fx.dbl ? 1 : 0;
+  for (let i = 0; i < N; i++) {
+    const p = v2 ? casePull2(own, { fix, hi: c.f.hi, my: c.f.my, ms: c.f.ms }) : casePull(own, Math.random, c.f.hi, c.f.ms);
+    if (p.kind === 'item') { if (p.r !== 'm' && p.k !== 'splitter' && (dbl === 1 || Math.random() < (c.t.c + c.f.c2) / 100)) { p.n = 2; if (dbl === 1) dbl = 2; } inv[p.k] = (inv[p.k] || 0) + p.n; }
+    else if (p.kind === 'shard') sh += p.n; else { const k = p.kind === 'bg' ? 'bg:' + p.k : p.k; own.add(k); add.push(k); }
+    P.push(p);
+  }
+  const set = [...(fix ? [] : [`chips = chips - ${N}`]), `n = n + ${N}`, ...(sh ? [`sh = sh + ${sh}`] : []), ...(add.length ? [`own = json_insert(own${add.map(() => ", '$[#]', ?").join('')})`] : []), ...(dbl === 2 ? [`bf = ${bfDec({ spiegel: 1 })}`] : [])];
+  try { await db.batch([...(fix ? invTake(db, u.id, 'chip_' + fix) : []), db.prepare(`UPDATE cas SET ${set.join(', ')} WHERE uid = ?`).bind(...add, u.id), ...Object.entries(inv).map(([k, n]) => invAdd(db, u.id, k, n))]); } catch { fail(409, fix ? 'Diesen Chip hast du nicht' : 'Du hast nicht genug Slot-Chips'); }
+  if (fix) inv['chip_' + fix] = -1;
+  const nc = { ...c, chips: c.chips - (fix ? 0 : N), n: c.n + N, sh: c.sh + sh, own: [...c.own, ...add], bf: dbl === 2 ? { ...c.bf, spiegel: Math.max(0, (c.bf.spiegel || 0) - 1) } : c.bf };
+  return { pull: P[0], ...(N > 1 ? { pulls: P } : {}), chip: await casState(db, u, { c: nc, inv }) };
+});
+/* 26.12.2026: 10 Items einer Seltenheit → 1 Chip der nächsten, 10 Splitter → 1 Tree Shard */
+route('POST', '/api/inv/craft', async ({ db, u, body }) => {
+  beta(u, 'myth'); const c = await casOf(db, u), st = [], inv = {}; let r = '', sum = 0;
+  if (body.shard) { const n = Math.max(1, Math.min(1000, body.shard | 0)); st.push(...invTake(db, u.id, 'splitter', n * CRAFT), db.prepare('UPDATE cas SET sh = sh + ? WHERE uid = ?').bind(n, u.id)); inv.splitter = -n * CRAFT; c.sh += n; r = 'shard'; }
+  else {
+    const L = Object.entries(body.items && typeof body.items === 'object' ? body.items : {}); if (!L.length || L.length > CRAFT) fail(400, 'Wähle 10 Items aus');
+    for (const [k, v] of L) { const I = Object.hasOwn(ITEMS, k) ? ITEMS[k] : null, n = v | 0; if (!I || I.nx || !NEXT[I.r] || n < 1) fail(400, 'Das geht nicht zu vercraften'); if (r && r !== I.r) fail(400, 'Alle Items müssen dieselbe Seltenheit haben'); r = I.r; sum += n; inv[k] = -n; st.push(...invTake(db, u.id, k, n)); }
+    if (sum !== CRAFT) fail(400, 'Es müssen genau 10 Items sein'); r = NEXT[r]; st.push(invAdd(db, u.id, 'chip_' + r)); inv['chip_' + r] = 1;
+  }
+  try { await db.batch(st); } catch (e) { if (/CHECK/.test(String(e && e.message))) fail(409, 'So viele hast du nicht (mehr)'); throw e; }
+  return { made: r, chip: await casState(db, u, { c, inv }) };
 });
 route('POST', '/api/chip/skin', async ({ db, u, body }) => {
   beta(u, 'chip'); const c = await casOf(db, u), k = String(body.k || ''); if (k && !(SKINS.includes(k) && casOwn(u, c).includes(k))) fail(403, 'Diesen Skin hast du noch nicht');
@@ -3315,7 +3334,7 @@ route('POST', '/api/chip/skin', async ({ db, u, body }) => {
 });
 /* Item benutzen. Sofort-Items zahlen gleich aus, andere laufen als Effekt (bf) mit */
 route('POST', '/api/inv/use', async ({ db, u, body }) => {
-  beta(u, 'chip'); const k = String(body.k || ''), I = Object.hasOwn(ITEMS, k) ? ITEMS[k] : null; if (!I) fail(400, 'Dieses Item gibt es nicht');
+  beta(u, 'chip'); const k = String(body.k || ''), I = Object.hasOwn(ITEMS, k) ? ITEMS[k] : null; if (!I || I.nx) fail(400, 'Dieses Item gibt es nicht');
   const c = await casOf(db, u), have = await one(db, 'SELECT n FROM inv WHERE uid = ? AND k = ?', u.id, k); if (!have || have.n < 1) fail(409, 'Dieses Item hast du nicht');
   const st = invTake(db, u.id, k), now = Date.now(), lvX = 1 + c.lvl * c.lvl / 10, R = Math.random; let msg = '', got = [], card = 0;
   const give = (it, n = 1) => { st.push(invAdd(db, u.id, it, n)); got.push({ k: it, n }); };
@@ -3334,7 +3353,7 @@ route('POST', '/api/inv/use', async ({ db, u, body }) => {
     case 'crown': card = cardOf(R() < .5 ? 'k1' : 'k2'); st.push(...giveN(db, u.id, card)); msg = 'Kronen-Karte'; break;
     case 'sock': if (R() < 1 / 25) { give(pickItem('e')); msg = 'Die zweite Socke! Darin steckt etwas'; } else msg = 'Es passiert nichts. Es ist eine Socke'; break;
     case 'cups': { const x = R(); if (x < 1 / 3) msg = 'Leer. Der Hütchenspieler grinst'; else if (x < 2 / 3) { st.push(db.prepare('UPDATE cas SET chips = chips + 3 WHERE uid = ?').bind(u.id)); msg = '+3 Slot-Chips'; } else { give(pickItem('e')); msg = 'Richtiges Hütchen!'; } break; }
-    case 'case': for (let i = 0; i < I.v; i++) give(pickItem(pickR(R, CR.filter(x => x[0] !== 'c' && x[0] !== 'g')))); msg = 'Im Koffer waren'; break;
+    case 'case': for (let i = 0; i < I.v; i++) give(pickItem(pickR(R, CR.filter(x => !'cgm'.includes(x[0]))))); msg = 'Im Koffer waren'; break;
     case 'hole': { const L = (await all(db, 'SELECT k, n FROM inv WHERE uid = ? AND n > 0', u.id)).filter(r => ITEMS[r.k] && ITEMS[r.k].r === 'c').flatMap(r => Array(Math.min(r.n, 3)).fill(r.k)); if (L.length < 3) fail(409, 'Dafür brauchst du 3 gewöhnliche Items');
       const cnt = {}; L.sort(() => R() - .5).slice(0, 3).forEach(x => { cnt[x] = (cnt[x] || 0) + 1; }); for (const x in cnt) st.push(...invTake(db, u.id, x, cnt[x])); give(pickItem(R() < .15 ? 'g' : 'e')); msg = 'Das Loch spuckt aus'; break; }
     case 'capsule': if (c.bf.kapsel > 0) fail(409, 'Du hast schon eine Zeitkapsel vergraben'); st.push(db.prepare("UPDATE cas SET bf = json_set(bf, '$.kapsel', ?) WHERE uid = ?").bind(now + I.h * 3600e3, u.id)); msg = 'Vergraben. In 24 Stunden kannst du sie ausgraben'; break;
@@ -3377,7 +3396,7 @@ route('POST', '/api/ctree/open', async ({ db, u }) => {
 route('POST', '/api/ctree', async ({ db, u, body }) => {
   beta(u, 'chip'); const c = await casOf(db, u); if (!c.op) fail(409, 'Der Casino-Tree ist noch gesperrt');
   const B = body.br ? CB.find(x => x.k === String(body.br)) : null; if (body.br && !B) fail(400, 'Diese Abzweigung gibt es nicht');
-  const at = B ? c.br[B.k] | 0 : c.lvl; if (B && c.lvl < B.at) fail(409, `${B.n} geht ab Level ${B.at}`); if (at >= (B ? B.ab.length : CT_MAX)) fail(409, 'Schon fertig');
+  const at = B ? c.br[B.k] | 0 : c.lvl; if (B && B.sk) { if (!on(u, 'myth') || !c.own.some(k => TIERP[SKR[k]])) fail(409, `${B.n} öffnet sich mit deinem ersten legendären Slot-Look`); } else if (B && c.lvl < B.at) fail(409, `${B.n} geht ab Level ${B.at}`); if (at >= (B ? B.ab.length : CT_MAX)) fail(409, 'Schon fertig');
   const need = B ? { sh: B.sh[at], rk: B.rk[at], gr: 10 } : ctCost(at + 1); if (c.sh < need.sh) fail(409, `Dafür brauchst du ${need.sh} Tree Shard${need.sh > 1 ? 's' : ''}, du hast ${c.sh}`);
   const g = await one(db, `SELECT id, card, grade FROM graded WHERE id = ? AND uid = ? AND status = 'done' AND ready <= ?`, +body.g, u.id, Date.now());
   if (!g) fail(409, 'Diese gegradete Karte hast du nicht (oder sie ist gerade auf dem Markt)'); if (JSON.parse(u.showcase || '[]').includes('g' + g.id)) fail(409, 'Die Karte liegt in deiner Vitrine – erst rausnehmen');

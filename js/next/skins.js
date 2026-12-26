@@ -82,5 +82,6 @@
   };
   const X = window.SLSKIN = { cur: '', add(k, draw, font, deco) { SK[k] = draw; FONT[k] = font; DECO[k] = deco; }, H: { T2, lin, rad, rr, cover, tx, LW, seed, rn }, // Bausteine für skins2.js
     set(k) { k = SK[k] ? k : ''; if (k === X.cur) return; X.cur = k; const go = () => window.SLOT && SLOT.reSkin && SLOT.reSkin(); if (k && document.fonts) document.fonts.load(`40px '${FONT[k]}'`, 'BONUS10JQKWild!').then(go, go); go(); },
+    as(n, g, k, S, im) { g.save(); const ok = (SK[n] || SK[X.cur])(g, k, S, im); g.restore(); return ok; }, // in einem anderen Look zeichnen (Super-Freispiele)
     draw(g, k, S, im) { g.save(); const ok = SK[X.cur](g, k, S, im); g.restore(); return ok || !isImg(k); }, deco: () => (X.cur ? `<div class="sk-deco" aria-hidden="true">${DECO[X.cur]()}</div>` : '') };
 })();

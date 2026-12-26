@@ -4,10 +4,10 @@
   const B = window.BETA, G = window.G, D = window.CHIPD, IC = window.CHIPI; if (!B || !D || !IC || !document.querySelector('.tabs')) return;
   const $ = B.$, esc = B.esc, fmtN = B.fmtN, H = document.documentElement, wait = ms => new Promise(r => setTimeout(r, ms)), pf = n => (B.pf || fmtN)(n);
   const CN = Object.fromEntries(D.cr.map(([k, n]) => [k, n])), tot = D.cr.reduce((a, x) => a + x[2], 0);
-  const SKN = B.SKN = { '': 'Standard', arcade: 'Spielhalle 1984', tempel: 'Tempel der Augen', uboot: 'Tiefsee-U-Boot', bonbon: 'Bonbonfabrik', block: 'Kritzelblock', blut: 'Schlachthaus', dom: 'Kathedrale', seance: 'Séance', gras: 'Growzelt', traum: 'Fiebertraum' }, BGN = { roulette: 'Roulette-Kosmos', lava: 'Lavalampe', kaleido: 'Kaleidoskop', blutmond: 'Blutmond' };
+  const SKN = B.SKN = { '': 'Standard', arcade: 'Spielhalle 1984', tempel: 'Tempel der Augen', uboot: 'Tiefsee-U-Boot', bonbon: 'Bonbonfabrik', block: 'Kritzelblock', blut: 'Schlachthaus', dom: 'Kathedrale', seance: 'Séance', gras: 'Growzelt', traum: 'Fiebertraum', metall: 'Lebendes Metall' }, BGN = { roulette: 'Roulette-Kosmos', lava: 'Lavalampe', kaleido: 'Kaleidoskop', blutmond: 'Blutmond' };
   const bk = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg>';
   const css = f => { const k = document.createElement('link'); k.rel = 'stylesheet'; k.href = `css/${f}.css` + ((document.querySelector('link[data-look]') || {}).href || '').replace(/^[^?]*/, ''); document.head.appendChild(k); }; css('chip');
-  let skP = null; const needSk = () => (skP ||= (css('skins'), css('skins2'), B.lazy(['skins', 'skins2']))); // Slot-Looks (Zeichnungen + Gestaltung) erst, wenn einer angelegt ist
+  let skP = null; const needSk = () => (skP ||= (B.skCss = 1, css('skins'), css('skins2'), css('skins3'), B.lazy(['skins', 'skins2', 'skins3']))); // Slot-Looks (Zeichnungen + Gestaltung) erst, wenn einer angelegt ist
   const setSk = k => { if (k) needSk().then(() => { if (S && (S.skin || '') === k && window.SLSKIN) SLSKIN.set(k); }); else if (window.SLSKIN) SLSKIN.set(''); };
   let S = null, skew = 0, tL = 0;
   const now = () => Date.now() - skew;
@@ -21,7 +21,7 @@
     if (B.syncBg) B.syncBg(st.own);
     if (st.skin && !own(st.skin)) st.skin = ''; setSk(st.skin); if (!quiet) fab(); if (!INV.hidden) inv(); if (!SKW.hidden) skins(); if (!TR.hidden) tree(); if (!CM.hidden) cmTop(); B.onChipState && B.onChipState();
   }
-  async function load() { if (tL) return; tL = 1; try { set(await API.get('/api/chip')); } catch { /* nicht freigegeben */ } tL = 0; }
+  async function load() { if (tL) return; tL = 1; load.t = Date.now(); try { set(await API.get('/api/chip')); } catch { /* nicht freigegeben */ } tL = 0; }
   /* Antwort eines Casino-Spiels: Chip-EP zählen sichtbar hoch */
   B.onChip = c => {
     if (!c || !S) return; const old = S.chips; S.ep = c.ep; S.chips = c.chips; S.wag = c.wag; if (c.bf) S.bf = c.bf; fab(c.got, c.chips > old);
@@ -61,108 +61,145 @@
   let busy = false, skip = false;
   const HIT = 40; // so viele Felder läuft die Walze
   const rr = () => { let x = Math.random() * tot; for (const [k, , w] of D.cr) if ((x -= w) < 0) return k; return 'c'; };
-  const inner = k => `${IC.gift(k)}<b>${CN[k]}</b>`, TL = Object.fromEntries(D.cr.map(([k]) => [k, inner(k)]));
-  /* Walze: nur die sichtbaren Felder existieren und wandern hinten wieder an (lange bewegte Ebenen lassen iOS abstürzen). pos = Feld-Nummer unter der Markierung */
-  let seq = {}, first = null;
-  const at = i => seq[i] || (seq[i] = rr());
-  function reel(pos) {
-    const st = CM.querySelector('.cm-strip'), vw = CM.querySelector('.cm-win').clientWidth, w = reel.w, f = Math.floor(pos - vw / 2 / w) - 1, C = st.children;
-    if (first !== f) { const put = (el, i) => { el.className = 'cm-t r-' + at(i); el.innerHTML = TL[at(i)]; }; const d = first === null ? 99 : f - first; if (d > 0 && d < C.length) for (let j = 0; j < d; j++) { const el = C[0]; st.appendChild(el); put(el, first + C.length + j); } else for (let j = 0; j < C.length; j++) put(C[j], f + j); first = f; }
-    st.style.transform = `translate3d(${(vw / 2 - (pos - f) * w).toFixed(1)}px,0,0)`;
+  const inner = k => `${IC.gift(k)}<b>${CN[k]}</b>`, TL = Object.fromEntries(D.cr.map(([k]) => [k, inner(k)])), HOT = { e: 1, g: 1, m: 1 }, RO = { c: 0, u: 1, r: 2, e: 3, g: 4, m: 5 };
+  /* Walze: nur die sichtbaren Felder existieren und wandern hinten wieder an (lange bewegte Ebenen lassen iOS abstürzen). pos = Feld-Nummer unter der Markierung.
+     26.12.2026: bis zu 5 Walzen übereinander, jede ein eigenes Objekt – Bildtakt und Rechnung teilen sie sich */
+  function mkReel(win) {
+    const st = win.querySelector('.cm-strip'), vw = win.clientWidth, seq = {}; let first = null, w = 0; const at = i => seq[i] || (seq[i] = rr());
+    st.innerHTML = `<div class="cm-t r-c">${TL.c}</div>`; w = st.firstChild.offsetWidth + 8; st.innerHTML = '<div class="cm-t"></div>'.repeat(Math.ceil(vw / w) + 4); const C = st.children;
+    const R = { win, seq, p: 2.5, draw(pos) {
+      const f = Math.floor(pos - vw / 2 / w) - 1;
+      if (first !== f) { const put = (el, i) => { const k = at(i); if (el._k !== k) { el._k = k; el.innerHTML = TL[k]; } el.className = 'cm-t r-' + k; }; const d = first === null ? 99 : f - first; if (d > 0 && d < C.length) for (let j = 0; j < d; j++) { const el = C[0]; st.appendChild(el); put(el, first + C.length + j); } else for (let j = 0; j < C.length; j++) put(C[j], f + j); first = f; }
+      st.style.transform = `translate3d(${(vw / 2 - (pos - f) * w).toFixed(1)}px,0,0)`; }, tile: i => C[i - first] };
+    R.draw(R.p); return R;
   }
-  const reelInit = () => { const st = CM.querySelector('.cm-strip'), vw = CM.querySelector('.cm-win').clientWidth; st.innerHTML = `<div class="cm-t r-c">${TL.c}</div>`; reel.w = st.firstChild.getBoundingClientRect().width + 8; const n = Math.ceil(vw / reel.w) + 4; st.innerHTML = '<div class="cm-t"></div>'.repeat(n); seq = {}; first = null; reel(2.5); };
-  const cmTop = () => { const n = CM.querySelector('.cm-n'); if (!n) return; n.textContent = fmtN(S.chips); const b = CM.querySelector('.cm-ep i'), t = CM.querySelector('.cm-ep small'); b.style.width = S.ep / D.ep * 100 + '%'; t.textContent = `${fmtN(S.ep)} / ${fmtN(D.ep)} EP bis zum nächsten Chip`; const go = CM.querySelector('.cm-go'); if (!busy) { go.disabled = S.chips < 1; go.querySelector('b').textContent = S.chips < 1 ? 'Kein Chip' : 'Chip einwerfen'; } };
+  let RS = [], NC = 1; try { NC = Math.max(1, Math.min(5, +localStorage.getItem('tcg.nchip') || 1)); } catch { /* egal */ }
+  const nEff = () => Math.max(1, Math.min(NC, S.chips));
+  function reels(n) { // n Walzen aufbauen
+    const bx = CM.querySelector('.cm-ws'); if (RS.length === n && RS[0].win.isConnected) return; bx.className = `cm-ws n${n}`; bx.innerHTML = '<div class="cm-win"><div class="cm-strip"></div><i class="cm-mk"></i><i class="cm-gl"></i></div>'.repeat(n); RS = [...bx.children].map(mkReel);
+  }
+  const cmTop = () => { const n = CM.querySelector('.cm-n'); if (!n) return; n.textContent = fmtN(S.chips); const b = CM.querySelector('.cm-ep i'), t = CM.querySelector('.cm-ep small'); b.style.width = S.ep / D.ep * 100 + '%'; t.textContent = `${fmtN(S.ep)} / ${fmtN(D.ep)} EP bis zum nächsten Chip`; const go = CM.querySelector('.cm-go'); if (!busy) { go.disabled = S.chips < 1; const n = nEff(); go.querySelector('b').textContent = S.chips < 1 ? 'Kein Chip' : n > 1 ? `${n} Chips einwerfen` : 'Chip einwerfen'; CM.querySelectorAll('[data-cmn]').forEach(x => { x.classList.toggle('on', +x.dataset.cmn === n); x.disabled = +x.dataset.cmn > Math.max(1, S.chips); }); reels(n); } };
   async function openCM() {
     if (!S) { await load(); if (!S) return; }
-    play.p = 0; CM.innerHTML = `${top('Chip-Automat', '', `<span class="cm-c">${IC.ico('chip')}<b class="cm-n">0</b></span>`)}
+    RS = []; CM.innerHTML = `${top('Chip-Automat', '', `<span class="cm-c">${IC.ico('chip')}<b class="cm-n">0</b></span>`)}
       <div class="cm-m"><div class="cm-sign"><i></i><b>GLÜCKSKISTE</b><i></i></div>
-        <div class="cm-win"><div class="cm-strip"></div><i class="cm-mk"></i><i class="cm-gl"></i></div>
+        <div class="cm-ws"></div>
         <div class="cm-pan"><button type="button" class="cm-q" data-cmq aria-label="Chancen">?</button>
           <div class="cm-lamps">${D.cr.map(([k, n]) => `<span class="r-${k}"><i></i>${n}</span>`).join('')}</div>
           <div class="cm-slot"><i class="cm-lip"></i><i class="cm-hole"></i><small>CHIP</small></div></div></div>
-      <div class="cm-b"><button type="button" class="cta cm-go"><b>Chip einwerfen</b></button><div class="cm-ep"><span><i></i></span><small></small></div></div><div class="cm-win2" hidden></div>`;
-    show(CM); cmTop(); reelInit();
+      <div class="cm-b"><div class="cm-ns" role="group" aria-label="Anzahl Chips">${[1, 2, 3, 4, 5].map(n => `<button type="button" data-cmn="${n}">${n}</button>`).join('')}</div><button type="button" class="cta cm-go"><b>Chip einwerfen</b></button><div class="cm-ep"><span><i></i></span><small></small></div></div><div class="cm-win2" hidden></div>`;
+    show(CM); cmTop();
   }
   CM.addEventListener('click', e => {
     if (e.target.closest('[data-cmq]')) { SFX.play('tap'); odds(); return; }
+    const nb = e.target.closest('[data-cmn]'); if (nb && !busy) { NC = +nb.dataset.cmn; try { localStorage.setItem('tcg.nchip', NC); } catch { /* egal */ } SFX.play('tap'); cmTop(); return; }
     if (e.target.closest('.cm-go') && !busy) { play(); return; }
     if (e.target.closest('[data-cmu]')) { const k = e.target.closest('[data-cmu]').dataset.cmu; closeWin(); use(k); return; }
     if (e.target.closest('[data-cme]')) { const k = e.target.closest('[data-cme]').dataset.cme; closeWin(); equip(k); return; }
     const cb = e.target.closest('[data-cmb]'); if (cb) { closeWin(); SFX.play('reveal2'); if (B.setBg) B.setBg(cb.dataset.cmb); G.toast(`Hintergrund: ${BGN[cb.dataset.cmb]}`); return; }
-    if (e.target.closest('[data-cma]')) { closeWin(); play(); return; }
+    const ag = e.target.closest('[data-cma]'); if (ag) { closeWin(); play(ag.dataset.cma || ''); return; }
     if (e.target.closest('[data-cmo]')) { SFX.play('tap'); closeWin(); return; }
     if (busy) skip = true; // Tippen überspringt die Walze
   });
   const closeWin = () => { const w = CM.querySelector('.cm-win2'); w.hidden = true; w.innerHTML = ''; };
   function odds() {
-    const s = B.sheet('cmOdds'), T = B.chip().op ? 1 : 0, gw = Object.values(D.gw).reduce((a, x) => a + x, 0), pc = x => x.toLocaleString('de-DE', { maximumFractionDigits: x < 1 ? 2 : 1 }) + ' %';
-    s.body.innerHTML = `<h3>Chancen</h3><p class="cs-sub">Pro Chip</p><div class="cm-od">${D.cr.map(([k, n, w]) => `<div class="r-${k}">${IC.gift(k)}<b>${n}</b><span>${pc(w / tot * 100)}</span></div>`).join('')}</div>
-      <h4>Im legendären Geschenk</h4><div class="cm-od g">${[['shard', 'Tree Shards', D.gw.shard], ['stunde', 'Legendäres Item', D.gw.item], ['sk:arcade', 'Slot-Skin', D.gw.skin], ['bg:kaleido', 'Hintergrund', D.gw.bg]].map(([k, n, w]) => `<div class="r-g">${IC.ico(k)}<b>${n}</b><span>${pc(w / gw * 100)}</span></div>`).join('')}</div>
-      <p class="cs-note">Skins und Hintergründe kommen nie doppelt. Hast du alle, gibt es dafür Tree Shards.${T ? ' Boni aus deinem Casino-Tree sind hier nicht eingerechnet.' : ''}</p>`; s.hidden = false;
+    const s = B.sheet('cmOdds'), pc = x => x.toLocaleString('de-DE', { maximumFractionDigits: x < 1 ? 2 : 1 }) + ' %', NM = { item: ['stunde', 'Item'], split: ['splitter', 'Splitter'], shard: ['shard', 'Tree Shards'], skin: ['sk:arcade', 'Slot-Look'], bg: ['bg:kaleido', 'Hintergrund'] }, EX = { e: { item: 'puppe', skin: 'sk:arcade', bg: 'bg:roulette' }, g: { skin: 'sk:dom' }, m: { item: 'tropfen', skin: 'sk:metall' } };
+    s.body.innerHTML = `<h3>Chancen</h3><div class="cm-od six">${D.cr.map(([k, n, w]) => `<div class="r-${k}">${IC.gift(k)}<b>${n}</b><span>${pc(w / tot * 100)}</span></div>`).join('')}</div>
+      ${['e', 'g', 'm'].map(r => { const W = Object.entries(D.rw[r]), g = W.reduce((a, x) => a + x[1], 0); return `<h4>${CN[r]}</h4><div class="cm-od n${W.length}">${W.map(([k, w]) => `<div class="r-${r}">${IC.ico((EX[r] || {})[k] || NM[k][0])}<b>${NM[k][1]}</b><span>${pc(w / g * 100)}</span></div>`).join('')}</div>`; }).join('')}
+      <p class="cs-note">Looks und Hintergründe kommen nie doppelt.${S.op ? ' Boni aus deinem Casino-Tree sind nicht eingerechnet.' : ''}</p>`; s.hidden = false;
   }
   /* Chip fliegt vom Knopf in den Schlitz und verschwindet darin */
-  async function toss() {
-    const a = CM.querySelector('.cm-go').getBoundingClientRect(), b = CM.querySelector('.cm-hole').getBoundingClientRect(), s = 62, el = document.createElement('div'); el.className = 'cm-chip'; el.innerHTML = IC.ico('chip');
+  async function toss(ic = 'chip', i = 0) {
+    if (i) await wait(skip ? 20 : i * 130); const a = CM.querySelector('.cm-go').getBoundingClientRect(), b = CM.querySelector('.cm-hole').getBoundingClientRect(), s = 62, el = document.createElement('div'); el.className = 'cm-chip'; el.innerHTML = IC.ico(ic);
     const x0 = a.left + a.width / 2 - s / 2, y0 = a.top - 6, x1 = b.left + b.width / 2 - s / 2, y1 = b.top - s + 4; el.style.cssText = `left:0;top:0;width:${s}px;height:${s}px`; CM.appendChild(el); SFX.play('whoosh');
     const fl = el.animate([{ transform: `translate3d(${x0}px,${y0}px,0) scale(.5) rotate(-120deg)`, opacity: 0 }, { transform: `translate3d(${(x0 + x1) / 2 + 40}px,${Math.min(y0, y1) - 46}px,0) scale(1.250) rotate(150deg)`, opacity: 1, offset: .5, easing: 'cubic-bezier(.4,0,.7,.5)' }, { transform: `translate3d(${x1}px,${y1}px,0) scale(1) rotate(360deg)`, opacity: 1 }], { duration: skip ? 150 : 620, easing: 'cubic-bezier(.2,.7,.4,1)', fill: 'forwards' }); await fl.finished.catch(() => {});
     el.style.clipPath = 'inset(0 0 0 0)'; SFX.play('tick'); if (navigator.vibrate) navigator.vibrate(15);
     const dn = el.animate([{ transform: `translate3d(${x1}px,${y1}px,0)`, clipPath: 'inset(0 0 0 0)' }, { transform: `translate3d(${x1}px,${y1 + s}px,0)`, clipPath: `inset(0 0 ${s}px 0)` }], { duration: skip ? 90 : 260, easing: 'ease-in', fill: 'forwards' }); await dn.finished.catch(() => {}); el.remove();
     SFX.play('coin'); SFX.play('impact'); CM.querySelector('.cm-m').classList.add('on'); if (navigator.vibrate) navigator.vibrate(30);
   }
-  async function play() {
-    if (busy || !S || S.chips < 1) return; busy = true; skip = false; const go = CM.querySelector('.cm-go'); go.disabled = true; go.querySelector('b').textContent = 'Viel Glück'; CM.querySelector('.cm-n').textContent = fmtN(S.chips - 1);
-    const rq = API.post('/api/chip/spin').catch(e => ({ error: e.message })), ts = toss(); const r = await rq; await ts;
+  async function play(fix = '') {
+    if (busy || !S || (fix ? !(S.inv['chip_' + fix] > 0) : S.chips < 1)) return; const n = fix ? 1 : nEff(); reels(n); busy = true; skip = false; const go = CM.querySelector('.cm-go'); go.disabled = true; go.querySelector('b').textContent = 'Viel Glück'; if (!fix) CM.querySelector('.cm-n').textContent = fmtN(S.chips - n);
+    const rq = API.post('/api/chip/spin', fix ? { fix } : { n }).catch(e => ({ error: e.message })), ts = Promise.all([...Array(n)].map((_, i) => toss(fix ? 'chip_' + fix : 'chip', i))); const r = await rq; await ts;
     if (r.error) { G.toast(r.error); busy = false; CM.querySelector('.cm-m').classList.remove('on'); load(); cmTop(); return; }
-    const P = r.pull, st = CM.querySelector('.cm-strip'), i0 = Math.floor(play.p || 2), a = play.p || 2.5, hit = i0 + HIT, z = hit + .12 + Math.random() * .74; seq[hit] = P.r; play.p = z; // bleibt zufällig irgendwo auf dem Feld stehen
-    SFX.play('whoosh'); let ms = 7200, t0 = performance.now(), li = -1; const ez = t => 1 - Math.pow(1 - t, 4.2);
-    await new Promise(done => { const f = t => { if (skip && ms > 900) { const k = Math.min(1, (t - t0) / ms); ms = 900; let lo = 0, hi = 1; for (let i = 0; i < 18; i++) { const m = (lo + hi) / 2; ez(m) < ez(k) ? lo = m : hi = m; } t0 = t - lo * ms; } // gleiche Stelle, nur schneller weiter
-      const k = Math.min(1, (t - t0) / ms); const q = a + (z - a) * ez(k); reel(q); const i = Math.floor(q); if (i !== li) { if (li >= 0) { SFX.play('tick', k < .3 ? .25 : .55); if (k > .75 && navigator.vibrate) navigator.vibrate(5); } li = i; } k < 1 ? requestAnimationFrame(f) : done(); }; requestAnimationFrame(f); });
-    const T = st.children[hit - first]; T.classList.add('hit'); SFX.play('impact'); CM.querySelector('.cm-win').classList.add('r-' + P.r, 'lit'); await wait(skip ? 200 : 520);
-    await reveal(P, T); set(r.chip); busy = false; CM.querySelector('.cm-m').classList.remove('on'); CM.querySelector('.cm-win').className = 'cm-win'; cmTop();
+    const PL = r.pulls || [r.pull], RN = RS.map((R, j) => { const a = R.p, hit = Math.floor(a) + HIT + j * 2, z = hit + .12 + Math.random() * .74; R.seq[hit] = PL[j].r; return { R, a, z, hit, j, li: -1, end: false }; }); // bleibt zufällig irgendwo auf dem Feld stehen
+    SFX.play('whoosh'); let ms = n > 1 ? 6000 : 7200, t0 = performance.now(), tk = 0; const ez = t => 1 - Math.pow(1 - t, 4.2), DL = .09; // jede Walze hält etwas später an
+    await new Promise(done => { const f = t => { if (skip && ms > 900) { const k = Math.min(1, (t - t0) / ms); ms = 900; t0 = t - k * ms * .6; }
+      let live = false; for (const q of RN) { if (q.end) continue; const k = Math.min(1, (t - t0) / ms / (1 + q.j * DL)), v = Math.max(q.R.p, q.a + (q.z - q.a) * ez(k)); q.R.p = v; q.R.draw(v); const i = Math.floor(v); if (i !== q.li) { if (q.li >= 0 && t - tk > 28) { tk = t; SFX.play('tick', k < .3 ? .25 : .55); if (k > .75 && navigator.vibrate) navigator.vibrate(5); } q.li = i; }
+        if (k < 1) live = true; else { q.end = true; q.R.p = q.z; q.R.draw(q.z); const T = q.R.tile(q.hit); if (T) T.classList.add('hit'); q.R.win.classList.add('r-' + PL[q.j].r, 'lit'); SFX.play('impact', n > 1 ? .6 : 1); if (HOT[PL[q.j].r]) { SFX.play('reveal3'); const b = q.R.win.getBoundingClientRect(); FX.burst(b.left + b.width / 2, b.top + b.height / 2, { n: 50, pal: PL[q.j].r === 'g' ? 'gold' : 'rainbow', speed: 9 }); } } }
+      live ? requestAnimationFrame(f) : done(); }; requestAnimationFrame(f); });
+    await wait(skip ? 200 : 520); if (n > 1) await multi(PL, RN); else await reveal(PL[0], RN[0].R.tile(RN[0].hit) || RN[0].R.win, fix); set(r.chip); busy = false; CM.querySelector('.cm-m').classList.remove('on'); RS.forEach(R => { R.win.className = 'cm-win'; }); cmTop();
+  }
+  /* mehrere Geschenke: fliegen aus ihren Walzen in eine Übersicht und gehen nacheinander auf, das seltenste zuletzt */
+  async function multi(PL, RN) {
+    const o = CM.querySelector('.cm-win2'), best = PL.reduce((a, p) => (RO[p.r] > RO[a] ? p.r : a), 'c'); o.className = `cm-win2 multi r-${best}`;
+    o.innerHTML = `<i class="cr-bg"></i><div class="cr-mg n${PL.length}">${PL.map(P => { const [n, , ic] = label(P); return `<div class="cr-mi r-${P.r}"><div class="cr-mb">${IC.gift(P.r)}</div><div class="cr-mt">${IC.ico(ic)}${P.n > 1 ? `<em>×${P.n}</em>` : ''}</div><span>${CN[P.r]}</span><b>${esc(n)}</b>${P.kind === 'skin' ? `<button type="button" class="btn" data-cme="${P.k}">Anlegen</button>` : P.kind === 'bg' ? `<button type="button" class="btn" data-cmb="${P.k}">Anwenden</button>` : ''}</div>`; }).join('')}</div><div class="cr-tx"><div class="cr-bt"><button type="button" class="btn" data-cmo>Einpacken</button><button type="button" class="btn prime" data-cma>Nochmal</button></div></div>`; o.hidden = false;
+    const L = [...o.querySelectorAll('.cr-mi')]; L.forEach((c, j) => { const bx = c.firstChild, g = bx.getBoundingClientRect(), T = (RN[j].R.tile(RN[j].hit) || RN[j].R.win), q = (T.querySelector('.ici') || T).getBoundingClientRect(); bx.animate([{ transform: `translate3d(${q.left + q.width / 2 - g.left - g.width / 2}px,${q.top + q.height / 2 - g.top - g.height / 2}px,0) scale(${(q.width / g.width).toFixed(3)})` }, { transform: 'none' }], { duration: skip ? 180 : 460, delay: j * 40, fill: 'backwards', easing: 'cubic-bezier(.3,1.250,.5,1)' }); });
+    await wait(skip ? 230 : 640);
+    for (const j of PL.map((_, j) => j).sort((a, b) => RO[PL[a].r] - RO[PL[b].r])) { const P = PL[j], hot = HOT[P.r]; if (hot && !skip) { SFX.play('riser'); for (let i = 0; i < 3; i++) { SFX.play('tick', .5); await L[j].firstChild.animate([{ transform: 'none' }, { transform: `rotate(${-6 - i}deg)` }, { transform: `rotate(${6 + i}deg)` }, { transform: 'none' }], { duration: 200 }).finished.catch(() => {}); } }
+      L[j].classList.add('open'); SFX.play(P.r === 'g' || P.r === 'm' ? 'god' : P.r === 'e' ? 'reveal3' : 'reveal2'); const r = L[j].getBoundingClientRect(); FX.burst(r.left + r.width / 2, r.top + r.height * .4, { n: hot ? 110 : 30, pal: P.r === 'g' ? 'gold' : hot ? 'rainbow' : 'white', speed: hot ? 13 : 7 }); if (P.r === 'm' && FX.rain) FX.rain('rainbow', 160); await wait(skip ? 70 : hot ? 520 : 230); }
+    if (S.chips <= PL.length) o.querySelector('[data-cma]').hidden = true; o.classList.add('open', 'fin'); await wait(150);
   }
   const label = P => P.kind === 'shard' ? [`${P.n} Tree Shard${P.n > 1 ? 's' : ''}`, 'Für Level im Casino-Tree', 'shard'] : P.kind === 'skin' ? [SKN[P.k], 'Neuer Look für den Slot. Später wechseln: Profil, Einstellung', 'sk:' + P.k] : P.kind === 'bg' ? [BGN[P.k], 'Neuer Spielhintergrund. Später wechseln: Profil, Einstellung', 'bg:' + P.k] : [D.items[P.k].n, D.items[P.k].d, P.k];
   /* Geschenk kommt aus der Walze nach vorn, wackelt, Deckel fliegt weg, Item steigt heraus */
-  async function reveal(P, T) {
-    const o = CM.querySelector('.cm-win2'), [n, d, ic] = label(P), hot = P.r === 'g' || P.r === 'e', pal = P.r === 'g' ? 'gold' : P.r === 'e' ? 'rainbow' : 'white', q = T.querySelector('.ici').getBoundingClientRect();
-    o.className = 'cm-win2 r-' + P.r; o.innerHTML = `<i class="cr-bg"></i><i class="cr-ray"></i><div class="cr-box">${IC.gift(P.r)}</div><div class="cr-it">${IC.ico(ic)}${P.n > 1 ? `<em>×${P.n}</em>` : ''}</div><div class="cr-tx"><span>${CN[P.r]}</span><h3>${esc(n)}</h3><p>${esc(d)}</p><div class="cr-bt">${P.kind === 'item' ? `<button type="button" class="btn" data-cmu="${P.k}">Benutzen</button>` : P.kind === 'skin' ? `<button type="button" class="btn" data-cme="${P.k}">Anlegen</button>` : P.kind === 'bg' ? `<button type="button" class="btn" data-cmb="${P.k}">Anwenden</button>` : ''}<button type="button" class="btn" data-cmo>Einpacken</button><button type="button" class="btn prime" data-cma>Nochmal</button></div></div>`; o.hidden = false;
+  async function reveal(P, T, fix) {
+    const o = CM.querySelector('.cm-win2'), [n, d, ic] = label(P), hot = !!HOT[P.r], top = P.r === 'g' || P.r === 'm', pal = P.r === 'g' ? 'gold' : hot ? 'rainbow' : 'white', q = (T.querySelector('.ici') || T).getBoundingClientRect();
+    o.className = 'cm-win2 r-' + P.r; o.innerHTML = `<i class="cr-bg"></i><i class="cr-ray"></i><div class="cr-box">${IC.gift(P.r)}</div><div class="cr-it">${IC.ico(ic)}${P.n > 1 ? `<em>×${P.n}</em>` : ''}</div><div class="cr-tx"><span>${CN[P.r]}</span><h3>${esc(n)}</h3><p>${esc(d)}</p><div class="cr-bt">${P.kind === 'item' && !D.items[P.k].nx ? `<button type="button" class="btn" data-cmu="${P.k}">Benutzen</button>` : P.kind === 'skin' ? `<button type="button" class="btn" data-cme="${P.k}">Anlegen</button>` : P.kind === 'bg' ? `<button type="button" class="btn" data-cmb="${P.k}">Anwenden</button>` : ''}<button type="button" class="btn" data-cmo>Einpacken</button><button type="button" class="btn prime" data-cma="${fix || ''}">Nochmal</button></div></div>`; o.hidden = false;
     const bx = o.querySelector('.cr-box'), g = bx.getBoundingClientRect(); const c = (a, b) => a + b / 2;
     await bx.animate([{ transform: `translate3d(${c(q.left, q.width) - c(g.left, g.width)}px,${c(q.top, q.height) - c(g.top, g.height)}px,0) scale(${(q.width / g.width).toFixed(3)})` }, { transform: 'none' }], { duration: skip ? 200 : 520, easing: 'cubic-bezier(.3,1.300,.5,1)' }).finished.catch(() => {});
     if (!skip) { if (hot) SFX.play('riser'); for (let i = 0; i < (hot ? 5 : 2); i++) { SFX.play('tick', .5); if (navigator.vibrate) navigator.vibrate(12); await bx.animate([{ transform: 'none' }, { transform: `rotate(${-5 - i}deg) translateY(-5px)` }, { transform: `rotate(${5 + i}deg)` }, { transform: 'none' }], { duration: 250 - i * 16 }).finished.catch(() => {}); } }
-    o.classList.add('open'); SFX.play(P.r === 'g' ? 'god' : P.r === 'e' ? 'reveal3' : 'reveal2'); if (navigator.vibrate) navigator.vibrate(hot ? [50, 40, 90] : 25); FX.burst(innerWidth / 2, innerHeight * .4, { n: P.r === 'g' ? 220 : P.r === 'e' ? 130 : 50, pal, speed: hot ? 16 : 9 }); if (P.r === 'g' && FX.rain) FX.rain('gold', 120);
-    await wait(skip ? 250 : 650); const nx = o.querySelector('[data-cma]'); if (S.chips < 2) nx.hidden = true; o.classList.add('fin');
+    o.classList.add('open'); SFX.play(top ? 'god' : hot ? 'reveal3' : 'reveal2'); if (navigator.vibrate) navigator.vibrate(hot ? [50, 40, 90] : 25); FX.burst(innerWidth / 2, innerHeight * .4, { n: top ? 220 : P.r === 'e' ? 130 : 50, pal, speed: hot ? 16 : 9 }); if (top && FX.rain) FX.rain(pal, P.r === 'm' ? 240 : 120);
+    await wait(skip ? 250 : 650); const nx = o.querySelector('[data-cma]'); if (fix ? (S.inv['chip_' + fix] || 0) < 2 : S.chips < 2) nx.hidden = true; o.classList.add('fin');
   }
 
   /* ================= Inventar (oben rechts, wo vorher das Zahnrad war) ================= */
   const sb = $('#setBtn'); sb.insertAdjacentHTML('beforebegin', `<button class="icon" id="invBtn" type="button" aria-label="Inventar">${IC.ico('bag')}<i hidden></i></button>`); sb.classList.add('gone');
-  $('#invBtn').addEventListener('click', async () => { SFX.play('tap'); if (!S) await load(); if (S) { sel = null; inv(); show(INV); load(); } else G.toast('Das Inventar lädt noch'); });
-  let sel = null; const OR = { g: 0, e: 1, r: 2, u: 3, c: 4 };
+  $('#invBtn').addEventListener('click', async () => { SFX.play('tap'); if (!S) await load(); if (S) { sel = null; cr = null; inv(); show(INV); if (Date.now() - (load.t || 0) > 60000) load(); } else G.toast('Das Inventar lädt noch'); });
+  let sel = null; let cr = null; const OR = { m: -1, g: 0, e: 1, r: 2, u: 3, c: 4 }; // cr = Auswahl beim Craften { Item: Anzahl }
+  const crSum = () => Object.values(cr || {}).reduce((a, x) => a + x, 0), crR = () => { const k = Object.keys(cr || {})[0]; return k ? D.items[k].r : ''; }, crOk = k => !D.items[k].nx && !!D.nx[D.items[k].r];
   const active = () => Object.entries(S.bf).filter(([k, v]) => D.items[k] && (D.items[k].h ? v > (k === 'kapsel' ? 0 : now()) : v > 0));
   const left = (k, v) => { if (!D.items[k].h) return `noch ${v}×`; const s = Math.max(0, v - now()) / 6e4; return s <= 0 ? 'fertig' : s >= 60 ? `${Math.floor(s / 60)} Std ${Math.floor(s % 60)} Min` : `${Math.ceil(s)} Min`; };
   function inv() {
+    if (cr) { craft(); return; }
     const L = Object.entries(S.inv).filter(([k, n]) => n > 0 && D.items[k]).sort((a, b) => OR[D.items[a[0]].r] - OR[D.items[b[0]].r] || D.items[a[0]].n.localeCompare(D.items[b[0]].n)), A = active(), y = (INV.querySelector('.iv-s') || {}).scrollTop || 0; if (sel && !(S.inv[sel] > 0)) sel = null;
     const it = sel && D.items[sel];
     INV.innerHTML = `${top('Inventar', '', `<span class="iv-w">${IC.ico('chip')}<b>${fmtN(S.chips)}</b></span><span class="iv-w">${IC.ico('shard')}<b>${fmtN(S.sh)}</b></span>`)}
       ${A.length ? `<div class="iv-a" data-noswipe>${A.map(([k, v]) => `<${k === 'kapsel' && v <= now() ? 'button type="button" data-dig' : 'span'} class="r-${D.items[k].r}">${IC.ico(k)}<b>${esc(D.items[k].n)}</b><small>${k === 'kapsel' && v <= now() ? 'Ausgraben' : left(k, v)}</small></${k === 'kapsel' && v <= now() ? 'button' : 'span'}>`).join('')}</div>` : ''}
-      <div class="iv-s">${L.length ? `<div class="iv-g">${L.map(([k, n]) => `<button type="button" class="iv-i r-${D.items[k].r}${sel === k ? ' sel' : ''}" data-iv="${k}">${IC.ico(k)}<b>${esc(D.items[k].n)}</b>${n > 1 ? `<em>${n}</em>` : ''}</button>`).join('')}</div>` : `<div class="iv-e">${IC.gift('g')}<b>Noch keine Items</b><p>Im Casino sammelst du Chips. Jeder Chip bringt am Chip-Automaten ein Geschenk.</p><button type="button" class="btn prime" data-ivc>Zum Chip-Automaten</button></div>`}</div>
-      ${it ? `<div class="iv-d r-${it.r}">${IC.ico(sel)}<div><span>${CN[it.r]}</span><b>${esc(it.n)}</b><p>${esc(it.d)}${it.fr ? `. Gilt bis ${pf(Math.min(1e8, Math.max(1e5, S.wag / 1000)))} Einsatz, je mehr du insgesamt setzt, desto höher` : ''}${sel === 'echo' && S.echo ? ` Jetzt wert: ${S.echo.c === 'b' ? fmtN(S.echo.n) + ' Bronze' : fmtN(S.echo.n / 1000) + ' ' + ({ s: 'Silber', g: 'Gold', d: 'Diamant' })[S.echo.c]}.` : ''}</p></div><button type="button" class="cta" data-use>Benutzen</button></div>` : ''}`;
+      <div class="iv-s">${L.length ? `<button type="button" class="iv-cr" data-ivk>${IC.ico('chip_g')}<span><b>Craften</b><small>10 gleiche Seltenheit = 1 besserer Chip</small></span></button><div class="iv-g">${L.map(([k, n]) => `<button type="button" class="iv-i r-${D.items[k].r}${sel === k ? ' sel' : ''}" data-iv="${k}">${IC.ico(k)}<b>${esc(D.items[k].n)}</b>${n > 1 ? `<em>${n}</em>` : ''}</button>`).join('')}</div>` : `<div class="iv-e">${IC.gift('g')}<b>Noch keine Items</b><p>Im Casino sammelst du Chips. Jeder Chip bringt am Chip-Automaten ein Geschenk.</p><button type="button" class="btn prime" data-ivc>Zum Chip-Automaten</button></div>`}</div>
+      ${it ? `<div class="iv-d r-${it.r}">${IC.ico(sel)}<div><span>${CN[it.r]}</span><b>${esc(it.n)}</b><p>${esc(it.d)}${it.fr ? `. Gilt bis ${pf(Math.min(1e8, Math.max(1e5, S.wag / 1000)))} Einsatz, je mehr du insgesamt setzt, desto höher` : ''}${sel === 'echo' && S.echo ? ` Jetzt wert: ${S.echo.c === 'b' ? fmtN(S.echo.n) + ' Bronze' : fmtN(S.echo.n / 1000) + ' ' + ({ s: 'Silber', g: 'Gold', d: 'Diamant' })[S.echo.c]}.` : ''}</p></div>${sel === 'splitter' ? `<button type="button" class="cta" data-spl${S.inv.splitter >= D.cf ? '' : ' disabled'}>${S.inv.splitter >= D.cf ? (n => `${n} Tree Shard${n > 1 ? 's' : ''} craften`)(Math.floor(S.inv.splitter / D.cf)) : `${S.inv.splitter} / ${D.cf} Splitter`}</button>` : `<button type="button" class="cta" data-use>${it.chip ? 'Einwerfen' : 'Benutzen'}</button>`}</div>` : ''}`;
     INV.querySelector('.iv-s').scrollTop = y;
   }
+  /* 26.12.2026: 10 Items derselben Seltenheit → 1 Chip der nächsten Seltenheit */
+  function craft() {
+    const R = crR(), n = crSum(), y = (INV.querySelector('.iv-s') || {}).scrollTop || 0, L = Object.entries(S.inv).filter(([k, v]) => v > 0 && D.items[k] && crOk(k)).sort((a, b) => OR[D.items[a[0]].r] - OR[D.items[b[0]].r] || D.items[a[0]].n.localeCompare(D.items[b[0]].n)), to = R && D.nx[R], have = L.filter(([k]) => D.items[k].r === R).reduce((a, x) => a + x[1], 0);
+    INV.innerHTML = `${top('Craften', '', '').replace('data-cwx', 'data-crx')}<p class="iv-h">Wähle 10 Items derselben Seltenheit</p>
+      <div class="iv-s">${L.length ? `<div class="iv-g">${L.map(([k, v]) => { const c = cr[k] || 0, r = D.items[k].r; return `<button type="button" class="iv-i r-${r}${c ? ' sel' : ''}${R && R !== r ? ' off' : ''}" data-ck="${k}">${IC.ico(k)}<b>${esc(D.items[k].n)}</b><em>${c ? `${c} / ${v}` : v}</em></button>`; }).join('')}</div>` : '<div class="iv-e"><b>Keine Items zum Craften</b></div>'}</div>
+      <div class="iv-d cr${to ? ' r-' + to : ''}">${IC.ico(to ? 'chip_' + to : 'chip')}<div><b>${to ? esc(D.items['chip_' + to].n) : 'Tippe Items an'}</b><div class="iv-10">${[...Array(D.cf)].map((_, i) => `<i class="${i < n ? 'on' : ''}"></i>`).join('')}</div></div><div class="iv-bs">${R && n < D.cf ? `<button type="button" class="btn" data-crf${have >= D.cf ? '' : ' disabled'}>${have >= D.cf ? 'Auffüllen' : `${have} / ${D.cf} da`}</button>` : ''}<button type="button" class="cta" data-crg${n === D.cf ? '' : ' disabled'}>Vercraften</button></div></div>`;
+    INV.querySelector('.iv-s').scrollTop = y;
+  }
+  async function doCraft(body) {
+    if (ub) return; ub = true; let r; try { r = await API.post('/api/inv/craft', body); } catch (e) { G.toast(e.message); ub = false; load(); return; } ub = false; cr = null; const sh = r.made === 'shard'; sel = sh ? null : 'chip_' + r.made; set(r.chip); if (!INV.hidden) inv();
+    SFX.play('god'); SFX.play('impact'); if (navigator.vibrate) navigator.vibrate([30, 30, 60]); FX.burst(innerWidth / 2, innerHeight * .5, { n: 140, pal: r.made === 'g' ? 'gold' : 'rainbow', speed: 14 }); const o = document.createElement('div'); o.className = `iv-pop r-${sh ? 'e' : r.made}`; o.innerHTML = `${IC.ico(sh ? 'shard' : 'chip_' + r.made)}<b>${sh ? `+${body.shard} Tree Shard${body.shard > 1 ? 's' : ''}` : esc(D.items['chip_' + r.made].n)}</b>`; INV.appendChild(o); setTimeout(() => { o.classList.add('out'); setTimeout(() => o.remove(), 350); }, 1300);
+  }
   INV.addEventListener('click', e => {
+    if (e.target.closest('[data-ivk]')) { SFX.play('tap'); cr = {}; sel = null; inv(); return; } if (e.target.closest('[data-crx]')) { SFX.play('tap'); cr = null; inv(); return; }
+    const ck = e.target.closest('[data-ck]'); if (ck) { const k = ck.dataset.ck, r = D.items[k].r, R = crR(); if (R && R !== r) { G.toast('Alle Items brauchen dieselbe Seltenheit'); return; } SFX.play('tap'); const c = cr[k] || 0; if (c >= S.inv[k] || crSum() >= D.cf) delete cr[k]; else cr[k] = c + 1; craft(); return; }
+    if (e.target.closest('[data-crf]')) { SFX.play('tap'); const R = crR(); for (const [k, v] of Object.entries(S.inv).filter(([k, v]) => v > 0 && D.items[k] && crOk(k) && D.items[k].r === R).sort((a, b) => b[1] - a[1])) { const f = Math.min(v - (cr[k] || 0), D.cf - crSum()); if (f > 0) cr[k] = (cr[k] || 0) + f; } craft(); return; }
+    if (e.target.closest('[data-crg]')) { doCraft({ items: cr }); return; } if (e.target.closest('[data-spl]')) { doCraft({ shard: Math.floor(S.inv.splitter / D.cf) }); return; }
     const i = e.target.closest('[data-iv]'); if (i) { SFX.play('tap'); sel = sel === i.dataset.iv ? null : i.dataset.iv; inv(); return; }
     if (e.target.closest('[data-use]')) { use(sel, e.target.closest('[data-use]')); return; } if (e.target.closest('[data-dig]')) { dig(); return; } if (e.target.closest('[data-ivc]')) { hide(INV); openCM(); }
   });
   /* Slot-Looks: eigenes Fenster, geöffnet aus Profil → Einstellung (im Inventar stehen nur Items) */
   function skins() {
     const y = (SKW.querySelector('.iv-s') || {}).scrollTop || 0, n = D.skins.filter(own).length;
-    SKW.innerHTML = `${top('Slot-Looks', `${n} / ${D.skins.length}`, '')}<div class="iv-s"><div class="iv-g sk">${['', ...D.skins].map(k => { const ok = !k || own(k), on = (S.skin || '') === k; return `<button type="button" class="iv-i r-${k ? 'g' : 'c'}${on ? ' sel' : ''}${ok ? '' : ' off'}" data-sk="${k}"${ok ? '' : ' aria-disabled="true"'}>${IC.ico('sk:' + k)}<b>${SKN[k]}</b><small>${on ? 'Angelegt' : ok ? 'Anlegen' : 'Noch nicht gewonnen'}</small></button>`; }).join('')}</div></div>`;
+    SKW.innerHTML = `${top('Slot-Looks', `${n} / ${D.skins.length}`, '')}<div class="iv-s"><div class="iv-g sk">${['', ...D.skins].map(k => { const ok = !k || own(k), on = (S.skin || '') === k; return `<button type="button" class="iv-i r-${k ? D.skr[k] : 'c'}${on ? ' sel' : ''}${ok ? '' : ' off'}" data-sk="${k}"${ok ? '' : ' aria-disabled="true"'}>${IC.ico('sk:' + k)}<b>${SKN[k]}</b><small>${on ? 'Angelegt' : ok ? 'Anlegen' : CN[D.skr[k]]}</small></button>`; }).join('')}</div></div>`;
     SKW.querySelector('.iv-s').scrollTop = y;
   }
-  SKW.addEventListener('click', e => { const s = e.target.closest('[data-sk]'); if (!s) return; if (s.classList.contains('off')) { G.toast('Diesen Look gibt es im legendären Geschenk'); return; } equip(s.dataset.sk); });
+  SKW.addEventListener('click', e => { const s = e.target.closest('[data-sk]'); if (!s) return; if (s.classList.contains('off')) { G.toast(`Diesen Look gibt es im Chip-Automaten: ${CN[D.skr[s.dataset.sk]]}`); return; } equip(s.dataset.sk); });
   async function equip(k) { if (!S) return; try { const r = await API.post('/api/chip/skin', { k }); S.skin = r.skin; setSk(r.skin); SFX.play('reveal2'); G.toast(`Slot: ${SKN[k]}`); if (!SKW.hidden) skins(); B.onChipState && B.onChipState(); } catch (e) { G.toast(e.message); } }
   B.equipSkin = equip; B.openSkins = async () => { if (!S) await load(); if (!S) return; skins(); show(SKW); };
   let ub = false;
   async function use(k, btn) {
-    if (ub || !k) return; ub = true; if (btn) btn.disabled = true; let r; try { r = await API.post('/api/inv/use', { k }); } catch (e) { G.toast(e.message); ub = false; if (btn) btn.disabled = false; return; }
+    if (ub || !k) return; if (D.items[k].chip) { if (busy) return; hide(INV); await openCM(); play(D.items[k].chip); return; } ub = true; if (btn) btn.disabled = true; let r; try { r = await API.post('/api/inv/use', { k }); } catch (e) { G.toast(e.message); ub = false; if (btn) btn.disabled = false; return; }
     ub = false; if (r.me) G.setMe(r.me); set(r.chip); if (r.cd && r.cd[r.card]) { const c = G.S.col; c[r.card] = (c[r.card] || 0) + (c === r.col ? 0 : 0); }
     done(k, r); if (k === 'umschlag' && B.promoLoad) B.promoLoad(); if (k === 'goldumschlag' && B.goldRefresh) B.goldRefresh(); if (['schwarzmarkt', 'zeitmaschine'].includes(k) && window.ECON) ECON.load(); G.renderHome && G.renderHome();
   }
@@ -184,6 +221,7 @@
     cap: [v => `Auto-Öffner fasst ${v}-mal so viele Packs`, dec, 'Platz', 'box'], spd: [v => `Auto-Öffner ist ${v}-mal so schnell`, dec, 'Tempo', 'fast'], q: [v => `Auto-Öffner behält ${v} % mehr gute Karten`, v => '+' + v + ' %', 'Qualität', 'gem'], lk: [v => `Auto-Öffner zieht die beste Karte ${v}-mal, die seltenste zählt`, dec, 'Glück', 'luck'], bulk: [() => 'Doppelte ◆-Karten laufen beim Abholen automatisch durchs Premium-Rad. Du sammelst nur noch die Coins ein', () => 'Auto-Rad', 'Rad', 'wheel'],
     e2: [v => `${dec(v)} Chip-EP zusätzlich`, dec, 'Chip-EP', 'chip'], c2: [v => `+${v} % Chance auf doppelte Items`, v => '+' + v + ' %', 'Doppelt', 'dbl'], hi: [v => `${dec(v)} Chance auf epische und legendäre Geschenke`, dec, 'Geschenke', 'gift'], ms: [v => `Mindestens ${v} Tree Shards pro Fund`, v => 'min. ' + v, 'Shards', 'shard'],
     gs: [() => `Pfandhaus kauft doppelte schlecht gegradete Karten automatisch, gerade für ${pct1()} % vom Richtwert`, () => pct1() + ' %', 'Verkauf', 'tag'], vh: [v => `Vitrine sammelt bis zu ${v * 24} Stunden`, v => v * 24 + ' Std', 'Vitrine', 'vit'], zi: [v => `${v.toLocaleString('de-DE')} % Zinsen am Tag auf dein Bronze, höchstens ${pf(ziCap())}`, v => v.toLocaleString('de-DE') + ' %', 'Zinsen', 'bank'], tr: [v => `Händler: ${v} Tausch${v > 1 ? 'e' : ''} mehr je Angebot`, v => '+' + v, 'Tausche', 'swap'], rf: [() => 'Auto-Öffner füllt sich nach dem Abholen selbst wieder auf', () => 'Auto', 'Nachfüllen', 'box'],
+    sf: [v => `${dec(v)} Chance auf Super-Freispiele`, dec, 'Super', 'fs'], my: [v => `${dec(v)} Chance auf mythische Geschenke`, dec, 'Mythisch', 'gift'], s5: [v => `${v} % der Super-Freispiele starten mit 5 Scattern`, v => v + ' %', '5 Scatter', 'fs'], mm: [v => `Super-Freispiele: Multiplikator mindestens ${v}`, v => 'min. ' + v, 'Multi', 'gem'],
     vit: [v => `${dec(v)} Vitrine-Einkommen`, dec, 'Vitrine', 'vit'], qs: [v => `${dec(v)} beim Schnellverkauf`, dec, 'Verkauf', 'tag'], gr: [v => `Jedes Grading wird ${v}-mal gewürfelt, die beste Note zählt`, dec, 'Grading', 'grade'], gm: [v => `Grading nie unter ${v}`, v => '≥ ' + v, 'Note', 'grade'] };
   const pfB = () => D.cb.find(b => b.k === 'pf').ab.slice(0, Math.max(1, S.br.pf | 0)).reduce((a, x) => x.gs || a, 10), pct1 = () => (pfB() + S.lvl * .35).toLocaleString('de-DE', { maximumFractionDigits: 1 }), ziCap = () => Math.round(5e7 * (1 + S.lvl * S.lvl / 50));
   const PI = { bank: '<path d="M4 9l8-5 8 5zM6 11v6M10 11v6M14 11v6M18 11v6M4 20h16"/>', swap: '<path d="M4 9h13M13 5l4 4-4 4M20 15H7M11 11l-4 4 4 4"/>', slot: '<rect x="3.500" y="6" width="17" height="12" rx="2.500"/><path d="M9.200 6v12M14.800 6v12M20.500 9.500h2"/>', luck: '<path d="M12 12c-1-5-7-6-7-2.500S9 13 12 12c-5 1-6 7-2.500 7S13 15 12 12c1 5 7 6 7 2.500S15 11 12 12c5-1 6-7 2.500-7S11 9 12 12z"/>', fs: '<path d="M12 3.500l2.500 5.200 5.700.700-4.200 3.900 1.100 5.700L12 16.200 6.900 19l1.100-5.700-4.200-3.900 5.700-.700z"/>', wheel: '<circle cx="12" cy="12" r="8.500"/><path d="M12 3.500v17M3.500 12h17M6 6l12 12M18 6 6 18"/>', gum: '<circle cx="12" cy="9" r="6"/><path d="M8 14.500 7 20.500h10l-1-6M10.500 18h3"/>', poker: '<path d="M12 4c-4 4-7 6-7 9a3.500 3.500 0 0 0 6 2.300L10 20h4l-1-4.700A3.500 3.500 0 0 0 19 13c0-3-3-5-7-9z"/>',
@@ -191,14 +229,15 @@
   const LV = D.ct.length, STEP = 104, HT = LV * STEP + 250, VW = 390;
   const ZN = [['Hinterzimmer', '#241318'], ['Spielhalle', '#0f2030'], ['Salon', '#2a1036'], ['Tresorraum', '#2a2210'], ['Penthouse', '#0d2a2c'], ['Kosmos', '#12092c']];
   const xy = i => [VW / 2 + Math.sin(i * .62) * 62, HT - 130 - i * STEP]; // Stamm schlängelt sich nach oben
-  const bXY = (b, j) => { const side = b.k === 'chip' || b.k === 'pf' ? 1 : -1, [, y0] = xy(b.at - 1), n = b.ab.length; return [VW / 2 + side * (128 + (j % 2) * 26), y0 - 62 - j * 78 - (n < 7 ? 6 : 0)]; };
+  const bXY = (b, j) => { const side = ['chip', 'pf', 'myth'].includes(b.k) ? 1 : -1, [, y0] = xy(b.at - 1), n = b.ab.length; return [VW / 2 + side * (128 + (j % 2) * 26), y0 - 62 - j * 78 - (n < 7 ? 6 : 0)]; };
+  const brOpen = b => (b.sk ? D.skins.some(k => D.skr[k] !== 'e' && own(k)) : S.lvl >= b.at);
   let nd = null; // gewählter Knoten: ['m', i] oder [Abzweigung, j]
   const nk = (s, i) => (s === 'm' ? D.ct[i] : D.cb.find(b => b.k === s).ab[i]), nCost = (s, i) => { if (s === 'm') return D.cost[i]; const b = D.cb.find(q => q.k === s); return { sh: b.sh[i], rk: b.rk[i], gr: 10 }; }, nLvl = s => (s === 'm' ? S.lvl : S.br[s] | 0);
   let tSig = '';
   function treeSVG() {
     const pts = [...Array(LV)].map((_, i) => xy(i)), path = (P, y0) => P.reduce((a, [x, y], i) => a + (i ? ` C ${P[i - 1][0]} ${P[i - 1][1] - STEP * .5}, ${x} ${y + STEP * .5}, ${x} ${y}` : `M ${x} ${y0} C ${x} ${y0 - 40}, ${x} ${y + 50}, ${x} ${y}`), '');
     const ico = (o, cl) => { const [k, v] = Object.entries(o)[Object.keys(o).length > 3 ? 0 : 0], a = AT[k]; return [PI[a[3]], a[1](v), a[2]]; };
-    const node = (s, i, x, y) => { const on = i < nLvl(s), nx = i === nLvl(s) && (s === 'm' || S.lvl >= D.cb.find(b => b.k === s).at), big = s === 'm' ? (i + 1) % 10 === 0 || i === 59 : i === D.cb.find(b => b.k === s).ab.length - 1, r = big ? 33 : 26, [p, v] = ico(nk(s, i)), q = nd && nd[0] === s && nd[1] === i, wd = Math.max(46, v.length * 8.600 + 14);
+    const node = (s, i, x, y) => { const on = i < nLvl(s), nx = i === nLvl(s) && (s === 'm' || brOpen(D.cb.find(b => b.k === s))), big = s === 'm' ? (i + 1) % 10 === 0 || i === 59 : i === D.cb.find(b => b.k === s).ab.length - 1, r = big ? 33 : 26, [p, v] = ico(nk(s, i)), q = nd && nd[0] === s && nd[1] === i, wd = Math.max(46, v.length * 8.600 + 14);
       return `<g class="cn ${on ? 'on' : nx ? 'nx' : 'off'}${q ? ' sel' : ''}${s === 'm' ? '' : ' br'}" data-cn="${s}:${i}" transform="translate(${x.toFixed(1)} ${y.toFixed(1)})">${nx ? `<circle class="pul" r="${r + 8}"/>` : ''}<circle class="rm" r="${r}"/>${[0, 45, 90, 135].map(a => `<path class="nt" d="M0 ${-r + 1}V${-r + 6}M0 ${r - 1}V${r - 6}" transform="rotate(${a + 22.5})"/>`).join('')}<circle class="cfc" r="${r - 7}"/><g class="pi" transform="translate(${big ? -15 : -12} ${big ? -15 : -12}) scale(${big ? 1.25 : 1})">${p}</g><g transform="translate(0 ${r + 7})"><rect class="clb" x="${-wd / 2}" y="-10" width="${wd}" height="20" rx="10"/><text y="5">${v}</text></g>${s === 'm' && !on ? `<text class="cno" x="${x > VW / 2 ? -r - 8 : r + 8}" y="5" style="text-anchor:${x > VW / 2 ? 'end' : 'start'}">${i + 1}</text>` : ''}</g>`; };
     const cx = (x, y, s, a, on) => `<g class="cx${on ? ' on' : ''}" transform="translate(${x} ${y}) rotate(${a}) scale(${s})"><path class="a" d="M-13 16-22-8-18-24-9-14-6 16zM8 16 10-18 19-30 25-12 17 16z"/><path class="v" d="M-18-24-15-6-10 16M19-30 18-8 13 16"/><path class="a" d="M0-58 13-34 9 16-9 16-13-34z"/><path class="b" d="M0-58 13-34 9 16 3 16 2-28z"/><path class="v" d="M0-57 2-28 0 16M-13-34 2-28 13-34"/></g>`;
     const cr = [...Array(26)].map((_, j) => { const y = HT - 180 - j * (HT - 320) / 26, L = j % 2, i = Math.floor((HT - 130 - y) / STEP); return cx(L ? -4 : VW + 4, y, .95 + (j * 7 % 5) * .2, L ? 62 + (j * 13 % 30) : -62 - (j * 11 % 30), i < S.lvl); }).join('');
@@ -210,12 +249,12 @@
   }
   function tree(jump) {
     const pct = Math.min(1, S.wag / D.wag);
-    if (!S.op) { tSig = ''; TR.innerHTML = `${top('Casino-Tree', '', `<span class="iv-w">${IC.ico('shard')}<b>${fmtN(S.sh)}</b></span>`)}<div class="ct-lock"><div class="cl-cr">${IC.ico('shard')}</div><h3>${pct >= 1 ? 'Du bist drin' : 'Noch verschlossen'}</h3><p>${pct >= 1 ? 'Der Casino-Tree hat 60 Level und vier Abzweigungen.' : 'Setze insgesamt 100 Mio Bronze oder 100 Silber am Slot.'}</p><div class="cl-b"><i style="width:${(pct * 100).toFixed(2)}%"></i></div><small>${pf(S.wag)} / 100 Mio gesetzt</small><button type="button" class="cta" data-cto${pct >= 1 ? '' : ' disabled'}>Freischalten</button></div>`; return; }
-    if (!nd) nd = ['m', Math.min(LV - 1, S.lvl)]; const [s, i] = nd, lv = nLvl(s), b = s === 'm' ? null : D.cb.find(q => q.k === s), done = i < lv, next = i === lv && (!b || S.lvl >= b.at), C = nCost(s, i), o = nk(s, i), k0 = Object.keys(o)[0], sg = `${S.lvl}|${JSON.stringify(S.br)}|${nd}`;
+    if (!S.op) { tSig = ''; TR.innerHTML = `${top('Casino-Tree', '', `<span class="iv-w">${IC.ico('shard')}<b>${fmtN(S.sh)}</b></span>`)}<div class="ct-lock"><div class="cl-cr">${IC.ico('shard')}</div><h3>${pct >= 1 ? 'Du bist drin' : 'Noch verschlossen'}</h3><p>${pct >= 1 ? 'Der Casino-Tree hat 60 Level und fünf Abzweigungen.' : 'Setze insgesamt 100 Mio Bronze oder 100 Silber am Slot.'}</p><div class="cl-b"><i style="width:${(pct * 100).toFixed(2)}%"></i></div><small>${pf(S.wag)} / 100 Mio gesetzt</small><button type="button" class="cta" data-cto${pct >= 1 ? '' : ' disabled'}>Freischalten</button></div>`; return; }
+    if (!nd) nd = ['m', Math.min(LV - 1, S.lvl)]; const [s, i] = nd, lv = nLvl(s), b = s === 'm' ? null : D.cb.find(q => q.k === s), done = i < lv, next = i === lv && (!b || brOpen(b)), C = nCost(s, i), o = nk(s, i), k0 = Object.keys(o)[0], sg = `${S.own.length}|${S.lvl}|${JSON.stringify(S.br)}|${nd}`;
     if (!TR.querySelector('.ct')) { jump = true; TR.innerHTML = `${top('Casino-Tree', ' ', `<span class="iv-w">${IC.ico('shard')}<b class="ct-sh"></b></span>`)}<div class="ct-s"></div><div class="ct-i"></div>`; }
     const sc = TR.querySelector('.ct-s'), y = sc.scrollTop; if (sg !== tSig) { tSig = sg; sc.innerHTML = treeSVG(); sc.scrollTop = y; } TR.querySelector('.cw-top small').textContent = `Level ${S.lvl} / ${LV}`; TR.querySelector('.ct-sh').textContent = fmtN(S.sh);
     const all = Object.keys(o).length > 4, txt = all ? ['×10.000 Gewinn in jedem Casino-Spiel', '×1.000 Glück und Freispiele bei jedem Dreh'] : Object.entries(o).map(([k, v]) => AT[k][0](v)), en = S.sh >= C.sh;
-    TR.querySelector('.ct-i').innerHTML = `<div class="ci-t"><span class="ci-ic${done ? ' on' : ''}"><svg viewBox="0 0 24 24" aria-hidden="true">${PI[AT[k0][3]]}</svg></span><div><b>${txt.join('<br>')}</b><small>${b ? `${b.n} · Stufe ${i + 1}` : `Level ${i + 1}`} · ${done ? 'freigeschaltet' : next ? 'als Nächstes' : b && S.lvl < b.at ? `ab Level ${b.at}` : 'noch gesperrt'}${b ? ' · kein Muss' : ''}</small></div></div>
+    TR.querySelector('.ct-i').innerHTML = `<div class="ci-t"><span class="ci-ic${done ? ' on' : ''}"><svg viewBox="0 0 24 24" aria-hidden="true">${PI[AT[k0][3]]}</svg></span><div><b>${txt.join('<br>')}</b><small>${b ? `${b.n} · Stufe ${i + 1}` : `Level ${i + 1}`} · ${done ? 'freigeschaltet' : next ? 'als Nächstes' : b && !brOpen(b) ? (b.sk ? 'öffnet sich mit deinem ersten legendären Slot-Look' : `ab Level ${b.at}`) : 'noch gesperrt'}${b ? ' · kein Muss' : ''}</small></div></div>
       ${done ? '' : `<div class="ci-c"><span class="${en ? '' : 'no'}">${IC.ico('shard')}${C.sh} Shard${C.sh > 1 ? 's' : ''}</span><span>${C.rk >= 18 ? RN[C.rk] : 'ab ' + RN[C.rk]}</span><span>${C.gr >= 11 ? 'ALL WHITE' : 'PSA 10+'}</span></div>`}${done && b && (o.gs || o.rf || o.bulk) ? autoRow(o.gs ? 'gs' : o.rf ? 'rf' : 'bulk') : ''}${next ? `<button type="button" class="cta" data-ctu${en ? '' : ' disabled'}>${en ? 'Karte einsetzen' : `${C.sh - S.sh} Shard${C.sh - S.sh > 1 ? 's fehlen' : ' fehlt'}`}</button>` : ''}`;
     if (jump) requestAnimationFrame(() => { const q = sc.querySelector('.ct').getBoundingClientRect().width / VW; sc.scrollTop = Math.max(0, xy(Math.min(LV - 1, S.lvl))[1] * q - sc.clientHeight * .55); });
   }

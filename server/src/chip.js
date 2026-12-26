@@ -13,10 +13,16 @@ export function epItems(fx, bf, n) { let m = fx.ep; const use = {}; for (const k
 export const epPacks = (n, gold) => Math.max(1, Math.round(6 * Math.pow(Math.max(1, n), .3) * (gold ? 1.5 : 1)));
 
 /* ---------- Seltenheiten im Chip-Automaten (Chance in ‰) ---------- */
-export const CR = [['c', 'Gewöhnlich', 520], ['u', 'Ungewöhnlich', 270], ['r', 'Selten', 135], ['e', 'Episch', 53], ['g', 'Legendär', 22]];
-/* Legendär: Tree Shards, Skins und Hintergründe (jeweils nur, was noch fehlt), sonst ein legendäres Item */
+export const CR0 = [['c', 'Gewöhnlich', 520], ['u', 'Ungewöhnlich', 270], ['r', 'Selten', 135], ['e', 'Episch', 53], ['g', 'Legendär', 22]]; // bis zur Freigabe von 'myth' für alle anderen
+export const CR = [['c', 'Gewöhnlich', 505], ['u', 'Ungewöhnlich', 268], ['r', 'Selten', 136], ['e', 'Episch', 59], ['g', 'Legendär', 30], ['m', 'Mythisch', 2]]; // 26.12.2026: Legendär öfter (22 → 30), Mythisch neu
+/* Legendär (alt): Tree Shards, Skins und Hintergründe (jeweils nur, was noch fehlt), sonst ein legendäres Item */
 export const GOLD_W = { shard: 46, item: 34, skin: 12, bg: 8 };
-export const SKINS = ['arcade', 'tempel', 'uboot', 'bonbon', 'block', 'blut', 'dom', 'seance', 'gras', 'traum'], BGS = ['roulette', 'lava', 'kaleido', 'blutmond'];
+/* 26.12.2026: Inhalt je Seltenheit. split = Shard-Splitter. Looks und Hintergründe nur, was noch fehlt – sonst zählt ihr Anteil zu FILL */
+export const RW = { r: { item: 92, split: 8 }, e: { item: 56, split: 22, skin: 13, bg: 9 }, g: { shard: 46, item: 34, skin: 12, bg: 8 }, m: { item: 60, skin: 40 } };
+const FILL = { r: 'item', e: 'split', g: 'shard', m: 'item' }, SPLIT = [[2, 60], [3, 25], [4, 10], [5, 5]];
+export const SKINS = ['arcade', 'tempel', 'uboot', 'bonbon', 'block', 'blut', 'dom', 'seance', 'gras', 'traum', 'metall'], BGS = ['roulette', 'lava', 'kaleido', 'blutmond'];
+export const SKR = { arcade: 'e', tempel: 'e', uboot: 'e', bonbon: 'e', block: 'e', blut: 'g', dom: 'g', seance: 'g', gras: 'g', traum: 'g', metall: 'm' }, BGR = { roulette: 'e', lava: 'e', kaleido: 'g', blutmond: 'g' };
+export const NEXT = { c: 'u', u: 'r', r: 'e', e: 'g', g: 'm' }, CRAFT = 10; // 10 gleiche → 1 Chip der nächsten Seltenheit, 10 Splitter → 1 Tree Shard
 
 /* ---------- Items ----------
    s = Bereich, in dem es wirkt · c = wie oft es wirkt · fx = Wirkung · now = wirkt sofort beim Benutzen · h = wirkt h Stunden lang
@@ -81,16 +87,37 @@ export const ITEMS = {
   goldregen: { r: 'g', s: 'slot', c: 15, fx: { free: 1, pay: 2 }, n: 'Goldregen', d: 'Slot: 15 Drehs gratis, jeder mit doppeltem Gewinn' },
   zepter: { r: 'g', now: 'crown', n: 'Königszepter', d: 'Eine zufällige Kronen-Karte' },
   weiss: { r: 'g', s: 'grade', c: 1, fx: { gmin: 11 }, n: 'Weißer Handschuh', d: 'Einzel-Grading: nächste Karte wird sicher ALL WHITE' },
-  wurmloch: { r: 'g', now: 'chips', v: 12, n: 'Wurmloch', d: 'Spuckt 12 Slot-Chips aus' }
+  wurmloch: { r: 'g', now: 'chips', v: 12, n: 'Wurmloch', d: 'Spuckt 12 Slot-Chips aus' },
+  // Mythisch
+  tropfen: { r: 'm', s: 'slot', c: 1, fx: { force: 'sup' }, n: 'Lebender Tropfen', d: 'Slot: nächster Dreh startet sicher die mythischen Super-Freispiele, mit jedem Look' },
+  // nx = kommt nicht als Zufalls-Item und lässt sich nicht vercraften
+  splitter: { r: 'e', nx: 1, n: 'Shard-Splitter', d: '10 Splitter ergeben einen Tree Shard' },
+  chip_u: { r: 'u', nx: 1, chip: 'u', n: 'Ungewöhnlicher Chip', d: 'Chip-Automat: ein Zug, der sicher ungewöhnlich ist' },
+  chip_r: { r: 'r', nx: 1, chip: 'r', n: 'Seltener Chip', d: 'Chip-Automat: ein Zug, der sicher selten ist' },
+  chip_e: { r: 'e', nx: 1, chip: 'e', n: 'Epischer Chip', d: 'Chip-Automat: ein Zug, der sicher episch ist' },
+  chip_g: { r: 'g', nx: 1, chip: 'g', n: 'Legendärer Chip', d: 'Chip-Automat: ein Zug, der sicher legendär ist' },
+  chip_m: { r: 'm', nx: 1, chip: 'm', n: 'Mythischer Chip', d: 'Chip-Automat: ein Zug, der sicher mythisch ist' }
 };
-export const IK = Object.fromEntries(CR.map(([r]) => [r, Object.keys(ITEMS).filter(k => ITEMS[k].r === r)]));
+export const IK = Object.fromEntries(CR.map(([r]) => [r, Object.keys(ITEMS).filter(k => ITEMS[k].r === r && !ITEMS[k].nx)]));
 export const pickR = (R, odds = CR) => { let x = R() * odds.reduce((a, o) => a + o[2], 0); for (const o of odds) if ((x -= o[2]) < 0) return o[0]; return odds[0][0]; };
 const any = (l, R) => l[Math.floor(R() * l.length)];
 export const pickItem = (r, R = Math.random) => any(IK[r], R);
-/* ein Zug am Chip-Automaten: { r, kind: item|shard|skin|bg, k, n } – own = Set der Skins/Hintergründe, die man schon hat */
+const wp = (l, R) => { let x = R() * l.reduce((a, w) => a + w[1], 0); for (const [k, w] of l) if ((x -= w) < 0) return k; return l[0][0]; };
+/* 26.12.2026: Zug mit Mythisch und Splittern. fix = sichere Seltenheit (gecrafteter Chip), hi × Episch/Legendär, my × Mythisch */
+export function casePull2(own, { fix = '', hi = 1, my = 1, ms = 1 } = {}, R = Math.random) {
+  const r = fix || pickR(R, CR.map(x => [x[0], x[1], x[2] * (x[0] === 'm' ? my : x[0] === 'e' || x[0] === 'g' ? hi : 1)])), W = RW[r]; if (!W) return { r, kind: 'item', k: pickItem(r, R), n: 1 };
+  const sk = SKINS.filter(k => SKR[k] === r && !own.has(k)), bg = BGS.filter(k => BGR[k] === r && !own.has('bg:' + k)), w = { ...W };
+  if (!sk.length && w.skin) { w[FILL[r]] += w.skin; w.skin = 0; } if (!bg.length && w.bg) { w[FILL[r]] += w.bg; w.bg = 0; }
+  const kind = wp(Object.entries(w), R);
+  if (kind === 'shard') return { r, kind, k: 'shard', n: Math.max(ms, 1 + Math.floor(R() * 3)) };
+  if (kind === 'split') return { r, kind: 'item', k: 'splitter', n: r === 'r' ? 1 : wp(SPLIT, R) };
+  if (kind === 'skin') return { r, kind, k: any(sk, R), n: 1 }; if (kind === 'bg') return { r, kind, k: any(bg, R), n: 1 };
+  return { r, kind: 'item', k: pickItem(r, R), n: 1 };
+}
+/* bis zur Freigabe: ein Zug am Chip-Automaten: { r, kind: item|shard|skin|bg, k, n } – own = Set der Skins/Hintergründe, die man schon hat */
 export function casePull(own, R = Math.random, hi = 1, ms = 1) {
-  const r = pickR(R, hi > 1 ? CR.map(x => (x[0] === 'e' || x[0] === 'g' ? [x[0], x[1], x[2] * hi] : x)) : CR); if (r !== 'g') return { r, kind: 'item', k: pickItem(r, R), n: 1 };
-  const sk = SKINS.filter(k => !own.has(k)), bg = BGS.filter(k => !own.has('bg:' + k)), W = [['shard', GOLD_W.shard + (sk.length ? 0 : GOLD_W.skin) + (bg.length ? 0 : GOLD_W.bg)], ['item', GOLD_W.item], ...(sk.length ? [['skin', GOLD_W.skin]] : []), ...(bg.length ? [['bg', GOLD_W.bg]] : [])];
+  const r = pickR(R, hi > 1 ? CR0.map(x => (x[0] === 'e' || x[0] === 'g' ? [x[0], x[1], x[2] * hi] : x)) : CR0); if (r !== 'g') return { r, kind: 'item', k: pickItem(r, R), n: 1 };
+  const sk = SKINS.filter(k => SKR[k] !== 'm' && !own.has(k)), bg = BGS.filter(k => !own.has('bg:' + k)), W = [['shard', GOLD_W.shard + (sk.length ? 0 : GOLD_W.skin) + (bg.length ? 0 : GOLD_W.bg)], ['item', GOLD_W.item], ...(sk.length ? [['skin', GOLD_W.skin]] : []), ...(bg.length ? [['bg', GOLD_W.bg]] : [])];
   let x = R() * W.reduce((a, w) => a + w[1], 0), kind = 'shard'; for (const [k, w] of W) if ((x -= w) < 0) { kind = k; break; }
   if (kind === 'shard') return { r, kind, k: 'shard', n: Math.max(ms, 1 + Math.floor(R() * 3)) }; // 1–3 Shards
   if (kind === 'skin') return { r, kind, k: any(sk, R), n: 1 }; if (kind === 'bg') return { r, kind, k: any(bg, R), n: 1 };
@@ -136,14 +163,19 @@ export const CB = [
   { k: 'pf', n: 'Pfandhaus', at: 5, sh: [1, 1, 2, 2, 3, 4, 5, 8], rk: [5, 8, 10, 11, 12, 13, 14, 15], ab: [{ gs: 10 }, { vh: 2 }, { zi: .5 }, { tr: 1 }, { rf: 1 }, { vh: 3, zi: 1 }, { tr: 2 }, { gs: 14, zi: 2 }] },
   { k: 'fab', n: 'Kartenfabrik', at: 10, sh: [1, 2, 3, 4, 5, 7, 9, 14], rk: [8, 10, 11, 12, 13, 14, 15, 18], ab: [{ spd: 2 }, { cap: 2 }, { spd: 4, q: 10 }, { cap: 5 }, { lk: 3 }, { spd: 10, cap: 10 }, { q: 25, lk: 8 }, { spd: 25, bulk: 1 }] },
   { k: 'chip', n: 'Chip-Schmiede', at: 25, sh: [3, 4, 5, 6, 8, 12], rk: [11, 12, 13, 14, 15, 18], ab: [{ e2: 1.15 }, { c2: 10 }, { hi: 1.15 }, { e2: 1.35 }, { hi: 1.3 }, { ms: 2 }] },
-  { k: 'tre', n: 'Schatzkammer', at: 40, sh: [4, 5, 6, 8, 10, 14], rk: [12, 13, 14, 15, 16, 18], ab: [{ vit: 3 }, { qs: 10 }, { gr: 3 }, { vit: 10 }, { qs: 100, gr: 6 }, { vit: 50, gm: 9 }] }
+  { k: 'tre', n: 'Schatzkammer', at: 40, sh: [4, 5, 6, 8, 10, 14], rk: [12, 13, 14, 15, 16, 18], ab: [{ vit: 3 }, { qs: 10 }, { gr: 3 }, { vit: 10 }, { qs: 100, gr: 6 }, { vit: 50, gm: 9 }] },
+  /* 26.12.2026: erst offen, wenn man einen legendären oder mythischen Slot-Look besitzt (sk), unabhängig vom Level. sf × Chance auf Super-Freispiele, my × Chance auf Mythisch, s5 = Chance auf 5 statt 4 Scatter (%), mm = Mindest-Multiplikator (legendär ein Fünftel) */
+  { k: 'myth', n: 'Mythenkammer', at: 14, sk: 1, sh: [2, 3, 4, 5, 6, 8, 10, 15], rk: [8, 10, 11, 12, 13, 14, 15, 18], ab: [{ sf: 1.25 }, { my: 1.25 }, { s5: 25 }, { sf: 1.6 }, { mm: 5 }, { my: 1.75 }, { s5: 40, sf: 2.2 }, { my: 3, sf: 3, mm: 10 }] }
 ];
-export const brOf = br => { const o = { cap: 1, spd: 1, q: 0, lk: 1, bulk: 0, e2: 1, c2: 0, hi: 1, ms: 1, vit: 1, qs: 1, gr: 1, gm: 0, gs: 0, vh: 1, zi: 0, tr: 0, rf: 0 }; CB.forEach(b => { const l = (br || {})[b.k] | 0; for (let i = 0; i < l && i < b.ab.length; i++) Object.assign(o, b.ab[i]); }); return o; };
+export const brOf = br => { const o = { cap: 1, spd: 1, q: 0, lk: 1, bulk: 0, e2: 1, c2: 0, hi: 1, ms: 1, vit: 1, qs: 1, gr: 1, gm: 0, gs: 0, vh: 1, zi: 0, tr: 0, rf: 0, sf: 1, my: 1, s5: 0, mm: 0 }; CB.forEach(b => { const l = (br || {})[b.k] | 0; for (let i = 0; i < l && i < b.ab.length; i++) Object.assign(o, b.ab[i]); }); return o; };
 /* Balance: Auto-Verkauf höchstens 35 % vom Richtwert (im Schnitt weniger, als das Grading kostet), Zinsen höchstens 50 Mio (Level 0) bis 3,65 Mrd (Level 60) am Tag */
 export const pawnPct = (gs, lvl) => (gs ? gs + lvl * .35 : 0), ziCap = lvl => Math.round(5e7 * (1 + lvl * lvl / 50));
 export const CT_WAG = 1e8; // so viel Bronze-Wert muss am Slot gesetzt sein (24.12.2026: 100 Mio statt 1 Mrd). Danach starten alle bei Level 0
 /* Gratis-Drehs (Gutschein, Goldregen) gelten bis zu diesem Einsatz in Bronze-Wert: wächst mit dem bisher Gesetzten, sonst würden Chips aus Mini-Einsätzen Millionen-Drehs bezahlen */
 export const freeCap = wag => Math.min(1e8, Math.max(1e5, wag / 1000));
+
+/* Super-Freispiele: Werte für play() je nach Look (tier 'g'/'m'), Glück und Mythenkammer. Glück wirkt gedämpft */
+export const supOdds = (T, tier, L, f, base = 0) => ({ TIER: tier, P_SUP: Math.min(.2, T.P_SUP * f.sf * Math.sqrt(Math.max(1, L))), P_SUPB: Math.min(.5, T.P_SUPB * f.sf), S5: Math.max(1 / 6, f.s5 / 100), MM: f.mm, P_FS: Math.min(1, base + T.fs) });
 
 /* ---------- Glück ---------- */
 /* Glück L beim Rad/Automaten: wie das beste Ergebnis aus L Versuchen. list = [[Ergebnis, Gewicht]], aufsteigend nach Wert sortieren über val */
