@@ -140,7 +140,7 @@ window.MYTHIC_FX = (c, op) => {
   let first = true;
   function check() {
     const ch = addCards(Object.keys((G.S && G.S.col) || {}).filter(id => G.S.col[id] > 0));
-    if (!first && !G.S.admin && ch.length) G.toast(ch.length > 1 ? `${ch.length} neue Spielhintergründe – im Profil unter „Einstellung“` : `Neuer Spielhintergrund: ${ch[0][1]} – im Profil unter „Einstellung“`); // 23.12.2026: nicht mehr automatisch umschalten
+    if (!first && !G.S.admin && ch.length) G.toast(ch.length > 1 ? `${ch.length} neue Spielhintergründe – im Profil unter „Looks“` : `Neuer Spielhintergrund: ${ch[0][1]} – im Profil unter „Looks“`); // 23.12.2026: nicht mehr automatisch umschalten
     first = false; apply(); profRow();
   }
   /* 20.12.2026 23:30: nur 1× am Tag beim Server nachfragen (las viele Zeilen) – neue Karten kommen ohnehin über die Sammlung (check) dazu */

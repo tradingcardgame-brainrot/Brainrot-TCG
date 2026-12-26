@@ -32,7 +32,7 @@
       if (Go) L.push([1, 'Gold', !Go.unlocked ? `${Go.have} / ${Go.total}` : Go.free ? `${Go.free} gratis` : B.pf(Go.price), Go.unlocked && Go.free > 0, !Go.unlocked]);
     } else {
       const E = g.eco, lock = E && E.open === false;
-      L.push([0, 'Normal', lock ? `${E.crowns} / ${E.crownsNeed} Kronen` : g.bonus ? `${g.bonus} geschenkt` : E ? `${B.pf(E.buy)}` : `${g.n} bereit`, g.bonus > 0, lock]);
+      L.push([0, 'Normal', lock ? (E.albNeed ? 'Krone oder Album' : `${E.crowns} / ${E.crownsNeed} Kronen`) : g.bonus ? `${g.bonus} geschenkt` : E ? `${B.pf(E.buy)}` : `${g.n} bereit`, g.bonus > 0, lock]);
       if (Go && E) L.push([1, 'Gold', !E.unlocked ? `${E.have} / ${E.need}` : E.gfree ? `${E.gfree} gratis` : E.goldS ? `${B.pf(E.goldS)} Silber` : B.pf(E.gold), E.gfree > 0, !E.unlocked]);
     }
     return L;
@@ -103,7 +103,7 @@
     if (!g) { if (!Go) return null; if (!Go.unlocked) return { lock: [`Sammle alle ${Go.total} Karten des Sets, dann ist das Gold-Pack frei.`, Go.have, Go.total], odds: Go.odds };
       return make({ gold: 1, free: Go.free, price: n => [Go.price * n, 'b'], odds: Go.odds, open: (n, f) => (f ? B.goldFree(n) : B.goldBuy(n)) }); }
     const E = g.eco, O = E.odds || {}; const go = (n, f) => { if (p === 1) H.classList.add('gpk'); B.gen.open(n, p === 1, f); };
-    if (p === 0) return E.open === false ? { lock: [E.crownsNeed === 1 ? 'Ziehe erst eine Kronen-Karte aus Gen 1.' : `Ziehe erst ${E.crownsNeed} verschiedene Kronen-Karten aus Gen 1.`, E.crowns, E.crownsNeed], odds: O.n } : make({ free: g.bonus || 0, price: n => [E.buy * n, 'b'], odds: O.n, open: go });
+    if (p === 0) return E.open === false ? { lock: E.albNeed ? ['Ziehe eine Krone aus Gen 1 oder sammle das ganze Album mit allen Promos.', E.alb, E.albNeed] : [E.crownsNeed === 1 ? 'Ziehe erst eine Kronen-Karte aus Gen 1.' : `Ziehe erst ${E.crownsNeed} verschiedene Kronen-Karten aus Gen 1.`, E.crowns, E.crownsNeed], odds: O.n } : make({ free: g.bonus || 0, price: n => [E.buy * n, 'b'], odds: O.n, open: go });
     if (!E.unlocked) { const m = E.gfree ? make({ gold: 1, free: E.gfree, price: n => [E.gold * n, 'b'], open: go }) : {}; return { main: m.main, row: (m.row || []).filter(x => x.free), free: E.gfree, gold: 1, lock: [`Sammle alle ${E.need} Karten aus dem normalen ${B.gen.name()}-Pack.`, E.have, E.need], odds: O.g }; }
     return make({ gold: 1, free: E.gfree || 0, price: n => (E.goldS ? [E.goldS * n, 's'] : [E.gold * n, 'b']), odds: O.g, open: go });
   }
@@ -319,22 +319,19 @@
   }
   new MutationObserver(pfSeg).observe(pv, { childList: true }); pfSeg();
   const tile = (v, n) => `<div><b>${v}</b><span>${n}</span></div>`;
-  function setTab() { const F = B.myFrame && B.myFrame(); let b = $('#pfFr'); if (!F) return; if (!b) { pb.insertAdjacentHTML('beforeend', '<button type="button" id="pfFr" class="pg-s"></button>'); b = $('#pfFr'); } const h = `${F.html}<span><b>Rahmen</b><small>${esc(F.n)}</small></span><em>Ändern</em>`; if (b.dataset.h !== h) { b.dataset.h = h; b.innerHTML = h; }
-    let q = $('#pfBg'); if (!q) { pb.insertAdjacentHTML('beforeend', '<button type="button" id="pfBg" class="pg-s"></button>'); q = $('#pfBg'); } const on = document.querySelector('#bgSet [aria-pressed="true"]'), k = on ? on.dataset.bg : 'std', h2 = `<span class="bg-o" data-bg="${k}"><i></i></span><span><b>Spielhintergrund</b><small>${on ? esc(on.querySelector('b').textContent) : 'Standard'}</small></span><em>Ändern</em>`; if (q.dataset.h !== h2) { q.dataset.h = h2; q.innerHTML = h2; }
-    if (window.DARK && !$('#pfDk')) { // 23.12.2026: Dark Mode, direkt unter Rahmen und Spielhintergrund
+  function setTab() { // 27.12.2026: Rahmen, Spielhintergrund und Slot-Look stehen nur noch im Reiter „Looks“ (looks.js)
+    if (window.DARK && !$('#pfDk')) { // 23.12.2026: Dark Mode, oben in der Einstellung
       pb.insertAdjacentHTML('beforeend', `<label id="pfDk" class="pg-s"><span class="dk-i"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 14.200A8.200 8.200 0 1 1 9.800 4a6.600 6.600 0 0 0 10.200 10.200z"/></svg></span><span><b>Dark Mode</b><small></small></span><input type="checkbox" class="tgl" aria-label="Dark Mode"></label>`);
       const d = $('#pfDk'), t = d.querySelector('input'), tx = () => { t.checked = DARK.on; d.querySelector('small').textContent = DARK.on ? 'An' : 'Aus'; }; tx();
       t.addEventListener('change', () => { SFX.play('tap'); DARK.set(t.checked); tx(); });
     }
-    if (B.chip && B.chip()) { // 24.12.2026: Slot-Skin + allgemeine Einstellungen (Zahnrad oben ist jetzt das Inventar)
-      let k = $('#pfSk'); if (!k) { q.insertAdjacentHTML('afterend', '<button type="button" id="pfSk" class="pg-s"></button>'); k = $('#pfSk'); k.addEventListener('click', () => { SFX.play('tap'); B.openSkins(); }); } const h3 = `<span class="sk-i">${CHIPI.ico('sk:' + (B.chip().skin || ''))}</span><span><b>Slot-Automat</b><small>${esc(B.SKN[B.chip().skin || ''])}</small></span><em>Ändern</em>`; if (k.dataset.h !== h3) { k.dataset.h = h3; k.innerHTML = h3; } }
     if (B.chip && !$('#pfSt')) { pb.insertAdjacentHTML('beforeend', '<button type="button" id="pfSt" class="pg-s"><span class="sk-i"><svg class="st-i" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h9M17 7h3M4 17h3M11 17h9"/><circle cx="15" cy="7" r="2.500"/><circle cx="9" cy="17" r="2.500"/></svg></span><span><b>Allgemein</b><small>Ton, Konto, Abmelden</small></span><em>Öffnen</em></button>'); $('#pfSt').addEventListener('click', () => $('#setBtn').click());
       pb.insertAdjacentHTML('beforeend', '<button type="button" id="pfTr" class="pg-s"><span class="sk-i"><svg class="st-i" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="8.500"/><path d="M14.800 9.200l-1.700 3.900-3.900 1.700 1.700-3.900z"/></svg></span><span><b>Führung</b><small>Alles Neue kurz erklärt</small></span><em>Starten</em></button>'); $('#pfTr').addEventListener('click', () => { SFX.play('tap'); B.tour && B.tour(); }); }
   }
   B.onChipState = () => { if (pv.dataset.pf === 's') setTab(); const x = $('#xpView'); if (x && !x.hidden && LD) B.lkXp(x, LD); };
   function sortProf() { // jedem Teil sagen, in welchen Reiter er gehört
     const vit = pb.querySelector('.vit'); if (!vit) return;
-    [...pb.children].forEach(x => { const k = x === vit || x.id === 'vitBar' || (x.classList.contains('sec-h') && x.parentNode === pb) ? 'v' : /^(fxqSet|stOpen|pfFr|pfBg|pfDk|pfSk|pfSt|pfTr)$/.test(x.id) ? 's' : x.id === 'findForm' || x.id === 'bgSet' ? 'n' : 'p'; x.classList.add('pg-' + k); });
+    [...pb.children].forEach(x => { const k = x === vit || x.id === 'vitBar' || (x.classList.contains('sec-h') && x.parentNode === pb) ? 'v' : /^(fxqSet|stOpen|pfDk|pfSt|pfTr)$/.test(x.id) ? 's' : x.id === 'findForm' || x.id === 'bgSet' ? 'n' : 'p'; x.classList.add('pg-' + k); });
     if (!$('#pfMore')) {
       const S = G.S, col = S.col || {}, ids = Object.keys(col).filter(k => col[k] > 0), pc = S.pc || {}, sum = f => Object.entries(pc).filter(([k]) => f(k)).reduce((a, x) => a + (+x[1] || 0), 0), Pm = G.promos || [], have = f => Pm.filter(f).filter(c => col[c.id] > 0).length;
       const gd = B.gradedDone ? B.gradedDone() : [], V = B.vitState && B.vitState(), top = window.WERT ? ids.map(k => [k, WERT.val(+k) || 0]).sort((a, b) => b[1] - a[1])[0] : null, tc = top && B.cardOf(+top[0]), K = c => c.rarity === 'k1' || c.rarity === 'k2';
@@ -343,10 +340,9 @@
     setTab();
   }
   new MutationObserver(sortProf).observe(pb, { childList: true }); sortProf();
-  pb.addEventListener('click', e => { if (e.target.closest('#pfFr')) { SFX.play('tap'); B.openFrames(); return; } if (e.target.closest('#pfBg')) { SFX.play('tap'); const x = $('#bgSet'), q = B.sheet('bgSheet'); if (x && x.parentNode !== q.body) q.body.appendChild(x); q.hidden = false; return; } const t = e.target.closest('#pfTop'); if (t) G.openViewer(+t.dataset.id); });
+  pb.addEventListener('click', e => { const t = e.target.closest('#pfTop'); if (t) G.openViewer(+t.dataset.id); });
   const goPf = (k, n = 0) => { const x = document.querySelector(`#pfSeg [data-pf="${k}"]`); if (x) x.click(); else if (n < 30) setTimeout(() => goPf(k, n + 1), 60); };
   document.addEventListener('click', e => { if (e.target.closest('#vitEdit')) setTimeout(() => goPf('v'), 60); });
-  addEventListener('click', e => { if (e.target.closest('#frSheet [data-fr],#bgSheet')) [400, 1500].forEach(t => setTimeout(setTab, t)); }, true);
 
   /* ================= Social: Chats als zwei Spalten mit Suche, Tausch mit großem Startknopf ================= */
   let SENT = [];

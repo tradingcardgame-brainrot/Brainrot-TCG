@@ -1,5 +1,5 @@
 import { SL, SL2, TIERP, play as slotPlay } from './slot.js';
-import { EP_CHIP, epOf, epBuy, epItems, epPacks, CR, ITEMS, SKINS, BGS, SKR, NEXT, CRAFT, casePull, casePull2, supOdds, pickItem, pickR, buffOn, buffs, CT, CT_MAX, ctOf, ctCost, CT_WAG, freeCap, CB, brOf, pawnPct, ziCap, luckPick, slotOdds } from './chip.js'; // 24.12.2026: Slot-Chips, Items, Casino-Tree
+import { EP_CHIP, epOf, epBuy, epItems, epPacks, CR, ITEMS, SKINS, BGS, SKR, NEXT, CRAFT, casePull, casePull2, supOdds, pickItem, pickR, buffOn, buffs, CT, CT_MAX, ctOf, ctCost, CT_WAG, CT_WAG2, freeCap, CB, brOf, pawnPct, ziCap, luckPick, slotOdds } from './chip.js'; // 24.12.2026: Slot-Chips, Items, Casino-Tree
 /* Brainrot-TCG – Server (Cloudflare Worker + D1)
    Accounts, Spielstand, Packs (Ziehen auf dem Server), Profil mit Vitrine, Freunde, Chats, Tausch.
    Alles über JSON unter /api/…; Anmeldung per "Authorization: Bearer <token>". */
@@ -973,10 +973,12 @@ const CVAL = { p1: 2000, p2: 4000, p3: 7000, p4: 12000, s1: 20000, s2: 30000, s3
 /* 21.12.2026: Vitrine in der neuen Reihenfolge (★★ shiny über ★★★★, Promo Roségold über Weihnachten), Kronen und 1 von X stark erhöht */
 const CINC = { p1: 20, p2: 40, p3: 60, p4: 100, s1: 150, s2: 200, s3: 300, s4: 400, s5: 600, x1: 180, x2: 450, x3: 1000,
   x4: 4000, x5: 3000, k1: 40000, k2: 40000, sp: 10000, c1: 500, c2: 1500, c3: 3000, c4: 8000, u1: 300000, u2: 300000 };
+/* 27.12.2026 (Schlüssel 'bal'): Vitrine zahlt für normale Seltenheiten deutlich mehr; Promos, Kronen und 1 von X bleiben gleich, Reihenfolge bleibt erhalten */
+const CINC2 = { ...CINC, p1: 100, p2: 200, p3: 300, p4: 500, s1: 750, x1: 900, s2: 1000, s3: 1500, s4: 1800, x2: 2000, s5: 2400, x3: 2800 };
 const vKey = id => { const b = isFE(id) ? feBase(id) : id; if (b >= 601 && b <= 699) return limOf(b) === 1 ? 'u2' : 'sp'; const r = RAR_OF(b); return r === 'd1' ? (limOf(b) === 1 ? 'u2' : 'sp') : CVAL[r] ? r : 'p1'; };
 const cardVal = id => { const b = isFE(id) ? feBase(id) : id; return CVAL[vKey(id)] * (isFE(id) ? 4 : 1) * (b > 20000 && b < 30000 ? 2 : 1); }; // 17.12.2026: Gen-2-Karten doppelt so viel wert
 const gMult = g => (g >= 11 ? 20 : Math.max(1, g | 0));
-const cardInc = (id, g, u = null) => Math.round(CINC[vKey(id)] * (isFE(id) ? 3 : 1) * (g ? gMult(g) : 1) * g2v(u, id));
+const cardInc = (id, g, u = null) => Math.round((u && on(u, 'bal') ? CINC2 : CINC)[vKey(id)] * (isFE(id) ? 3 : 1) * (g ? gMult(g) : 1) * g2v(u, id));
 const silverCard = id => (GRADE_PRICE[RAR_OF(isFE(id) ? feBase(id) : id)] || 0) >= 1e6; // 21.12.2026: Grading kostet Silber → Vitrine zahlt in Silber
 const DAY_MS = 864e5;
 async function vitRate(db, u, sc) { // aktuelles Einkommen der Vitrine (nur Karten, die man wirklich noch hat)
@@ -1304,13 +1306,21 @@ route('GET', '/api/trophies', async ({ db, u }) => ({ trophies: trophies(u, awai
 
 /* ---------- Ab hier: Version 1.10 (erst nur Admin) ---------- */
 /* Einmalige Hinweise (z. B. „Als App installieren“) pro Account merken */
+/* 27.12.2026 (Schlüssel 'bal'): Starthilfe – an 7 verschiedenen Tagen je 10 Gratis-Packs. Beginnt nur mit weniger als 300 geöffneten Packs, läuft dann aber zu Ende. Merker flags sh1 … sh7 */
+const SH = { days: 7, packs: 10, max: 300 };
+const shDay = (u, L) => { if (!on(u, 'bal')) return 0; const d = L.filter(r => /^sh[1-7]$/.test(r.k)); if (d.length >= SH.days || (!d.length && u.opened >= SH.max) || d.some(r => berlinDay(r.t) === berlinDay())) return 0; return d.length + 1; };
+route('POST', '/api/start', async ({ db, u }) => {
+  beta(u, 'bal'); const n = shDay(u, await all(db, "SELECT k, t FROM flags WHERE uid = ? AND k >= 'sh1' AND k <= 'sh7'", u.id)); if (!n) fail(409, 'Heute gibt es keine Start-Packs mehr');
+  try { await db.batch([db.prepare('INSERT INTO flags (uid, k, t) VALUES (?, ?, ?)').bind(u.id, 'sh' + n, Date.now()), db.prepare('UPDATE users SET bonus = bonus + ? WHERE id = ?').bind(SH.packs, u.id)]); } catch (e) { if (/constraint/i.test(String(e && e.message))) fail(409, 'Schon abgeholt'); throw e; }
+  u.bonus += SH.packs; return { day: n, days: SH.days, packs: SH.packs, me: meOf(u) };
+});
 route('GET', '/api/flags', async ({ db, u }) => {
   beta(u, 'flags');
-  const L = await all(db, 'SELECT k, t FROM flags WHERE uid = ?', u.id), T = L.find(r => r.k === 'tour'); return { flags: L.map(r => r.k), tour: T ? T.t : 0, ...(xgOk(u) && !L.some(r => r.k === XG.k) ? { gift: 1 } : {}) }; // tour = wann die letzte Führung war
+  const L = await all(db, 'SELECT k, t FROM flags WHERE uid = ?', u.id), T = L.find(r => r.k === 'tour'); return { flags: L.map(r => r.k), tour: T ? T.t : 0, ...(xgOk(u) && !L.some(r => r.k === XG.k) ? { gift: 1 } : {}), ...(shDay(u, L) ? { start: shDay(u, L) } : {}) }; // tour = wann die letzte Führung war
 });
 route('POST', '/api/flags', async ({ db, u, body }) => {
   beta(u, 'flags');
-  const k = String(body.k || ''); if (!/^[a-z0-9_]{1,24}$/.test(k)) fail(400, 'Ungültig');
+  const k = String(body.k || ''); if (!/^[a-z0-9_]{1,24}$/.test(k) || /^sh\d$/.test(k)) fail(400, 'Ungültig');
   await run(db, k === 'tour' ? 'INSERT INTO flags (uid, k, t) VALUES (?, ?, ?) ON CONFLICT (uid, k) DO UPDATE SET t = excluded.t' : 'INSERT OR IGNORE INTO flags (uid, k, t) VALUES (?, ?, ?)', u.id, k, Date.now());
   return { ok: true };
 });
@@ -2302,6 +2312,14 @@ function ecoRoll(g, E, gold) {
 }
 const CROWN_N = new Map(); // 24.12.2026: 5 Min. merken; neue Krone gezogen → Merker weg
 const crownsHad = async (db, u, fresh) => { const m = CROWN_N.get(u.id); if (!fresh && m && Date.now() - m.t < 300000) return m.n; const r = await one(db, 'SELECT COUNT(*) AS c FROM firstpull WHERE uid = ? AND card BETWEEN 301 AND 320', u.id); if (CROWN_N.size > 1000) CROWN_N.clear(); CROWN_N.set(u.id, { t: Date.now(), n: r ? r.c : 0 }); return r ? r.c : 0; };
+/* 27.12.2026 (Schlüssel 'bal'): Gen 2 öffnet sich auch mit dem ganzen Gen-1-Album plus allen Promos (10 Roségold, 5 Weihnachten). Gezählt wird nur, solange noch keine Krone da ist; 5 Min. merken */
+const ALB_N = new Map(), ALB_NEED = SET_TOTAL + 15;
+async function albHad(db, u, fresh) {
+  const m = ALB_N.get(u.id); if (m && (m.n >= ALB_NEED || (!fresh && Date.now() - m.t < 300000))) return m.n;
+  const b = BASE_SQL('card'), r = await one(db, `SELECT COUNT(DISTINCT ${b}) AS c FROM firstpull WHERE uid = ? AND ((card <= ${TOTAL} AND card NOT IN (${[...EXCLUDED].join(',') || 0})) OR card BETWEEN ${RANGE.x4[0]} AND ${RANGE.x5[1]})`, u.id), n = r ? r.c : 0;
+  if (ALB_N.size > 1000) ALB_N.clear(); ALB_N.set(u.id, { t: Date.now(), n }); return n;
+}
+const genOpen = async (db, u, E, fresh) => !E.crowns || !!u.admin || (await crownsHad(db, u)) >= E.crowns || (fresh && (await crownsHad(db, u, true)) >= E.crowns) || (on(u, 'bal') && (await albHad(db, u, fresh)) >= ALB_NEED);
 /* 23.12.2026: Kartenzahl je Gen 5 Min. merken – las bei jedem Start bis zu 290 Zeilen je Spieler (größter Leser). Neue Gen-Karte gezogen → Merker weg; beim Kauf wird frisch gezählt */
 const GSET = new Map();
 const gsetDel = uid => { for (const k of GSET.keys()) if (k.startsWith(uid + ':')) GSET.delete(k); };
@@ -2334,7 +2352,7 @@ async function genPacks(db, u, gid) {
 async function gensState(db, u) {
   const out = [];
   for (const g of GEN_BY.values()) if (genSee(u, g)) { const E = GEN_ECO[g.id];
-    out.push({ id: g.id, name: g.name, sub: g.sub, live: g.live, count: g.count, ...(await genPacks(db, u, g.id)), ...(E ? { eco: { odds: G_ODDS(g, E), buy: E.buy, gold: E.gold, goldS: toSilver(u, E.gold), buyS: toSilver(u, E.buy), gfree: on(u, 'g2rew') ? (((await one(db, 'SELECT n FROM gfreeg WHERE uid = ? AND gen = ?', u.id, g.id)) || {}).n || 0) : 0, ...(await genGold(db, u, g)), ...(E.crowns ? { crowns: await crownsHad(db, u), crownsNeed: E.crowns, open: !!u.admin || (await crownsHad(db, u)) >= E.crowns } : { open: true }) } } : {}) }); }
+    out.push({ id: g.id, name: g.name, sub: g.sub, live: g.live, count: g.count, ...(await genPacks(db, u, g.id)), ...(E ? { eco: { odds: G_ODDS(g, E), buy: E.buy, gold: E.gold, goldS: toSilver(u, E.gold), buyS: toSilver(u, E.buy), gfree: on(u, 'g2rew') ? (((await one(db, 'SELECT n FROM gfreeg WHERE uid = ? AND gen = ?', u.id, g.id)) || {}).n || 0) : 0, ...(await genGold(db, u, g)), ...(E.crowns ? { crowns: await crownsHad(db, u), crownsNeed: E.crowns, open: await genOpen(db, u, E), ...(on(u, 'bal') && !u.admin && (await crownsHad(db, u)) < E.crowns ? { alb: await albHad(db, u), albNeed: ALB_NEED } : {}) } : { open: true }) } } : {}) }); }
   return { gens: out.sort((a, b) => a.id - b.id), period: PERIOD, max: MAXP };
 }
 route('GET', '/api/gens', async ({ db, u }) => { beta(u, 'gens'); return gensState(db, u); });
@@ -2361,7 +2379,7 @@ route('POST', '/api/gen/open', async ({ db, u, body }) => {
 });
 /* Gen mit Kauf-Packs (GEN_ECO): normal oder Gold, 1 oder 10 Stück */
 async function genBuy(db, u, g, E, gold, n, free = false) {
-  if (E.crowns && !u.admin && (await crownsHad(db, u)) < E.crowns && (await crownsHad(db, u, true)) < E.crowns) fail(403, `${g.name} schaltest du frei, wenn du ${E.crowns === 1 ? 'eine Kronen-Karte' : `${E.crowns} verschiedene Kronen-Karten`} aus Gen 1 gezogen hast`);
+  if (!(await genOpen(db, u, E)) && !(await genOpen(db, u, E, true))) fail(403, `${g.name} schaltest du frei, wenn du ${E.crowns === 1 ? 'eine Kronen-Karte' : `${E.crowns} verschiedene Kronen-Karten`} aus Gen 1 gezogen hast${on(u, 'bal') ? ' oder das ganze Album mit allen Promos voll ist' : ''}`);
   if (gold && !free && !(await genGold(db, u, g, true)).unlocked) fail(403, `Das ${g.name}-Gold-Pack schaltest du frei, wenn du alle Karten aus dem normalen ${g.name}-Pack gesammelt hast`);
   /* 19.12.2026 (Test Admin, g2rew): geschenkte Gen-Packs (Automat, Poker, Clan) bzw. Gratis-Gold-Packs ohne Coins öffnen */
   let use = null;
@@ -2429,6 +2447,7 @@ route('GET', '/api/beta/summary', async ({ db, u, url }) => { // ?s=1: Nachricht
 const GRADE_MS = 3 * 60 * 1000; // 3 Minuten beim Grading
 /* Preis je Seltenheit (Freakcoins): ◆ 10.000 … Gold 100.000 */
 const GRADE_PRICE = { p1: 10000, p2: 12500, p3: 15000, p4: 20000, s1: 25000, x1: 30000, s2: 35000, s3: 50000, x2: 60000, s4: 75000, s5: 100000, x3: 150000, x4: 250000, x5: 200000, d1: 400000, k1: 1000000, k2: 1000000, u1: 5000000, u2: 5000000, c1: 50000, c2: 150000, c3: 300000, c4: 2000000 };
+const GRADE_PRICE2 = { ...GRADE_PRICE, p1: 5000, p2: 6500, p3: 8500, p4: 13000, s1: 20000, x1: 25000 }, gPrice = u => (u && on(u, 'bal') ? GRADE_PRICE2 : GRADE_PRICE); // 27.12.2026 (Schlüssel 'bal'): kleine Karten günstiger
 /* Wahrscheinlichkeit je Note in Promille (Summe 1000). 11 = „All White Label“ (perfekte 10, sehr selten) */
 const GRADE_ODDS = [[11, 1], [10, 20], [9, 60], [8, 160], [7, 220], [6, 220], [5, 170], [4, 80], [3, 40], [2, 20], [1, 9]];
 /* Promo- und Kronen-Karten: meist 8–10, selten All White Label (Promille) */
@@ -2448,13 +2467,13 @@ async function gradedOf(db, u) {
 route('GET', '/api/grading', async ({ db, u }) => {
   beta(u, 'grading');
   const silver = Object.fromEntries(Object.entries(GRADE_PRICE).map(([k, v]) => [k, toSilver(u, v)]).filter(([, v]) => v)); // 20.12.2026: ab 1 Mio in Silber
-  return { prices: GRADE_PRICE, silver, odds: GRADE_ODDS, minutes: GRADE_MS / 60000, list: await gradedOf(db, u), coins: await coinsOf(db, u), now: Date.now() };
+  return { prices: gPrice(u), silver, odds: GRADE_ODDS, minutes: GRADE_MS / 60000, list: await gradedOf(db, u), coins: await coinsOf(db, u), now: Date.now() };
 });
 route('POST', '/api/grading', async ({ db, u, body }) => {
   beta(u, 'grading'); await abil(db, u); // XP: Grading-Glück
   const cg = await casOf(db, u), gx = cg ? buffs(cg.bf, 'grade') : null; if (cg) u._gx = { luck: gx.luck * cg.f.gr, gmin: Math.max(gx.gmin, cg.f.gm) };
   const card = body.card; if (!cardOk(card)) fail(400, 'Ungültige Karte');
-  const price = GRADE_PRICE[RAR_OF(isFE(card) ? feBase(card) : card)] || 10000, now = Date.now(); // First Edition: Preis der Grundkarte, Noten wie Kronen (8–10, selten ALL WHITE)
+  const price = gPrice(u)[RAR_OF(isFE(card) ? feBase(card) : card)] || 10000, now = Date.now(); // First Edition: Preis der Grundkarte, Noten wie Kronen (8–10, selten ALL WHITE)
   const fp = await one(db, 'SELECT t FROM firstpull WHERE uid = ? AND card = ?', u.id, card);
   const year = berlinYear(fp ? fp.t : u.created);
   const have = await one(db, 'SELECT n FROM col WHERE uid = ? AND card = ?', u.id, card);
@@ -2487,10 +2506,10 @@ async function massPlan(db, u, body) {
     const r = RAR_OF(card);
     if (mode === 'rar' && r !== rar) continue;
     const k = mode === 'dupes' || (mode === 'rar' && dupes) ? n - 1 : n;
-    if (k > 0) items.push({ card, k, unit: Math.round((GRADE_PRICE[r] || 10000) * MASS_OFF) });
+    if (k > 0) items.push({ card, k, unit: Math.round((gPrice(u)[r] || 10000) * MASS_OFF) });
   }
   const n = items.reduce((a, x) => a + x.k, 0), price = items.reduce((a, x) => a + x.k * x.unit, 0);
-  const full = items.reduce((a, x) => a + x.k * (GRADE_PRICE[RAR_OF(x.card)] || 10000), 0);
+  const full = items.reduce((a, x) => a + x.k * (gPrice(u)[RAR_OF(x.card)] || 10000), 0);
   return { items, n, price, full, gone: items.filter(x => rows.find(r => r.card === x.card).n === x.k).length };
 }
 route('POST', '/api/grading/mass', async ({ db, u, body }) => {
@@ -2707,6 +2726,8 @@ route('POST', '/api/casino/slot/buy', async ({ db, u, body }) => {
 });
 const slotPP = (cur, bet) => { const E = cur === 'b' ? bet : (bet / 1000) * { s: 1e6, g: 1e12, d: 1e18 }[cur];
   return E <= 1e5 ? Math.max(1, Math.round(E / 1e4)) : Math.round(10 + 10 * Math.log10(E / 1e5)); };
+/* 27.12.2026 (Schlüssel 'bal'): öfter das 3×3-Symbol → Quote ohne Boni ~92 % statt ~80 %. Fester Zuschlag, damit Glück und Casino-Tree nicht mitwachsen; mythisch lag schon über 100 % und bekommt nichts */
+const BAL_MEGA = { '': .028, g: .016, m: 0 };
 async function slotRun(db, u, body, force) {
   beta(u, 'slot');
   /* 20.12.2026 22:30 (Test 'econ2'): Einsatz auch in Silber/Gold/Diamant (1–100). Gerechnet wird in Tausendsteln der Münze,
@@ -2719,8 +2740,9 @@ async function slotRun(db, u, body, force) {
   /* 24.12.2026: Casino-Tree + Items – Glück ändert die Ereignis-Chancen, Auszahlung läuft über einen höheren Rechen-Einsatz (alle Gewinne in der Animation stimmen) */
   let pay = 1, roll6 = 0, flip = 0; const sure = !force && fx && fx.force ? fx.force : null;
   if (cs) { pay = cs.t.p * fx.pay; if (fx.dice) { roll6 = 1 + Math.floor(Math.random() * 6); pay *= roll6; } if (fx.flip) { flip = Math.random() < .5 ? fx.flip : -1; pay = flip > 0 ? pay * flip : 0; } }
-  const odds = cs ? slotOdds({ ...SL, ...SL2 }, cs.t.l * fx.luck, cs.t.f) || {} : {}, betE = bet * pay, F = force || sure;
-  if (cs && on(u, 'myth')) { const T = SKR[cs.skin]; if (TIERP[T]) Object.assign(odds, supOdds(TIERP[T], T, cs.t.l * fx.luck, cs.f, odds.P_FS || 0)); else if (F === 'sup') odds.MM = cs.f.mm; } // 26.12.2026: Super-Freispiele mit legendärem/mythischem Look
+  const bal = on(u, 'bal'), odds = cs ? slotOdds({ ...SL, ...SL2 }, cs.t.l * fx.luck, cs.t.f) || {} : {}, betE = bet * pay, F = force || sure;
+  if (cs && on(u, 'myth')) { const T = SKR[cs.skin]; if (TIERP[T]) Object.assign(odds, supOdds(TIERP[T], T, cs.t.l * fx.luck, cs.f, odds.P_FS || 0)); else if (F === 'sup') odds.MM = cs.f.mm; }
+  if (bal) { const add = BAL_MEGA[cs && on(u, 'myth') ? SKR[cs.skin] : ''] ?? BAL_MEGA['']; if (add) { const p0 = odds.P_MEGA ?? SL2.P_MEGA; odds.P_MEGA = Math.max(p0, Math.min(.6, p0 + add)); } } // 26.12.2026: Super-Freispiele mit legendärem/mythischem Look
   /* 21.12.2026: nach Freispielen/Ereignissen gesperrt, bis die Animation durch ist – Neuladen überspringt sie nicht mehr */
   const cd = await one(db, 'SELECT until FROM scd WHERE uid = ?', u.id);
   if (cd && cd.until > Date.now()) fail(429, `Die Bonus-Animation läuft noch – noch ${Math.ceil((cd.until - Date.now()) / 1000)} s`);
@@ -2993,7 +3015,7 @@ async function aboxKinds(db, u) {
   const L = [{ kind: 'n1', name: 'Gen 1 · Pack', price: PACK10_PRICE / 10, ok: true }, { kind: 'g1', name: 'Gen 1 · Gold-Pack', price: GOLD_PRICE, ok: (await goldState(db, u)).unlocked }];
   L.forEach(k => { k.s = toSilver(u, k.price); });
   for (const g of GEN_BY.values()) { const E = GEN_ECO[g.id]; if (!E || !genSee(u, g)) continue;
-    const cr = !E.crowns || u.admin || (await crownsHad(db, u)) >= E.crowns;
+    const cr = await genOpen(db, u, E);
     L.push({ kind: 'n' + g.id, name: `Gen ${g.id} · Pack`, price: E.buy, s: toSilver(u, E.buy), ok: cr }, { kind: 'g' + g.id, name: `Gen ${g.id} · Gold-Pack`, price: E.gold, s: toSilver(u, E.gold), ok: cr && (await genGold(db, u, g)).unlocked }); }
   return L;
 }
@@ -3289,8 +3311,9 @@ async function casWheel(db, u, WL, sum) {
 const pkExtra = async (db, u) => { const c = await casOf(db, u), [d, n] = String((c && c.pk) || '').split(':'); return d === berlinDay() ? +n || 0 : 0; };
 const casOwn = (u, c) => c.own; // auch der Admin muss Skins und Hintergründe gewinnen
 /* Stand für die App. Mit nx (schon bekannte Änderungen) ohne neue Abfrage, das Inventar dann nur als Änderung (invd) */
+const ctWag = u => (on(u, 'bal') ? CT_WAG2 : CT_WAG);
 async function casState(db, u, nx) {
-  const V = (c, x) => ({ ep: c.ep, chips: c.chips, sh: c.sh, wag: c.wag, op: c.op, lvl: c.lvl, br: c.br, n: c.n, bf: c.bf, own: casOwn(u, c), skin: c.skin, ...x, now: Date.now(), echo: c.lw > 0 ? { n: Math.min(c.lw, 200 * c.lb), c: c.lc } : null });
+  const V = (c, x) => ({ ep: c.ep, chips: c.chips, sh: c.sh, wag: c.wag, ...(c.op ? {} : { need: ctWag(u) }), op: c.op, lvl: c.lvl, br: c.br, n: c.n, bf: c.bf, own: casOwn(u, c), skin: c.skin, ...x, now: Date.now(), echo: c.lw > 0 ? { n: Math.min(c.lw, 200 * c.lb), c: c.lc } : null });
   if (nx) return V(nx.c, { invd: nx.inv });
   const c = await casOf(db, u, true), inv = Object.fromEntries((await all(db, 'SELECT k, n FROM inv WHERE uid = ? AND n > 0', u.id)).map(r => [r.k, r.n]));
   return V(c, { inv });
@@ -3390,13 +3413,13 @@ route('POST', '/api/inv/dig', async ({ db, u }) => { // Zeitkapsel ausgraben
   await db.batch(got.map(g => invAdd(db, u.id, g.k, g.n))); return { got, msg: 'In der Zeitkapsel lag', chip: await casState(db, u) };
 });
 /* Pfandhaus: doppelte gegradete Karten bis Note max verkaufen – je Karte bleibt das beste Exemplar; nie Vitrine, Markt, First Edition, 1 von X */
-const gvalS = (id, g) => cardVal(id) * (g >= 11 ? 10 : g >= 5 ? 1 + (g - 5) * .8 : Math.max(1, g) * .2) + (GRADE_PRICE[RAR_OF(id)] || 10000) * (g >= 8 ? 1 : Math.max(0, (g - 1) / 7)); // Richtwert wie in der App (wert.js gval)
+const gvalS = (id, g, u) => cardVal(id) * (g >= 11 ? 10 : g >= 5 ? 1 + (g - 5) * .8 : Math.max(1, g) * .2) + (gPrice(u)[RAR_OF(id)] || 10000) * (g >= 8 ? 1 : Math.max(0, (g - 1) / 7)); // Richtwert wie in der App (wert.js gval)
 route('POST', '/api/pawn', async ({ db, u, body }) => {
   beta(u, 'chip'); const c = await casOf(db, u), pct = pawnPct(c.f.gs, c.lvl); if (!pct) fail(403, 'Dafür brauchst du das Pfandhaus im Casino-Tree');
   const max = Math.max(1, Math.min(8, +body.max | 0 || 6)), sc = new Set(JSON.parse(u.showcase || '[]')), seen = new Set(), out = []; let sum = 0;
   for (const g of await all(db, `SELECT id, card, grade FROM graded WHERE uid = ? AND status = 'done' AND ready <= ? ORDER BY grade DESC, id`, u.id, Date.now())) { // beste zuerst
     if (!seen.has(g.card)) { seen.add(g.card); continue; } if (g.grade > max || out.length >= 500 || sc.has('g' + g.id) || isFE(g.card) || limCap(g.card) > 0 || rankOf(g.card) >= 20) continue;
-    out.push(g.id); sum += Math.floor(gvalS(g.card, g.grade) * pct / 100); }
+    out.push(g.id); sum += Math.floor(gvalS(g.card, g.grade, u) * pct / 100); }
   if (!out.length) return { n: 0, sum: 0, pct }; await ensureWallet(db, u.id);
   const st = []; for (let i = 0; i < out.length; i += 100) st.push(db.prepare(`UPDATE graded SET status = 'lost' WHERE uid = ? AND status = 'done' AND id IN (${out.slice(i, i + 100).join(',')})`).bind(u.id));
   try { await db.batch([db.prepare(`INSERT INTO guard (x) SELECT 1 WHERE (SELECT COUNT(*) FROM graded WHERE uid = ? AND status = 'done' AND id IN (${out.join(',')})) != ?`).bind(u.id, out.length), ...st, creditC(db, u.id, sum)]); } catch { fail(409, 'Das hat sich gerade geändert – bitte nochmal'); }
@@ -3405,7 +3428,7 @@ route('POST', '/api/pawn', async ({ db, u, body }) => {
 /* ---------- Casino-Tree ---------- */
 route('POST', '/api/ctree/open', async ({ db, u }) => {
   beta(u, 'chip'); const c = await casOf(db, u); if (c.op) fail(409, 'Der Casino-Tree ist schon frei');
-  if (c.wag < CT_WAG) fail(409, 'Setze erst insgesamt 100 Mio Bronze (oder 100 Silber) am Slot');
+  if (c.wag < ctWag(u)) fail(409, `Setze erst insgesamt ${ctWag(u) / 1e6} Mio Bronze (oder ${ctWag(u) / 1e6} Silber) am Slot`);
   await run(db, 'UPDATE cas SET op = 1 WHERE uid = ?', u.id); return { opened: true, chip: await casState(db, u) }; // alle starten bei Level 0
 });
 route('POST', '/api/ctree', async ({ db, u, body }) => {

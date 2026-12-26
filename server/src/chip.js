@@ -172,6 +172,7 @@ export const brOf = br => { const o = { cap: 1, spd: 1, q: 0, lk: 1, bulk: 0, e2
 export const pawnPct = (gs, lvl) => (gs ? gs + lvl * .35 : 0), ziCap = lvl => Math.round(5e7 * (1 + lvl * lvl / 50));
 export const CT_WAG = 1e8; // so viel Bronze-Wert muss am Slot gesetzt sein (24.12.2026: 100 Mio statt 1 Mrd). Danach starten alle bei Level 0
 /* Gratis-Drehs (Gutschein, Goldregen) gelten bis zu diesem Einsatz in Bronze-Wert: wächst mit dem bisher Gesetzten, sonst würden Chips aus Mini-Einsätzen Millionen-Drehs bezahlen */
+export const CT_WAG2 = 2e7; // 27.12.2026 (Schlüssel 'bal'): 20 Mio
 export const freeCap = wag => Math.min(1e8, Math.max(1e5, wag / 1000));
 
 /* Super-Freispiele: Werte für play() je nach Look (tier 'g'/'m'), Glück und Mythenkammer. Glück wirkt gedämpft */
