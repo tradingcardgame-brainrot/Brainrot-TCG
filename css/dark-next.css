@@ -2,6 +2,7 @@
 
 @keyframes p3in{from{outline-color:transparent}to{outline-color:transparent}}
 .pack:not(.cl-mini) .p-line{animation:p3in .01s}
-.p3-i{position:absolute;left:-6%;top:-3.500%;width:112%;height:107%;max-width:none;pointer-events:none;-webkit-user-drag:none}
+.p3-i{position:absolute;left:.35%;top:-3.500%;width:99.300%;height:107%;max-width:none;pointer-events:none;-webkit-user-drag:none}
 .pack.b3 :is(.p-body,.p-top,.p-line),.pack.b3 .p-rot::after,.pack.b3 .p-rot::before{display:none!important}
+html.lk-det #v-home .gp-slide:has(.pack.b3){padding:0 0 62px!important}
 .p3-cv{position:absolute!important;left:0;top:0;z-index:3;touch-action:none;cursor:grab}

@@ -141,7 +141,7 @@
     if (!det) { const h = $('#lkHome'); H.style.setProperty('--hh', Math.max(380, Math.round(L - 12 - (h.getBoundingClientRect().top + scrollY))) + 'px'); return; }
     const sp = hv.querySelector('.pack-spot'), pk = $('#homePack .pack'), q = pk && pk.offsetWidth ? pk.offsetHeight / pk.offsetWidth : 1.7;
     const h = Math.max(230, L - 12 - $('#lkBuy').offsetHeight - 10 - (sp.getBoundingClientRect().top + scrollY));
-    H.style.setProperty('--dph', Math.round(h) + 'px'); H.style.setProperty('--dpw', Math.max(110, Math.min(sp.clientWidth * .8, 380, (h - 46) / q)).toFixed(1) + 'px');
+    H.style.setProperty('--dph', Math.round(h) + 'px'); H.style.setProperty('--dpw', Math.max(110, Math.min(sp.clientWidth * .8, 380, (h - (pk && pk.classList.contains('b3') ? 84 : 46)) / q)).toFixed(1) + 'px');
   }
   /* Passt alles auf den Bildschirm, wird das Verschieben per Finger abgefangen. Die Seite bleibt dabei absichtlich „scrollbar hoch“:
      overflow:hidden ließ iOS die untere Leiste um die Höhe der Statusleiste nach oben schieben (schwarzer Balken darunter). */
