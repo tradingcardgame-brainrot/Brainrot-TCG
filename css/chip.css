@@ -128,3 +128,7 @@ html:is([data-bg=roulette],[data-bg=lava],[data-bg=kaleido],[data-bg=blutmond]){
 @media(max-height:700px){#v-profile[data-pf=s] #profBody:not([hidden]):not(:has(#pfFr)){gap:8px}}
 .xg-c{display:flex;align-items:center;justify-content:center;gap:10px;margin:-4px 0}.xg-c .fc{width:34px;height:34px}.xg-c b{font:700 24px/1 var(--fu);color:#ffd9a6}
 .xg-c small{display:block;font:600 15px/1.2 var(--fu);color:#f0e3c4;margin-top:4px}.sl3-cur.tear button:not([data-slc=b]){opacity:.25!important;filter:grayscale(1)}
+/* 27.12.2026: fünf Kacheln im Reiter „Looks“ */
+.lo-a.tri:has([data-lo=wh]){display:flex;flex-wrap:wrap;justify-content:center;gap:9px}.lo-a.tri:has([data-lo=wh]) .lo-t{box-sizing:border-box;width:calc((100% - 18px)/3);padding:12px 6px 13px;gap:8px}.lo-a.tri:has([data-lo=wh]) :is(.ici,.bg-o,.bg-o i,.lo-f){width:66px!important;height:66px!important}.lo-a.tri:has([data-lo=wh]) .lo-f .av.big{width:52px!important;height:52px!important;font-size:23px!important}.lo-h.two{margin-top:20px}
+/* 27.12.2026: Gewinnfenster darf auch im Schlafmodus einblenden */
+html.zz #csView .gm-res{animation-play-state:running!important}

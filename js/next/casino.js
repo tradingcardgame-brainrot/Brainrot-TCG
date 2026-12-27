@@ -129,6 +129,7 @@
   /* 16.12.2026 (Test Admin): Premium-Rad – jeder Faktor × 10, frei ab 25 geöffneten Gold-Packs */
   const fmtM = m => m >= 1e6 ? `${m / 1e6} Mio` : m >= 1000 ? (m / 1000) + 'k' : m;
   /* 16.12.2026: Umschalter Normal | Premium oben im Glücksrad (wie beim Automaten) – seit 16:22 für alle */
+  B.csRedraw = () => { if (spinning || gumBusy) return; if (mode === 'wheel' && $('#csView .wh-wrap')) renderWheel(); else if (mode === 'gum' && $('#gmMachine')) renderGum(); }; // Skin gewechselt
   const wmSw = () => true ? `<div class="gm-mode wm-mode"><button type="button" class="${PREM ? '' : 'on'}" data-wm="0">Normal</button><button type="button" class="${PREM ? 'on' : ''}" data-wm="1">Premium · ×10</button></div>` : '';
   async function loadPW() {
     $('#csView').innerHTML = wmSw() + '<p class="empty-note">Lädt …</p>';
@@ -150,6 +151,7 @@
       <button class="btn wide prime" type="button" id="whGo"${(WSEL.length || BULK) && !spinning ? '' : ' disabled'}>${BULK ? `${fmtN(bulkOf(BULK).k)} Doppelte einsetzen und drehen` : WSEL.length ? `${WSEL.length} Karte${WSEL.length > 1 ? 'n' : ''} einsetzen und drehen` : 'Erst Karten wählen'}</button>
       <ul class="cs-odds">${[[1e6, '0,001'], [25000, '0,08'], [5000, '0,4'], [1000, '1,5'], [500, '5'], [200, '25'], [75, '31'], [25, '25'], [0, '12']].map(([m, p]) => `<li><b>×${fmtN(m * (PREM ? 10 : 1))}</b> ${p} %</li>`).join('')}</ul>
       <p class="cs-note">Die Karten sind danach weg – egal, wo das Rad stehen bleibt.</p>`;
+    if (window.CSKIN) CSKIN.wheel($('#csView .wh-wrap'), SEG, fmtM, PREM, wRot); // 27.12.2026: Rad-Skins
   }
   /* 19.12.2026 (Test Admin): alle doppelten ◆ / ◆◆ / ◆◆◆ in einem Dreh – je eine Karte bleibt */
   let BULK = null;
@@ -169,7 +171,7 @@
     const target = 360 - (seg + .5) * 360 / n + (Math.random() - .5) * (300 / n);
     wRot = wRot - (wRot % 360) + 360 * 6 + target;
     const wh = $('#whWheel'); SFX.play('whoosh');
-    wh.style.transition = 'transform 4.6s cubic-bezier(.12,.75,.12,1)'; wh.style.transform = `rotate(${wRot}deg)`;
+    wh.style.transition = 'transform 4.6s cubic-bezier(.12,.75,.12,1)'; wh.style.transform = `rotate(${wRot}deg)`; if (window.CSKIN) CSKIN.spin(wh.parentNode, wRot, 4600);
     let tk = 0; const iv = setInterval(() => { if (++tk < 40) SFX.play('tick', Math.max(.1, 1 - tk / 40)); }, 110);
     await wait(4700); clearInterval(iv);
     spinning = B.hold = false; document.documentElement.classList.remove('cs-bz'); if (B.syncBal) B.syncBal(r); B.setCoins(r.coins); if (B.onChip) B.onChip(r.chip);
@@ -201,6 +203,7 @@
         <div class="gm-chute" id="gmChute"></div><div class="gm-coin">${GUMR ? (E2() ? '1 S' : '100K') : '10K'}</div></div><div class="gm-foot"></div></div><span class="cs-od"></span></div>
       <div class="gm-btns"><button class="btn prime" type="button" id="gmGo" data-n="1">1 ${GUMR ? 'seltene ' : ''}Kugel · ${gLbl(1)}</button><button class="btn prime gm-ten" type="button" id="gmGo10" data-n="10">10 Kugeln · ${gLbl(10)}</button></div>
       ${GUMR ? '<ul class="cs-odds"><li><b>Meist Minus</b> 95 % · 1.000–30.000 Coins, 2–8 Packs oder eine ★★–Gold-Karte</li><li><b>Coins</b> 2,6 % · 150.000–1,5 Mio</li><li><b>Packs</b> 1,4 % · 40–200</li><li><b>✦✦✦</b> 0,6 %</li><li><b>Promo/Weihnachten</b> 0,32 %</li><li><b>Krone</b> 0,08 %</li></ul>' : ''}${GUMR ? '' : `<ul class="cs-odds"><li><b>Coins</b> 40 % · 5.000–50.000</li><li><b>Packs</b> 30 % · 2–5</li>${NEWC() ? '<li><b>Karte</b> 29,9 %</li><li><b>Promo</b> 0,1 % · je Karte 1:10.000</li>' : '<li><b>Karte</b> 30 %</li>'}</ul>`}`;
+    if (window.CSKIN) CSKIN.gum($('#gmMachine')); // 27.12.2026: Automaten-Skins
   }
   function prizeHTML(p, small) {
     if (p.kind === 'coins') return `<div class="gm-pz${small ? ' sm' : ''}">${B.coin(small ? '' : 'xl')}<b>+${fmtN(p.n)}</b>${small ? '' : '<small>Freakcoins</small>'}</div>`;
@@ -226,7 +229,7 @@
     if (!(gSil() ? B.small(n, 's') : B.small(price)) && (Date.now() - gumArm > 3000 || gumArmN !== n)) { gumArm = Date.now(); gumArmN = n; renderGum(); const b2 = $(n === 10 ? '#gmGo10' : '#gmGo'); b2.innerHTML = `Sicher? ${gLbl(n)}`; b2.classList.add('armed'); SFX.play('tap'); return; }
     gumArm = 0; gumBusy = B.hold = true; document.documentElement.classList.add('cs-bz'); btn.disabled = true; $('#gmRes').innerHTML = ''; $('#gmRes').classList.remove('on');
     let r; try { r = await API.post('/api/casino/gum', { n, rare: GUMR }); } catch (e) { G.toast(e.message); gumBusy = B.hold = false; document.documentElement.classList.remove('cs-bz'); renderGum(); return; }
-    const m = $('#gmMachine') || document.createElement('div'); m.classList.add('turn'); SFX.play('tick', .6);
+    const m = $('#gmMachine') || document.createElement('div'); m.classList.add('turn'); if (window.CSKIN) CSKIN.turn(); SFX.play('tick', .6);
     for (let i = 0; i < 6; i++) { await wait(110); SFX.play('tick', .3 + i * .1); }
     m.classList.add('shake'); await wait(420);
     const chute = $('#gmChute') || document.createElement('div') /* schon weggewechselt */, best = r.prizes.some(p => p.promo || (p.big && p.kind !== 'card')) ? 'promo' : r.prizes.some(p => p.kind === 'card' && RANK[B.cardOf(p.id).rarity] >= 5) ? 'rare' : '';

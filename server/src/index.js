@@ -1,5 +1,5 @@
 import { SL, SL2, TIERP, play as slotPlay } from './slot.js';
-import { EP_CHIP, epOf, epBuy, epItems, epPacks, CR, ITEMS, SKINS, BGS, SKR, NEXT, CRAFT, casePull, casePull2, supOdds, pickItem, pickR, buffOn, buffs, BGR, CT, CT_MAX, ctOf, ctCost, CT_WAG, CT_WAG2, freeCap, CB, brOf, pawnPct, ziCap, luckPick, slotOdds } from './chip.js'; // 24.12.2026: Slot-Chips, Items, Casino-Tree
+import { EP_CHIP, epOf, epBuy, epItems, epPacks, CR, ITEMS, SKINS, BGS, SKR, CSK, NEXT, CRAFT, casePull, casePull2, supOdds, pickItem, pickR, buffOn, buffs, BGR, CT, CT_MAX, ctOf, ctCost, CT_WAG, CT_WAG2, freeCap, CB, brOf, pawnPct, ziCap, luckPick, slotOdds } from './chip.js'; // 24.12.2026: Slot-Chips, Items, Casino-Tree
 /* Brainrot-TCG – Server (Cloudflare Worker + D1)
    Accounts, Spielstand, Packs (Ziehen auf dem Server), Profil mit Vitrine, Freunde, Chats, Tausch.
    Alles über JSON unter /api/…; Anmeldung per "Authorization: Bearer <token>". */
@@ -448,7 +448,7 @@ const TRO = { slot: [1e5, 1e6, 5e6, 2.5e7, 1e8, 1e9, 1e10, 1e11, 1e12, 1e13], ra
   rar: [['c', 1, 'Item aus Chips'], ['u', 1, 'ungewöhnliches Item oder besser'], ['r', 1, 'seltenes Item oder besser'], ['r', 5, 'seltene Items oder besser'], ['e', 1, 'epischer Fund oder besser'], ['e', 5, 'epische Funde oder besser'], ['g', 1, 'legendärer Fund oder besser'], ['g', 5, 'legendäre Funde oder besser'], ['m', 1, 'mythischer Fund'], ['m', 3, 'mythische Funde']] };
 const RQ = ['c', 'u', 'r', 'e', 'g', 'm'], TRO_MIN = 1e5;
 /* Funde je Seltenheit; Konten von vor dem 27.12.2026 beginnen mit dem, was sie im Inventar und an Looks haben (die Träne aus dem Geschenk zählt nicht) */
-const rrOf = (rr, inv, own) => { if (rr) return jp(rr, {}); const o = {}; for (const [k, n] of inv) { const I = ITEMS[k]; if (I && !I.nx && k !== 'tropfen') o[I.r] = (o[I.r] || 0) + n; } for (const k of own) { const r = SKR[k] || (k.startsWith('bg:') ? BGR[k.slice(3)] : ''); if (r) o[r] = (o[r] || 0) + 1; } return o; };
+const rrOf = (rr, inv, own) => { if (rr) return jp(rr, {}); const o = {}; for (const [k, n] of inv) { const I = ITEMS[k]; if (I && !I.nx && k !== 'tropfen') o[I.r] = (o[I.r] || 0) + n; } for (const k of own) { const r = SKR[k] || CSK[k] || (k.startsWith('bg:') ? BGR[k.slice(3)] : ''); if (r) o[r] = (o[r] || 0) + 1; } return o; };
 async function troX(db, uid) { // eine Abfrage: Casino-Zeile, XP-Tree und (nur falls noch nicht gezählt) Inventar
   const r = await one(db, `SELECT c.wag, c.n, c.ci, c.co, c.rr, c.own, (SELECT SUM(lvl) FROM xpt WHERE uid = ?1) AS xp, CASE WHEN c.rr = '' THEN (SELECT GROUP_CONCAT(k || ':' || n) FROM inv WHERE uid = ?1 AND n > 0) END AS inv FROM (SELECT 1) LEFT JOIN cas c ON c.uid = ?1`, uid) || {};
   return { wag: r.wag || 0, n: r.n || 0, ci: r.ci || 0, co: r.co || 0, xp: r.xp || 0, rr: rrOf(r.rr, String(r.inv || '').split(',').filter(Boolean).map(x => [x.split(':')[0], +x.split(':')[1]]), jp(r.own, [])) };
@@ -1077,7 +1077,7 @@ route('GET', '/api/user/:name', async ({ db, u, p }) => {
   const sc = raw.map(id => (typeof id === 'string' ? (gMap[id] ? id : null) : id && col[id] > 0 ? id : null));
   return { name: o.name, created: o.created, opened: o.opened, god: o.god, own: new Set(Object.keys(col).map(k => (SPECIAL[k] ? SPECIAL[k].base : +k)).filter(k => !EXCLUDED.has(k) && k <= TOTAL)).size, total: SET_TOTAL,
     showcase: sc, admin: !!o.admin, rel: o.id === u.id ? 'me' : await friendship(db, u.id, o.id), trophies: trophies(o, await statsOf(db, o.id), await troX(db, o.id)), clan: on(u, 'clans') ? ((await clanOfUser(db, o.id)) || {}).name || null : null,
-    ...(on(u, 'myth') ? { looks: await looksOf(db, o.id) } : {}), avatar: await avatarOf(db, o.id), ...(gRows.length ? { graded: gMap } : {}) };
+    ...(on(u, 'myth') ? { looks: await looksOf(db, o.id, on(u, 'cskin')) } : {}), avatar: await avatarOf(db, o.id), ...(gRows.length ? { graded: gMap } : {}) };
 });
 
 route('GET', '/api/user/:name/col', async ({ db, p }) => {
@@ -3368,7 +3368,7 @@ const casOwn = (u, c) => c.own; // auch der Admin muss Skins und Hintergründe g
 /* Stand für die App. Mit nx (schon bekannte Änderungen) ohne neue Abfrage, das Inventar dann nur als Änderung (invd) */
 const ctWag = u => (on(u, 'bal') ? CT_WAG2 : CT_WAG);
 async function casState(db, u, nx) {
-  const V = (c, x) => ({ ep: c.ep, chips: c.chips, sh: c.sh, wag: c.wag, ...(c.op ? {} : { need: ctWag(u) }), op: c.op, lvl: c.lvl, br: c.br, n: c.n, bf: c.bf, own: casOwn(u, c), skin: c.skin, ...x, now: Date.now(), echo: c.lw > 0 ? { n: Math.min(c.lw, 200 * c.lb), c: c.lc } : null });
+  const V = (c, x) => ({ ep: c.ep, chips: c.chips, sh: c.sh, wag: c.wag, ...(c.op ? {} : { need: ctWag(u) }), op: c.op, lvl: c.lvl, br: c.br, n: c.n, bf: c.bf, own: casOwn(u, c), skin: c.skin, ...(on(u, 'cskin') ? { cs: 1, gsk: c.gsk, wsk: c.wsk } : {}), ...x, now: Date.now(), echo: c.lw > 0 ? { n: Math.min(c.lw, 200 * c.lb), c: c.lc } : null });
   if (nx) return V(nx.c, { invd: nx.inv });
   const c = await casOf(db, u, true), inv = Object.fromEntries((await all(db, 'SELECT k, n FROM inv WHERE uid = ? AND n > 0', u.id)).map(r => [r.k, r.n]));
   return V(c, { inv });
@@ -3386,7 +3386,7 @@ route('POST', '/api/chip/spin', async ({ db, u, body }) => {
   const rr = rrOf(c.rr, c.rr ? [] : (await all(db, 'SELECT k, n FROM inv WHERE uid = ? AND n > 0', u.id)).map(r => [r.k, r.n]), c.own); // Funde je Seltenheit (Trophäe Rarity)
   const own = new Set(c.own), fx = buffs(c.bf, 'case'), P = [], inv = {}, add = []; let sh = 0, dbl = fx.dbl ? 1 : 0;
   for (let i = 0; i < N; i++) {
-    const p = v2 ? casePull2(own, { fix, hi: c.f.hi, my: c.f.my, ms: c.f.ms }) : casePull(own, Math.random, c.f.hi, c.f.ms);
+    const p = v2 ? casePull2(own, { fix, hi: c.f.hi, my: c.f.my, ms: c.f.ms, cs: on(u, 'cskin') && !!body.cs }) : casePull(own, Math.random, c.f.hi, c.f.ms);
     if (p.kind === 'item') { if (p.r !== 'm' && p.k !== 'splitter' && (dbl === 1 || Math.random() < (c.t.c + c.f.c2) / 100)) { p.n = 2; if (dbl === 1) dbl = 2; } inv[p.k] = (inv[p.k] || 0) + p.n; }
     else if (p.kind === 'shard') sh += p.n; else { const k = p.kind === 'bg' ? 'bg:' + p.k : p.k; own.add(k); add.push(k); }
     P.push(p); if (p.r) rr[p.r] = (rr[p.r] || 0) + 1;
@@ -3402,7 +3402,7 @@ route('POST', '/api/bg', async ({ db, u, body }) => {
   beta(u, 'myth'); const k = String(body.k || ''); if (!/^[a-z0-9]{2,12}$/.test(k)) fail(400, 'Ungültig'); if (BGS.includes(k) && !(await casOf(db, u)).own.includes('bg:' + k)) fail(403, 'Diesen Hintergrund hast du noch nicht');
   await run(db, 'INSERT INTO pbg (uid, bg) VALUES (?, ?) ON CONFLICT (uid) DO UPDATE SET bg = excluded.bg', u.id, k); return { bg: k };
 });
-async function looksOf(db, uid) { const r = await one(db, 'SELECT c.skin, c.own, b.bg FROM (SELECT ? AS id) x LEFT JOIN cas c ON c.uid = x.id LEFT JOIN pbg b ON b.uid = x.id', uid) || {}, own = jp(r.own, []); return { bg: r.bg && (!BGS.includes(r.bg) || own.includes('bg:' + r.bg)) ? r.bg : 'std', skin: r.skin && own.includes(r.skin) ? r.skin : '', own: own.filter(k => SKR[k]) }; }
+async function looksOf(db, uid, cs) { const r = await one(db, 'SELECT c.skin, c.gsk, c.wsk, c.own, b.bg FROM (SELECT ? AS id) x LEFT JOIN cas c ON c.uid = x.id LEFT JOIN pbg b ON b.uid = x.id', uid) || {}, own = jp(r.own, []); return { bg: r.bg && (!BGS.includes(r.bg) || own.includes('bg:' + r.bg)) ? r.bg : 'std', skin: r.skin && own.includes(r.skin) ? r.skin : '', ...(cs ? { gsk: r.gsk && own.includes(r.gsk) ? r.gsk : '', wsk: r.wsk && own.includes(r.wsk) ? r.wsk : '' } : {}), own: own.filter(k => SKR[k] || (cs && CSK[k])) }; }
 /* Weihnachtsgeschenk 2026: je Konto genau einmal 1 Bronze-Träne (Admin 5) + 1 Slot-Look (95 % episch, 5 % legendär, 0,01 % mythisch, nur einer, der noch fehlt; sonst 10 Splitter) */
 const XG = { k: 'xgift26', k2: 'xgift26b', b: 1e6, lv: 10 /* dazu 1 Mio Bronze ab Level 10 (27.12.2026); wer noch nicht so weit ist, bekommt sie beim Erreichen */, till: Date.parse('2027-01-01T00:00:00+01:00') }, xgOk = u => on(u, 'myth') && u.created < XG.till;
 const xgLv = async (db, u, fresh) => lvOf((await lvRowOf(db, u.id, fresh)).xp) >= XG.lv, xgMio = (db, u) => [db.prepare('INSERT INTO flags (uid, k, t) VALUES (?, ?, ?)').bind(u.id, XG.k2, Date.now()), credit(db, u.id, XG.b)];
@@ -3430,7 +3430,9 @@ route('POST', '/api/inv/craft', async ({ db, u, body }) => {
   return { made: r, chip: await casState(db, u, { c, inv }) };
 });
 route('POST', '/api/chip/skin', async ({ db, u, body }) => {
-  beta(u, 'chip'); const c = await casOf(db, u), k = String(body.k || ''); if (k && !(SKINS.includes(k) && casOwn(u, c).includes(k))) fail(403, 'Diesen Skin hast du noch nicht');
+  beta(u, 'chip'); const c = await casOf(db, u), k = String(body.k || ''), t = body.t === 'wh' || body.t === 'gm' ? body.t : '';
+  if (t) { beta(u, 'cskin'); if (k && !(Object.hasOwn(CSK, k) && k.startsWith(t + ':') && c.own.includes(k))) fail(403, 'Diesen Skin hast du noch nicht'); await casRun(db, u, t === 'wh' ? 'wsk = ?' : 'gsk = ?', k); return { t, skin: k }; } // Rad / Automat
+  if (k && !(SKINS.includes(k) && casOwn(u, c).includes(k))) fail(403, 'Diesen Skin hast du noch nicht');
   await casRun(db, u, 'skin = ?', k); return { skin: k };
 });
 /* Item benutzen. Sofort-Items zahlen gleich aus, andere laufen als Effekt (bf) mit */
