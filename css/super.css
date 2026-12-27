@@ -27,3 +27,5 @@
 .su-ti{position:absolute;inset:0;z-index:3;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:12px;text-align:center;background:radial-gradient(70% 38% at 50% 50%,rgba(0,0,0,.78),transparent);animation:suTi .5s cubic-bezier(.2,1.500,.4,1) both}.su-ti b{font:400 clamp(38px,12vw,64px)/1.020 var(--sf);color:#fff;text-shadow:0 0 26px var(--a),0 0 6px var(--b),0 4px 0 rgba(0,0,0,.6);max-width:92vw;white-space:nowrap}.su.hot .su-ti b{text-shadow:0 0 30px #ffb020,0 4px 0 rgba(60,20,0,.7)}.su-ti span{font-size:20px;font-weight:700;text-shadow:0 1px 6px #000}.su-ti.out{opacity:0;transform:scale(1.400);transition:.25s}
 @keyframes suTi{from{opacity:0;transform:scale(2.200)}}
 @media(max-height:730px){.su-top{min-height:104px}.su-sy{width:60px;height:60px}.su-mu{width:124px;height:77px}.su-bot{min-height:70px}.su-win{font-size:36px;min-height:40px}}
+
+.su-t b.xl{font-size:calc(var(--cw)*.2)!important;letter-spacing:-.03em}
