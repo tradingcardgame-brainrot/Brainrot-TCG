@@ -2,13 +2,13 @@
    - Richtwert je Karte (Markt): ungegradete Karten nur ±25 %, gegradete frei (Richtwert steht trotzdem dabei)
    - Vitrine: bis zu 9 Karten verdienen passiv Freakcoins (Seltenheit × Note, All White Label × 20) – sammelt bis zu 24 Std., jederzeit abholen
    - First Edition: zweiter Stempel „gezogen am … · damals N× im Umlauf“
-   Gleiche Tabellen wie im Server (server/src/index.js: CVAL / CINC) – bei Änderungen beide anpassen. */
+   Gleiche Tabellen wie im Server (server/src/index.js: CVAL / CINC2) – bei Änderungen beide anpassen. */
 (function () {
   const B = window.BETA, $ = s => document.querySelector(s), esc = s => String(s).replace(/[&<>"]/g, ch => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[ch]);
   const CVAL = { p1: 2000, p2: 4000, p3: 7000, p4: 12000, s1: 20000, s2: 30000, s3: 45000, s4: 65000, s5: 90000, x1: 25000, x2: 50000, x3: 150000,
     x4: 200000, x5: 250000, k1: 350000, k2: 350000, sp: 500000, c1: 40000, c2: 100000, c3: 200000, c4: 400000, u1: 1500000, u2: 2500000 };
-  const CINC = { p1: 20, p2: 40, p3: 60, p4: 100, s1: 150, s2: 200, s3: 300, s4: 400, s5: 600, x1: 180, x2: 450, x3: 1000,
-    x4: 4000, x5: 3000, k1: 40000, k2: 40000, sp: 10000, c1: 500, c2: 1500, c3: 3000, c4: 8000, u1: 300000, u2: 300000 }; // 21.12.2026
+  const CINC = { p1: 100, p2: 200, p3: 300, p4: 500, s1: 750, s2: 1000, s3: 1500, s4: 1800, s5: 2400, x1: 900, x2: 2000, x3: 2800,
+    x4: 4000, x5: 3000, k1: 40000, k2: 40000, sp: 10000, c1: 500, c2: 1500, c3: 3000, c4: 8000, u1: 300000, u2: 300000 }; // 27.12.2026: wie CINC2 im Server
   const card = id => G.byId.get(+id);
   const key = id => { const c = card(id); if (!c) return 'p1'; const b = c.fe ? card(c.base) || c : c, bid = b.base && !b.special ? b.base : b.id;
     if (bid >= 601 && bid <= 699) return +b.lim === 1 ? 'u2' : 'sp'; const r = c.fe ? c.baseRar : b.rarity; return CVAL[r] ? r : (r === 'd1' ? 'sp' : 'p1'); };

@@ -140,7 +140,7 @@ window.MYTHIC_FX = (c, op) => {
   let first = true;
   function check() {
     const ch = addCards(Object.keys((G.S && G.S.col) || {}).filter(id => G.S.col[id] > 0));
-    if (!first && !G.S.admin && ch.length) G.toast(ch.length > 1 ? `${ch.length} neue Spielhintergründe – im Profil unter „Einstellung“` : `Neuer Spielhintergrund: ${ch[0][1]} – im Profil unter „Einstellung“`); // 23.12.2026: nicht mehr automatisch umschalten
+    if (!first && !G.S.admin && ch.length) G.toast(ch.length > 1 ? `${ch.length} neue Spielhintergründe – im Profil unter „Looks“` : `Neuer Spielhintergrund: ${ch[0][1]} – im Profil unter „Looks“`); // 23.12.2026: nicht mehr automatisch umschalten
     first = false; apply(); profRow();
   }
   /* 20.12.2026 23:30: nur 1× am Tag beim Server nachfragen (las viele Zeilen) – neue Karten kommen ohnehin über die Sammlung (check) dazu */
@@ -152,7 +152,7 @@ window.MYTHIC_FX = (c, op) => {
     if (!box) { body.insertAdjacentHTML('beforeend', '<div id="bgSet" class="bgset"></div>'); box = document.getElementById('bgSet');
       box.addEventListener('click', e => { const b = e.target.closest('[data-bg]'); if (!b || b.disabled) return; SFX.play('tap'); set(b.dataset.bg); profRow(); }); }
     const cur = unlocked(get()) ? get() : 'std';
-    box.innerHTML = `<div class="sec-h"><h3>Spielhintergrund</h3><span>${U.size + 1}/${OPTS.length}</span></div><div class="bg-opts">${OPTS.map(([k, n]) => `<button type="button" class="bg-o bg-o-${k}" data-bg="${k}" aria-pressed="${cur === k}"${unlocked(k) ? '' : ' disabled'}><i></i><b>${n}</b><small>${unlocked(k) ? (cur === k ? 'Aktiv' : 'Tippen zum Wählen') : RNAME[k === 'galaxy' ? 'k1' : k === 'diamond' ? 'k2' : k] === undefined ? 'Aus dem Chip-Automaten' : `Ziehe eine ${RNAME[k === 'galaxy' ? 'k1' : k === 'diamond' ? 'k2' : k]}-Karte`}</small></button>`).join('')}</div>`;
+    box.innerHTML = `<div class="sec-h"><h3>Spielhintergrund</h3><span>${U.size + 1}/${OPTS.length}</span></div><div class="bg-opts">${OPTS.map(([k, n]) => `<button type="button" ${unlocked(k) ? `class="bg-o bg-o-${k}" data-bg="${k}"` : 'class="bg-o q" disabled'} aria-pressed="${cur === k}"><i>${unlocked(k) ? '' : '?'}</i><b>${unlocked(k) ? n : '???'}</b><small>${unlocked(k) ? (cur === k ? 'Aktiv' : 'Tippen zum Wählen') : RNAME[k === 'galaxy' ? 'k1' : k === 'diamond' ? 'k2' : k] === undefined ? 'Aus dem Chip-Automaten' : `Ziehe eine ${RNAME[k === 'galaxy' ? 'k1' : k === 'diamond' ? 'k2' : k]}-Karte`}</small></button>`).join('')}</div>`;
   }
   new MutationObserver(() => { if (!document.getElementById('bgSet')) profRow(); }).observe(document.getElementById('profBody'), { childList: true });
   const op = G.onPack; G.onPack = (res, src) => { op && op(res, src); setTimeout(check, 400); };

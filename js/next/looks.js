@@ -40,6 +40,9 @@
 
   /* ---------- Weihnachtsgeschenk (einmal je Spieler, die Führung wartet darauf) ---------- */
   B.giftP = (async () => { for (let i = 0; i < 60 && !B.flagsP; i++) await new Promise(r => setTimeout(r, 250)); const f = await (B.flagsP || Promise.resolve(null)); if (!f || !f.gift) return; await B.lazy(['xgift']); if (window.XGIFT) await XGIFT(); })().catch(() => {});
+  /* 27.12.2026: die 1 Mio Bronze aus dem Geschenk kommt, sobald Level 10 erreicht ist (beim Öffnen oder beim Aufstieg, siehe econ.js lvUp) */
+  let mioB = 0; B.xgMio = async () => { if (mioB) return; mioB = 1; await B.giftP; const f = await (B.flagsP || Promise.resolve(null)); if (!f || f.mio === undefined) return; const r = await API.post('/api/xgift/mio', {}).catch(() => null); if (!r) { mioB = 0; return; } B.setCoins(r.coins); SFX.play('god'); G.toast('Level 10 geschafft: 1 Mio Bronze vom Weihnachtsgeschenk'); };
+  (async () => { await B.giftP; const f = await (B.flagsP || Promise.resolve(null)); if (f && f.mio) B.xgMio(); })();
   /* 27.12.2026: Starthilfe für neue Spieler – 7 Tage lang je 10 Packs, kommt beim ersten Öffnen am Tag von selbst */
   (async () => { await B.giftP; const f = await (B.flagsP || Promise.resolve(null)); if (!f || !f.start) return; const r = await API.post('/api/start', {}).catch(() => null); if (!r) return; G.setMe(r.me); G.renderHome(); B.refreshAll && B.refreshAll();
     for (let i = 0; i < 300 && (document.hidden || $('#splash') || document.documentElement.classList.contains('tour-on') || [...document.querySelectorAll('.sheet')].some(x => !x.hidden)); i++) await new Promise(q => setTimeout(q, 1000)); SFX.play('reveal3'); G.toast(`Startgeschenk ${r.day} von ${r.days}: ${r.packs} Packs`); })().catch(() => {});

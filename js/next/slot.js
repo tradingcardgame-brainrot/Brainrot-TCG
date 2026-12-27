@@ -11,9 +11,15 @@
   /* 20.12.2026 22:30 (Wirtschaft 2): Einsatz in Bronze/Silber/Gold/Diamant. Intern bleibt „bet“ wie bisher (1.000–100.000);
      bei Silber usw. sind das Tausendstel der Münze → Anzeige ÷ 1.000 mit Münz-Symbol */
   let CUR = (() => { try { return localStorage.getItem('slCur') || 'b'; } catch { return 'b'; } })();
-  const curOk = () => (CFG && CFG.curs && CFG.curs.includes(CUR) ? CUR : 'b');
-  const fmtN = v => { const c = curOk(); if (c === 'b') return fmtN0(v); const x = v / 1000; return x.toLocaleString('de-DE', { maximumFractionDigits: x < 10 ? 3 : x < 1000 ? 2 : 0 }); };
+  /* 27.12.2026: Bronze-Träne aktiv → bis zum Dreh ist nur Bronze wählbar. LOCK hält die Münze fest, solange ein Dreh läuft */
+  let LOCK = ''; const tear = () => !!(B.chip && B.chip() && B.chip().bf && B.chip().bf.tropfen > 0);
+  const curOk = () => LOCK || (tear() ? 'b' : CFG && CFG.curs && CFG.curs.includes(CUR) ? CUR : 'b');
+  const fmtN = (v, c = curOk()) => { if (c === 'b') return fmtN0(v); const x = v / 1000; return x.toLocaleString('de-DE', { maximumFractionDigits: x < 10 ? 3 : x < 1000 ? 2 : 0 }); };
   const ico = () => (CFG && CFG.curs && B.mcoin ? B.mcoin(curOk(), 'sm') : '');
+  function curUI() {
+    if (!root || !root.querySelector('.sl3') || busy) return; const c = curOk(), t = tear(), R = root.querySelector('.sl3-cur'); if (R) { R.classList.toggle('tear', t); R.querySelectorAll('[data-slc]').forEach(x => x.classList.toggle('on', x.dataset.slc === c)); }
+    const b = $('#slBet'); if (b) b.innerHTML = ico() + fmtN(bet); const i = $('#slInfo'); if (t) info('<b>BRONZE-TRÄNE</b><span>Nächster Dreh mit Bronze</span>', 'hot tr'); else if (i && i.classList.contains('tr')) info('');
+  }
   const curPay = n => { const c = curOk(); if (c === 'b') return B.canPay(n); const w = B.w2 ? B.w2() : {}; return G.S.admin || (w[c] || 0) >= n / 1000; };
   /* 16.12.2026: Der Automat lebt in einem eigenen, bleibenden Kasten (root). Wechselt man während eines Drehs den Tab
      (Home, Glücksrad …), läuft der Dreh im Hintergrund zu Ende; beim Zurückkommen wird derselbe Kasten wieder eingehängt –
@@ -93,12 +99,12 @@
         <div class="sl3-meter"><div><small>Gewinn</small><b id="slWin">–</b></div>
           <details class="cs-how"><summary>Regeln</summary><p class="cs-note">10 Linien · ab 3 gleichen von links · Wild ersetzt alles außer Scatter · ${allS() ? '3 Scatter = Freispiel-Rad · 4 oder 5 Scatter = Super-Freispiele' : '3 Scatter (Walze 1, 3, 5) = Freispiel-Rad'} · Symbol gedrückt halten = Gewinne</p></details>
           <div><small>Einsatz</small><b id="slBet">${ico()}${fmtN(bet)}</b></div></div>
-        ${CFG.curs ? `<div class="sl3-row"><div class="sl3-cur">${CFG.curs.map(c => `<button type="button" class="${c === curOk() ? 'on' : ''}" data-slc="${c}" aria-label="${CN[c]}">${B.mcoin(c, 'sm')}</button>`).join('')}</div></div>` : ''}
+        ${CFG.curs ? `<div class="sl3-row"><div class="sl3-cur${tear() ? ' tear' : ''}">${CFG.curs.map(c => `<button type="button" class="${c === curOk() ? 'on' : ''}" data-slc="${c}" aria-label="${CN[c]}">${B.mcoin(c, 'sm')}</button>`).join('')}</div></div>` : ''}
         <div class="sl3-ctl"><div id="slAuto">${autoHTML()}</div><button class="sl3-b" type="button" data-bet="-1" aria-label="Einsatz runter">${IC.minus}</button>
           <button class="sl3-go" type="button" id="slGo" aria-label="Drehen"><span class="sl3-gc"><svg viewBox="0 0 24 24"><path d="M20 12a8 8 0 1 1-2.34-5.66" /><path d="M20 4v5h-5" /></svg><b>SPIN</b></span></button>
           <button class="sl3-b" type="button" data-bet="1" aria-label="Einsatz hoch">${IC.plus}</button>${CFG.buy ? `<button class="sl3-rd" type="button" id="slBuy">${IC.star}<small>Bonus</small></button>` : '<i class="sl3-rd no"></i>'}</div>
       </div></div>`;
-    B.chDock && B.chDock(); fit(); if (window.SLSKIN && SLSKIN.mount) SLSKIN.mount($('#slCab')); requestAnimationFrame(fit); setTimeout(fit, 260); setTimeout(warm, 80);
+    B.chDock && B.chDock(); fit(); curUI(); if (window.SLSKIN && SLSKIN.mount) SLSKIN.mount($('#slCab')); requestAnimationFrame(fit); setTimeout(fit, 260); setTimeout(warm, 80);
   }
   /* 24.12.2026: Der Automat füllt die Seite bis zur unteren Leiste. Gemessen statt geschätzt: Felder so breit wie möglich, die restliche Höhe geht in höhere Felder (--ch) */
   function fit() {
@@ -152,6 +158,7 @@
     const b = e.target.closest('#csView [data-bet]');
     if (b && !busy) { const L = CFG.bets, i = Math.max(0, Math.min(L.length - 1, L.indexOf(bet) + +b.dataset.bet)); bet = L[i]; SFX.play('tap'); $('#slBet').innerHTML = ico() + fmtN(bet); return; }
     const cb = e.target.closest('#csView [data-slc]');
+    if (cb && !busy && tear()) { SFX.play('tap'); if (cb.dataset.slc !== 'b') G.toast('Bronze-Träne aktiv: Der nächste Dreh geht nur mit Bronze'); return; }
     if (cb && !busy) { CUR = cb.dataset.slc; try { localStorage.setItem('slCur', CUR); } catch { /* egal */ } SFX.play('tap'); root.querySelectorAll('[data-slc]').forEach(x => x.classList.toggle('on', x === cb)); $('#slBet').innerHTML = ico() + fmtN(bet); return; }
     const au = e.target.closest('#csView [data-auto]');
     if (au) { SFX.play('tap'); auto = 0; autoUI(); return; }
@@ -421,8 +428,8 @@
     const m = $('#slMach'); if (m) m.animate([{ transform: 'none' }, { transform: 'translateY(2px)' }, { transform: 'none' }], { duration: 170 });
   }
   function winCount(n, cls) {
-    const el = $('#slWin'); if (!el) return; el.className = cls + ' count'; let lt = 0; const t0 = performance.now(), d = Math.min(1600, 400 + n / bet * 60);
-    const step = t => { const k = Math.min(1, (t - t0) / d), v = Math.round(n * (1 - Math.pow(1 - k, 3))); el.textContent = '+' + fmtN(v); if (t - lt > 75 && k < 1) { lt = t; SFX.play('tick', .35); } if (k < 1) requestAnimationFrame(step); else { el.classList.remove('count'); el.classList.add('done'); } };
+    const el = $('#slWin'); if (!el) return; el.className = cls + ' count'; let lt = 0; const cu = curOk(), t0 = performance.now(), d = Math.min(1600, 400 + n / bet * 60);
+    const step = t => { const k = Math.min(1, (t - t0) / d), v = Math.round(n * (1 - Math.pow(1 - k, 3))); el.textContent = '+' + fmtN(v, cu); if (t - lt > 75 && k < 1) { lt = t; SFX.play('tick', .35); } if (k < 1) requestAnimationFrame(step); else { el.classList.remove('count'); el.classList.add('done'); } };
     requestAnimationFrame(step);
   }
   const clearWins = () => { clearInterval(cyc); const L = $('#slLines'); if (L) L.innerHTML = ''; root.querySelectorAll('.sl3-cell.win').forEach(x => x.classList.remove('win')); };
@@ -636,19 +643,19 @@
   /* Dreh abgebrochen (Seite verlassen): gewonnen ist gewonnen, der Automat steht danach wieder bereit */
   function leave(r) {
     RL.forEach(R => { if (R) R.on = false; }); clearInterval(cyc); auto = 0; busy = false; skLate = false; document.documentElement.classList.remove('cs-bz');
-    grid = ((r.sg2 && r.sg2.final && r.sg2.final.grid) || r.grid).map((c, i) => c.map(k => (!k || k === 'M' ? rndN(i) : k))); paint(); if (r.win) G.toast(`Slot: +${fmtN(r.win)} ${CN[curOk()]}`);
+    grid = ((r.sg2 && r.sg2.final && r.sg2.final.grid) || r.grid).map((c, i) => c.map(k => (!k || k === 'M' ? rndN(i) : k))); paint(); if (r.win) G.toast(`Slot: +${fmtN(r.win)} ${CN[curOk()]}`); LOCK = ''; curUI();
   }
   const loadSup = () => { if (!loadSup.c) { loadSup.c = 1; const q = ((document.querySelector('link[data-look]') || {}).href || '').replace(/^[^?]*/, ''); for (const f of ['super', ...(B.skCss ? [] : ['skins', 'skins3'])]) { const l = document.createElement('link'); l.rel = 'stylesheet'; l.href = `css/${f}.css${q}`; document.head.appendChild(l); } } return B.lazy(['skins', 'skins2', 'skins3', 'super']); };
   async function spin(buy, fromAuto) {
     if (busy || !CFG) return;
     if (!fromAuto && auto) { auto = 0; autoUI(); }
     if (!curPay(buy ? buyP(buy) : bet)) { G.toast(curOk() === 'b' ? 'Nicht genug Freakcoins' : 'Nicht genug ' + ({ s: 'Silber', g: 'Gold', d: 'Diamant' })[curOk()]); return; }
-    busy = true; document.documentElement.classList.add('cs-bz'); $('#slGo').disabled = true; $('#slGo').classList.add('spinning'); clearWins(); info(''); winTxt('…');
+    LOCK = curOk(); busy = true; document.documentElement.classList.add('cs-bz'); $('#slGo').disabled = true; $('#slGo').classList.add('spinning'); clearWins(); info(''); winTxt('…');
     fx().innerHTML = ''; $('#slCab').classList.remove('mega', 'sg2', 'fs'); root.querySelectorAll('#slPay .gone').forEach(x => x.classList.remove('gone'));
     [0, 1, 2, 3, 4].forEach(c => prep(c)); SFX.play('whoosh');
     if (buy) info(`<b>BONUS GEKAUFT</b><span>${BUYS.find(x => x[0] === buy)[1]}</span>`, 'hot');
     let r; try { r = await API.post(buy ? '/api/casino/slot/buy' : '/api/casino/slot/spin', { bet: curOk() === 'b' ? bet : bet / 1000, ...(curOk() !== 'b' ? { cur: curOk() } : {}), ...(buy ? { kind: buy } : {}) }); } catch (e) { r = { error: e.message }; }
-    if (r.error) { G.toast(r.error); auto = 0; autoUI(); await Promise.all([0, 1, 2, 3, 4].map(c => land(c, grid[c], 300, 3))); busy = false; document.documentElement.classList.remove('cs-bz'); $('#slGo').disabled = false; $('#slGo').classList.remove('spinning'); winTxt('–'); return; }
+    if (r.error) { G.toast(r.error); auto = 0; autoUI(); await Promise.all([0, 1, 2, 3, 4].map(c => land(c, grid[c], 300, 3))); busy = false; document.documentElement.classList.remove('cs-bz'); $('#slGo').disabled = false; $('#slGo').classList.remove('spinning'); winTxt('–'); LOCK = ''; curUI(); return; }
     const supP = r.sup ? loadSup() : null; // Super-Freispiele: Dateien laden, während die Walzen noch drehen
     let gone = false; try { const g = r.grid;
     if (r.ring) { fx().insertAdjacentHTML('beforeend', '<i class="sl3-ring fall" style="left:50%;top:50%"></i>'); SFX.play('whoosh'); await wait(700); SFX.play('impact'); if (navigator.vibrate) navigator.vibrate(40); }
@@ -678,8 +685,8 @@
     } else { winTxt('–'); if (!r.ring && !r.sg2 && !(r.fs && r.fs.card)) info(r.flip === -1 ? 'Alles oder Nichts: diesmal nichts' : r.back ? `Niete, aber ${fmtN(r.back)} zurück` : r.fs ? 'Freispiele vorbei' : ''); }
     if (total && (r.dice || r.flip > 0)) G.toast(r.dice ? `Würfel: Gewinn ×${r.dice}` : `Alles oder Nichts: Gewinn ×${r.flip}!`); if (r.free) G.toast('Gratis-Dreh');
     $('#slCab').classList.remove('mega', 'sg2', 'fs', 'ev', 'sup');
-    busy = false; document.documentElement.classList.remove('cs-bz'); $('#slGo').disabled = false; $('#slGo').classList.remove('spinning'); if (skLate) { skLate = false; reSkin(); } else if (fit.late) { fit(); warm(); }
+    busy = false; document.documentElement.classList.remove('cs-bz'); $('#slGo').disabled = false; $('#slGo').classList.remove('spinning'); LOCK = ''; curUI(); if (skLate) { skLate = false; reSkin(); } else if (fit.late) { fit(); warm(); }
     autoNext();
   }
-  window.SLOT = { reSkin, render, stop: () => { clearInterval(cyc); untip(); auto = 0; }, busy: () => busy };
+  window.SLOT = { cur: curUI, reSkin, render, stop: () => { clearInterval(cyc); untip(); auto = 0; }, busy: () => busy };
 })();

@@ -324,11 +324,13 @@
       SFX.play('tap'); E.level.fr = r.fr; if (LV[me]) LV[me][1] = r.fr; else LV[me] = [E.level.lv, r.fr]; sh.hidden = true; xpRender(); B.refreshAll && B.refreshAll(); };
     sh.hidden = false;
   }
+  B.frameOf = name => { const fr = (LV[name] || [0, 'pappe'])[1] || 'pappe'; return { fr, n: FRN[fr] || 'Pappe', html: frameWrap(av0(name, 'big') || `<span class="av big">${esc([...name][0].toUpperCase())}</span>`, 0, fr, true) }; }; // 27.12.2026: Reiter „Looks“, auch bei anderen Spielern
   B.openFrames = () => E && E.level && frameSheet(); B.xpClick = xpClick; B.myFrame = () => (E && E.level ? { fr: E.level.fr, n: FRN[E.level.fr] || 'Pappe', html: frameWrap(av0(G.S.name, 'big') || `<span class="av big">${esc([...G.S.name][0].toUpperCase())}</span>`, 0, E.level.fr, true) } : null); // 23.12.2026: für look.js
   function lvUp() {
     const L = E && E.level; if (!L || !G.S) return;
     const k = 'lvSeen:' + G.S.name; let old = 0; try { old = +localStorage.getItem(k) || 0; } catch { /* egal */ }
     if (old && L.lv > old) { SFX.play('reveal3'); G.toast(`Level ${L.lv}! +${L.lv - old} Skillpunkt${L.lv - old > 1 ? 'e' : ''}${L.open.length ? ' · Belohnung wartet im Profil' : ''}`); }
+    if (old && old < 10 && L.lv >= 10 && B.xgMio) setTimeout(() => B.xgMio(), 2800); // 1 Mio Bronze aus dem Weihnachtsgeschenk
     try { localStorage.setItem(k, L.lv); } catch { /* egal */ }
     if (LV[G.S.name]) LV[G.S.name][0] = L.lv;
     const pct = L.next ? Math.round((L.xp - L.cur) / (L.next - L.cur) * 100) : 100;

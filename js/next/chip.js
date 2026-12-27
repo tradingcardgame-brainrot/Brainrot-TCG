@@ -19,7 +19,7 @@
     if (!st) return; if (!st.inv) { st.inv = { ...(S ? S.inv : {}) }; for (const k in st.invd || {}) st.inv[k] = (st.inv[k] || 0) + st.invd[k]; } const k0 = B.k1k(); S = st; if (B.k1k() !== k0) setTimeout(() => { G.renderHome && G.renderHome(); B.goldRefresh && B.goldRefresh(); }, 0); // 1.000er-Knopf erscheint sofort
     skew = Date.now() - st.now;
     if (B.syncBg) B.syncBg(st.own);
-    if (st.skin && !own(st.skin)) st.skin = ''; setSk(st.skin); if (!quiet) fab(); if (!INV.hidden) inv(); if (!SKW.hidden) skins(); if (!TR.hidden) tree(); if (!CM.hidden) cmTop(); B.onChipState && B.onChipState();
+    if (st.skin && !own(st.skin)) st.skin = ''; setSk(st.skin); if (!quiet) fab(); if (window.SLOT && SLOT.cur) SLOT.cur(); if (!INV.hidden) inv(); if (!SKW.hidden) skins(); if (!TR.hidden) tree(); if (!CM.hidden) cmTop(); B.onChipState && B.onChipState();
   }
   async function load() { if (tL) return; tL = 1; load.t = Date.now(); try { set(await API.get('/api/chip')); } catch { /* nicht freigegeben */ } tL = 0; }
   /* Antwort eines Casino-Spiels: Chip-EP zählen sichtbar hoch */

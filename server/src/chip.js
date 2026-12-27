@@ -89,7 +89,7 @@ export const ITEMS = {
   weiss: { r: 'g', s: 'grade', c: 1, fx: { gmin: 11 }, n: 'Weißer Handschuh', d: 'Einzel-Grading: nächste Karte wird sicher ALL WHITE' },
   wurmloch: { r: 'g', now: 'chips', v: 12, n: 'Wurmloch', d: 'Spuckt 12 Slot-Chips aus' },
   // Mythisch
-  tropfen: { r: 'm', s: 'slot', c: 1, fx: { force: 'sup' }, n: 'Bronze-Träne', d: 'Slot: nächster Dreh mit Bronze-Einsatz startet sicher die mythischen Super-Freispiele, mit jedem Look. Bei Silber, Gold und Diamant wirkt sie nicht. Sehr selten, also mit Bedacht einsetzen' },
+  tropfen: { r: 'm', s: 'slot', c: 1, fx: { force: 'sup' }, n: 'Bronze-Träne', d: 'Slot: sperrt den nächsten Dreh auf Bronze-Einsatz und startet sicher die mythischen Super-Freispiele, mit jedem Look. Sehr selten, also mit Bedacht einsetzen' },
   // nx = kommt nicht als Zufalls-Item und lässt sich nicht vercraften
   splitter: { r: 'e', nx: 1, n: 'Shard-Splitter', d: '10 Splitter ergeben einen Tree Shard' },
   chip_u: { r: 'u', nx: 1, chip: 'u', n: 'Ungewöhnlicher Chip', d: 'Chip-Automat: ein Zug, der sicher ungewöhnlich ist' },

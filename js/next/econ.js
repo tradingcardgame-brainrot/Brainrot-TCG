@@ -330,6 +330,7 @@
     const L = E && E.level; if (!L || !G.S) return;
     const k = 'lvSeen:' + G.S.name; let old = 0; try { old = +localStorage.getItem(k) || 0; } catch { /* egal */ }
     if (old && L.lv > old) { SFX.play('reveal3'); G.toast(`Level ${L.lv}! +${L.lv - old} Skillpunkt${L.lv - old > 1 ? 'e' : ''}${L.open.length ? ' · Belohnung wartet im Profil' : ''}`); }
+    if (old && old < 10 && L.lv >= 10 && B.xgMio) setTimeout(() => B.xgMio(), 2800); // 1 Mio Bronze aus dem Weihnachtsgeschenk
     try { localStorage.setItem(k, L.lv); } catch { /* egal */ }
     if (LV[G.S.name]) LV[G.S.name][0] = L.lv;
     const pct = L.next ? Math.round((L.xp - L.cur) / (L.next - L.cur) * 100) : 100;

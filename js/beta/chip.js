@@ -19,7 +19,7 @@
     if (!st) return; if (!st.inv) { st.inv = { ...(S ? S.inv : {}) }; for (const k in st.invd || {}) st.inv[k] = (st.inv[k] || 0) + st.invd[k]; } const k0 = B.k1k(); S = st; if (B.k1k() !== k0) setTimeout(() => { G.renderHome && G.renderHome(); B.goldRefresh && B.goldRefresh(); }, 0); // 1.000er-Knopf erscheint sofort
     skew = Date.now() - st.now;
     if (B.syncBg) B.syncBg(st.own);
-    if (st.skin && !own(st.skin)) st.skin = ''; setSk(st.skin); if (!quiet) fab(); if (!INV.hidden) inv(); if (!SKW.hidden) skins(); if (!TR.hidden) tree(); if (!CM.hidden) cmTop(); B.onChipState && B.onChipState();
+    if (st.skin && !own(st.skin)) st.skin = ''; setSk(st.skin); if (!quiet) fab(); if (window.SLOT && SLOT.cur) SLOT.cur(); if (!INV.hidden) inv(); if (!SKW.hidden) skins(); if (!TR.hidden) tree(); if (!CM.hidden) cmTop(); B.onChipState && B.onChipState();
   }
   async function load() { if (tL) return; tL = 1; load.t = Date.now(); try { set(await API.get('/api/chip')); } catch { /* nicht freigegeben */ } tL = 0; }
   /* Antwort eines Casino-Spiels: Chip-EP zählen sichtbar hoch */
@@ -139,7 +139,7 @@
       L[j].classList.add('open'); SFX.play(P.r === 'g' || P.r === 'm' ? 'god' : P.r === 'e' ? 'reveal3' : 'reveal2'); const r = L[j].getBoundingClientRect(); FX.burst(r.left + r.width / 2, r.top + r.height * .4, { n: hot ? 110 : 30, pal: P.r === 'g' ? 'gold' : hot ? 'rainbow' : 'white', speed: hot ? 13 : 7 }); if (P.r === 'm' && FX.rain) FX.rain('rainbow', 160); await wait(skip ? 70 : hot ? 520 : 230); }
     if (S.chips <= PL.length) o.querySelector('[data-cma]').hidden = true; o.classList.add('open', 'fin'); await wait(150);
   }
-  const label = P => P.kind === 'shard' ? [`${P.n} Tree Shard${P.n > 1 ? 's' : ''}`, 'Für Level im Casino-Tree', 'shard'] : P.kind === 'skin' ? [SKN[P.k], 'Neuer Look für den Slot. Später wechseln: Profil, Einstellung', 'sk:' + P.k] : P.kind === 'bg' ? [BGN[P.k], 'Neuer Spielhintergrund. Später wechseln: Profil, Einstellung', 'bg:' + P.k] : [D.items[P.k].n, D.items[P.k].d, P.k];
+  const label = P => P.kind === 'shard' ? [`${P.n} Tree Shard${P.n > 1 ? 's' : ''}`, 'Für Level im Casino-Tree', 'shard'] : P.kind === 'skin' ? [SKN[P.k], 'Neuer Look für den Slot. Später wechseln: Profil, Looks', 'sk:' + P.k] : P.kind === 'bg' ? [BGN[P.k], 'Neuer Spielhintergrund. Später wechseln: Profil, Looks', 'bg:' + P.k] : [D.items[P.k].n, D.items[P.k].d, P.k];
   /* Geschenk kommt aus der Walze nach vorn, wackelt, Deckel fliegt weg, Item steigt heraus */
   async function reveal(P, T, fix) {
     const o = CM.querySelector('.cm-win2'), [n, d, ic] = label(P), hot = !!HOT[P.r], top = P.r === 'g' || P.r === 'm', pal = P.r === 'g' ? 'gold' : hot ? 'rainbow' : 'white', q = (T.querySelector('.ici') || T).getBoundingClientRect();
@@ -188,10 +188,10 @@
     const i = e.target.closest('[data-iv]'); if (i) { SFX.play('tap'); sel = sel === i.dataset.iv ? null : i.dataset.iv; inv(); return; }
     if (e.target.closest('[data-use]')) { use(sel, e.target.closest('[data-use]')); return; } if (e.target.closest('[data-dig]')) { dig(); return; } if (e.target.closest('[data-ivc]')) { hide(INV); openCM(); }
   });
-  /* Slot-Looks: eigenes Fenster, geöffnet aus Profil → Einstellung (im Inventar stehen nur Items) */
+  /* Slot-Looks: eigenes Fenster, geöffnet aus Profil → Looks (im Inventar stehen nur Items) */
   function skins() {
     const y = (SKW.querySelector('.iv-s') || {}).scrollTop || 0, n = D.skins.filter(own).length;
-    SKW.innerHTML = `${top('Slot-Looks', `${n} / ${D.skins.length}`, '')}<div class="iv-s"><div class="iv-g sk">${['', ...D.skins].map(k => { const ok = !k || own(k), on = (S.skin || '') === k; return `<button type="button" class="iv-i r-${k ? D.skr[k] : 'c'}${on ? ' sel' : ''}${ok ? '' : ' off'}" data-sk="${k}"${ok ? '' : ' aria-disabled="true"'}>${IC.ico('sk:' + k)}<b>${SKN[k]}</b><small>${on ? 'Angelegt' : ok ? 'Anlegen' : CN[D.skr[k]]}</small></button>`; }).join('')}</div></div>`;
+    SKW.innerHTML = `${top('Slot-Looks', `${n} / ${D.skins.length}`, '')}<div class="iv-s"><div class="iv-g sk">${['', ...D.skins].map(k => { const ok = !k || own(k), on = (S.skin || '') === k; return `<button type="button" class="iv-i r-${k ? D.skr[k] : 'c'}${on ? ' sel' : ''}${ok ? '' : ' off q'}" data-sk="${k}"${ok ? '' : ' aria-disabled="true"'}>${ok ? IC.ico('sk:' + k) : '<span class="lk-q">?</span>'}<b>${ok ? SKN[k] : '???'}</b><small>${on ? 'Angelegt' : ok ? 'Anlegen' : CN[D.skr[k]]}</small></button>`; }).join('')}</div></div>`;
     SKW.querySelector('.iv-s').scrollTop = y;
   }
   SKW.addEventListener('click', e => { const s = e.target.closest('[data-sk]'); if (!s) return; if (s.classList.contains('off')) { G.toast(`Diesen Look gibt es im Chip-Automaten: ${CN[D.skr[s.dataset.sk]]}`); return; } equip(s.dataset.sk); });
@@ -248,8 +248,8 @@
       ${pts.map((p, i) => node('m', i, ...p)).join('')}</svg>`;
   }
   function tree(jump) {
-    const pct = Math.min(1, S.wag / D.wag);
-    if (!S.op) { tSig = ''; TR.innerHTML = `${top('Casino-Tree', '', `<span class="iv-w">${IC.ico('shard')}<b>${fmtN(S.sh)}</b></span>`)}<div class="ct-lock"><div class="cl-cr">${IC.ico('shard')}</div><h3>${pct >= 1 ? 'Du bist drin' : 'Noch verschlossen'}</h3><p>${pct >= 1 ? 'Der Casino-Tree hat 60 Level und fünf Abzweigungen.' : 'Setze insgesamt 100 Mio Bronze oder 100 Silber am Slot.'}</p><div class="cl-b"><i style="width:${(pct * 100).toFixed(2)}%"></i></div><small>${pf(S.wag)} / 100 Mio gesetzt</small><button type="button" class="cta" data-cto${pct >= 1 ? '' : ' disabled'}>Freischalten</button></div>`; return; }
+    const nd = S.need || D.wag, nm = nd / 1e6, pct = Math.min(1, S.wag / nd);
+    if (!S.op) { tSig = ''; TR.innerHTML = `${top('Casino-Tree', '', `<span class="iv-w">${IC.ico('shard')}<b>${fmtN(S.sh)}</b></span>`)}<div class="ct-lock"><div class="cl-cr">${IC.ico('shard')}</div><h3>${pct >= 1 ? 'Du bist drin' : 'Noch verschlossen'}</h3><p>${pct >= 1 ? 'Der Casino-Tree hat 60 Level und fünf Abzweigungen.' : `Setze insgesamt ${nm} Mio Bronze oder ${nm} Silber am Slot.`}</p><div class="cl-b"><i style="width:${(pct * 100).toFixed(2)}%"></i></div><small>${pf(S.wag)} / ${nm} Mio gesetzt</small><button type="button" class="cta" data-cto${pct >= 1 ? '' : ' disabled'}>Freischalten</button></div>`; return; }
     if (!nd) nd = ['m', Math.min(LV - 1, S.lvl)]; const [s, i] = nd, lv = nLvl(s), b = s === 'm' ? null : D.cb.find(q => q.k === s), done = i < lv, next = i === lv && (!b || brOpen(b)), C = nCost(s, i), o = nk(s, i), k0 = Object.keys(o)[0], sg = `${S.own.length}|${S.lvl}|${JSON.stringify(S.br)}|${nd}`;
     if (!TR.querySelector('.ct')) { jump = true; TR.innerHTML = `${top('Casino-Tree', ' ', `<span class="iv-w">${IC.ico('shard')}<b class="ct-sh"></b></span>`)}<div class="ct-s"></div><div class="ct-i"></div>`; }
     const sc = TR.querySelector('.ct-s'), y = sc.scrollTop; if (sg !== tSig) { tSig = sg; sc.innerHTML = treeSVG(); sc.scrollTop = y; } TR.querySelector('.cw-top small').textContent = `Level ${S.lvl} / ${LV}`; TR.querySelector('.ct-sh').textContent = fmtN(S.sh);
@@ -288,6 +288,6 @@
       try { const r = await API.post('/api/ctree', { g: +b.dataset.cg, ...(s === 'm' ? {} : { br: s }) }); if (B.loadGrading) B.loadGrading(); sh.hidden = true; nd = s === 'm' ? ['m', Math.min(LV - 1, r.up)] : [s, Math.min(r.up, D.cb.find(q => q.k === s).ab.length - 1)]; set(r.chip); SFX.play('god'); SFX.play('impact'); FX.burst(innerWidth / 2, innerHeight * .45, { n: 160, pal: 'gold', speed: 15 }); if (s === 'fab' && window.ECON) ECON.load(true); G.toast(s === 'm' ? `Casino-Level ${r.up}` : `${D.cb.find(q => q.k === s).n} Stufe ${r.up}`); } catch (er) { b.disabled = false; G.toast(er.message); } };
   }
   /* Kachel im XP-Bereich neben „Experte“ */
-  B.ctTile = () => { if (!S) return ''; const p = S.op ? S.lvl / LV * 100 : Math.min(100, S.wag / D.wag * 100); return `<button type="button" class="xp-t ct-tile${S.op ? '' : ' lock'}" data-ctree style="--c:#e0283f;--p:${p.toFixed(1)}"><span class="xr">${S.op ? `<b>${S.lvl}</b>` : `<svg class="li-ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${PI.lock}</svg>`}</span><b>Casino</b><small>${S.op ? `${S.lvl} / ${LV}` : p >= 100 ? 'freischaltbar' : `${pf(S.wag)} / 100 Mio`}</small></button>`; };
+  B.ctTile = () => { if (!S) return ''; const p = S.op ? S.lvl / LV * 100 : Math.min(100, S.wag / (S.need || D.wag) * 100); return `<button type="button" class="xp-t ct-tile${S.op ? '' : ' lock'}" data-ctree style="--c:#e0283f;--p:${p.toFixed(1)}"><span class="xr">${S.op ? `<b>${S.lvl}</b>` : `<svg class="li-ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${PI.lock}</svg>`}</span><b>Casino</b><small>${S.op ? `${S.lvl} / ${LV}` : p >= 100 ? 'freischaltbar' : `${pf(S.wag)} / ${(S.need || D.wag) / 1e6} Mio`}</small></button>`; };
   addEventListener('click', e => { if (e.target.closest('[data-ctree]')) { e.stopPropagation(); e.preventDefault(); B.openCTree(); } }, true);
 })();

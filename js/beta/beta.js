@@ -4,7 +4,7 @@
 (function () {
   const $ = s => document.querySelector(s);
   const T = window.TCG, esc = T.esc;
-  const VERSION = '1.40';
+  const VERSION = '1.41';
   const SELF = (document.currentScript && document.currentScript.src) || '';
   const busy = (b, on) => { if (b) { b.disabled = on; b.classList.toggle('busy', on); } };
   async function act(btn, fn) { busy(btn, true); try { return await fn(); } catch (e) { G.toast(e.message); return null; } finally { busy(btn, false); } }
@@ -127,19 +127,21 @@
   const CATS = [['cards', 'Karten'], ['coins', 'Freakcoins'], ['packs', 'Packs'], ['trades', 'Tausche'], ['rare', 'Seltenheit'], ['god', 'God Packs']];
   BETA.CATS = CATS; // 20.12.2026: econ.js hängt für Tester „Level“ an
   const CCATS = [['rating', 'Clan-Rating'], ['cards', 'Karten'], ['coins', 'Freakcoins']];
-  let rk = { who: 'players', cat: 'cards', ccat: 'rating', scope: 'global', data: null };
+  let rk = { who: 'players', cat: 'cards', ccat: 'rating', scope: 'global', coin: 'all', data: null };
+  const RKC = [['all', 'Gesamt'], ['b', 'Bronze'], ['s', 'Silber'], ['g', 'Gold'], ['d', 'Diamant']], rkCat = () => (rk.cat === 'coins' && rk.coin !== 'b' ? 'coins_' + rk.coin : rk.cat); // 27.12.2026: Freakcoins je Münze + gesamt
   function openRank(who) {
     const sh = sheet('rkSheet');
     if (who) rk.who = who;
     sh.body.innerHTML = `<div class="rk-head"><h2>Ranglisten</h2></div>
       <div class="seg" id="rkWho"><button type="button" data-who="players">Spieler</button><button type="button" data-who="clans">Clans</button></div>
       <div class="seg sm" id="rkScope"><button type="button" data-sc="global">Global</button><button type="button" data-sc="friends">Freunde</button></div>
-      <div class="chips" id="rkCats"></div><div id="rkBody"></div>`;
+      <div class="chips" id="rkCats"></div><div class="seg sm" id="rkCoin" hidden></div><div id="rkBody"></div>`;
     sh.hidden = false;
     sh.body.onclick = async e => {
       const w = e.target.closest('[data-who]'); if (w) { rk.who = w.dataset.who; SFX.play('tap'); loadRank(); return; }
       const sc = e.target.closest('[data-sc]'); if (sc) { rk.scope = sc.dataset.sc; SFX.play('tap'); loadRank(); return; }
       const c = e.target.closest('[data-cat]'); if (c) { if (rk.who === 'clans') rk.ccat = c.dataset.cat; else rk.cat = c.dataset.cat; SFX.play('tap'); loadRank(); return; }
+      const co = e.target.closest('[data-rkc]'); if (co) { rk.coin = co.dataset.rkc; SFX.play('tap'); loadRank(); return; }
       const add = e.target.closest('[data-add]'), acc = e.target.closest('[data-acc]'), u = e.target.closest('[data-u]'), info = e.target.closest('[data-info]'), cl = e.target.closest('[data-clan]');
       if (add) { if (await act(add, () => API.post('/api/friends/add', { name: add.dataset.add }))) { G.toast(`Anfrage an ${add.dataset.add} gesendet`); loadRank(); } return; }
       if (acc) { if (await act(acc, () => API.post('/api/friends/accept', { name: acc.dataset.acc }))) { G.toast('Ihr seid jetzt Freunde'); loadRank(); } return; }
@@ -156,13 +158,14 @@
     sh.querySelectorAll('#rkScope button').forEach(b => b.setAttribute('aria-selected', b.dataset.sc === rk.scope));
     $('#rkScope').hidden = !pl;
     $('#rkCats').innerHTML = (pl ? CATS : CCATS).map(([k, n]) => `<button class="chip" type="button" data-cat="${k}" aria-pressed="${k === (pl ? rk.cat : rk.ccat)}">${n}</button>`).join('');
+    const cs = $('#rkCoin'); cs.hidden = !(pl && rk.cat === 'coins'); cs.innerHTML = RKC.map(([k, n]) => `<button type="button" data-rkc="${k}" aria-selected="${k === rk.coin}">${n}</button>`).join('');
     $('#rkBody').innerHTML = '<p class="loading">Lädt …</p>';
-    try { rk.data = await API.get(pl ? `/api/leaderboard?cat=${rk.cat}&scope=${rk.scope}` : `/api/clans/leaderboard/${rk.ccat}`); rk.data.who = rk.who; }
+    try { rk.data = await API.get(pl ? `/api/leaderboard?cat=${rkCat()}&scope=${rk.scope}` : `/api/clans/leaderboard/${rk.ccat}`); rk.data.who = rk.who; }
     catch (e) { $('#rkBody').innerHTML = `<p class="empty-note">${esc(e.message)}</p>`; return; }
     renderRank();
   }
   const coinV = n => `<span class="fcv">${BETA.coin ? BETA.coin('sm') : ''}${fmtN(n)}</span>`;
-  const val = (r, cat) => cat === 'level' ? `Lvl ${((BETA.LV || {})[r.name] || [1])[0]}<small>${fmtN(r.v)} XP</small>` : cat === 'cards' ? `${fmtN(r.v)}<small>${r.sub} verschieden</small>` : cat === 'rare' ? `${fmtN(r.v)}<small>Punkte</small>`
+  const val = (r, cat) => /^coins/.test(cat) ? (cat === 'coins_all' ? `${BETA.pf(r.v)}<small>in Bronze</small>` : `<span class="fcv">${BETA.mcoin((cat.split('_')[1] || 'b'), 'sm')}${fmtN(r.v)}</span><small>${RKC.find(c => c[0] === (cat.split('_')[1] || 'b'))[1]}</small>`) : cat === 'level' ? `Lvl ${((BETA.LV || {})[r.name] || [1])[0]}<small>${fmtN(r.v)} XP</small>` : cat === 'cards' ? `${fmtN(r.v)}<small>${r.sub} verschieden</small>` : cat === 'rare' ? `${fmtN(r.v)}<small>Punkte</small>`
     : cat === 'packs' ? `${fmtN(r.v)}<small>Packs</small>` : cat === 'trades' ? `${fmtN(r.v)}<small>Tausche</small>` : cat === 'coins' ? `${coinV(r.v)}<small>Freakcoins</small>` : `${fmtN(r.v)}<small>God Packs</small>`;
   const cval = (r, cat) => cat === 'rating' ? `${fmtN(r.v)}<small>Rating</small>` : cat === 'cards' ? `${fmtN(r.v)}<small>Karten</small>` : `${coinV(r.v)}<small>Freakcoins</small>`;
   function renderRank() {

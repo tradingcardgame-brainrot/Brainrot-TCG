@@ -18,6 +18,7 @@
     { id: 'inv', core: 1, d: REL, t: 'Items', go: home('p'), el: '#invBtn', li: ['Alle Items liegen hier im Beutel, antippen und benutzen', '10 Items einer Seltenheit ergeben beim Craften einen besseren Chip', '10 Shard-Splitter ergeben einen Tree Shard'] },
     { id: 'look', core: 1, d: REL, t: 'Slot-Looks', go: prof('l'), el: '#pfLooks [data-lo="sk"]', li: ['Hier wechselst du das Aussehen vom Slot', 'Looks gibt es im Chip-Automaten, von gewöhnlich bis mythisch', 'Mit legendären und mythischen Looks gibt es ab 4 Scattern Super-Freispiele'] },
     { id: 'prof', core: 1, d: REL, t: 'Dein Profil-Look', go: prof('l'), el: '#pfLooks .lo-a', li: ['Dein Spielhintergrund ist auch der Hintergrund von deinem Profil', 'Andere sehen hier auch deinen Rahmen und deinen Slot-Look', 'Antippen zum Wechseln'] },
+    { id: 'ziele', d: D('2026-12-27T01:40'), t: 'Neue Ziele', go: home('p'), el: '#lkFab', li: ['Hier findest du viele neue Ziele mit Belohnung', 'Tagesaufgaben geben mehr, je höher dein Level ist', 'Neue Spieler bekommen 7 Tage lang je 10 Packs geschenkt'] },
     { id: 'ctree', d: NEU, t: 'Casino-Tree', go: prof('x'), el: '#xpView [data-ctree]', li: ['Frei ab 20 Mio Bronze Einsatz am Slot', '60 Level: mehr Gewinn, mehr Glück, am Ende Freispiele bei jedem Dreh', 'Ein Level kostet Tree Shards und eine Karte mit PSA 10'] },
   ];
   const KEY = 'tcg.tour', lget = () => { try { return +localStorage.getItem(KEY) || 0; } catch { return 0; } }, lset = v => { try { localStorage.setItem(KEY, v); } catch { /* egal */ } };
