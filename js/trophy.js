@@ -9,14 +9,22 @@
     age: 'Steigt alle 3 Monate, die dein Account besteht.',
     cards: 'Steigt alle 500 gezogenen Karten.',
     trades: 'Steigt alle 10 abgeschlossenen Tausche.',
-    battles: 'Kommt mit den Ranglisten-Kämpfen.',
+slot: 'So viel hast du am Slot gesetzt.',
+    ratio: 'Gewinne im Casino geteilt durch Ausgaben. Ab 100 % bist du im Plus. Sinkt der Wert, sinkt auch die Trophäe.',
+    chips: 'So viele Chips hast du eingeworfen.',
+    level: 'So weit bist du im XP-Tree.',
+    rarity: 'So seltene Sachen hast du aus Chips gezogen.',
     freakmaster: 'Einzigartig. Nur der Admin besitzt diese Trophäe.'
   };
   const ICON = {
     age: '<path d="M12 3.5a8.5 8.5 0 1 0 0 17 8.5 8.5 0 0 0 0-17zm1 4v4.6l3.4 2-1 1.7L11 13.2V7.5z"/>',
     cards: '<path d="M6 4.5h8.5a1.5 1.5 0 0 1 1.5 1.5v12.5a1.5 1.5 0 0 1-1.5 1.5H6a1.5 1.5 0 0 1-1.5-1.5V6A1.5 1.5 0 0 1 6 4.5zm11.5 2.2 2 .6a1.5 1.5 0 0 1 1 1.8l-3 10.9z"/>',
     trades: '<path d="M7 4 2.5 8.5 7 13v-3h9V7H7zm10 7v3H8v3h9v3l4.5-4.5z"/>',
-    battles: '<path d="M4 3l7 7-2 2-7-7V3zm16 0v2l-7 7-2-2 7-7zM6.5 13.5l4 4L8 20l-1.5-1.5L4 21l-1-1 2.5-2.5L4 16zm11 0L20 16l-1.5 1.5L21 20l-1 1-2.5-2.5L16 20l-2.5-2.5z"/>',
+slot: '<path d="M4 4h16v16H4zm2.500 3v10h11V7zM8.500 8.500h7v1.800L12.300 16H9.900l3-5.400H8.500z" fill-rule="evenodd"/>',
+    ratio: '<path d="M3 16.500 9 10l4 3.700 4.700-5.200H14V6h8v8h-2.500v-3.600L13.200 17.400 9.100 13.600 4.900 18.300z"/>',
+    chips: '<path d="M12 3a9 9 0 1 0 0 18 9 9 0 0 0 0-18zm-1.300 2.200h2.600V8h-2.600zm0 10.800h2.600v2.800h-2.600zM5.200 10.700H8v2.600H5.200zm10.800 0h2.800v2.600H16zM12 9a3 3 0 1 1 0 6 3 3 0 0 1 0-6z" fill-rule="evenodd"/>',
+    level: '<path d="M4 20v-5h4v5zm6 0V10h4v10zm6 0V4h4v16z"/>',
+    rarity: '<path d="M7 4h10l4.500 6L12 21 2.500 10zm1.300 2.200L5.700 9.700H9zm2.600 0L11 9.700h2l-1.900-3.500zm4.800 0L15 9.700h3.300zM9.200 11.700H6.400l4.200 4.900zm1.900 0 .9 5 .9-5zm3.700 0-1.400 4.900 4.200-4.900z"/>',
     freakmaster: '<path d="M3 18h18l-1.6-10.5-4.7 4L12 4.5l-2.7 7-4.7-4zM3.5 19.5h17v2h-17z"/>'
   };
   /* Farbverläufe einmal ins Dokument */
@@ -80,6 +88,7 @@
   }
   function mount(root) { root.querySelectorAll('.tro').forEach(el => { if (!el._t) T.tilt(el, { idle: !window.TILT_SLEEP, strength: .9 }); }); } // ab 1.23 (Test): in der Liste nur beim Antippen bewegen
 
+  const num = v => (v >= 1e6 && window.BETA && BETA.pf ? BETA.pf(v) : Number(v || 0).toLocaleString('de-DE'));
   /* Groß ansehen */
   function open(t) {
     let sh = document.getElementById('troSheet');
@@ -93,9 +102,10 @@
     let prog = '';
     if (t.special) prog = '<p class="tro-desc">Rainbow · Gold · Iced out</p>';
     else if (t.soon) prog = '<p class="tro-desc">Noch nicht verfügbar</p>';
-    else if (t.next) { const prev = t.next / (tier + 1) * tier, pct = Math.max(0, Math.min(100, (t.value - prev) / (t.next - prev) * 100));
-      prog = `<div class="tro-prog"><b style="width:${pct.toFixed(1)}%"></b></div><p class="tro-desc">${t.value} / ${t.next} ${t.unit} bis <strong>${TNAME[tier + 1]}</strong></p>`; }
-    else prog = `<p class="tro-desc">Höchste Stufe erreicht · ${t.value} ${t.unit}</p>`;
+    else if (t.wait) prog = `<div class="tro-prog"><b style="width:${Math.min(100, t.value / t.wait * 100).toFixed(1)}%"></b></div><p class="tro-desc">Zählt ab ${num(t.wait)} Bronze Einsatz im Casino<br>${num(t.value)} / ${num(t.wait)}</p>`; // 27.12.2026: Loser-Winner braucht erst etwas Einsatz
+    else if (t.next) { const prev = t.prev != null ? t.prev : t.next / (tier + 1) * tier, pct = Math.max(0, Math.min(100, (t.value - prev) / (t.next - prev) * 100));
+      prog = `<div class="tro-prog"><b style="width:${pct.toFixed(1)}%"></b></div><p class="tro-desc">${num(t.value)} / ${num(t.next)} ${t.unit} bis <strong>${TNAME[tier + 1]}</strong></p>`; }
+    else prog = `<p class="tro-desc">Höchste Stufe erreicht · ${num(t.value)} ${t.unit}</p>`;
     document.getElementById('troBody').innerHTML = `<div class="tro-stage">${html(t, 'lg')}</div>
       <h3 id="troName">${T.esc(t.n)}</h3><p class="tro-tier mat-${MAT[tier]}">${t.special ? 'Unikat' : TNAME[tier]}</p>${prog}<p class="tro-info">${INFO[t.k] || ''}</p>`;
     sh.hidden = false;

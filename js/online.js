@@ -28,7 +28,7 @@ function vitrine(ids, editable) {
 }
 function troRow(list) {
   if (!list) return '<div class="tro-row tro-load"></div>';
-  return `<div class="tro-row">${list.map(t => TROPHY.html(t, 'sm')).join('')}</div>`;
+  return `<div class="tro-row t8">${[...list].sort((a, b) => (b.special ? 1 : 0) - (a.special ? 1 : 0)).map(t => TROPHY.html(t, 'sm')).join('')}</div>`; // 27.12.2026: Unikat allein oben, darunter zwei Reihen mit je vier
 }
 function profHead(p) {
   return `<div class="ph-head">${avatar(p.name, 'big')}<div><h2>${esc(p.name)}${p.admin ? '<span class="adm">Admin</span>' : ''}</h2>
