@@ -1344,6 +1344,9 @@ const LB = {
   rare: { n: 'Seltenheit', sql: `SELECT u.id, u.name, COALESCE(SUM(c.n * (${RARE_SQL})), 0) AS v, NULL AS sub FROM users u LEFT JOIN col c ON c.uid = u.id AND c.n > 0` },
   god: { n: 'God Packs', sql: `SELECT u.id, u.name, u.god AS v, NULL AS sub FROM users u` },
   coins: { n: 'Freakcoins', sql: `SELECT u.id, u.name, COALESCE(w.c, 500) AS v, NULL AS sub FROM users u LEFT JOIN wallet w ON w.uid = u.id`, need: 'coins' }, // 21.12.2026: Admin hat kein unendliches Geld mehr → steht in der Admin-Rangliste
+  /* 27.12.2026 (Schlüssel 'bal'): eigene Liste je Münze und eine gesamte in Bronze-Wert (1 Silber = 1 Mio, 1 Gold = 1 Bio, 1 Diamant = 1 Trillion). Münzlisten zeigen nur, wer welche hat */
+  ...Object.fromEntries([['s', 'Silber'], ['g', 'Gold'], ['d', 'Diamant']].map(([k, n]) => ['coins_' + k, { n, sql: `SELECT u.id, u.name, w.${k} AS v, NULL AS sub FROM wallet2 w JOIN users u ON u.id = w.uid`, cond: `w.${k} > 0`, need: 'bal' }])),
+  coins_all: { n: 'Gesamt', sql: 'SELECT u.id, u.name, COALESCE(w.c, 500) + COALESCE(x.s, 0) * 1e6 + COALESCE(x.g, 0) * 1e12 + COALESCE(x.d, 0) * 1e18 AS v, NULL AS sub FROM users u LEFT JOIN wallet w ON w.uid = u.id LEFT JOIN wallet2 x ON x.uid = u.id', need: 'bal' },
   /* 20.12.2026 (Test 'econ2'): Spieler-Level – Wert = XP (gleiche Gewichte wie XP_W weiter unten) */
   level: { n: 'Level', sql: `SELECT u.id, u.name, u.opened * 10 + u.god * 200 + COALESCE(s.sales, 0) * 30 + COALESCE(s.donated, 0) * 5 + COALESCE(t.trades, 0) * 30
     + ${GCNT} * 20 + COALESCE((SELECT n FROM xpb x WHERE x.uid = u.id), 0) AS v, NULL AS sub FROM users u LEFT JOIN ustat s ON s.uid = u.id LEFT JOIN stats t ON t.uid = u.id`, need: 'econ2' }
@@ -3390,11 +3393,12 @@ route('POST', '/api/bg', async ({ db, u, body }) => {
 });
 async function looksOf(db, uid) { const r = await one(db, 'SELECT c.skin, c.own, b.bg FROM (SELECT ? AS id) x LEFT JOIN cas c ON c.uid = x.id LEFT JOIN pbg b ON b.uid = x.id', uid) || {}, own = jp(r.own, []); return { bg: r.bg && (!BGS.includes(r.bg) || own.includes('bg:' + r.bg)) ? r.bg : 'std', skin: r.skin && own.includes(r.skin) ? r.skin : '', own: own.filter(k => SKR[k]) }; }
 /* Weihnachtsgeschenk 2026: je Konto genau einmal 1 Bronze-Träne (Admin 5) + 1 Slot-Look (95 % episch, 5 % legendär, 0,01 % mythisch, nur einer, der noch fehlt; sonst 10 Splitter) */
-const XG = { k: 'xgift26', till: Date.parse('2027-01-01T00:00:00+01:00') }, xgOk = u => on(u, 'myth') && u.created < XG.till;
+const XG = { k: 'xgift26', b: 1e6 /* dazu 1 Mio Bronze (27.12.2026) */, till: Date.parse('2027-01-01T00:00:00+01:00') }, xgOk = u => on(u, 'myth') && u.created < XG.till;
 route('POST', '/api/xgift', async ({ db, u }) => {
   beta(u, 'myth'); if (!xgOk(u)) fail(403, 'Das Weihnachtsgeschenk gibt es für dich nicht'); const c = await casOf(db, u), x = Math.random(), r = x < .0001 ? 'm' : x < .0501 ? 'g' : 'e', L = SKINS.filter(k => SKR[k] === r && !c.own.includes(k)), skin = L.length ? L[Math.floor(Math.random() * L.length)] : '', n = u.admin ? 5 : 1, inv = { tropfen: n, ...(skin ? {} : { splitter: 10 }) };
-  try { await db.batch([db.prepare('INSERT INTO flags (uid, k, t) VALUES (?, ?, ?)').bind(u.id, XG.k, Date.now()), ...Object.entries(inv).map(([k, q]) => invAdd(db, u.id, k, q)), ...(skin ? [db.prepare("UPDATE cas SET own = json_insert(own, '$[#]', ?) WHERE uid = ?").bind(skin, u.id)] : [])]); } catch (e) { if (/constraint/i.test(String(e && e.message))) fail(409, 'Dein Geschenk hast du schon'); throw e; }
-  return { skin, n, ...(skin ? {} : { split: 10 }), chip: await casState(db, u, { c: { ...c, own: skin ? [...c.own, skin] : c.own }, inv }) };
+  await ensureWallet(db, u.id);
+  try { await db.batch([db.prepare('INSERT INTO flags (uid, k, t) VALUES (?, ?, ?)').bind(u.id, XG.k, Date.now()), credit(db, u.id, XG.b), ...Object.entries(inv).map(([k, q]) => invAdd(db, u.id, k, q)), ...(skin ? [db.prepare("UPDATE cas SET own = json_insert(own, '$[#]', ?) WHERE uid = ?").bind(skin, u.id)] : [])]); } catch (e) { if (/constraint/i.test(String(e && e.message))) fail(409, 'Dein Geschenk hast du schon'); throw e; }
+  return { skin, n, b: XG.b, coins: await coinsOf(db, u), ...(skin ? {} : { split: 10 }), chip: await casState(db, u, { c: { ...c, own: skin ? [...c.own, skin] : c.own }, inv }) };
 });
 /* 26.12.2026: 10 Items einer Seltenheit → 1 Chip der nächsten, 10 Splitter → 1 Tree Shard */
 route('POST', '/api/inv/craft', async ({ db, u, body }) => {

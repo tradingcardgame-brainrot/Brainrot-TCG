@@ -7,3 +7,5 @@
 .sy.sk{background-size:100% 100%;background-repeat:no-repeat}
 /* Nicht freigeschaltete Hintergründe und Slot-Looks: nur ein Fragezeichen */
 .bg-o.q i{display:grid;place-items:center;font:700 38px/1 var(--fu);font-style:normal;color:#5d6d82}.bg-o.q b,.iv-i.q b{letter-spacing:.06em}.iv-i.q{opacity:1!important}.lk-q{display:grid;place-items:center;width:92px;height:92px;max-width:100%;border-radius:22px;background:#dfe8f3;color:#5d6d82;font:700 54px/1 var(--fu)}
+/* Rangliste: Auswahl der Münze */
+#rkCoin{margin:8px 0 10px}#rkCoin button{font-size:14px;padding-left:0;padding-right:0}

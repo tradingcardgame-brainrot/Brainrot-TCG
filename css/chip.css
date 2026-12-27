@@ -126,3 +126,4 @@ html:is([data-bg=roulette],[data-bg=lava],[data-bg=kaleido],[data-bg=blutmond]){
 /* 27.12.2026: Rahmen im Reiter „Looks“ */
 .lo-a.tri{grid-template-columns:repeat(3,minmax(0,1fr));gap:9px}.tri .lo-t{padding:14px 6px 15px}.tri .lo-t b{font-size:15.500px;overflow-wrap:anywhere}.tri .lo-t small{font-size:13px}.lo-f{width:78px;height:78px;display:grid;place-items:center}.lo-f .av.big{width:60px!important;height:60px!important;font-size:26px!important;margin:0!important}
 @media(max-height:700px){#v-profile[data-pf=s] #profBody:not([hidden]):not(:has(#pfFr)){gap:8px}}
+.xg-c{display:flex;align-items:center;justify-content:center;gap:10px;margin:-4px 0}.xg-c .fc{width:34px;height:34px}.xg-c b{font:700 24px/1 var(--fu);color:#ffd9a6}
