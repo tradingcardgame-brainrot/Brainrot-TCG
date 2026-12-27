@@ -1406,6 +1406,41 @@ const MILES = [
   { k: 'god', src: 'god', n: 'Ein God Pack ziehen', goal: 1, r: 10000 },
   { k: 'x3', src: 'x3', n: 'Eine ✦✦✦ Karte besitzen', goal: 1, r: 10000 }
 ];
+/* 27.12.2026 (Schlüssel 'bal'): mehr Ziele. g = Reihe (die App zeigt je Reihe nur das nächste offene Ziel); die alten Ziele oben gehören mit dazu (MG) */
+const MG = { p100: 'pack', p500: 'pack', c100: 'dex', c162: 'dex', t50: 'swap', s25: 'sale', d50: 'don', god: 'god', x3: 'x3' };
+const MILES2 = [
+  { k: 'p50', g: 'pack', src: 'opened', n: '50 Packs öffnen', goal: 50, r: 2500 },
+  { k: 'p1000', g: 'pack', src: 'opened', n: '1.000 Packs öffnen', goal: 1000, r: 40000 },
+  { k: 'p5000', g: 'pack', src: 'opened', n: '5.000 Packs öffnen', goal: 5000, r: 150000 },
+  { k: 'p20000', g: 'pack', src: 'opened', n: '20.000 Packs öffnen', goal: 20000, r: 500000 },
+  { k: 'c50', g: 'dex', src: 'dex', n: '50 verschiedene Karten sammeln', goal: 50, r: 2500 },
+  { k: 'l10', g: 'lvl', src: 'lvl', n: 'Level 10 erreichen', goal: 10, r: 5000 },
+  { k: 'l25', g: 'lvl', src: 'lvl', n: 'Level 25 erreichen', goal: 25, r: 25000 },
+  { k: 'l50', g: 'lvl', src: 'lvl', n: 'Level 50 erreichen', goal: 50, r: 100000 },
+  { k: 'l100', g: 'lvl', src: 'lvl', n: 'Level 100 erreichen', goal: 100, r: 500000 },
+  { k: 'v9', g: 'vit', src: 'vit', n: '9 Karten in die Vitrine stellen', goal: 9, r: 5000 },
+  { k: 't5', g: 'swap', src: 'trades', n: '5 Tausche abschließen', goal: 5, r: 2000 },
+  { k: 's5', g: 'sale', src: 'sales', n: '5 Karten auf dem Markt verkaufen', goal: 5, r: 2000 },
+  { k: 's100', g: 'sale', src: 'sales', n: '100 Karten auf dem Markt verkaufen', goal: 100, r: 30000 },
+  { k: 'd250', g: 'don', src: 'donated', n: '250 Karten an deinen Clan spenden', goal: 250, r: 30000 },
+  { k: 'g10', g: 'grade', src: 'graded', n: '10 Karten graden lassen', goal: 10, r: 15000 },
+  { k: 'g100', g: 'grade', src: 'graded', n: '100 Karten graden lassen', goal: 100, r: 100000 },
+  { k: 'psa10', g: 'psa', src: 'psa', n: 'Eine PSA 10 bekommen', goal: 1, r: 25000 },
+  { k: 'pr5', g: 'promo', src: 'promo', n: '5 verschiedene Promos besitzen', goal: 5, r: 25000 },
+  { k: 'pr15', g: 'promo', src: 'promo', n: 'Alle 15 Promos besitzen', goal: 15, r: 150000 },
+  { k: 'k1', g: 'crown', src: 'crown', n: 'Eine Kronen-Karte ziehen', goal: 1, r: 50000 },
+  { k: 'k5', g: 'crown', src: 'crown', n: '5 verschiedene Kronen-Karten ziehen', goal: 5, r: 250000 },
+  { k: 'go10', g: 'gold', src: 'gold', n: '10 Gold-Packs öffnen', goal: 10, r: 75000 },
+  { k: 'go100', g: 'gold', src: 'gold', n: '100 Gold-Packs öffnen', goal: 100, r: 500000 },
+  { k: 'n50', g: 'gen2', src: 'gen2', n: '50 verschiedene Gen-2-Karten sammeln', goal: 50, r: 50000 },
+  { k: 'n150', g: 'gen2', src: 'gen2', n: '150 verschiedene Gen-2-Karten sammeln', goal: 150, r: 250000 },
+  { k: 'w1', g: 'slot', src: 'wag', n: '1 Mio am Slot setzen', goal: 1e6, r: 20000 },
+  { k: 'w20', g: 'slot', src: 'wag', n: '20 Mio am Slot setzen', goal: 2e7, r: 200000 }
+];
+const MORDER = ['pack', 'dex', 'lvl', 'vit', 'swap', 'sale', 'don', 'grade', 'psa', 'god', 'x3', 'promo', 'crown', 'gold', 'gen2', 'slot'];
+const MALL = [...MILES.map(m => ({ ...m, g: MG[m.k] })), ...MILES2].sort((a, b) => MORDER.indexOf(a.g) - MORDER.indexOf(b.g) || a.goal - b.goal);
+/* Tagesaufgaben wachsen mit dem Level: Level 1 ×1, 10 ×2,7, 25 ×9, 50 ×30, 100 ×109 */
+const dayX = L => 1 + .1 * (L - 1) + .01 * (L - 1) * (L - 1), dayR = (r, L) => Math.round(r * dayX(L) / 10) * 10;
 /* Clan-Wochenaufgaben – Belohnung für jedes Mitglied */
 const CWEEK = [
   { k: 'cpacks', n: '40 Clan-Packs öffnen', goal: 40, r: 500 },
@@ -1487,7 +1522,13 @@ async function milestoneValues(db, u, fresh = false) {
 async function milestoneValues0(db, u) {
   const [st, us, dex, x3] = await Promise.all([statsOf(db, u.id), one(db, 'SELECT sales, donated FROM ustat WHERE uid = ?', u.id),
     one(db, `SELECT COUNT(DISTINCT ${BASE_SQL('card')}) AS c FROM col WHERE uid = ? AND n > 0 AND card <= ${TOTAL} /*nobuf*/`, u.id), one(db, `SELECT COUNT(*) AS c FROM col WHERE uid = ? AND n > 0 /*nobuf*/ AND (card BETWEEN ? AND ? OR card IN (${Object.keys(SPECIAL).filter(k => SPECIAL[k].rar === 'x3').join(',') || 0}))`, u.id, RANGE.x3[0], RANGE.x3[1])]);
-  return { opened: u.opened, dex: dex.c, trades: st.trades, sales: us ? us.sales : 0, donated: us ? us.donated : 0, god: u.god, x3: x3.c ? 1 : 0 };
+  let more = {};
+  if (on(u, 'bal')) { // eine Abfrage, nur Bereiche des Primärschlüssels
+    const r = await one(db, `SELECT (SELECT COUNT(*) FROM col WHERE uid = ?1 AND card BETWEEN 201 AND 215 AND n > 0 /*nobuf*/) AS promo, (SELECT COUNT(*) FROM firstpull WHERE uid = ?1 AND card BETWEEN 301 AND 320) AS crown,
+      (SELECT COUNT(*) FROM col WHERE uid = ?1 AND card BETWEEN 20001 AND 29999 AND n > 0 /*nobuf*/) AS gen2, (SELECT EXISTS (SELECT 1 FROM graded WHERE uid = ?1 AND status = 'done' AND grade >= 10)) AS psa, ${GCNT} AS graded, (SELECT wag FROM cas WHERE uid = ?1) AS wag FROM users u WHERE u.id = ?1`, u.id);
+    more = { ...r, wag: Math.floor(r.wag || 0), gold: await goldOpened(db, u), vit: JSON.parse(u.showcase || '[]').filter(Boolean).length };
+  }
+  return { ...more, opened: u.opened, dex: dex.c, trades: st.trades, sales: us ? us.sales : 0, donated: us ? us.donated : 0, god: u.god, x3: x3.c ? 1 : 0 };
 }
 async function tasksOf(db, u, fresh = false) {
   const day = berlinDay();
@@ -1496,9 +1537,10 @@ async function tasksOf(db, u, fresh = false) {
     all(db, "SELECT k FROM claims WHERE uid = ? AND k >= ? AND k < ? UNION ALL SELECT k FROM claims WHERE uid = ? AND k >= 'c:' AND k < 'c;' UNION ALL SELECT k FROM claims WHERE uid = ? AND k >= 'm:' AND k < 'm;'", u.id, `d:${day}:`, `d:${day};`, u.id, u.id)]);
   const P = Object.fromEntries(prog.map(r => [r.k, r.n])), C = new Set(cl.map(r => r.k));
   { const add = cbPick(await cbOf(db, u.id), `t.${day}.`); for (const k in add) P[k] = (P[k] || 0) + add[k]; } // + Zähler-Puffer
-  const daily = DAILY.map(d => ({ k: d.k, n: d.n, goal: d.goal, have: Math.min(d.goal, P[d.ev] || 0), r: d.r, claimed: C.has(`d:${day}:${d.k}`) }));
-  const mv = await milestoneValues(db, u, fresh);
-  const miles = MILES.map(m => ({ k: m.k, n: m.n, goal: m.goal, have: Math.min(m.goal, mv[m.src] || 0), r: m.r, claimed: C.has(`m:${m.k}`) }));
+  const bal = on(u, 'bal'), lvl = bal ? lvOf((await lvRowOf(db, u.id)).xp) : 1;
+  const daily = DAILY.map(d => ({ k: d.k, n: d.n, goal: d.goal, have: Math.min(d.goal, P[d.ev] || 0), r: dayR(d.r, lvl), claimed: C.has(`d:${day}:${d.k}`) }));
+  const mv = { ...await milestoneValues(db, u, fresh), lvl, vit: JSON.parse(u.showcase || '[]').filter(Boolean).length };
+  const miles = (bal ? MALL : MILES).map(m => ({ k: m.k, ...(bal ? { g: m.g } : {}), n: m.n, goal: m.goal, have: Math.min(m.goal, mv[m.src] || 0), r: m.r, claimed: C.has(`m:${m.k}`) }));
   let clan = null;
   const mem = await one(db, 'SELECT * FROM cmembers WHERE uid = ?', u.id);
   if (mem) {
@@ -1510,7 +1552,7 @@ async function tasksOf(db, u, fresh = false) {
       claimed: C.has(`c:${mem.cid}:${wk}:${c.k}`), late: !!w.done && mem.joined > w.done }; }) };
   }
   const resetIn = (() => { const b = berlinParts(); return ((24 - b.h) * 3600 - b.m * 60 - b.s) * 1000; })();
-  return { day, resetIn, daily, miles, clan };
+  return { day, resetIn, ...(bal ? { lvl } : {}), daily, miles, clan };
 }
 route('GET', '/api/tasks', async ({ db, u }) => { beta(u, 'coins'); await ensureWallet(db, u.id); return tasksOf(db, u); });
 route('POST', '/api/tasks/claim', async ({ db, u, body }) => {

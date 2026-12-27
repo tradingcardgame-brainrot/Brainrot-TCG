@@ -175,7 +175,7 @@
     const el = $('#taskCard'); if (!el) return;
     const earned = TK.daily.filter(x => x.claimed).reduce((a, x) => a + x.r, 0);
     el.innerHTML = `<span class="tc-ring" style="--p:${done / TK.daily.length * 100}"><b>${done}/${TK.daily.length}</b></span>
-      <span class="tc-t">Aufgaben<small>Heute ${fmtN(earned)} / 1.000 verdient</small></span>
+      <span class="tc-t">Aufgaben<small>Heute ${fmtN(earned)} / ${fmtN(TK.daily.reduce((a, x) => a + x.r, 0))} verdient</small></span>
       ${ready ? `<span class="tc-ready">${ready} abholen</span>` : '<span class="tc-go">›</span>'}`;
     el.classList.toggle('hot', !!ready);
   }
@@ -208,12 +208,14 @@
       <span class="tk-m"><b>${esc(t.n)}</b><span class="tk-bar"><i style="width:${pct.toFixed(1)}%"></i></span><small>${fmtN(t.have)} / ${fmtN(t.goal)}${extra}</small></span>
       <span class="tk-r">${amount(t.r)}${btn}</span></div>`;
   }
+  /* 27.12.2026: je Reihe (Packs, Level …) nur das nächste offene Ziel, Fertiges zum Abholen zuerst */
+  const milesOf = L => { if (!L.some(t => t.g)) return L; const seen = new Set(), op = L.filter(t => !t.claimed && (t.have >= t.goal || !seen.has(t.g) && seen.add(t.g))); return op.sort((a, b) => (b.have >= b.goal) - (a.have >= a.goal)); };
   function renderTasks() {
     const sh = $('#taskSheet'); if (!sh || !TK) return;
     const segs = [['daily', 'Täglich'], ['miles', 'Meilensteine'], ['clan', 'Clan']];
     let body = '';
-    if (tseg === 'daily') body = `<p class="tk-note">Neue Aufgaben in ${left(TK.resetIn)} · zusammen bis 1.000 Freakcoins am Tag</p>` + TK.daily.map(t => row(t, 'd:' + t.k)).join('');
-    else if (tseg === 'miles') body = `<p class="tk-note">Große Ziele – jedes gibt es nur einmal.</p>` + TK.miles.map(t => row(t, 'm:' + t.k)).join('');
+    if (tseg === 'daily') body = `<p class="tk-note">${TK.lvl ? `Level ${TK.lvl}: ` : ''}bis ${fmtN(TK.daily.reduce((a, x) => a + x.r, 0))} am Tag · neu in ${left(TK.resetIn)}</p>` + TK.daily.map(t => row(t, 'd:' + t.k)).join('');
+    else if (tseg === 'miles') body = `<p class="tk-note">Große Ziele, jedes gibt es einmal</p>` + milesOf(TK.miles).map(t => row(t, 'm:' + t.k)).join('');
     else body = TK.clan ? `<p class="tk-note">Gemeinsam als Clan – jedes Mitglied bekommt die Belohnung. Neue Woche in ${left(TK.clan.endsIn)}.</p>` + TK.clan.list.map(t => row(t, 'c:' + t.k)).join('')
       : `<div class="clan-none"><p>Clan-Aufgaben gibt es, sobald du in einem Clan bist.</p><button class="btn prime" type="button" id="tkToClan">Zum Clan</button></div>`;
     const ready = [...sh.ownerDocument.createRange().createContextualFragment(body).querySelectorAll('[data-claim]')].map(b => b.dataset.claim);
