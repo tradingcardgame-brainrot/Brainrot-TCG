@@ -240,7 +240,7 @@
   const ZN = [['Hinterzimmer', '#241318'], ['Spielhalle', '#0f2030'], ['Salon', '#2a1036'], ['Tresorraum', '#2a2210'], ['Penthouse', '#0d2a2c'], ['Kosmos', '#12092c']];
   const xy = i => [VW / 2 + Math.sin(i * .62) * 62, HT - 130 - i * STEP]; // Stamm schlängelt sich nach oben
   const bXY = (b, j) => { const side = ['chip', 'pf', 'myth'].includes(b.k) ? 1 : -1, [, y0] = xy(b.at - 1), n = b.ab.length; return [VW / 2 + side * (128 + (j % 2) * 26), y0 - 62 - j * 78 - (n < 7 ? 6 : 0)]; };
-  const brOpen = b => (b.sk ? D.skins.some(k => D.skr[k] !== 'e' && own(k)) : S.lvl >= b.at);
+  const brOpen = b => (b.sk ? D.skins.some(k => 'gm'.includes(D.skr[k]) && own(k)) : S.lvl >= b.at);
   let nd = null; // gewählter Knoten: ['m', i] oder [Abzweigung, j]
   const nk = (s, i) => (s === 'm' ? D.ct[i] : D.cb.find(b => b.k === s).ab[i]), nCost = (s, i) => { if (s === 'm') return D.cost[i]; const b = D.cb.find(q => q.k === s); return { sh: b.sh[i], rk: b.rk[i], gr: 10 }; }, nLvl = s => (s === 'm' ? S.lvl : S.br[s] | 0);
   let tSig = '';
@@ -258,7 +258,7 @@
       ${pts.map((p, i) => node('m', i, ...p)).join('')}</svg>`;
   }
   function tree(jump) {
-    const nd = S.need || D.wag, nm = nd / 1e6, pct = Math.min(1, S.wag / nd);
+    const lim = S.need || D.wag, nm = lim / 1e6, pct = Math.min(1, S.wag / lim); /* nicht nd nennen: das ist der gewählte Knoten */
     if (!S.op) { tSig = ''; TR.innerHTML = `${top('Casino-Tree', '', `<span class="iv-w">${IC.ico('shard')}<b>${fmtN(S.sh)}</b></span>`)}<div class="ct-lock"><div class="cl-cr">${IC.ico('shard')}</div><h3>${pct >= 1 ? 'Du bist drin' : 'Noch verschlossen'}</h3><p>${pct >= 1 ? 'Der Casino-Tree hat 60 Level und fünf Abzweigungen.' : `Setze insgesamt ${nm} Mio Bronze oder ${nm} Silber am Slot.`}</p><div class="cl-b"><i style="width:${(pct * 100).toFixed(2)}%"></i></div><small>${pf(S.wag)} / ${nm} Mio gesetzt</small><button type="button" class="cta" data-cto${pct >= 1 ? '' : ' disabled'}>Freischalten</button></div>`; return; }
     if (!nd) nd = ['m', Math.min(LV - 1, S.lvl)]; const [s, i] = nd, lv = nLvl(s), b = s === 'm' ? null : D.cb.find(q => q.k === s), done = i < lv, next = i === lv && (!b || brOpen(b)), C = nCost(s, i), o = nk(s, i), k0 = Object.keys(o)[0], sg = `${S.own.length}|${S.lvl}|${JSON.stringify(S.br)}|${nd}`;
     if (!TR.querySelector('.ct')) { jump = true; TR.innerHTML = `${top('Casino-Tree', ' ', `<span class="iv-w">${IC.ico('shard')}<b class="ct-sh"></b></span>`)}<div class="ct-s"></div><div class="ct-i"></div>`; }
