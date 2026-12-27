@@ -191,7 +191,7 @@
   /* Slot-Looks: eigenes Fenster, geöffnet aus Profil → Looks (im Inventar stehen nur Items) */
   function skins() {
     const y = (SKW.querySelector('.iv-s') || {}).scrollTop || 0, n = D.skins.filter(own).length;
-    SKW.innerHTML = `${top('Slot-Looks', `${n} / ${D.skins.length}`, '')}<div class="iv-s"><div class="iv-g sk">${['', ...D.skins].map(k => { const ok = !k || own(k), on = (S.skin || '') === k; return `<button type="button" class="iv-i r-${k ? D.skr[k] : 'c'}${on ? ' sel' : ''}${ok ? '' : ' off'}" data-sk="${k}"${ok ? '' : ' aria-disabled="true"'}>${IC.ico('sk:' + k)}<b>${SKN[k]}</b><small>${on ? 'Angelegt' : ok ? 'Anlegen' : CN[D.skr[k]]}</small></button>`; }).join('')}</div></div>`;
+    SKW.innerHTML = `${top('Slot-Looks', `${n} / ${D.skins.length}`, '')}<div class="iv-s"><div class="iv-g sk">${['', ...D.skins].map(k => { const ok = !k || own(k), on = (S.skin || '') === k; return `<button type="button" class="iv-i r-${k ? D.skr[k] : 'c'}${on ? ' sel' : ''}${ok ? '' : ' off q'}" data-sk="${k}"${ok ? '' : ' aria-disabled="true"'}>${ok ? IC.ico('sk:' + k) : '<span class="lk-q">?</span>'}<b>${ok ? SKN[k] : '???'}</b><small>${on ? 'Angelegt' : ok ? 'Anlegen' : CN[D.skr[k]]}</small></button>`; }).join('')}</div></div>`;
     SKW.querySelector('.iv-s').scrollTop = y;
   }
   SKW.addEventListener('click', e => { const s = e.target.closest('[data-sk]'); if (!s) return; if (s.classList.contains('off')) { G.toast(`Diesen Look gibt es im Chip-Automaten: ${CN[D.skr[s.dataset.sk]]}`); return; } equip(s.dataset.sk); });

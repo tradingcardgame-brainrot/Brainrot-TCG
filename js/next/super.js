@@ -1,4 +1,4 @@
-/* 26.12.2026: Super-Freispiele (4 oder 5 Scatter mit legendärem/mythischem Look oder „Lebender Tropfen“). Der Server hat alles schon gewürfelt (slot.js superGame), hier wird nur abgespielt.
+/* 26.12.2026: Super-Freispiele (4 oder 5 Scatter mit legendärem/mythischem Look oder „Bronze-Träne“). Der Server hat alles schon gewürfelt (slot.js superGame), hier wird nur abgespielt.
    Ablauf: zwei große Walzen (Symbol, Multiplikator) → Felder drehen einzeln auf Fragezeichen → volles Feld verdoppelt → Enddrehs. Scatter-Variante: heller, langsamer, mit Leben.
    Tippen = schneller. Wird erst geladen, wenn es gebraucht wird. Aussehen: css/super.css */
 (function () {

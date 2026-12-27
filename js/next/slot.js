@@ -87,7 +87,7 @@
         <div class="sl3-hd"><div class="sl3-pay" id="slPay">${['C', 'B', 'A', 'K', 'Q', 'J', 'T'].map(k => `<button type="button" class="sl3-pi" data-sym="${k}" data-k="${k}">${sym(k)}</button>`).join('')}</div>
         <div class="sl3-info" id="slInfo"></div></div>
         <div class="sl3-mach" id="slMach">${LED}
-          <div class="sl3-reels" id="slReels">${grid.map((col, c) => `<div class="sl3-col${c >= 1 && c <= 3 ? ' mid' : ''}" data-c="${c}"><div class="sl3-strip">${col.map(cellHTML).join('')}</div></div>`).join('')}
+          <div class="sl3-reels" id="slReels">${grid.map((col, c) => `<div class="sl3-col${c >= 1 && c <= 3 ? ' mid' : ''}" data-c="${c}"><div class="sl3-strip">${tiles(c, fixM(c, col))}</div></div>`).join('')}
             <div class="sl3-fx" id="slFx"></div></div>
           <svg class="sl3-lines" id="slLines" viewBox="0 0 500 300" preserveAspectRatio="none"></svg></div>
         <div class="sl3-meter"><div><small>Gewinn</small><b id="slWin">–</b></div>
@@ -337,6 +337,8 @@
         if (t < 260) R.v = R.vt * Math.pow(t / 260, 1.4); // gleichmäßig anlaufen, ohne Zurückziehen
         else R.v += (R.vt - R.v) * Math.min(1, dt * 4);
         R.pos -= R.v * dt; if (!R.ready && t > 300) { R.ready = true; R.res && R.res(); }
+      } else if (R.mode === 'slide') {
+        const k = Math.max(0, Math.min(1, (now - R.l0) / R.ms)); R.pos = R.p0 + (R.pe - R.p0) * R.e1(k); if (k >= 1) { R.pos = R.pe; R.mode = 'done'; }
       } else if (R.mode === 'land') {
         const k = Math.max(0, Math.min(1, (now - R.l0) / R.ms));
         if (k < .86) R.pos = R.p0 + (R.pe - .15 - R.p0) * R.e1(k / .86);
@@ -373,18 +375,27 @@
     if (!rafOn) { rafOn = true; requestAnimationFrame(frame); }
   }
   function slow(c, rate) { const R = RL[c]; if (R && R.on) R.vt = LOOPV * rate; }
+  /* 27.12.2026: 3×3-Symbol – was in der Walze steht, wird einmal festgelegt (Zeichenfläche und Felder zeigen dasselbe) */
+  const mIn = (c, r) => c >= 1 && c <= 3 && r - MOFF >= 0 && r - MOFF <= 2, fixM = (c, final) => final.map((k, r) => (k === 'M' && !mIn(c, r) ? rndN(c) : k)), tiles = (c, ks) => ks.map((k, r) => (k === 'M' ? megaCell(c, r) : cellHTML(k))).join('');
   async function land(c, final, ms, _more, ease = 'cubic-bezier(.4,.8,.45,1)') {
     const R = RL[c];
-    if (!R || !R.on) { setCol(c, final.map(cellHTML).join('')); return; }
+    final = fixM(c, final); const big = final.includes('M'); if (!R || !R.on) { setCol(c, tiles(c, final)); return; }
     await R.wait;
     const e = (ease.match(/[\d.]+/g) || [.4, .8, .45, 1]).map(Number), slope = e[1] / e[0] || 2;
-    const T = Math.max(4, Math.round(R.v * ms * .86 / 1000 / slope));
+    const T = Math.max(big ? 6 : 4, Math.round(R.v * ms * .86 / 1000 / slope));
     const pe = Math.round(R.pos - T);
-    final.forEach((k, r) => { R.seq[pe + r] = k === 'M' ? (c >= 1 && c <= 3 && r - MOFF >= 0 && r - MOFF <= 2 ? `M:${c}:${r - MOFF}` : rndN(c)) : k; });
+    final.forEach((k, r) => { R.seq[pe + r] = k === 'M' ? `M:${c}:${r - MOFF}` : k; });
+    if (big) for (let m = 0; m < 3; m++) { const i = pe + MOFF + m; if ((i < pe || i > pe + 2) && i < Math.floor(R.pos)) R.seq[i] = `M:${c}:${m}`; } // auch der Teil über/unter dem Fenster gehört zum großen Bild
     Object.assign(R, { mode: 'land', p0: R.pos, pe, ms, l0: performance.now(), e1: bezier(...e), e2: bezier(.35, 0, .45, 1), hit: false, onHit: () => { thud(c); SFX.play('tap'); if (navigator.vibrate) navigator.vibrate(8); } });
     await new Promise(res => { R.done = res; });
-    setCol(c, final.map((k, r) => k === 'M' ? megaCell(c, r) : cellHTML(k)).join(''));
+    setCol(c, tiles(c, final));
     requestAnimationFrame(() => colEl(c).classList.remove('spin', 'tease', 'cv'));
+  }
+  /* 27.12.2026: Walze um d Felder verschieben, bis das 3×3-Symbol genau in der Mitte liegt (vorher drehte sie leer durch und der Rahmen stand allein) */
+  async function slide(c, d, ms) {
+    prep(c); const R = RL[c]; for (let m = 0; m < 3; m++) R.seq[d + m] = `M:${c}:${m}`;
+    Object.assign(R, { mode: 'slide', v: 0, p0: 0, pe: d, ms, l0: performance.now(), e1: bezier(.35, 0, .2, 1) });
+    await new Promise(res => { R.done = res; });
   }
   /* Einzelfeld als Mini-Walze (Ring, Spezialspiel) */
   function cellSpin(el, c, ms = 420) {
@@ -537,9 +548,8 @@
     if (m.pos === 'center') { SFX.play('god'); boom('rainbow', 160); $('#slMach').classList.add('bump'); await wait(1800); }
     else if (m.pos === 'off') {
       SFX.play('reveal3'); info('<b>Fast …</b>', 'hot'); await wait(1600);
-      [1, 2, 3].forEach(c => prep(c, .5)); MOFF = 0; // die drei Walzen rutschen eine Reihe nach, die Symbole oben/unten drehen weg
-      el.style.transition = 'transform .7s cubic-bezier(.3,1.3,.5,1)'; el.style.transform = 'translateY(0)';
-      await Promise.all([1, 2, 3].map(c => land(c, ['M', 'M', 'M'], 700, 0, 'cubic-bezier(.3,1.3,.5,1)')));
+      const d = MOFF; el.style.transition = 'transform .75s cubic-bezier(.35,0,.2,1)'; el.style.transform = 'translateY(0)'; SFX.play('whoosh'); // Rahmen und Walzen rutschen gemeinsam eine Reihe
+      await Promise.all([1, 2, 3].map(c => slide(c, d, 750))); MOFF = 0; [1, 2, 3].forEach(c => { setCol(c, tiles(c, ['M', 'M', 'M'])); requestAnimationFrame(() => colEl(c).classList.remove('spin', 'tease', 'cv')); }); thud(2);
       SFX.play('god'); boom('rainbow', 160); $('#slMach').classList.add('bump'); await wait(1200);
     }
     else { info('Knapp daneben!'); await wait(1200); el.style.transition = 'opacity .5s'; el.style.opacity = '0'; await wait(500); el.remove(); }
@@ -647,7 +657,7 @@
       MOFF = r.mega.off || 0; [1, 2, 3].forEach(c => slow(c, .6)); await land(0, g[0], 1000); await wait(300); await land(4, g[4], 1000);
       [1, 2, 3].forEach(c => { colEl(c).classList.add('tease'); slow(c, .35); }); $('#slMach').classList.add('tease'); SFX.play('riser'); await wait(1600);
       await Promise.all([1, 2, 3].map(c => land(c, g[c], 3600, 0, 'cubic-bezier(.3,.6,.25,1)'))); $('#slMach').classList.remove('tease');
-    } else await stopNormal(g, 5000);
+    } else { MOFF = (r.mega && r.mega.off) || 0; await stopNormal(g, 5000); }
     grid = g;
     if (r.base && r.base.win) { showWins(r.base); winCount(r.base.win, 'plus'); SFX.play('reveal2'); if (r.ring || r.sg2) await wait(1300); }
     if (r.sup) { info('<b>SUPER-FREISPIELE!</b>', 'hot'); $('#slCab').classList.add('sup'); colEl(0) && root.querySelectorAll('.sl3-cell').forEach(x => x.dataset.sym === 'S' && x.classList.add('win')); SFX.play('riser'); if (B.syncBal && !buy) shake(1); await wait(900); await supP; if (window.SUPERFS) await SUPERFS.play(r.sup, { bet: bet * (r.pay || 1), fmtN, gone: GONE, img: k => imgOf((ART[k] || {}).img) }); }

@@ -2734,7 +2734,7 @@ async function slotRun(db, u, body, force) {
      damit alle Gewinnfaktoren gleich bleiben; Ganze gehen in die Münze, der Rest in die nächstkleinere (1/1000 Silber = 1.000 Bronze). */
   const cur = on(u, 'econ2') && ['s', 'g', 'd'].includes(body && body.cur) ? body.cur : 'b';
   const bet = cur === 'b' ? +(body && body.bet) : +(body && body.bet) * 1000; if (!SL.BETS.includes(bet)) fail(400, 'Ungültiger Einsatz');
-  const cs = await casOf(db, u), fx = cs ? buffs(cs.bf, 'slot') : null, UV = { b: 1, s: 1e3, g: 1e9, d: 1e15 }[cur]; // UV: Bronze-Wert je Recheneinheit
+  const cs = await casOf(db, u), fx = cs ? buffs(cur === 'b' ? cs.bf : { ...cs.bf, tropfen: 0 }, 'slot') : null /* 27.12.2026: Bronze-Träne wirkt nur mit Bronze-Einsatz und bleibt sonst liegen */, UV = { b: 1, s: 1e3, g: 1e9, d: 1e15 }[cur]; // UV: Bronze-Wert je Recheneinheit
   let cost = force ? SLOT_BUY[force] * bet * (cs ? 1 - cs.t.b / 100 : 1) : bet; cost = cur === 'b' ? Math.round(cost) : Math.ceil(cost / 1000 - 1e-9) * 1000;
   const free = !!(cs && !force && fx.free && cost * UV <= freeCap(cs.wag)), pays = free ? 0 : cost;
   /* 24.12.2026: Casino-Tree + Items – Glück ändert die Ereignis-Chancen, Auszahlung läuft über einen höheren Rechen-Einsatz (alle Gewinne in der Animation stimmen) */
@@ -3347,7 +3347,7 @@ route('POST', '/api/bg', async ({ db, u, body }) => {
   await run(db, 'INSERT INTO pbg (uid, bg) VALUES (?, ?) ON CONFLICT (uid) DO UPDATE SET bg = excluded.bg', u.id, k); return { bg: k };
 });
 async function looksOf(db, uid) { const r = await one(db, 'SELECT c.skin, c.own, b.bg FROM (SELECT ? AS id) x LEFT JOIN cas c ON c.uid = x.id LEFT JOIN pbg b ON b.uid = x.id', uid) || {}, own = jp(r.own, []); return { bg: r.bg && (!BGS.includes(r.bg) || own.includes('bg:' + r.bg)) ? r.bg : 'std', skin: r.skin && own.includes(r.skin) ? r.skin : '', own: own.filter(k => SKR[k]) }; }
-/* Weihnachtsgeschenk 2026: je Konto genau einmal 1 Lebender Tropfen (Admin 5) + 1 Slot-Look (95 % episch, 5 % legendär, 0,01 % mythisch, nur einer, der noch fehlt; sonst 10 Splitter) */
+/* Weihnachtsgeschenk 2026: je Konto genau einmal 1 Bronze-Träne (Admin 5) + 1 Slot-Look (95 % episch, 5 % legendär, 0,01 % mythisch, nur einer, der noch fehlt; sonst 10 Splitter) */
 const XG = { k: 'xgift26', till: Date.parse('2027-01-01T00:00:00+01:00') }, xgOk = u => on(u, 'myth') && u.created < XG.till;
 route('POST', '/api/xgift', async ({ db, u }) => {
   beta(u, 'myth'); if (!xgOk(u)) fail(403, 'Das Weihnachtsgeschenk gibt es für dich nicht'); const c = await casOf(db, u), x = Math.random(), r = x < .0001 ? 'm' : x < .0501 ? 'g' : 'e', L = SKINS.filter(k => SKR[k] === r && !c.own.includes(k)), skin = L.length ? L[Math.floor(Math.random() * L.length)] : '', n = u.admin ? 5 : 1, inv = { tropfen: n, ...(skin ? {} : { splitter: 10 }) };

@@ -1,3 +1,9 @@
 /* Neue Gestaltung zum Testen: lädt nur bei Admin + Testern nach css/look.css. Dunkle Fassung dazu erzeugt tools/mkdark.py (css/dark-next.css).
    Bei der Freigabe ans Ende von css/look.css hängen und hier leeren. */
 
+/* 27.12.2026: 3×3-Symbol war nach dem Stopp unsichtbar (Höhe 0) und in Kacheln zerschnitten */
+.sl3 .sl3-cab.mega .sl3-reels .sl3-col.mid,.sl3 .sl3-cab .sl3-reels .sl3-col:has(.mg3){border-radius:0!important}.sl3-cell.mg3{align-content:stretch!important;grid-template-rows:100%}.sl3-cell>.sy-mp{height:100%!important;border-radius:0!important}
+/* Symbole von Slot-Looks außerhalb des Automaten (Bonus-Kauf, Gewinntabelle) */
+.sy.sk{background-size:100% 100%;background-repeat:no-repeat}
+/* Nicht freigeschaltete Hintergründe und Slot-Looks: nur ein Fragezeichen */
+.bg-o.q i{display:grid;place-items:center;font:700 38px/1 var(--fu);font-style:normal;color:#5d6d82}.bg-o.q b,.iv-i.q b{letter-spacing:.06em}.iv-i.q{opacity:1!important}.lk-q{display:grid;place-items:center;width:92px;height:92px;max-width:100%;border-radius:22px;background:#dfe8f3;color:#5d6d82;font:700 54px/1 var(--fu)}
