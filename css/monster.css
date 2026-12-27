@@ -1,0 +1,40 @@
+/* 27.12.2026: mythische Monster-Looks (js/next/monster.js): Slot „Die Brut“ und Glücksrad „Muttertier“. Fleisch und Augen sind fertige Bilder, hier Plätze, Lider und Bewegung */
+.mo-e{position:absolute;display:block;aspect-ratio:1;border-radius:50%;pointer-events:none}
+.mo-e.b0{background:var(--mb0) center/100% 100%}.mo-e.b1{background:var(--mb1) center/100% 100%}.mo-e.b2{background:var(--mb2) center/100% 100%}
+.mo-e u{position:absolute;left:20%;top:20%;width:60%;height:60%;background:center/100% 100% no-repeat;transition:transform .17s cubic-bezier(.3,1.200,.5,1)}
+.mo-e s{position:absolute;inset:-4%;border-radius:50%;transform:scaleY(0);transform-origin:50% 0;background:radial-gradient(circle at 42% 78%,#c078c8,#7a2f86 38%,#3a1050 75%,#1c0629)}
+.sl3[data-sk=monster]{--sf:'Luckiest Guy',var(--fu);--k:#7dff4a;--l1:#b6ff6a;--l2:#d05cff}
+.sl3[data-sk=monster] .sl3-cab{background:#0d0416!important;border-radius:26px!important;box-shadow:0 0 0 1.500px #3a1450,0 14px 34px rgba(0,0,0,.6)!important;padding:20px 17px 14px!important;overflow:hidden}
+.sl3[data-sk=monster] .sl3-cab::before,.sl3[data-sk=monster] .sl3-cab::after,.sl3[data-sk=monster] .sl3-bulb{display:none!important}
+.sl3[data-sk=monster] .mo-bk{position:absolute!important;left:0;top:0;width:100%;height:100%;z-index:0!important;pointer-events:none;border-radius:26px}
+.sl3[data-sk=monster] .mo-fr{position:absolute!important;z-index:6!important;pointer-events:none;animation:moB 4.200s ease-in-out infinite}.mo-fr canvas{position:absolute;inset:0;width:100%;height:100%}
+@keyframes moB{0%,100%{transform:none}50%{transform:scale(1.008,1.012)}}
+.sl3[data-sk=monster] .sl3-mach{background:none!important;box-shadow:none!important;padding:8px!important;border-radius:16px!important}
+.sl3[data-sk=monster] .sl3-reels{background:#08020e!important;border-radius:11px!important;gap:0!important;padding:0!important;overflow:hidden}
+.sl3[data-sk=monster] :is(.sl3-col,.sl3-col.mid){border-radius:0!important;background:linear-gradient(180deg,#08020f,#1d0a2c 26%,#2a1040 50%,#1d0a2c 74%,#08020f)!important;box-shadow:inset 1px 0 0 rgba(190,110,230,.16),inset -1px 0 0 rgba(0,0,0,.7)!important}
+.sl3[data-sk=monster] .sl3-col::before{background:linear-gradient(180deg,rgba(6,0,12,.8),transparent 16%,transparent 84%,rgba(6,0,12,.8))!important}
+.sl3[data-sk=monster] .sy.sk{position:relative}
+.sl3[data-sk=monster] .sl3-cell.win .sy{box-shadow:none!important;animation:moW .55s ease-in-out infinite alternate}.sl3[data-sk=monster] .sl3-cell.win{background:radial-gradient(circle,rgba(125,255,74,.5),rgba(190,70,255,.25) 45%,transparent 70%)!important}
+@keyframes moW{from{transform:scale(1) rotate(-1.500deg)}to{transform:scale(1.14) rotate(1.500deg)}}
+.sl3[data-sk=monster] .sl3-lines polyline{stroke:#c8ff7a!important;stroke-width:5;filter:drop-shadow(0 0 5px #4aff3a)!important}
+.sl3[data-sk=monster] .sl3-pay{background:none!important;box-shadow:none!important}
+.sl3[data-sk=monster] .sl3-info{color:#e2cdf2;font:400 17px/1.150 var(--sf)}.sl3[data-sk=monster] .sl3-info b{font:400 26px/1 var(--sf);color:#d8ff9a;text-shadow:0 0 12px #4aff3a}.sl3[data-sk=monster] .sl3-dots i{background:#3a1a50}.sl3[data-sk=monster] .sl3-dots i.on{background:#c8ff7a;box-shadow:0 0 10px #4aff3a}
+.sl3[data-sk=monster] .sl3-meter{margin-top:28px}.sl3[data-sk=monster] .sl3-meter>div{background:rgba(8,1,14,.6)!important;border-radius:20px!important;box-shadow:inset 0 0 0 2px rgba(150,70,180,.55),inset 0 4px 12px rgba(0,0,0,.85)!important}
+.sl3[data-sk=monster] .sl3-meter small{font:400 13px/1 var(--sf)!important;letter-spacing:.5px;color:#e6c8f6!important}.sl3[data-sk=monster] :is(.sl3-meter b,#slBet){font:400 23px/1.100 'Luckiest Guy',var(--fu)!important;color:#fff!important;letter-spacing:.300px!important}.sl3[data-sk=monster] #slWin:is(.plus,.count,.big){color:#d8ff9a!important;text-shadow:0 0 12px #4aff3a!important}
+.sl3[data-sk=monster] :is(.sl3-rd,.sl3-b,.cs-i){background:var(--mba) center/100% 100% no-repeat!important;box-shadow:none!important;color:#fff!important}.sl3[data-sk=monster] .sl3-b{background-image:var(--mbb)!important}.sl3[data-sk=monster] :is(.sl3-rd,.sl3-b,.cs-i) svg{filter:drop-shadow(0 1px 2px #000)}.sl3[data-sk=monster] .sl3-rd small{font:400 12.500px/1 var(--sf)!important;color:#fff!important;text-shadow:0 1px 3px #000,0 0 4px #000,0 0 7px #000}
+.sl3[data-sk=monster] .sl3-cur button{background:var(--mbc) center/100% 100% no-repeat!important;box-shadow:none!important}.sl3[data-sk=monster] .sl3-cur button.on{box-shadow:0 0 0 2px #c8ff7a,0 0 14px 3px #4aff3a!important}
+.sl3[data-sk=monster] .sl3-go{background:none!important;box-shadow:none!important}.sl3[data-sk=monster] .sl3-gc{background:none!important;box-shadow:none!important;transition:transform .15s}.sl3[data-sk=monster] .sl3-gc::before{display:none!important}.sl3[data-sk=monster] .sl3-go:active .sl3-gc{transform:scale(.92)}.sl3[data-sk=monster] .sl3-gc svg{display:none}
+.mo-go{position:absolute!important;inset:0;width:100%!important;height:100%!important;border-radius:50%}
+.sl3[data-sk=monster] .sl3-gc b{position:absolute!important;left:0;right:0;bottom:5%;font:400 21px/1 var(--sf)!important;color:#fff!important;letter-spacing:1px;-webkit-text-stroke:4px #1b0328;paint-order:stroke fill;text-shadow:0 2px 3px #000!important}
+.sl3[data-sk=monster] .cs-how summary{color:#fff!important}
+.sl3[data-sk=monster] .cs-i,.sl3[data-sk=monster] .cs-i::after{color:#fff!important}
+.sl3[data-sk=monster] .sl3-fl{background:linear-gradient(180deg,transparent,rgba(150,255,90,.4),transparent)!important}
+@media(max-height:730px){.sl3[data-sk=monster] .sl3-cab{padding:14px 15px 9px!important}.sl3[data-sk=monster] .sl3-meter{margin-top:21px}.sl3[data-sk=monster] .sl3-gc b{font-size:17px!important}}
+html.zz :is(.mo-fr){animation-play-state:paused!important}
+/* Glücksrad „Muttertier“ */
+.wh-wrap[data-ws=monster]{--wz:.8;width:calc(var(--ww)*var(--wz))!important;margin-top:calc(16px + var(--gp,0px) + var(--ww)*(1 - var(--wz))*.55)!important;margin-bottom:calc(24px + var(--gp,0px) + var(--ww)*(1 - var(--wz))*.45)!important}
+.wh-wrap[data-ws=monster] .cw-ptr{top:-30px!important;filter:drop-shadow(0 4px 5px rgba(0,0,0,.6))!important}
+.wh-wrap[data-ws=monster] .cw-top2{animation:moB 4.200s ease-in-out infinite}.wh-wrap[data-ws=monster].cw-run .cw-top2{animation:moS .16s linear infinite}
+@keyframes moS{0%,100%{transform:none}25%{transform:translate(1.500px,-1px) rotate(.5deg)}50%{transform:translate(-1px,1.500px) rotate(-.4deg)}75%{transform:translate(1px,1px)}}
+html.zz .wh-wrap[data-ws=monster] .cw-top2{animation-play-state:paused!important}
+.wh-wrap[data-ws=monster] .cw-ptr svg{transform:scale(.7);transform-origin:50% 18%}

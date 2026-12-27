@@ -132,3 +132,10 @@ html:is([data-bg=roulette],[data-bg=lava],[data-bg=kaleido],[data-bg=blutmond]){
 .lo-a.tri:has([data-lo=wh]){display:flex;flex-wrap:wrap;justify-content:center;gap:9px}.lo-a.tri:has([data-lo=wh]) .lo-t{box-sizing:border-box;width:calc((100% - 18px)/3);padding:12px 6px 13px;gap:8px}.lo-a.tri:has([data-lo=wh]) :is(.ici,.bg-o,.bg-o i,.lo-f){width:66px!important;height:66px!important}.lo-a.tri:has([data-lo=wh]) .lo-f .av.big{width:52px!important;height:52px!important;font-size:23px!important}.lo-h.two{margin-top:20px}
 /* 27.12.2026: Gewinnfenster darf auch im Schlafmodus einblenden */
 html.zz #csView .gm-res{animation-play-state:running!important}
+/* 27.12.2026: Knopf „Freigeschaltet“ und Übersicht */
+.lo-all{display:flex!important;align-items:center;justify-content:center;gap:10px;min-height:56px;font:700 18px/1 var(--fu)!important}.lo-all i{font:600 15px/1 var(--fu);font-style:normal;color:var(--cm,#5d6d82)}
+.ps-l .lo-all{margin-top:2px}
+#chAll .lo-h{margin:20px 0 11px}#chAll .lo-h:first-child{margin-top:6px}
+.lo-g.al{gap:9px}.lo-g.al>*{box-sizing:border-box;width:calc((100% - 18px)/3);border:0;border-radius:19px;background:linear-gradient(180deg,color-mix(in srgb,var(--r) 22%,var(--ct)),var(--ct) 72%);color:var(--cx);box-shadow:inset 0 -4px 0 var(--r),var(--cs);padding:12px 5px 13px;display:flex;flex-direction:column;align-items:center;gap:6px;font-family:var(--fu);min-width:0}.lo-g.al>.r-x{--r:var(--cm);background:var(--ct)}
+.lo-g.al>.on{box-shadow:inset 0 0 0 3px var(--k),var(--cs)}.lo-g.al :is(.ici,.bg-o,.bg-o i,.lo-f){width:62px!important;height:62px!important}.lo-g.al .bg-o{display:block;padding:0!important;border:0!important;background:none!important;box-shadow:none!important}.lo-g.al .bg-o i{display:block!important;border-radius:16px!important;margin:0!important}.lo-g.al .lo-f .av.big{width:46px!important;height:46px!important;font-size:20px!important}.lo-g.al b{font-size:14px;min-height:33px}.lo-g.al small{font-size:13px}
+.iv-i .bst{color:var(--cx);font-weight:700}.cf-grid .lk-q{width:62px;height:62px;display:grid;place-items:center}

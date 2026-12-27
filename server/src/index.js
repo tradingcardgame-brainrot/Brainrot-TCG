@@ -1,5 +1,5 @@
 import { SL, SL2, TIERP, play as slotPlay } from './slot.js';
-import { EP_CHIP, epOf, epBuy, epItems, epPacks, CR, ITEMS, SKINS, BGS, SKR, CSK, NEXT, CRAFT, casePull, casePull2, supOdds, pickItem, pickR, buffOn, buffs, BGR, CT, CT_MAX, ctOf, ctCost, CT_WAG, CT_WAG2, freeCap, CB, brOf, pawnPct, ziCap, luckPick, slotOdds } from './chip.js'; // 24.12.2026: Slot-Chips, Items, Casino-Tree
+import { EP_CHIP, epOf, epBuy, epItems, epPacks, CR, ITEMS, SKINS, BGS, SKR, CSK, NEXT, CRAFT, casePull, casePull2, supOdds, pickItem, pickR, buffOn, buffs, BGR, CT, CT_MAX, ctOf, ctCost, CT_WAG, CT_WAG2, freeCap, CB, brOf, pawnPct, ziCap, luckPick, slotOdds, skBoost, CS2, boostList, wheelList } from './chip.js'; // 24.12.2026: Slot-Chips, Items, Casino-Tree
 /* Brainrot-TCG – Server (Cloudflare Worker + D1)
    Accounts, Spielstand, Packs (Ziehen auf dem Server), Profil mit Vitrine, Freunde, Chats, Tausch.
    Alles über JSON unter /api/…; Anmeldung per "Authorization: Bearer <token>". */
@@ -396,7 +396,7 @@ function colGuard(db, uid) { // D1 hüllen: erste col-Abfrage einer Anfrage übe
 /* pullstat als eine JSON-Zeile (meta 'pstat') statt einer Zeile pro Karte */
 let pstatSeeded = false;
 const PST_ACC = new Map(); let PST_T = Date.now();
-const PSTAT_SEED = "INSERT OR IGNORE INTO meta (k, v) SELECT 'pstat', COALESCE((SELECT json_group_object(card, n) FROM pullstat), '{}')";
+const PSTAT_SEED = "INSERT OR IGNORE INTO meta (k, v) SELECT 'pstat', COALESCE((SELECT json_group_object(card, n) FROM pullstat), '{}') WHERE NOT EXISTS (SELECT 1 FROM meta WHERE k = 'pstat')"; // die Unterabfrage läuft nur, wenn die Zeile fehlt
 let cfirstSet = null; // Karten, die schon einen „zuerst gezogen“-Eintrag haben (spart 60.000 Lese-Zugriffe am Tag)
 async function friendship(db, a, b) {
   const r = await one(db, 'SELECT a, b, ok FROM friends WHERE (a = ? AND b = ?) OR (a = ? AND b = ?)', a, b, b, a);
@@ -2276,8 +2276,8 @@ const unclaimCopy = (db, u, id) => db.prepare('UPDATE lcopy SET own = NULL WHERE
 if (globalThis.TEST_HOOKS) globalThis.TEST_HOOKS.lim = { claimCopy: (...a) => claimCopy(...a), limSync: (...a) => limSync(...a), limNames: (...a) => limNames(...a), reset: () => { limAt = 0; } };
 let limAt = 0;
 async function limNames(db, u) { // Namen der Zieher für die Karten (Liste je Karte; o = gehört mir)
-  if (Date.now() - limAt > 60000) { limAt = Date.now(); // 20.12.2026: höchstens alle 10 Min. für alle Isolates zusammen abgleichen (las sonst viele Zeilen)
-    const t = Date.now(), ok = await db.prepare("INSERT INTO meta (k, v) VALUES ('limsync', ?) ON CONFLICT (k) DO UPDATE SET v = excluded.v WHERE CAST(v AS INTEGER) < ?").bind(String(t), t - 1800000).run();
+  if (Date.now() - limAt > 60000) { limAt = Date.now(); // 20.12.2026: höchstens alle 4 Std. für alle Isolates zusammen abgleichen (liest jedes Mal ~9.800 Zeilen; beim Ziehen gleicht claimCopy die eine Karte ohnehin sofort ab)
+    const t = Date.now(), ok = await db.prepare("INSERT INTO meta (k, v) VALUES ('limsync', ?) ON CONFLICT (k) DO UPDATE SET v = excluded.v WHERE CAST(v AS INTEGER) < ?").bind(String(t), t - 14400000).run();
     if (ok.meta && ok.meta.changes) await limSync(db, limIds()); }
   const rows = await all(db, 'SELECT l.card, l.k, l.own, p.name FROM lcopy l JOIN users p ON p.id = l.puller WHERE l.own IS NOT NULL ORDER BY l.card, l.k');
   const m = {}; for (const r of rows) (m[r.card] = m[r.card] || []).push({ k: r.k, n: r.name, o: r.own === u.id ? 1 : 0 });
@@ -2302,31 +2302,30 @@ async function limitRolls(db, u, rolls, claimed, alt) {
 }
 const genDone = c => !!(c && String(c.name || '').trim() && c.img && ['art', 'cut', 'bg', 'cutL', 'cutR'].some(k => c.img[k]));
 const GEN_ORDER = ['p1', 'p2', 'p3', 'p4', 's1', 'x1', 's2', 's3', 'x2', 's4', 's5', 'x3'];
-async function loadGens(env) {
-  if (Date.now() - GENS_T < 120000) return;
-  GENS_T = Date.now();
-  try {
-    const r = await fetch((env && env.GENS_URL) || GENS_URL, { cf: { cacheTtl: 60 } }); if (!r.ok) return;
-    const d = await r.json(); GEN_ID.clear(); GEN_BY.clear();
-    for (const g of d.gens || []) {
-      const gid = +g.id; if (!(gid >= 2 && gid <= 99)) continue;
-      const by = {}, all0 = (g.cards || []).length, cards = (g.cards || []).filter(c => +c.id === gid * 10000 + +c.no && RANK[c.rarity] && genDone(c)); // 16.12.2026: nur fertige Karten (im Editor grün: Name + Bild)
-      cards.forEach(c => { GEN_ID.set(+c.id, { gen: gid, rar: c.rarity, lim: Math.max(0, parseInt(c.lim, 10) || 0) }); (by[c.rarity] ||= []).push(+c.id); });
-      GEN_BY.set(gid, { id: gid, name: String(g.name || `Gen ${gid}`), sub: String(g.sub || ''), live: !!g.live, by, count: cards.length, all: all0 });
-    }
-  } catch { /* GitHub nicht erreichbar: alte Liste behalten */ }
-  try {
-    const r = await fetch(((env && env.GENS_URL) || GENS_URL).replace(/gens\.json(\?.*)?$/, 'cards.json'), { cf: { cacheTtl: 60 } }); if (!r.ok) return;
-    const d = await r.json(), m = new Map();
-    const pd = new Set();
-    for (const c of d.cards || []) {
-      const id = +c.id; if (!(id >= 601 && id <= 699)) continue;
-      const inPP = PP_DESIGNS.includes(c.design) || id === PP_TRIO; // im Promo-Pack (für alle, mit First Edition)
-      if (inPP) pd.add(id);
-      if (inPP || c.rarity === 'x4' || c.rarity === 'u2') m.set(id, { rar: c.rarity === 'u2' ? 'u2' : 'x4', lim: Math.max(0, parseInt(c.lim, 10) || 0) });
-    }
-    DES.clear(); m.forEach((v, k) => DES.set(k, v)); PDES.clear(); pd.forEach(k => PDES.add(k));
-  } catch { /* alte Liste behalten */ }
+/* 27.12.2026: Kaltstart-Bremse gelöst. Vorher lud und zerlegte jede neue Server-Instanz beide Kartendateien (280 KB) mitten in der ersten Anfrage, danach alle 2 Minuten wieder.
+   Jetzt liegt eine kleine Kurzfassung in meta 'gensc' (1 Zeile). Ob sich auf GitHub etwas geändert hat, prüft die Instanz nebenbei per ETag – unverändert heißt: nichts laden, nichts zerlegen */
+let GEN_E = ['', ''], GEN_RUN = null;
+function gensSet(c) { // Kurzfassung { g: [[id, name, sub, live, all, [[id, rar, lim]]]], d: [[id, rar, lim]], p: [id] }
+  if (c.g) { GEN_ID.clear(); GEN_BY.clear(); for (const [gid, name, sub, live, all0, L] of c.g) { const by = {}; for (const [id, rar, lim] of L) { GEN_ID.set(id, { gen: gid, rar, lim }); (by[rar] ||= []).push(id); } GEN_BY.set(gid, { id: gid, name, sub, live: !!live, by, count: L.length, all: all0 }); } }
+  if (c.d) { DES.clear(); for (const [id, rar, lim] of c.d) DES.set(id, { rar, lim }); PDES.clear(); for (const k of c.p) PDES.add(k); }
+}
+const gensShort = d => (d.gens || []).filter(g => +g.id >= 2 && +g.id <= 99).map(g => [+g.id, String(g.name || `Gen ${+g.id}`), String(g.sub || ''), g.live ? 1 : 0, (g.cards || []).length, (g.cards || []).filter(c => +c.id === +g.id * 10000 + +c.no && RANK[c.rarity] && genDone(c)).map(c => [+c.id, c.rarity, Math.max(0, parseInt(c.lim, 10) || 0)])]); // 16.12.2026: nur fertige Karten (im Editor grün: Name + Bild)
+function desShort(d) {
+  const m = [], p = []; for (const c of d.cards || []) { const id = +c.id; if (!(id >= 601 && id <= 699)) continue; const inPP = PP_DESIGNS.includes(c.design) || id === PP_TRIO; // im Promo-Pack (für alle, mit First Edition)
+    if (inPP) p.push(id); if (inPP || c.rarity === 'x4' || c.rarity === 'u2') m.push([id, c.rarity === 'u2' ? 'u2' : 'x4', Math.max(0, parseInt(c.lim, 10) || 0)]); } return [m, p];
+}
+async function gensFetch(db, env) {
+  const U = (env && env.GENS_URL) || GENS_URL, get = async (u, k) => { try { const q = await fetch(u, { cf: { cacheTtl: 60 }, ...(GEN_E[k] ? { headers: { 'If-None-Match': GEN_E[k] } } : {}) }); if (!q.ok) return null; const e = q.headers.get('etag') || ''; if (e && e === GEN_E[k]) { q.body && q.body.cancel && await q.body.cancel(); return null; } const d = await q.json(); GEN_E[k] = e; return d; } catch { return null; } }; // GitHub nicht erreichbar: alte Liste behalten
+  const [a, b] = await Promise.all([get(U, 0), get(U.replace(/gens\.json(\?.*)?$/, 'cards.json'), 1)]); if (!a && !b) return; const n = {}; if (a && a.gens) n.g = gensShort(a); if (b && b.cards) [n.d, n.p] = desShort(b); gensSet(n);
+  const v = JSON.stringify({ e: GEN_E, g: [...GEN_BY.values()].map(g => [g.id, g.name, g.sub, g.live ? 1 : 0, g.all, Object.values(g.by).flat().map(id => { const x = GEN_ID.get(id); return [id, x.rar, x.lim]; })]), d: [...DES].map(([id, x]) => [id, x.rar, x.lim]), p: [...PDES] });
+  if (GEN_E[0] && GEN_E[1]) await run(db, "INSERT INTO meta (k, v) VALUES ('gensc', ?) ON CONFLICT (k) DO UPDATE SET v = excluded.v WHERE v != excluded.v", v).catch(() => {});
+}
+let GEN_P = null; // laufender erster Ladevorgang: gleichzeitige Anfragen warten mit
+const loadGens = (env, db, ctx) => (Date.now() - GENS_T < 120000 ? (GEN_BY.size ? null : GEN_P) : (GEN_P = loadGens0(env, db, ctx)));
+async function loadGens0(env, db, ctx) {
+  const first = !GENS_T; GENS_T = Date.now();
+  if (first) try { const m = await one(db, "SELECT v FROM meta WHERE k = 'gensc'"), c = m && JSON.parse(m.v); if (c && c.g && c.d) { gensSet(c); GEN_E = c.e; } } catch { /* noch nicht da */ }
+  const p = (GEN_RUN ||= gensFetch(db, env).finally(() => { GEN_RUN = null; })); if (!GEN_BY.size || !ctx || !ctx.waitUntil) await p; else ctx.waitUntil(p);
 }
 const genSee = (u, g) => !!g && (g.count > 0 || (!!u.admin && g.all > 0)) && (g.live || !!u.admin); // Admin sieht die Gen schon mit leeren Vorlagen
 function genCard(g, rar) {
@@ -2708,8 +2707,9 @@ const rarePrize = u => {
   return { kind: 'card', id: cardOf(Math.random() < .5 ? 'k2' : 'k1'), promo: true, big: true };    // 0,08 % · Krone
 };
 /* 20.12.2026 22:10 (Test 'econ2'): seltene Kugel kostet 1 Silber (= 10 × alter Preis) – Coins und Packs × 10, seltene Karten ca. 2,5 × so oft (Rückfluss wie vorher ~40 %) */
-const rarePrizeS = () => {
-  const r = Math.random() * 10000;
+const rarePrizeS = (f = 1) => {
+  /* f = Skin-Faktor: die letzten 7 % (große Coins, viele Packs, ✦✦✦, Promo, Krone) kommen f-mal so oft */
+  let r = Math.random() * 10000; if (f > 1) { const h = 700 * f; r = r < 10000 - h ? r / (10000 - h) * 9300 : 9300 + (r - 10000 + h) / f; }
   if (r < 5700) return { kind: 'coins', n: rint(1, 30) * 10000 };                      // 57 % · 10.000–300.000
   if (r < 7700) return { kind: 'packs', n: rint(20, 80) };                             // 20 % · 20–80 Packs
   if (r < 9300) return { kind: 'card', id: cardOf(weighted([['s3', 30], ['x2', 25], ['s4', 25], ['s5', 20]])) }; // 16 %
@@ -2732,22 +2732,23 @@ route('POST', '/api/casino/gum', async ({ db, u, body }) => {
   /* 24.12.2026: Glück (Casino-Tree, Items) = mehrere Versuche je Kugel, der beste zählt; Gewinn-Faktor auf Coins (Packs höchstens ×50) */
   const cs = await casOf(db, u), gfx = cs ? buffs(cs.bf, 'gum') : null, gL = cs ? Math.min(40, cs.t.l * gfx.luck) : 1, gP = cs ? cs.t.g * gfx.pay : 1, balls = n + (gfx ? gfx.extra : 0);
   const pVal = p => (p.kind === 'coins' ? p.n : p.kind === 'packs' ? p.n * 1500 : cardVal(p.id)), best = f => { let b = f(); for (let k = Math.floor(gL) - 1 + (Math.random() < gL % 1 ? 1 : 0); k > 0; k--) { const x = f(); if (pVal(x) > pVal(b)) b = x; } if (b.kind === 'coins') b.n = Math.min(TR_MAX, Math.round(b.n * gP)); if (b.kind === 'packs') b.n = Math.round(b.n * Math.min(50, gP)); return b; };
+  const gF = cs ? skF(u, cs.gsk) : 1, GC = boostList(GUM_COINS, gF, x => x >= 30000), GP = boostList(GUM_PACKS, gF, x => x >= 4), GR = boostList(GUM_RAR, gF, x => !/^p|^[sx]1/.test(x));
   for (let i = 0; i < balls; i++) {
     let prize;
-    if (rare) { prizes.push(best(() => (svG ? rarePrizeS() : rarePrize(u)))); const p = prizes[prizes.length - 1];
+    if (rare) { prizes.push(best(() => (svG ? rarePrizeS(gF) : rarePrize(u)))); const p = prizes[prizes.length - 1];
       if (p.kind === 'coins') coins += p.n; if (p.kind === 'packs') packs += p.n;
       if (p.kind === 'card') { cardP.push(p); stmts.push(...giveN(db, u.id, p.id)); }
       continue; }
     /* 19.12.2026 (Test Admin, g2rew): selten ein Gratis-Gold-Pack (Gen 1 ca. 1:250, Gen 2 sehr selten ca. 1:4.000), Packs ab und zu als Gen-2-Packs */
     const g2r = on(u, 'g2rew') && GEN_BY.get(2) && genSee(u, GEN_BY.get(2)), rg = Math.random();
-    if (g2r && rg < 1 / 4000) { prize = { kind: 'gold', gen: 2, n: 1 }; prizes.push(prize); stmts.push(db.prepare('INSERT INTO gfreeg (uid, gen, n) VALUES (?, 2, 1) ON CONFLICT (uid, gen) DO UPDATE SET n = n + 1').bind(u.id)); continue; }
-    if (g2r && rg < 1 / 4000 + 1 / 250) { prize = { kind: 'gold', gen: 1, n: 1 }; prizes.push(prize); stmts.push(db.prepare('INSERT INTO gfree (uid, n) VALUES (?, 1) ON CONFLICT (uid) DO UPDATE SET n = n + 1').bind(u.id)); continue; }
+    if (g2r && rg < gF / 4000) { prize = { kind: 'gold', gen: 2, n: 1 }; prizes.push(prize); stmts.push(db.prepare('INSERT INTO gfreeg (uid, gen, n) VALUES (?, 2, 1) ON CONFLICT (uid, gen) DO UPDATE SET n = n + 1').bind(u.id)); continue; }
+    if (g2r && rg < gF / 4000 + gF / 250) { prize = { kind: 'gold', gen: 1, n: 1 }; prizes.push(prize); stmts.push(db.prepare('INSERT INTO gfree (uid, n) VALUES (?, 1) ON CONFLICT (uid) DO UPDATE SET n = n + 1').bind(u.id)); continue; }
     prize = best(() => { const r = Math.random() * 1000;
-      if (r < 1 && on(u, 'promo')) return { kind: 'card', id: cardOf('x4'), promo: true };
-      if (r < 1) return { kind: 'card', id: cardOf(weighted(GUM_RAR)) }; // Promo-Karten noch nicht für alle
-      if (r < 400) return { kind: 'coins', n: weighted(GUM_COINS) };
-      if (r < 700) return { kind: 'packs', n: weighted(GUM_PACKS) };
-      return { kind: 'card', id: cardOf(weighted(GUM_RAR)) }; });
+      if (r < gF && on(u, 'promo')) return { kind: 'card', id: cardOf('x4'), promo: true };
+      if (r < 1) return { kind: 'card', id: cardOf(weighted(GR)) }; // Promo-Karten noch nicht für alle
+      if (r < 400) return { kind: 'coins', n: weighted(GC) };
+      if (r < 700) return { kind: 'packs', n: weighted(GP) };
+      return { kind: 'card', id: cardOf(weighted(GR)) }; });
     if (prize.kind === 'coins') coins += prize.n;
     if (prize.kind === 'packs' && g2r && Math.random() < .06) { prize.gen = 2; stmts.push(g2Packs(db, u, prize.n)); }
     else if (prize.kind === 'packs') packs += prize.n;
@@ -3208,7 +3209,7 @@ route('POST', '/api/abox/collect', async ({ db, u, body }) => {
   }
   await run(db, 'DELETE FROM abox WHERE uid = ?', u.id);
   let bulk = null; // ein Dreh am Premium-Rad für den ganzen Bulk
-  if (cs) { const s = await one(db, 'SELECT ab FROM cas WHERE uid = ?', u.id), sum = s ? Math.round(s.ab) : 0; if (sum > 0) { await abil(db, u); const mult = luckPick(PWHEEL, cs.t.l, x => x), win = Math.min(TR_MAX, Math.round(sum * mult * (1 + abv(u, 'wheel') / 100) * cs.t.w)); await ensureWallet(db, u.id);
+  if (cs) { const s = await one(db, 'SELECT ab FROM cas WHERE uid = ?', u.id), sum = s ? Math.round(s.ab) : 0; if (sum > 0) { await abil(db, u); const mult = luckPick(wheelList(PWHEEL, skF(u, cs.wsk)), cs.t.l, x => x), win = Math.min(TR_MAX, Math.round(sum * mult * (1 + abv(u, 'wheel') / 100) * cs.t.w)); await ensureWallet(db, u.id);
     await db.batch([db.prepare('UPDATE cas SET ab = 0 WHERE uid = ?').bind(u.id), ...(win ? [creditC(db, u.id, win)] : [])]); bulk = { sum, mult, win }; } }
   const top = JSON.parse(b.top || '[]'), clone = !!abilOfTrees(await xptOf(db, u.id)).clone; // Experte „Klon-Maschine“: die besten 20 doppelt
   if (clone && top.length) { const m = new Map(); top.forEach(x => m.set(x.id, (m.get(x.id) || 0) + 1)); await db.batch([...m].map(([id, k]) => db.prepare('INSERT INTO col (uid, card, n) VALUES (?, ?, ?) ON CONFLICT (uid, card) DO UPDATE SET n = n + excluded.n').bind(u.id, id, k))); add.push(...m); }
@@ -3268,6 +3269,7 @@ const XP_SQL = `SELECT u.id, u.name, u.opened * ${XP_W.opened} + u.god * ${XP_W.
   , ${GNEW} AS gx FROM users u LEFT JOIN ustat s ON s.uid = u.id LEFT JOIN stats t ON t.uid = u.id LEFT JOIN ulvl l ON l.uid = u.id LEFT JOIN xpb xb ON xb.uid = u.id`;
 /* Rahmen fürs Profilbild: gute Rahmen sind absichtlich sehr schwer */
 /* 20.12.2026 22:15: nur alle 25 Level ein neuer Rahmen; wer unter die Grenze fällt, bekommt automatisch wieder den besten erlaubten */
+const isCF = fr => !!fr && fr.startsWith('fr:') && Object.hasOwn(CSK, fr); // Rahmen aus dem Chip-Automaten (Besitz wird beim Anlegen geprüft)
 const FRAMES = [['pappe', 'Pappe', 1], ['holz', 'Holz', 25], ['stein', 'Stein', 50], ['bronze', 'Bronze', 75], ['silber', 'Silber', 100], ['gold', 'Gold', 125],
   ['rose', 'Roségold', 150], ['platin', 'Platin', 175], ['saphir', 'Saphir', 200], ['diamant', 'Diamant', 225], ['galaxy', 'Galaxy', 250], ['obsidian', 'Obsidian', 275], ['blackhole', 'Black Hole', 300]];
 /* Skillpunkte je Stufe: normale Fähigkeiten 1, besondere (Auto-Öffner-Stufe, letzte Stufe, Experte) 2 oder mehr */
@@ -3276,7 +3278,7 @@ const XT_OPEN = 1; // 20.12.2026 22:15: Trees nacheinander – nächster Tree er
 const XC = [[1, 1, 1, 2, 3, 2, 2, 2, 3, 4], [2, 2, 3, 3, 4, 3, 3, 4, 4, 6], [3, 3, 4, 4, 6, 4, 5, 5, 6, 8], [4, 4, 5, 5, 8, 6, 6, 7, 8, 10], [6, 7, 8, 9, 12, 10, 12, 12, 14, 20]];
 /* Alle 10 Level: Packs (Gen 1), ab 20 Gratis-Goldpacks und Gen-2-Packs */
 const lvRew = L => ({ p1: L, g: L >= 20 ? L / 10 - 1 : 0, p2: L >= 20 ? Math.floor(L / 20) * 5 : 0 });
-const frOk = (fr, lv) => (FRAMES.find(f => f[0] === fr && f[2] <= lv) ? fr : FRAMES.filter(f => f[2] <= lv).pop()[0]); // zu hoher Rahmen → bester erlaubter
+const frOk = (fr, lv) => (isCF(fr) ? fr : FRAMES.find(f => f[0] === fr && f[2] <= lv) ? fr : FRAMES.filter(f => f[2] <= lv).pop()[0]); // zu hoher Rahmen → bester erlaubter
 function lvOf(xp) { let L = 1; while (L < LV_MAX && xp >= lvNeed(L + 1)) L++; return L; }
 /* 20.12.2026 23:30: XP-Zählung (u. a. alle gegradeten Karten) las je Aufruf ~1.700 Zeilen → XP 2 Min. pro Spieler merken; Rahmen/Belohnung immer frisch (1 Zeile) */
 const XP_CACHE = new Map();
@@ -3306,6 +3308,7 @@ route('GET', '/api/levels', async ({ db, u }) => { // alle Spieler: Level + Rahm
     else { LV_ALL = { t: Date.now(), m: Object.fromEntries((await all(db, XP_SQL)).map(r => [r.name, [lvOf(r.xp), frOk(r.fr, lvOf(r.xp))]])) };
       await run(db, "INSERT INTO meta (k, v) VALUES ('lvall', ?) ON CONFLICT (k) DO UPDATE SET v = excluded.v", JSON.stringify(LV_ALL)); }
   }
+  if (!on(u, 'cskin')) { if (!LV_ALL.o) { LV_ALL.o = Object.fromEntries(Object.entries(LV_ALL.m).map(([k, x]) => [k, isCF(x[1]) ? [x[0], frOk('', x[0])] : x])); } return { L: LV_ALL.o }; } // noch im Test: die anderen sehen den besten Level-Rahmen
   return { L: LV_ALL.m };
 });
 route('POST', '/api/level/claim', async ({ db, u }) => {
@@ -3322,11 +3325,12 @@ route('POST', '/api/level/claim', async ({ db, u }) => {
   return { got: sum, ...(await econState(db, u)) };
 });
 route('POST', '/api/level/frame', async ({ db, u, body }) => {
-  beta(u, 'econ2');
+  beta(u, 'econ2'); const cf = String(body.fr || '');
+  if (isCF(cf)) { beta(u, 'cskin'); if (!(await casOf(db, u)).own.includes(cf)) fail(403, 'Diesen Rahmen hast du noch nicht'); await run(db, 'INSERT INTO ulvl (uid, fr) VALUES (?, ?) ON CONFLICT (uid) DO UPDATE SET fr = excluded.fr', u.id, cf); if (LV_ALL && LV_ALL.m[u.name]) { LV_ALL.m[u.name][1] = cf; LV_ALL.o = null; } return { fr: cf }; }
   const f = FRAMES.find(x => x[0] === String(body.fr || '')); if (!f) fail(400, 'Diesen Rahmen gibt es nicht');
   const r = await lvRowOf(db, u.id); if (lvOf(r.xp) < f[2]) fail(409, `${f[1]} gibt es erst ab Level ${f[2]}`);
   await run(db, 'INSERT INTO ulvl (uid, fr) VALUES (?, ?) ON CONFLICT (uid) DO UPDATE SET fr = excluded.fr', u.id, f[0]);
-  if (LV_ALL && LV_ALL.m[u.name]) LV_ALL.m[u.name][1] = f[0];
+  if (LV_ALL && LV_ALL.m[u.name]) { LV_ALL.m[u.name][1] = f[0]; LV_ALL.o = null; }
   return { fr: f[0] };
 });
 
@@ -3358,9 +3362,10 @@ function casPlay(db, u, c, { v, win, game = 1, fx, wag = 0, last, n = 0, io }) {
   return { st: db.prepare(`UPDATE cas SET ${set.join(', ')} WHERE uid = ?`).bind(...(wag ? [wag] : []), ...(last || []), ...(io || []), u.id),
     out: { got: ep, ep: sum % EP_CHIP, chips: c.chips + Math.floor(sum / EP_CHIP), up: Math.floor(sum / EP_CHIP), wag: c.wag + wag, ...(fx.use.length ? { bf } : {}) } };
 }
+const skF = (u, k) => (k && on(u, 'cskin') ? skBoost(k) : 1); // besserer Skin = bessere Chancen (27.12.2026)
 async function casWheel(db, u, WL, sum) {
   const c = await casOf(db, u); if (!c) { const mult = weighted(WL); return { mult, win: Math.round(sum * mult * (1 + abv(u, 'wheel') / 100)), st: [], out: {} }; }
-  const fx = buffs(c.bf, 'wheel'), L = fx.nozero ? WL.filter(x => x[0] > 0) : WL, mult = luckPick(L, c.t.l * fx.luck, x => x), win = Math.min(TR_MAX, Math.round(sum * mult * (1 + abv(u, 'wheel') / 100) * c.t.w * fx.pay));
+  const fx = buffs(c.bf, 'wheel'), WB = wheelList(WL, skF(u, c.wsk)), L = fx.nozero ? WB.filter(x => x[0] > 0) : WB, mult = luckPick(L, c.t.l * fx.luck, x => x), win = Math.min(TR_MAX, Math.round(sum * mult * (1 + abv(u, 'wheel') / 100) * c.t.w * fx.pay));
   const p = casPlay(db, u, c, { v: sum * 170, win: mult >= 200 ? 2 : mult ? .5 : 0, game: sum > 60 ? .5 : .65, fx, io: [sum * 170, win] }); return { mult, win, st: [p.st], out: { chip: p.out } };
 }
 const pkExtra = async (db, u) => { const c = await casOf(db, u), [d, n] = String((c && c.pk) || '').split(':'); return d === berlinDay() ? +n || 0 : 0; };
@@ -3386,7 +3391,7 @@ route('POST', '/api/chip/spin', async ({ db, u, body }) => {
   const rr = rrOf(c.rr, c.rr ? [] : (await all(db, 'SELECT k, n FROM inv WHERE uid = ? AND n > 0', u.id)).map(r => [r.k, r.n]), c.own); // Funde je Seltenheit (Trophäe Rarity)
   const own = new Set(c.own), fx = buffs(c.bf, 'case'), P = [], inv = {}, add = []; let sh = 0, dbl = fx.dbl ? 1 : 0;
   for (let i = 0; i < N; i++) {
-    const p = v2 ? casePull2(own, { fix, hi: c.f.hi, my: c.f.my, ms: c.f.ms, cs: on(u, 'cskin') && !!body.cs }) : casePull(own, Math.random, c.f.hi, c.f.ms);
+    const p = v2 ? casePull2(own, { fix, hi: c.f.hi, my: c.f.my, ms: c.f.ms, cs: on(u, 'cskin') ? body.cs | 0 : 0 }) : casePull(own, Math.random, c.f.hi, c.f.ms);
     if (p.kind === 'item') { if (p.r !== 'm' && p.k !== 'splitter' && (dbl === 1 || Math.random() < (c.t.c + c.f.c2) / 100)) { p.n = 2; if (dbl === 1) dbl = 2; } inv[p.k] = (inv[p.k] || 0) + p.n; }
     else if (p.kind === 'shard') sh += p.n; else { const k = p.kind === 'bg' ? 'bg:' + p.k : p.k; own.add(k); add.push(k); }
     P.push(p); if (p.r) rr[p.r] = (rr[p.r] || 0) + 1;
@@ -3402,7 +3407,7 @@ route('POST', '/api/bg', async ({ db, u, body }) => {
   beta(u, 'myth'); const k = String(body.k || ''); if (!/^[a-z0-9]{2,12}$/.test(k)) fail(400, 'Ungültig'); if (BGS.includes(k) && !(await casOf(db, u)).own.includes('bg:' + k)) fail(403, 'Diesen Hintergrund hast du noch nicht');
   await run(db, 'INSERT INTO pbg (uid, bg) VALUES (?, ?) ON CONFLICT (uid) DO UPDATE SET bg = excluded.bg', u.id, k); return { bg: k };
 });
-async function looksOf(db, uid, cs) { const r = await one(db, 'SELECT c.skin, c.gsk, c.wsk, c.own, b.bg FROM (SELECT ? AS id) x LEFT JOIN cas c ON c.uid = x.id LEFT JOIN pbg b ON b.uid = x.id', uid) || {}, own = jp(r.own, []); return { bg: r.bg && (!BGS.includes(r.bg) || own.includes('bg:' + r.bg)) ? r.bg : 'std', skin: r.skin && own.includes(r.skin) ? r.skin : '', ...(cs ? { gsk: r.gsk && own.includes(r.gsk) ? r.gsk : '', wsk: r.wsk && own.includes(r.wsk) ? r.wsk : '' } : {}), own: own.filter(k => SKR[k] || (cs && CSK[k])) }; }
+async function looksOf(db, uid, cs) { const r = await one(db, 'SELECT c.skin, c.gsk, c.wsk, c.own, b.bg FROM (SELECT ? AS id) x LEFT JOIN cas c ON c.uid = x.id LEFT JOIN pbg b ON b.uid = x.id', uid) || {}, own = jp(r.own, []); return { bg: r.bg && (!BGS.includes(r.bg) || own.includes('bg:' + r.bg)) ? r.bg : 'std', skin: r.skin && own.includes(r.skin) && (cs || !CS2.has(r.skin)) ? r.skin : '', ...(cs ? { gsk: r.gsk && own.includes(r.gsk) ? r.gsk : '', wsk: r.wsk && own.includes(r.wsk) ? r.wsk : '' } : {}), own: own.filter(k => (cs ? SKR[k] || CSK[k] || k.startsWith('bg:') : SKR[k] && !CS2.has(k))) }; }
 /* Weihnachtsgeschenk 2026: je Konto genau einmal 1 Bronze-Träne (Admin 5) + 1 Slot-Look (95 % episch, 5 % legendär, 0,01 % mythisch, nur einer, der noch fehlt; sonst 10 Splitter) */
 const XG = { k: 'xgift26', k2: 'xgift26b', b: 1e6, lv: 10 /* dazu 1 Mio Bronze ab Level 10 (27.12.2026); wer noch nicht so weit ist, bekommt sie beim Erreichen */, till: Date.parse('2027-01-01T00:00:00+01:00') }, xgOk = u => on(u, 'myth') && u.created < XG.till;
 const xgLv = async (db, u, fresh) => lvOf((await lvRowOf(db, u.id, fresh)).xp) >= XG.lv, xgMio = (db, u) => [db.prepare('INSERT INTO flags (uid, k, t) VALUES (?, ?, ?)').bind(u.id, XG.k2, Date.now()), credit(db, u.id, XG.b)];
@@ -3514,7 +3519,7 @@ route('POST', '/api/ctree', async ({ db, u, body }) => {
 });
 
 export default {
-  async fetch(req, env) {
+  async fetch(req, env, ctx) {
     const h = cors(req, env);
     if (req.method === 'OPTIONS') return new Response(null, { status: 204, headers: h });
     const url = new URL(req.url);
@@ -3522,7 +3527,7 @@ export default {
     try {
       if (!env.DB) fail(500, 'Datenbank fehlt (D1-Binding "DB")');
       const db = env.DB;
-      await ensureSchema(db); await loadGens(env);
+      await ensureSchema(db); await loadGens(env, db, ctx);
       const fix = R_MAP.get(req.method + url.pathname); for (const r of fix ? [fix] : routes) {
         if (r.method !== req.method) continue;
         const m = r.re.exec(url.pathname); if (!m) continue;

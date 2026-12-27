@@ -1,0 +1,22 @@
+/* 27.12.2026: Profilrahmen aus dem Chip-Automaten (fertige Bilder, gebaut mit tools/frames/build.py). Bewegung nur beim großen Profilbild und nur über transform und opacity */
+.lvw.cf{background:none!important;box-shadow:none!important;animation:none!important;isolation:isolate}
+.lvw.cf .lvb{z-index:4}
+.cfi,.cfi::before,.cfi::after{position:absolute;inset:-16%;z-index:2;pointer-events:none;background:center/100% 100% no-repeat}.cfi::before,.cfi::after{inset:0}
+.cf-tape .cfi{background-image:url(../icons/fr/tape.webp)}
+.cf-lichter .cfi{background-image:url(../icons/fr/lichter.webp)}.cf-lichter .cfi::before{content:'';background-image:url(../icons/fr/lichterA.webp)}
+.cf-lichter.big .cfi::after{content:'';background-image:url(../icons/fr/lichterB.webp);animation:cfL 1.600s ease-in-out infinite reverse}.cf-lichter.big .cfi::before{animation:cfL 1.600s ease-in-out infinite}
+@keyframes cfL{0%,38%{opacity:1}50%,88%{opacity:0}100%{opacity:1}}
+.cf-neon .cfi{background-image:url(../icons/fr/neon.webp)}.cf-neon .cfi::before{content:'';background-image:url(../icons/fr/neonA.webp)}.cf-neon.big .cfi::before{animation:cfN 5.200s linear infinite}
+@keyframes cfN{0%,61%,64%,67%,72%,100%{opacity:1}62%{opacity:.25}65.500%{opacity:.4}70%{opacity:.75}}
+.cf-magma .cfi{background-image:url(../icons/fr/magma.webp)}.cf-magma .cfi::before{content:'';background-image:url(../icons/fr/magmaA.webp)}.cf-magma.big .cfi::before{animation:cfM 2.800s ease-in-out infinite}
+@keyframes cfM{0%,100%{opacity:.55}50%{opacity:1}}
+.cf-drache .cfi{background-image:url(../icons/fr/drache.webp)}.cf-drache.big .cfi{background-image:none}
+.cf-drache .cfi s{position:absolute;inset:0;overflow:hidden}.cf-drache .cfi s u{position:absolute;left:0;top:0;width:100%;height:1200%;background:url(../icons/fr/drache-lauf.webp) 0 0/100% 100% no-repeat;animation:cfD 1.300s steps(12) infinite}
+@keyframes cfD{to{transform:translate3d(0,-100%,0)}}
+.cf-drache.big::before{content:'';position:absolute;inset:-14%;z-index:0;border-radius:34%;background:radial-gradient(closest-side,transparent 62%,rgba(255,150,30,.55) 74%,rgba(255,90,0,0));animation:cfM 2.400s ease-in-out infinite}
+/* Feuer aus dem Maul: läuft über die obere Kante */
+.cf-drache .cfi b{position:absolute;left:41%;top:20%;width:30%;height:13%;border-radius:50%;transform-origin:0 50%;background:radial-gradient(closest-side,#fff6c0,#ffc03a 34%,rgba(255,90,10,.75) 62%,rgba(255,40,0,0));opacity:0;animation:cfF 3.900s ease-out infinite}
+.cf-drache .cfi b+b{animation-delay:.12s;top:21%}.cf-drache .cfi b+b+b{animation-delay:.24s;top:18%}.cf-drache .cfi b+b+b+b{animation-delay:.36s}
+@keyframes cfF{0%{opacity:0;transform:translate(-14%,0) scale(.15,.3)}4%{opacity:1}14%{opacity:.9;transform:translate(62%,-16%) scale(1,1.100)}24%{opacity:0;transform:translate(135%,-44%) scale(1.500,1.700)}100%{opacity:0;transform:translate(135%,-44%) scale(1.500,1.700)}}
+html.zz :is(.cfi,.cfi u,.cfi b,.lvw.cf)::before,html.zz .cfi::after,html.zz .cfi :is(u,b){animation-play-state:paused!important}
+@media (prefers-reduced-motion:reduce){.cfi::before,.cfi::after,.cfi u,.cfi b,.lvw.cf::before{animation:none!important}}

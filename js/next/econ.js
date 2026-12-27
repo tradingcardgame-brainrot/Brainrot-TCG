@@ -286,7 +286,11 @@
   const LV = B.LV = {}; // Name → [Level, Rahmen]
   const FRN = { pappe: 'Pappe', holz: 'Holz', stein: 'Stein', bronze: 'Bronze', silber: 'Silber', gold: 'Gold', rose: 'Roségold', platin: 'Platin', saphir: 'Saphir', diamant: 'Diamant', galaxy: 'Galaxy', obsidian: 'Obsidian', blackhole: 'Black Hole' };
   const av0 = B.av;
-  const frameWrap = (inner, lv, fr, big) => `<span class="lvw lf-${fr}${big ? ' big' : ''}">${inner}${lv ? `<i class="lvb">${lv}</i>` : ''}</span>`;
+  /* 27.12.2026: Rahmen aus dem Chip-Automaten ('fr:…'): Bild über dem Profilbild, Gestaltung in css/frames.css (lädt erst, wenn einer vorkommt) */
+  let cfC = 0; const cfCss = () => { if (cfC) return; cfC = 1; const l = document.createElement('link'); l.rel = 'stylesheet'; l.href = 'css/frames.css' + ((document.querySelector('link[data-look]') || {}).href || '').replace(/^[^?]*/, ''); document.head.appendChild(l); };
+  const chipFr = (inner, lv, k, big) => { cfCss(); return `<span class="lvw cf cf-${k}${big ? ' big' : ''}">${inner}<span class="cfi">${big && k === 'drache' ? '<s><u></u></s><b></b><b></b><b></b><b></b>' : ''}</span>${lv ? `<i class="lvb">${lv}</i>` : ''}</span>`; };
+  const frN = k => FRN[k] || (B.CSN && B.CSN[k]) || 'Pappe';
+  const frameWrap = (inner, lv, fr, big) => String(fr).startsWith('fr:') ? chipFr(inner, lv, fr.slice(3), big) : `<span class="lvw lf-${fr}${big ? ' big' : ''}">${inner}${lv ? `<i class="lvb">${lv}</i>` : ''}</span>`;
   B.av = (name, cls = '') => {
     const x = LV[name]; if (!x) return av0(name, cls);
     return frameWrap(av0(name, cls) || `<span class="av ${cls}">${esc([...name][0].toUpperCase())}</span>`, x[0], x[1], /big/.test(cls));
@@ -306,7 +310,7 @@
         <div class="lv-pts"><b>${Math.max(0, L.pts)}</b><small>Skillpunkte</small></div></div>
       ${L.open.length ? `<button class="btn prime lv-claim" type="button" data-lvc>Level ${L.open[L.open.length - 1].L} – abholen: ${rewTxt(sum)}</button>`
         : L.nextRew ? `<p class="lv-nx">Level ${L.nextRew.L}: ${rewTxt(L.nextRew)}</p>` : ''}
-      <div class="lv-row"><button class="btn small" type="button" data-lvf>Rahmen: ${FRN[L.fr] || 'Pappe'}</button>
+      <div class="lv-row"><button class="btn small" type="button" data-lvf>Rahmen: ${frN(L.fr)}</button>
         <span class="lv-src">Pack ${L.w.opened} · God Pack ${L.w.god} · Verkauf ${L.w.sales} · Tausch ${L.w.trades} · Grading ${L.w.graded} XP</span></div></div>`;
   }
   async function lvClaim(btn) {
@@ -314,9 +318,13 @@
     SFX.play('reveal3'); G.toast(`Level-Belohnung: ${rewTxt(r.got)}`);
     if (G.S) G.S.bonus = (G.S.bonus || 0) + r.got.p1; apply(r);
   }
+  const chipRow = (L, inner) => { const S = B.chip && B.chip(), D = window.CHIPD; if (!S || !S.cs || !D) return ''; const CN = Object.fromEntries(D.cr.map(([k, n]) => [k, n])); return `<p class="abx-info">Aus dem Chip-Automaten</p><div class="fr-grid cf-grid">${Object.keys(D.csk).filter(k => k.startsWith('fr:')).map(k => { const ok = S.own.includes(k); return `<button type="button" class="fr-it${ok ? '' : ' lock'}${k === L.fr ? ' on' : ''}" data-fr="${k}" ${ok ? '' : 'disabled'}>${ok ? frameWrap(inner, 0, k, true) : '<span class="lk-q">?</span>'}<b>${ok ? esc(frN(k)) : '???'}</b><small>${ok ? (k === L.fr ? 'aktiv' : 'frei') : CN[D.csk[k]]}</small></button>`; }).join('')}</div>`; };
+  /* Rahmen anlegen (auch aus der Übersicht im Reiter „Looks“) */
+  B.setFrame = async k => { const r = await API.post('/api/level/frame', { fr: k }), me = G.S.name; if (E && E.level) E.level.fr = r.fr; if (LV[me]) LV[me][1] = r.fr; else if (E && E.level) LV[me] = [E.level.lv, r.fr]; xpRender(); B.refreshAll && B.refreshAll(); return r.fr; };
+  B.frames = () => (E && E.level ? E.level.frames.filter(f => E.level.lv >= f[2]).map(f => [f[0], f[1]]) : []); B.framePic = k => frameWrap(av0(G.S.name, 'big') || `<span class="av big">${esc([...G.S.name][0].toUpperCase())}</span>`, 0, k, true);
   function frameSheet() {
     const L = E.level, sh = B.sheet('frSheet'), me = G.S.name, inner = av0(me, 'big') || `<span class="av big">${esc([...me][0].toUpperCase())}</span>`;
-    sh.body.innerHTML = `<h3>Rahmen</h3><p class="abx-info">Neue Rahmen gibt es mit höherem Level. Die guten sind sehr schwer.</p>
+    sh.body.innerHTML = `<h3>Rahmen</h3>${chipRow(L, inner)}<p class="abx-info">Diese Rahmen gibt es mit höherem Level. Die guten sind sehr schwer.</p>
       <div class="fr-grid">${L.frames.map(([k, n, need]) => { const ok = L.lv >= need;
         return `<button type="button" class="fr-it${ok ? '' : ' lock'}${k === L.fr ? ' on' : ''}" data-fr="${k}" ${ok ? '' : 'disabled'}>${frameWrap(inner, 0, k, true)}<b>${esc(n)}</b><small>${ok ? (k === L.fr ? 'aktiv' : 'frei') : 'ab Level ' + need}</small></button>`; }).join('')}</div>`;
     sh.body.onclick = async e => { const b = e.target.closest('[data-fr]'); if (!b || b.disabled) return;
@@ -324,8 +332,8 @@
       SFX.play('tap'); E.level.fr = r.fr; if (LV[me]) LV[me][1] = r.fr; else LV[me] = [E.level.lv, r.fr]; sh.hidden = true; xpRender(); B.refreshAll && B.refreshAll(); };
     sh.hidden = false;
   }
-  B.frameOf = name => { const fr = (LV[name] || [0, 'pappe'])[1] || 'pappe'; return { fr, n: FRN[fr] || 'Pappe', html: frameWrap(av0(name, 'big') || `<span class="av big">${esc([...name][0].toUpperCase())}</span>`, 0, fr, true) }; }; // 27.12.2026: Reiter „Looks“, auch bei anderen Spielern
-  B.openFrames = () => E && E.level && frameSheet(); B.xpClick = xpClick; B.myFrame = () => (E && E.level ? { fr: E.level.fr, n: FRN[E.level.fr] || 'Pappe', html: frameWrap(av0(G.S.name, 'big') || `<span class="av big">${esc([...G.S.name][0].toUpperCase())}</span>`, 0, E.level.fr, true) } : null); // 23.12.2026: für look.js
+  B.frameOf = name => { const fr = (LV[name] || [0, 'pappe'])[1] || 'pappe'; return { fr, n: frN(fr), html: frameWrap(av0(name, 'big') || `<span class="av big">${esc([...name][0].toUpperCase())}</span>`, 0, fr, true) }; }; // 27.12.2026: Reiter „Looks“, auch bei anderen Spielern
+  B.openFrames = () => E && E.level && frameSheet(); B.xpClick = xpClick; B.myFrame = () => (E && E.level ? { fr: E.level.fr, n: frN(E.level.fr), html: frameWrap(av0(G.S.name, 'big') || `<span class="av big">${esc([...G.S.name][0].toUpperCase())}</span>`, 0, E.level.fr, true) } : null); // 23.12.2026: für look.js
   function lvUp() {
     const L = E && E.level; if (!L || !G.S) return;
     const k = 'lvSeen:' + G.S.name; let old = 0; try { old = +localStorage.getItem(k) || 0; } catch { /* egal */ }

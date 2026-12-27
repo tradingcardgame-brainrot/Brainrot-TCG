@@ -18,7 +18,7 @@ window.MYTHIC_FX = (c, op) => {
 
 /* 1.23 (seit 11.12.2026 für alle) – neue Oberfläche: schwarzer Look, Öffnen wie bei Pokémon (Stapel, 10er nacheinander) */
 (function () {
-  window.OPEN_V2 = true;
+  window.OPEN_V2 = true; if (window.BETA) (BETA.ready ||= []).push(() => BETA.lazy && BETA.lazy(['pack3'])); // 27.12.2026: Packs in 3D
   /* Leistung (Test Admin + Tester): Funken ohne Variablen, Texturen als blob:-Adresse, Glitzer älterer Designs verschoben statt neu gemalt */
   window.MIX_AUDIO = true; try { if (!SFX.on) SFX.on = false; } catch { /* egal */ }
   window.OPEN_ALL = true; // Test: 10er-Packs mit einem Mal aufreißen

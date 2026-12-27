@@ -219,11 +219,15 @@ const V2 = () => !!window.OPEN_V2;
 function showPack() {
   OP.phase = 'tear';
   stage.innerHTML = packHTML(OP.src && OP.src.pack ? OP.src.pack.cls || '' : '', OP.src && OP.src.pack ? OP.src.pack : null);
-  if (OP.multi) { $('#opCount').textContent = `Pack ${OP.k + 1}/${OP.multi}`; $('#opSkip').hidden = false; }
+  if (OP.multi) { $('#opCount').textContent = OP.multi > 1 ? `Pack ${OP.k + 1}/${OP.multi}` : ''; $('#opSkip').hidden = false; }
   else if (OP.res && OP.res.best10) { $('#opCount').textContent = `Beste 10 aus ${OP.res.of || 100}`; $('#opSkip').hidden = false; } // 20.12.2026: 100er-Packs gleich überspringbar
-  setInfo(`<span class="hint">${OP.multi ? `${window.OPEN_ALL ? `Alle ${OP.multi} Packs auf einmal · ` : `Pack ${OP.k + 1} von ${OP.multi} · `}` : ''}Zum Öffnen über die obere Kante wischen</span><br><button class="tearbtn" type="button" id="tearBtn">Aufreißen</button>`);
+  setInfo(`<span class="hint">${OP.multi > 1 ? `${window.OPEN_ALL ? `Alle ${OP.multi} Packs auf einmal · ` : `Pack ${OP.k + 1} von ${OP.multi} · `}` : ''}Zum Öffnen über die obere Kante wischen</span><br><button class="tearbtn" type="button" id="tearBtn">Aufreißen</button>`);
   SFX.play('whoosh');
   const pack = stage.querySelector('.pack');
+  /* 27.12.2026 (Test): Packs in echtem 3D (js/next/pack3.js). Übernimmt Aufreißen und Karten-Auftritt, danach geht es mit dem Kartenstapel weiter */
+  const me = OP, m3 = OP.multi || (OP.res && OP.res.best10 ? 10 : 0), p3 = window.PACK3 && V2() && (!OP.multi || window.OPEN_ALL) && PACK3.open(pack, { stage, multi: m3, god: OP.god && !m3, gods: m3 && OP.gods, info: setInfo, flash, shake, alive: () => OP === me && (OP.phase === 'tear' || OP.phase === 'torn') && !stage.querySelector('.stk'),
+    godInfo: () => setInfo(OP.multi ? `<span class="rn gdt">GOD PACK${OP.gods > 1 ? ' ×' + OP.gods : ''}</span><span class="rl">${OP.gods > 1 ? 'Mehrere God Packs dabei!' : 'Ein God Pack ist dabei!'}</span>` : '<span class="rn gdt">GOD PACK</span><span class="rl">10 Karten, alle mindestens 1 Stern</span>'), done: () => { if (OP === me) startStack(); } });
+  if (p3) { $('#tearBtn').addEventListener('click', e => { e.stopPropagation(); p3.auto(); }); return; }
   pack.animate([{ transform: 'translateY(40vh) scale(.7)', opacity: 0 }, { transform: 'none', opacity: 1 }], { duration: 520, easing: 'cubic-bezier(.2,.9,.3,1.15)' });
   T.tilt(pack, { idle: true, strength: .45 });
   bindTear(pack);

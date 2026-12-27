@@ -101,7 +101,7 @@ void main(){vec2 p=vec2(gl_FragCoord.x,r.y*q-gl_FragCoord.y)/q;float d=D(p);
     const draw = () => { orbit();  g.uniform1f(U.t, T); g.uniform1f(U.ti, ti); g.uniform4f(U.a, ...A); g.uniform3f(U.f, fx, fy, fz); g.drawArrays(g.TRIANGLES, 0, 3); };
     const ma = cab.querySelector('.sl3-mach');
     const step = now => {
-      if (!live) return; if (!c.isConnected || !cab.isConnected && !document.contains(cab)) { on = false; return; } if (still(c)) { on = false; last = 0; return; } requestAnimationFrame(step); if (last && now - last < (A[0] + A[1] + A[2] + A[3] + fz > .06 ? 30 : 46)) return; const dt = last ? Math.min(.1, (now - last) / 1000) : .033; last = now;
+      if (!live) return; if (!c.isConnected || !cab.isConnected && !document.contains(cab)) { on = false; return; } if (still(c)) { on = false; last = 0; return; } setTimeout(() => requestAnimationFrame(step), A[0] + A[1] + A[2] + A[3] + fz > .06 ? 22 : 38); /* schläft zwischen den Bildern */ const dt = last ? Math.min(.1, (now - last) / 1000) : .033; last = now;
       if (n++ % 8 === 0) size(); const go = (i, v, s) => { A[i] += (v - A[i]) * Math.min(1, dt * s); };
       go(0, H.classList.contains('cs-bz') ? 1 : 0, 3); go(1, ma.classList.contains('tease') || cab.classList.contains('sup-t') ? 1 : 0, 4); if (punch) { A[2] = Math.max(A[2], punch); punch = 0; } go(2, 0, 1.6); go(3, cab.classList.contains('fs') || cab.classList.contains('sg2') || cab.classList.contains('sup') ? 1 : 0, 1.4); fz += (fd - fz) * Math.min(1, dt * 7);
       T += dt * (1 + A[0] * .9 + A[1] * 1.4); ti += dt * (.018 + A[0] * .13 + A[1] * .16); draw();

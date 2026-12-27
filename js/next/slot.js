@@ -46,8 +46,8 @@
   /* 24.12.2026: Slot-Skins (skins.js) – dieselbe Zeichnung wie beim Drehen, als Bild gemerkt */
   const skin = () => (window.SLSKIN ? SLSKIN.cur : ''), URI = {};
   function skSym(k) {
-    let u = URI[k]; if (!u) { const c = document.createElement('canvas'); c.width = c.height = 220; const ok = drawSym(c.getContext('2d'), k, 220); u = c.toDataURL('image/webp', .9); if (ok) URI[k] = u; }
-    return `<span class="sy sk" style="background-image:url(${u})"></span>`;
+    let u = URI[k]; if (!u) { const c = document.createElement('canvas'); c.width = c.height = 220; const lv = SLSKIN.over && SLSKIN.over[skin()]; SLSKIN.still = !!lv; const ok = drawSym(c.getContext('2d'), k, 220); SLSKIN.still = false; u = c.toDataURL('image/webp', .9); if (ok) URI[k] = u; }
+    return `<span class="sy sk" style="background-image:url(${u})">${SLSKIN.over && SLSKIN.over[skin()] ? SLSKIN.over[skin()](k) : ''}</span>`;
   }
   const reSkin = () => { if ($('#slWin') && $('#slWin').classList.contains('count')) { setTimeout(reSkin, 1700); return; } for (const k in URI) delete URI[k]; for (const k in SPR) delete SPR[k]; if (root && root.querySelector('.sl3') && !busy) { const w = $('#slWin') ? $('#slWin').textContent : ''; clearWins(); paint(); if (w) winTxt(w); } else skLate = true; };
   let skLate = false;
@@ -645,7 +645,7 @@
     RL.forEach(R => { if (R) R.on = false; }); clearInterval(cyc); auto = 0; busy = false; skLate = false; document.documentElement.classList.remove('cs-bz');
     grid = ((r.sg2 && r.sg2.final && r.sg2.final.grid) || r.grid).map((c, i) => c.map(k => (!k || k === 'M' ? rndN(i) : k))); paint(); if (r.win) G.toast(`Slot: +${fmtN(r.win)} ${CN[curOk()]}`); LOCK = ''; curUI();
   }
-  const loadSup = () => { if (!loadSup.c) { loadSup.c = 1; const q = ((document.querySelector('link[data-look]') || {}).href || '').replace(/^[^?]*/, ''); for (const f of ['super', ...(B.skCss ? [] : ['skins', 'skins3'])]) { const l = document.createElement('link'); l.rel = 'stylesheet'; l.href = `css/${f}.css${q}`; document.head.appendChild(l); } } return B.lazy(['skins', 'skins2', 'skins3', 'super']); };
+  const loadSup = async () => { if (!loadSup.c) { loadSup.c = 1; const q = ((document.querySelector('link[data-look]') || {}).href || '').replace(/^[^?]*/, ''), l = document.createElement('link'); l.rel = 'stylesheet'; l.href = `css/super.css${q}`; document.head.appendChild(l); } if (B.needSk) { await B.needSk('metall'); if (skin()) await B.needSk(skin()); } else await B.lazy(['skins', 'skins2', 'skins3']); return B.lazy(['super']); };
   async function spin(buy, fromAuto) {
     if (busy || !CFG) return;
     if (!fromAuto && auto) { auto = 0; autoUI(); }

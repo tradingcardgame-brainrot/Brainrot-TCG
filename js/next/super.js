@@ -4,7 +4,7 @@
 (function () {
   const B = window.BETA, D = window.CHIPD, V = D.sup, DPR = Math.min(window.devicePixelRatio || 1, 2.5), H = document.documentElement, nf = (v, d = 1) => v.toLocaleString('de-DE', { maximumFractionDigits: d });
   /* Farben je Look: [Farbe 1, Farbe 2, Schrift] */
-  const PAL = { metall: ['#ff1fa8', '#1fb8ff', "'SK Metall',serif"], blut: ['#d0101e', '#5a0410', "'SK Blut',cursive"], dom: ['#f0a018', '#3a5cf0', "'SK Dom',serif"], seance: ['#e08a2a', '#6a2a8a', "'SK Seance',serif"], gras: ['#7ae03a', '#a03af0', "'SK Gras',cursive"], traum: ['#ff4fb0', '#f0d020', "'SK Traum',monospace"] };
+  const PAL = { monster: ['#5dff3a', '#c03aff', "'Luckiest Guy',sans-serif"], metall: ['#ff1fa8', '#1fb8ff', "'SK Metall',serif"], blut: ['#d0101e', '#5a0410', "'SK Blut',cursive"], dom: ['#f0a018', '#3a5cf0', "'SK Dom',serif"], seance: ['#e08a2a', '#6a2a8a', "'SK Seance',serif"], gras: ['#7ae03a', '#a03af0', "'SK Gras',cursive"], traum: ['#ff4fb0', '#f0d020', "'SK Traum',monospace"] };
   const mkc = (w, h = w) => { const c = document.createElement('canvas'); c.width = w; c.height = h; return c; }, rgb = h => [1, 3, 5].map(i => parseInt(h.slice(i, i + 2), 16) / 255);
 
   /* ---------- Hintergrund: Strudel (ein Shader, Farben je Look) ---------- */
@@ -26,7 +26,7 @@ void main(){vec2 p=(gl_FragCoord.xy-.5*r)/r.y;float R=length(p),a=atan(p.y,p.x),
   }
 
   async function play(o, api) {
-    const NF = "'Lilita One','Luckiest Guy',sans-serif", S = window.SLSKIN, met = o.tier === 'm', lk = met ? 'metall' : S.cur, P = PAL[lk] || PAL.metall, hot = o.sym === 'S', X = hot ? 'Z' : o.sym, bet = api.bet, fmt = api.fmtN, val = V.v[X] * V[o.tier].x;
+    const NF = "'Lilita One','Luckiest Guy',sans-serif", S = window.SLSKIN, met = o.tier === 'm', lk = met ? (S.cur === 'monster' ? 'monster' : 'metall') : S.cur, P = PAL[lk] || PAL.metall, hot = o.sym === 'S', X = hot ? 'Z' : o.sym, bet = api.bet, fmt = api.fmtN, val = V.v[X] * V[o.tier].x;
     if (document.fonts) await Promise.race([Promise.all([document.fonts.load(`40px ${P[2]}`, '0123456789×?SUPER'), document.fonts.load('700 20px Cabin'), document.fonts.load("40px 'Lilita One'", '0123×?')]), new Promise(r => setTimeout(r, 700))]).catch(() => {});
     document.body.insertAdjacentHTML('beforeend', `<div id="sup" class="su ${met ? 'm' : 'g'}" style="--a:${P[0]};--b:${P[1]};--sf:${P[2]}" role="dialog" aria-modal="true" aria-label="Super-Freispiele"><div class="su-top"></div><div class="su-mid"></div><div class="su-bot"><b class="su-win"></b><small>Tippen = schneller</small></div><i class="su-fl"></i></div>`);
     const el = document.getElementById('sup'), $ = s => el.querySelector(s), top = $('.su-top'), mid = $('.su-mid'), W = $('.su-win'), bg = sky(el, P[0], P[1]); bg.pulse ||= () => {};

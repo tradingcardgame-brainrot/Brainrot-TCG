@@ -20,10 +20,16 @@ export const GOLD_W = { shard: 46, item: 34, skin: 12, bg: 8 };
 /* 26.12.2026: Inhalt je Seltenheit. split = Shard-Splitter. Looks und Hintergründe nur, was noch fehlt – sonst zählt ihr Anteil zu FILL */
 export const RW = { c: { item: 96, skin: 4 }, r: { item: 84, split: 8, skin: 8 }, e: { item: 56, split: 22, skin: 13, bg: 9 }, g: { shard: 46, item: 34, skin: 12, bg: 8 }, m: { item: 60, skin: 40 } };
 const FILL = { c: 'item', r: 'item', e: 'split', g: 'shard', m: 'item' }, SPLIT = [[2, 60], [3, 25], [4, 10], [5, 5]];
-export const SKINS = ['holz', 'tafel', 'beton', 'marmor', 'denim', 'karbon', 'arcade', 'tempel', 'uboot', 'bonbon', 'block', 'blut', 'dom', 'seance', 'gras', 'traum', 'metall'], BGS = ['roulette', 'lava', 'kaleido', 'blutmond'];
-export const SKR = { holz: 'c', tafel: 'c', beton: 'c', marmor: 'r', denim: 'r', karbon: 'r', arcade: 'e', tempel: 'e', uboot: 'e', bonbon: 'e', block: 'e', blut: 'g', dom: 'g', seance: 'g', gras: 'g', traum: 'g', metall: 'm' }, BGR = { roulette: 'e', lava: 'e', kaleido: 'g', blutmond: 'g' };
+export const SKINS = ['holz', 'tafel', 'beton', 'marmor', 'denim', 'karbon', 'arcade', 'tempel', 'uboot', 'bonbon', 'block', 'blut', 'dom', 'seance', 'gras', 'traum', 'metall', 'monster'], BGS = ['roulette', 'lava', 'kaleido', 'blutmond'];
+export const SKR = { holz: 'c', tafel: 'c', beton: 'c', marmor: 'r', denim: 'r', karbon: 'r', arcade: 'e', tempel: 'e', uboot: 'e', bonbon: 'e', block: 'e', blut: 'g', dom: 'g', seance: 'g', gras: 'g', traum: 'g', metall: 'm', monster: 'm' }, BGR = { roulette: 'e', lava: 'e', kaleido: 'g', blutmond: 'g' };
 /* 27.12.2026: Skins für Rad ('wh:') und Kaugummi-Automat ('gm:'), je Seltenheit einer, mythisch keiner. Stehen mit Vorsatz in cas.own. Anteil am Chip (CSW) geht vom häufigsten Inhalt ab; hat man sie alle, fällt er zurück */
-export const CSK = { 'wh:pappe': 'c', 'wh:velo': 'u', 'wh:kessel': 'r', 'wh:uhrwerk': 'e', 'wh:horizont': 'g', 'gm:dose': 'c', 'gm:fisch': 'u', 'gm:astro': 'r', 'gm:plasma': 'e', 'gm:wesen': 'g' }, CSW = { c: 3, u: 6, r: 6, e: 9, g: 9 };
+export const CSK = { 'wh:pappe': 'c', 'wh:velo': 'u', 'wh:kessel': 'r', 'wh:uhrwerk': 'e', 'wh:horizont': 'g', 'gm:dose': 'c', 'gm:fisch': 'u', 'gm:astro': 'r', 'gm:plasma': 'e', 'gm:wesen': 'g',
+  'wh:monster': 'm', 'fr:tape': 'c', 'fr:lichter': 'u', 'fr:neon': 'r', 'fr:magma': 'e', 'fr:drache': 'g' }, CSW = { c: 4, u: 8, r: 8, e: 11, g: 11, m: 20 }; // fr: = Rahmen fürs Profilbild
+export const CS2 = new Set(['monster', 'wh:monster', 'fr:tape', 'fr:lichter', 'fr:neon', 'fr:magma', 'fr:drache']); // kennt erst die App, die cs: 2 schickt
+/* Rad- und Automaten-Skins verbessern die Chancen: Faktor auf alle seltenen Treffer, der Rest wird entsprechend seltener */
+export const CSB = { c: 1.1, u: 1.2, r: 1.35, e: 1.6, g: 2, m: 2.5 }, skBoost = k => CSB[CSK[k]] || 1;
+export function boostList(list, f, hot) { if (!(f > 1)) return list; let h = 0, r = 0; for (const x of list) hot(x[0]) ? h += x[1] : r += x[1]; const k = Math.max(0, r - h * (f - 1)) / r; return list.map(x => [x[0], x[1] * (hot(x[0]) ? f : k)]); }
+export const wheelList = (WL, f) => boostList(WL, f, m => m >= WL[0][0] / 2000); // selten = ab ×500 (Premium ab ×5.000)
 export const NEXT = { c: 'u', u: 'r', r: 'e', e: 'g', g: 'm' }, CRAFT = 10; // 10 gleiche → 1 Chip der nächsten Seltenheit, 10 Splitter → 1 Tree Shard
 
 /* ---------- Items ----------
@@ -107,9 +113,9 @@ export const pickItem = (r, R = Math.random) => any(IK[r], R);
 const wp = (l, R) => { let x = R() * l.reduce((a, w) => a + w[1], 0); for (const [k, w] of l) if ((x -= w) < 0) return k; return l[0][0]; };
 /* 26.12.2026: Zug mit Mythisch und Splittern. fix = sichere Seltenheit (gecrafteter Chip), hi × Episch/Legendär, my × Mythisch */
 export function casePull2(own, { fix = '', hi = 1, my = 1, ms = 1, cs = false } = {}, R = Math.random) {
-  const r = fix || pickR(R, CR.map(x => [x[0], x[1], x[2] * (x[0] === 'm' ? my : x[0] === 'e' || x[0] === 'g' ? hi : 1)])); if (cs && R() * 100 < (CSW[r] || 0)) { const L = Object.keys(CSK).filter(k => CSK[k] === r && !own.has(k)); if (L.length) return { r, kind: 'cs', k: any(L, R), n: 1 }; }
+  const r = fix || pickR(R, CR.map(x => [x[0], x[1], x[2] * (x[0] === 'm' ? my : x[0] === 'e' || x[0] === 'g' ? hi : 1)])); if (cs && R() * 100 < (CSW[r] || 0)) { const L = Object.keys(CSK).filter(k => CSK[k] === r && !own.has(k) && (cs > 1 || !CS2.has(k))); if (L.length) return { r, kind: 'cs', k: any(L, R), n: 1 }; }
   const W = RW[r]; if (!W) return { r, kind: 'item', k: pickItem(r, R), n: 1 };
-  const sk = SKINS.filter(k => SKR[k] === r && !own.has(k)), bg = BGS.filter(k => BGR[k] === r && !own.has('bg:' + k)), w = { ...W };
+  const sk = SKINS.filter(k => SKR[k] === r && !own.has(k) && (cs > 1 || !CS2.has(k))), bg = BGS.filter(k => BGR[k] === r && !own.has('bg:' + k)), w = { ...W };
   if (!sk.length && w.skin) { w[FILL[r]] += w.skin; w.skin = 0; } if (!bg.length && w.bg) { w[FILL[r]] += w.bg; w.bg = 0; }
   const kind = wp(Object.entries(w), R);
   if (kind === 'shard') return { r, kind, k: 'shard', n: Math.max(ms, 1 + Math.floor(R() * 3)) };

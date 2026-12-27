@@ -3,49 +3,7 @@
 (function () {
   const B = window.BETA, HT = document.documentElement, T2 = Math.PI * 2, PI = Math.PI, DP = Math.min(2, window.devicePixelRatio || 1);
   const $ = (s, r = document) => r.querySelector(s), TV = [0, 25, 75, 200, 500, 1000, 5000, 25000, 1000000];
-  const mk = (w, h, k = DP) => { const c = document.createElement('canvas'); c.width = Math.max(2, Math.round(w * k)); c.height = Math.max(2, Math.round(h * k)); const g = c.getContext('2d'); g.scale(k, k); c.g = g; return c; };
-  let rs = 1; const seed = n => { rs = n; }, rn = (a = 0, b = 1) => { rs = (rs * 16807) % 2147483647; return a + (b - a) * (rs / 2147483647); };
-  const rg = (g, x, y, r0, r1, ...s) => { const q = g.createRadialGradient(x, y, r0, x, y, r1); s.forEach(([p, c]) => q.addColorStop(p, c)); return q; }, lg = (g, x0, y0, x1, y1, ...s) => { const q = g.createLinearGradient(x0, y0, x1, y1); s.forEach(([p, c]) => q.addColorStop(p, c)); return q; };
-  const rr = (g, x, y, w, h, r) => { g.beginPath(); g.moveTo(x + r, y); g.arcTo(x + w, y, x + w, y + h, r); g.arcTo(x + w, y + h, x, y + h, r); g.arcTo(x, y + h, x, y, r); g.arcTo(x, y, x + w, y, r); g.closePath(); };
-  const disc = (g, x, y, r) => { g.beginPath(); g.arc(x, y, r, 0, 7); };
-
-  /* ================= WebGL-Zeichner (einer für alles) ================= */
-  const HEAD = `precision highp float;uniform vec2 r;uniform float t;uniform vec4 B;uniform vec3 m;uniform float V[21];
-float hs(vec2 p){p=fract(p*vec2(123.34,456.21));p+=dot(p,p+45.32);return fract(p.x*p.y);}
-float ns(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);return mix(mix(hs(i),hs(i+vec2(1,0)),f.x),mix(hs(i+vec2(0,1)),hs(i+vec2(1,1)),f.x),f.y);}
-float fb(vec2 p){float s=0.,a=.5;for(int i=0;i<5;i++){s+=a*ns(p);p=mat2(1.6,1.2,-1.2,1.6)*p+7.1;a*=.5;}return s;}
-float fb3(vec2 p){float s=0.,a=.5;for(int i=0;i<3;i++){s+=a*ns(p);p=mat2(1.6,1.2,-1.2,1.6)*p+7.1;a*=.5;}return s;}
-mat2 ro(float a){float c=cos(a),s=sin(a);return mat2(c,-s,s,c);}
-float bx(vec2 p,vec2 b,float q){vec2 d=abs(p)-b+q;return length(max(d,0.))+min(max(d.x,d.y),0.)-q;}
-float dm(float d,float w){float k=clamp(-d/w,0.,1.);return w*sqrt(max(0.,1.-(1.-k)*(1.-k)));}
-float smx(float a,float b,float k){float h=clamp(.5+.5*(a-b)/k,0.,1.);return mix(b,a,h)+k*h*(1.-h);}
-float seg(vec2 p,vec2 a,vec2 b){vec2 q=p-a,c=b-a;return length(q-c*clamp(dot(q,c)/dot(c,c),0.,1.));}
-vec3 env(vec3 n){float y=n.y*.5+.5;vec3 c=mix(vec3(.06,.05,.07),vec3(.82,.88,.98),smoothstep(.3,.8,y));c+=1.7*exp(-pow((n.x*.75-n.y*.65+.62)*6.5,2.));c+=.5*exp(-pow((n.x-.55)*7.,2.));c+=.25*exp(-pow((n.y+.55)*8.,2.))*vec3(1.,.8,.6);return c;}
-vec3 brass=vec3(1.,.72,.3),copp=vec3(1.,.5,.3),stel=vec3(.72,.78,.88);
-`;
-  let GL = null, PR = {};
-  function gl() {
-    if (GL) return GL.isContextLost() ? null : GL; const c = document.createElement('canvas'); GL = c.getContext('webgl', { alpha: true, premultipliedAlpha: false, antialias: false, depth: false, stencil: false }); if (!GL) return null;
-    c.addEventListener('webglcontextlost', () => { GL = null; PR = {}; IMG.clear(); }); GL.bindBuffer(GL.ARRAY_BUFFER, GL.createBuffer()); GL.bufferData(GL.ARRAY_BUFFER, new Float32Array([-1, -1, 3, -1, -1, 3]), GL.STATIC_DRAW); return GL;
-  }
-  function prog(k, src) {
-    const g = gl(); if (!g) return null; if (PR[k]) return PR[k]; const sh = (y, s) => { const o = g.createShader(y); g.shaderSource(o, s); g.compileShader(o); if (!g.getShaderParameter(o, g.COMPILE_STATUS)) throw new Error(k + ': ' + g.getShaderInfoLog(o)); return o; };
-    const p = g.createProgram(); g.attachShader(p, sh(g.VERTEX_SHADER, 'attribute vec2 a;void main(){gl_Position=vec4(a,0,1);}')); g.attachShader(p, sh(g.FRAGMENT_SHADER, HEAD + src)); g.bindAttribLocation(p, 0, 'a'); g.linkProgram(p); if (!g.getProgramParameter(p, g.LINK_STATUS)) throw new Error(k + ' link'); const U = n => g.getUniformLocation(p, n); return (PR[k] = { p, r: U('r'), t: U('t'), B: U('B'), m: U('m'), V: U('V') });
-  }
-  /* zeichnet Programm k in das 2D-Ziel (Größe des Ziels in echten Pixeln) */
-  function paint(k, src, cv, u = {}) {
-    let q; try { q = prog(k, src); } catch (e) { console.warn('Skin', e.message); return false; } if (!q) return false; const g = GL, w = cv.width, h = cv.height, c = g.canvas; if (c.width < w || c.height < h) { c.width = Math.max(c.width, w); c.height = Math.max(c.height, h); }
-    g.viewport(0, 0, w, h); g.useProgram(q.p); g.enableVertexAttribArray(0); g.vertexAttribPointer(0, 2, g.FLOAT, false, 0, 0); g.clearColor(0, 0, 0, 0); g.clear(g.COLOR_BUFFER_BIT); g.uniform2f(q.r, w, h); g.uniform1f(q.t, u.t || 0); if (q.B) g.uniform4fv(q.B, u.B || [0, 0, 0, 0]); if (q.m) g.uniform3fv(q.m, u.m || [0, 0, 0]); if (q.V) g.uniform1fv(q.V, u.V || new Array(21).fill(0));
-    g.drawArrays(g.TRIANGLES, 0, 3); const x = cv.g; x.save(); x.setTransform(1, 0, 0, 1, 0, 0); if (!u.over) x.clearRect(0, 0, w, h); x.drawImage(c, 0, c.height - h, w, h, 0, 0, w, h); x.restore(); return true;
-  }
-  const IMG = new Map(), once = (k, f) => { let v = IMG.get(k); if (!v) { v = f(); IMG.set(k, v); if (IMG.size > 40) IMG.delete(IMG.keys().next().value); } return v; };
-  /* laufende Bilder: hält an, wenn nicht sichtbar, im Ruhemodus oder in der Übersicht */
-  function live(cv, k, src, u, fps = 30) {
-    if (cv.on) return cv; cv.on = 1; let last = 0, T = 20 + Math.random() * 40; const q = window.FXQ > 0 && window.FXQ < 3 ? window.FXQ : 3, gap = 1000 / (q >= 3 ? fps : 20) - 4; paint(k, src, cv, { ...u(), t: T });
-    const f = now => { if (!cv.isConnected) { cv.on = 0; return; } requestAnimationFrame(f); if (document.hidden || !cv.offsetParent || (HT.classList.contains('zz') && !B.hold) || now - last < gap) return; const d = Math.min(.1, (now - last) / 1000); last = now; const U = u(d); T += d * (U.sp || 1); paint(k, src, cv, { ...U, t: T }); };
-    setTimeout(() => requestAnimationFrame(f), 30); return cv;
-  }
-
+  const { mk, seed, rn, rg, lg, rr, disc, paint, once, live } = window.GLK;
   /* ================= Glücksrad ================= */
   const each = (SEG, f) => { const n = SEG.length, s = T2 / n; SEG.forEach((v, i) => f(i, i * s - PI / 2, (i + 1) * s - PI / 2, v)); };
   const wedge = (g, a, b, r0, r1) => { g.beginPath(); g.arc(0, 0, r1, a, b); g.arc(0, 0, r0, b, a, true); g.closePath(); };
@@ -119,7 +77,7 @@ vec3 brass=vec3(1.,.72,.3),copp=vec3(1.,.5,.3),stel=vec3(.72,.78,.88);
     wh.prepend(put(A.disc, 'cw-disc')); const top = document.createElement('div'); top.className = 'cw-top2'; add(top);
     if (A.hole) { if (!HOLE || HOLE.w0 !== w) { HOLE = mk(w * .56, w * .56, Math.min(DP, 1.6)); HOLE.w0 = w; } put(HOLE, 'cw-l cw-hole', 'left:22%;top:22%;width:56%;height:56%'); top.append(HOLE); live(HOLE, 'hole', GLSL.hole, d => { heat += ((spinT > Date.now() ? 1 : 0) - heat) * Math.min(1, (d || 0) * 2.2); return { m: [heat, 0, 0], sp: 1 + heat * 4 }; }); }
     for (const q of A.hub || []) { put(q.cv, 'cw-l cw-gear cw-hg', `left:${(q.x - q.s / 2) * 100}%;top:${(q.y - q.s / 2) * 100}%;width:${q.s * 100}%;height:${q.s * 100}%;transform:rotate(${wr * q.q}deg)`); q.cv.dataset.q = q.q; top.append(q.cv); }
-    if (A.top) top.append(put(A.top, 'cw-l cw-lid', 'inset:0;width:100%;height:100%')); if (A.steam) wrap.insertAdjacentHTML('beforeend', '<i class="cw-st a"></i><i class="cw-st b"></i>');
+    if (A.mount) A.mount(wrap, top); if (A.top) top.append(put(A.top, 'cw-l cw-lid', 'inset:0;width:100%;height:100%')); if (A.steam) wrap.insertAdjacentHTML('beforeend', '<i class="cw-st a"></i><i class="cw-st b"></i>');
     const p = $('.wh-ptr', wrap); if (p) { p.className = 'wh-ptr cw-ptr p-' + A.ptr; p.innerHTML = PTR[A.ptr]; }
   }
   /* Drehung mitmachen: alle Zahnräder laufen mit ihrer Übersetzung mit */
@@ -174,6 +132,6 @@ vec3 brass=vec3(1.,.72,.3),copp=vec3(1.,.5,.3),stel=vec3(.72,.78,.88);
     if (!gm._t) { gm._t = 1; gl0.addEventListener('pointerdown', e => { const r = gl0.getBoundingClientRect(); aimT = [(e.clientX - r.left) / r.width * 2 - 1, 1 - (e.clientY - r.top) / r.height * 2]; touch = 1.6; HT.classList.remove('zz'); }); }
   }
   const cur = { wh: '', gm: '' };
-  window.CSKIN = { cur, wheel, spin, gum, turn: () => { turn = 1.6; }, set: (t, k) => { cur[t] = k || ''; }, fonts: () => Object.assign(GLSL, window.CSGL) && (document.fonts && document.fonts.load ? Promise.all(["20px 'SK Hand'", "700 20px 'SK Stein'", "20px 'SK Stencil'", "20px 'SK Metall'", '700 20px Cabin'].map(f => document.fonts.load(f, '×10 Mio').catch(() => {}))).then(() => IMG.clear()) : Promise.resolve()) };
+  window.CSKIN = { cur, W, PTR, labels, lvl, heat: () => heat, spinning: () => spinT > Date.now(), wheel, spin, gum, turn: () => { turn = 1.6; }, set: (t, k) => { cur[t] = k || ''; }, fonts: () => Object.assign(GLSL, window.CSGL) && (document.fonts && document.fonts.load ? Promise.all(["20px 'SK Hand'", "700 20px 'SK Stein'", "20px 'SK Stencil'", "20px 'SK Metall'", '700 20px Cabin'].map(f => document.fonts.load(f, '×10 Mio').catch(() => {}))).then(() => GLK.clear()) : Promise.resolve()) };
   const GLSL = {};
 })();
